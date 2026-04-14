@@ -252,6 +252,12 @@ export default async function DashboardPage() {
                       </p>
                       <div className="mt-4 flex flex-wrap gap-3">
                         <Link
+                          href={`/qr-card?profileId=${encodeURIComponent(profile.id)}`}
+                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
+                        >
+                          QR Card
+                        </Link>
+                        <Link
                           href={`/appointments?profileId=${encodeURIComponent(profile.id)}`}
                           className="inline-flex items-center justify-center rounded-lg border-2 border-[#F2A97E] bg-white px-4 py-2 text-sm font-semibold text-[#b85a2c] shadow-sm hover:bg-[#F2A97E]/10"
                         >
