@@ -413,6 +413,12 @@ export default async function DashboardPage() {
                         >
                           Add medication
                         </Link>
+                        <Link
+                          href={`/ask?profileId=${encodeURIComponent(profile.id)}`}
+                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#A89CC8] bg-[#A89CC8] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#9a8db8]"
+                        >
+                          Ask AI
+                        </Link>
                       </div>
                       {activeMeds.length > 0 && (
                         <div className="mt-4 rounded-xl border border-[#7BAE8A]/20 bg-[#7BAE8A]/[0.06] px-4 py-3">
