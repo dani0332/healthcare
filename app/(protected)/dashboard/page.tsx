@@ -24,6 +24,13 @@ type CircleMemberCountRow = {
   profile_id: string;
 };
 
+type AppointmentRow = {
+  id: string;
+  profile_id: string;
+  title: string;
+  appointment_date: string;
+};
+
 function formatDate(value: string | null) {
   if (!value) return "—";
   const d = new Date(value + "T12:00:00");
@@ -32,6 +39,19 @@ function formatDate(value: string | null) {
     year: "numeric",
     month: "short",
     day: "numeric",
+  });
+}
+
+function formatDateTime(value: string | null) {
+  if (!value) return null;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
   });
 }
 
@@ -76,6 +96,24 @@ export default async function DashboardPage() {
     for (const row of (circleRows ?? []) as CircleMemberCountRow[]) {
       circleCountByProfile[row.profile_id] =
         (circleCountByProfile[row.profile_id] ?? 0) + 1;
+    }
+  }
+
+  const nextAppointmentByProfile: Record<string, AppointmentRow> = {};
+  if (hasProfiles && !profilesError) {
+    const profileIds = list.map((p) => p.id);
+    const nowIso = new Date().toISOString();
+    const { data: appointmentRows } = await supabase
+      .from("appointments")
+      .select("id, profile_id, title, appointment_date")
+      .in("profile_id", profileIds)
+      .gte("appointment_date", nowIso)
+      .order("appointment_date", { ascending: true });
+
+    for (const row of (appointmentRows ?? []) as AppointmentRow[]) {
+      if (!nextAppointmentByProfile[row.profile_id]) {
+        nextAppointmentByProfile[row.profile_id] = row;
+      }
     }
   }
 
@@ -139,6 +177,8 @@ export default async function DashboardPage() {
                 const activeMeds = profileMeds.filter((m) => m.is_active === true);
                 const activeMedCount = activeMeds.length;
                 const circleMemberCount = circleCountByProfile[profile.id] ?? 0;
+                const nextAppointment = nextAppointmentByProfile[profile.id];
+                const nextAppointmentLabel = formatDateTime(nextAppointment?.appointment_date ?? null);
                 return (
                   <li key={profile.id}>
                     <article className="rounded-2xl border border-[#7BAE8A]/20 bg-white p-5 shadow-sm ring-1 ring-[#7BAE8A]/5 transition hover:border-[#7BAE8A]/40">
@@ -197,7 +237,26 @@ export default async function DashboardPage() {
                           </dd>
                         </div>
                       </dl>
+                      <p className="mt-4 text-sm text-[#2d4a38]">
+                        {nextAppointment && nextAppointmentLabel ? (
+                          <>
+                            <span className="font-semibold text-[#45785A]">Next:</span>{" "}
+                            {nextAppointment.title} on {nextAppointmentLabel}
+                          </>
+                        ) : (
+                          <>
+                            <span className="font-semibold text-[#45785A]">Next:</span> No upcoming
+                            appointments
+                          </>
+                        )}
+                      </p>
                       <div className="mt-4 flex flex-wrap gap-3">
+                        <Link
+                          href={`/appointments?profileId=${encodeURIComponent(profile.id)}`}
+                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#F2A97E] bg-white px-4 py-2 text-sm font-semibold text-[#b85a2c] shadow-sm hover:bg-[#F2A97E]/10"
+                        >
+                          View appointments
+                        </Link>
                         <Link
                           href={`/circle?profileId=${encodeURIComponent(profile.id)}`}
                           className="inline-flex items-center justify-center rounded-lg border-2 border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
