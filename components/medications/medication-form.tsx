@@ -1,0 +1,202 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { createMedication } from "@/app/actions/medication";
+
+type Props = {
+  profileId: string;
+};
+
+export function MedicationForm({ profileId }: Props) {
+  const [name, setName] = useState("");
+  const [dosage, setDosage] = useState("");
+  const [frequency, setFrequency] = useState("");
+  const [prescribingDoctor, setPrescribingDoctor] = useState("");
+  const [pharmacy, setPharmacy] = useState("");
+  const [refillDate, setRefillDate] = useState("");
+  const [uses, setUses] = useState("");
+  const [sideEffects, setSideEffects] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const result = await createMedication({
+        profileId,
+        name,
+        dosage,
+        frequency,
+        prescribingDoctor,
+        pharmacy,
+        refillDate,
+        uses,
+        sideEffects,
+      });
+      if (result?.error) {
+        setError(result.error);
+      }
+    });
+  }
+
+  const fieldClass =
+    "w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2";
+
+  const labelClass = "mb-1 block text-sm font-medium text-[#2d4a38]";
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {error && (
+        <div
+          className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]"
+          role="alert"
+        >
+          {error}
+        </div>
+      )}
+
+      <div>
+        <label className={labelClass} htmlFor="med-name">
+          Medication name <span className="text-[#b85a2c]">*</span>
+        </label>
+        <input
+          id="med-name"
+          name="name"
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={fieldClass}
+          placeholder="e.g. Lisinopril"
+          autoComplete="off"
+        />
+      </div>
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <div>
+          <label className={labelClass} htmlFor="med-dosage">
+            Dosage
+          </label>
+          <input
+            id="med-dosage"
+            name="dosage"
+            value={dosage}
+            onChange={(e) => setDosage(e.target.value)}
+            className={fieldClass}
+            placeholder="e.g. 10 mg"
+          />
+        </div>
+        <div>
+          <label className={labelClass} htmlFor="med-frequency">
+            Frequency
+          </label>
+          <input
+            id="med-frequency"
+            name="frequency"
+            value={frequency}
+            onChange={(e) => setFrequency(e.target.value)}
+            className={fieldClass}
+            placeholder="e.g. Once daily"
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <div>
+          <label className={labelClass} htmlFor="med-doctor">
+            Prescribing doctor
+          </label>
+          <input
+            id="med-doctor"
+            name="prescribingDoctor"
+            value={prescribingDoctor}
+            onChange={(e) => setPrescribingDoctor(e.target.value)}
+            className={fieldClass}
+            placeholder="Dr. name"
+          />
+        </div>
+        <div>
+          <label className={labelClass} htmlFor="med-pharmacy">
+            Pharmacy
+          </label>
+          <input
+            id="med-pharmacy"
+            name="pharmacy"
+            value={pharmacy}
+            onChange={(e) => setPharmacy(e.target.value)}
+            className={fieldClass}
+            placeholder="Pharmacy name"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className={labelClass} htmlFor="med-refill">
+          Refill date
+        </label>
+        <input
+          id="med-refill"
+          name="refillDate"
+          type="date"
+          value={refillDate}
+          onChange={(e) => setRefillDate(e.target.value)}
+          className={fieldClass}
+        />
+      </div>
+
+      <div>
+        <label className={labelClass} htmlFor="med-uses">
+          Uses
+        </label>
+        <textarea
+          id="med-uses"
+          name="uses"
+          rows={3}
+          value={uses}
+          onChange={(e) => setUses(e.target.value)}
+          className={`${fieldClass} resize-y`}
+          placeholder="What this medication is for…"
+        />
+      </div>
+
+      <div>
+        <label className={labelClass} htmlFor="med-side-effects">
+          Side effects
+        </label>
+        <textarea
+          id="med-side-effects"
+          name="sideEffects"
+          rows={3}
+          value={sideEffects}
+          onChange={(e) => setSideEffects(e.target.value)}
+          className={`${fieldClass} resize-y`}
+          placeholder="Known or observed side effects…"
+        />
+      </div>
+
+      <div className="flex flex-col gap-3 border-t border-[#7BAE8A]/20 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-[#5c6d5f]">
+          Fields marked with <span className="text-[#b85a2c]">*</span> are required. You can edit
+          or add a photo later from your records.
+        </p>
+        <button
+          type="submit"
+          disabled={isPending}
+          className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6a9e7a] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isPending ? (
+            <span className="inline-flex items-center gap-2">
+              <span
+                className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                aria-hidden
+              />
+              Saving…
+            </span>
+          ) : (
+            "Save medication"
+          )}
+        </button>
+      </div>
+    </form>
+  );
+}
