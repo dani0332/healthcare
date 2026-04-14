@@ -1,0 +1,266 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { deleteMedication, markMedicationInactive } from "@/app/actions/medication";
+import { createClient } from "@/lib/supabase/server";
+import { parseLocalDate, startOfDay } from "@/lib/parse-local-date";
+
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+function readParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+type MedicationRow = {
+  id: string;
+  name: string;
+  dosage: string | null;
+  frequency: string | null;
+  prescribing_doctor: string | null;
+  pharmacy: string | null;
+  refill_date: string | null;
+  side_effects: string | null;
+  is_active: boolean | null;
+};
+
+function formatDisplayDate(value: string | null) {
+  if (!value?.trim()) return null;
+  const d = new Date(value.trim() + "T12:00:00");
+  if (Number.isNaN(d.getTime())) return value.trim();
+  return d.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+type RefillTone = "past" | "soon" | "ok" | "none";
+
+function refillTone(refillDate: string | null, now: Date): RefillTone {
+  if (!refillDate?.trim()) return "none";
+  const d = parseLocalDate(refillDate.trim());
+  if (Number.isNaN(d.getTime())) return "none";
+  const today = startOfDay(now);
+  if (d < today) return "past";
+  const diffMs = d.getTime() - today.getTime();
+  const diffDays = Math.floor(diffMs / 86400000);
+  if (diffDays <= 7) return "soon";
+  return "ok";
+}
+
+function RefillBadge({ refillDate, now }: { refillDate: string | null; now: Date }) {
+  const tone = refillTone(refillDate, now);
+  const label = formatDisplayDate(refillDate);
+  if (tone === "none") {
+    return (
+      <span className="inline-flex rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-2.5 py-0.5 text-xs font-medium text-[#8A9A8D]">
+        Refill not set
+      </span>
+    );
+  }
+  const styles =
+    tone === "past"
+      ? "border-[#c45c4a]/40 bg-[#fdf4f2] text-[#9b4336]"
+      : tone === "soon"
+        ? "border-[#F2A97E]/50 bg-[#FDF0E8] text-[#8b4a24]"
+        : "border-[#7BAE8A]/45 bg-[#EBF4EE] text-[#2d5c3d]";
+  return (
+    <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${styles}`}>
+      Refill {label}
+    </span>
+  );
+}
+
+function MedicationCard({
+  med,
+  now,
+  active,
+}: {
+  med: MedicationRow;
+  now: Date;
+  active: boolean;
+}) {
+  const dosageLine = [med.dosage?.trim(), med.frequency?.trim()].filter(Boolean).join(" · ") || "—";
+
+  return (
+    <article
+      className={`rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px ${
+        active ? "" : "opacity-80"
+      }`}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-xl font-medium tracking-[-0.02em] text-[#1A2E22] sm:text-2xl">
+            {med.name}
+          </h2>
+          <p className="mt-1 text-[15px] leading-relaxed text-[#5C6D5F]">{dosageLine}</p>
+          {med.prescribing_doctor?.trim() ? (
+            <p className="mt-2 text-sm text-[#5C6D5F]">
+              <span className="font-medium text-[#1A2E22]">Prescriber:</span> {med.prescribing_doctor.trim()}
+            </p>
+          ) : null}
+          {med.pharmacy?.trim() ? (
+            <p className="mt-1 text-sm text-[#5C6D5F]">
+              <span className="font-medium text-[#1A2E22]">Pharmacy:</span> {med.pharmacy.trim()}
+            </p>
+          ) : null}
+          <div className="mt-3">
+            <RefillBadge refillDate={med.refill_date} now={now} />
+          </div>
+          {med.side_effects?.trim() ? (
+            <p className="mt-3 text-xs leading-relaxed text-[#8A9A8D]">Side effects: {med.side_effects.trim()}</p>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {active ? (
+            <form action={markMedicationInactive.bind(null, med.id)}>
+              <button
+                type="submit"
+                className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition-all duration-200 hover:bg-[#EBF4EE] sm:text-sm"
+              >
+                Mark as inactive
+              </button>
+            </form>
+          ) : null}
+          <form action={deleteMedication.bind(null, med.id)}>
+            <button
+              type="submit"
+              className="rounded-full border border-[#c45c4a]/35 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] transition-all duration-200 hover:bg-[#fdf4f2] sm:text-sm"
+            >
+              Delete
+            </button>
+          </form>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default async function MedicationsListPage({ searchParams }: Props) {
+  const params = await searchParams;
+  const profileId = readParam(params.profileId)?.trim() ?? "";
+
+  if (!profileId) {
+    redirect("/dashboard");
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("care_profiles")
+    .select("full_name, owner_id")
+    .eq("id", profileId)
+    .single();
+
+  if (profileError || !profile || profile.owner_id !== user.id) {
+    redirect("/dashboard");
+  }
+
+  const elderName = (profile.full_name as string)?.trim() || "This profile";
+
+  const { data: medRows, error: medError } = await supabase
+    .from("medications")
+    .select(
+      "id, name, dosage, frequency, prescribing_doctor, pharmacy, refill_date, side_effects, is_active",
+    )
+    .eq("profile_id", profileId)
+    .order("name", { ascending: true });
+
+  const all = (medRows ?? []) as MedicationRow[];
+  const activeMeds = all.filter((m) => m.is_active === true);
+  const inactiveMeds = all.filter((m) => m.is_active === false);
+  const now = new Date();
+  const hasAny = all.length > 0;
+
+  return (
+    <main className="min-h-full bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+      <div className="mx-auto max-w-2xl px-4 sm:px-6">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#45785A] transition-colors hover:text-[#1A2E22]"
+        >
+          <span aria-hidden className="inline-block translate-y-px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          Back to dashboard
+        </Link>
+
+        <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
+            <h1 className="font-display mt-2 text-2xl font-medium tracking-[-0.02em] text-[#1A2E22] sm:text-3xl">
+              {elderName}&apos;s Medications
+            </h1>
+          </div>
+          <Link
+            href={`/medications/new?profileId=${encodeURIComponent(profileId)}`}
+            className="inline-flex items-center justify-center rounded-2xl bg-[#F2A97E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:opacity-95"
+          >
+            Add medication
+          </Link>
+        </div>
+
+        {medError && (
+          <p className="mt-6 rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">
+            We could not load medications. Please try again.
+          </p>
+        )}
+
+        {!medError && !hasAny && (
+          <div className="mt-10 rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center shadow-sm">
+            <p className="text-[17px] leading-relaxed text-[#5C6D5F]">No medications added yet.</p>
+            <Link
+              href={`/medications/new?profileId=${encodeURIComponent(profileId)}`}
+              className="mt-6 inline-flex items-center justify-center rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#6a9e7a]"
+            >
+              Add first medication
+            </Link>
+          </div>
+        )}
+
+        {!medError && hasAny && (
+          <div className="mt-8 space-y-4">
+            {activeMeds.length === 0 ? (
+              <p className="rounded-2xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm text-[#5C6D5F]">
+                No active medications. See inactive below or add a new one.
+              </p>
+            ) : (
+              activeMeds.map((med) => <MedicationCard key={med.id} med={med} now={now} active />)
+            )}
+
+            {inactiveMeds.length > 0 && (
+              <details className="group mt-8 rounded-2xl border border-[#E8E0D8] bg-white/90 p-1 shadow-sm open:pb-4">
+                <summary className="cursor-pointer list-none rounded-xl px-4 py-3 text-sm font-semibold text-[#8A9A8D] transition-colors hover:bg-[#F3EEE8] [&::-webkit-details-marker]:hidden">
+                  <span className="inline-flex w-full items-center justify-between gap-2">
+                    <span>
+                      Inactive / discontinued{" "}
+                      <span className="font-normal text-[#5C6D5F]">({inactiveMeds.length})</span>
+                    </span>
+                    <span className="text-[#8A9A8D] transition-transform group-open:rotate-180" aria-hidden>
+                      ▼
+                    </span>
+                  </span>
+                </summary>
+                <div className="space-y-3 border-t border-[#E8E0D8] px-3 pt-4 opacity-90">
+                  {inactiveMeds.map((med) => (
+                    <MedicationCard key={med.id} med={med} now={now} active={false} />
+                  ))}
+                </div>
+              </details>
+            )}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

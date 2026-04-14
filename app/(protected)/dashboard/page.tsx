@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { signOut } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getBillBucket } from "@/lib/bill-buckets";
+import { parseLocalDate, startOfDay } from "@/lib/parse-local-date";
 import { formatRelativeTime } from "@/lib/relative-time";
 
 type CareProfileRow = {
@@ -20,6 +20,7 @@ type MedicationRow = {
   name: string;
   dosage: string | null;
   is_active: boolean | null;
+  refill_date: string | null;
 };
 
 type CircleMemberCountRow = {
@@ -41,12 +42,21 @@ type LatestNoteRow = {
   profile_id: string;
   content: string;
   created_at: string;
+  author_name: string | null;
 };
 
 type BillDashRow = {
   profile_id: string;
   status: string | null;
   due_date: string;
+};
+
+type NoteFeedRow = {
+  id: string;
+  profile_id: string;
+  content: string;
+  created_at: string;
+  author_name: string | null;
 };
 
 function formatDate(value: string | null) {
@@ -73,11 +83,50 @@ function formatDateTime(value: string | null) {
   });
 }
 
+function calcAge(dob: string | null, ref: Date): number | null {
+  if (!dob) return null;
+  const birth = new Date(dob + "T12:00:00");
+  if (Number.isNaN(birth.getTime())) return null;
+  let age = ref.getFullYear() - birth.getFullYear();
+  const m = ref.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && ref.getDate() < birth.getDate())) age -= 1;
+  return age;
+}
+
+function initialsFromName(fullName: string) {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0]![0]!}${parts[parts.length - 1]![0]!}`.toUpperCase();
+  if (parts[0]?.length) return parts[0]!.slice(0, 2).toUpperCase();
+  return "?";
+}
+
+function refillDueThisWeek(refillDate: string | null, now: Date) {
+  if (!refillDate?.trim()) return false;
+  const d = parseLocalDate(refillDate.trim());
+  if (Number.isNaN(d.getTime())) return false;
+  const start = startOfDay(now);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 7);
+  return d >= start && d < end;
+}
+
+function daysUntilAppointment(iso: string, now: Date) {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return null;
+  const start = startOfDay(now).getTime();
+  const diff = t - start;
+  return Math.ceil(diff / 86400000);
+}
+
+function timelineDotClass(profileId: string) {
+  const h = profileId.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0) % 3;
+  if (h === 0) return "bg-[#7BAE8A]";
+  if (h === 1) return "bg-[#F2A97E]";
+  return "bg-[#A89CC8]";
+}
+
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const { data: profiles, error: profilesError } = await supabase
     .from("care_profiles")
@@ -86,40 +135,42 @@ export default async function DashboardPage() {
 
   const list = (profiles ?? []) as CareProfileRow[];
   const hasProfiles = list.length > 0;
+  const profileIds = list.map((p) => p.id);
+  const defaultProfileId = profileIds[0] ?? "";
+  const nameByProfile = Object.fromEntries(list.map((p) => [p.id, p.full_name]));
 
   const medsByProfile: Record<string, MedicationRow[]> = {};
+  let totalActiveMedications = 0;
   if (hasProfiles && !profilesError) {
-    const profileIds = list.map((p) => p.id);
     const { data: medRows } = await supabase
       .from("medications")
-      .select("id, profile_id, name, dosage, is_active")
+      .select("id, profile_id, name, dosage, is_active, refill_date")
       .in("profile_id", profileIds);
 
     for (const row of (medRows ?? []) as MedicationRow[]) {
-      if (!medsByProfile[row.profile_id]) {
-        medsByProfile[row.profile_id] = [];
-      }
+      if (!medsByProfile[row.profile_id]) medsByProfile[row.profile_id] = [];
       medsByProfile[row.profile_id].push(row);
+      if (row.is_active === true) totalActiveMedications += 1;
     }
   }
 
   const circleCountByProfile: Record<string, number> = {};
+  let totalCircleMembers = 0;
   if (hasProfiles && !profilesError) {
-    const profileIds = list.map((p) => p.id);
     const { data: circleRows } = await supabase
       .from("care_circle_members")
       .select("profile_id")
       .in("profile_id", profileIds);
 
     for (const row of (circleRows ?? []) as CircleMemberCountRow[]) {
-      circleCountByProfile[row.profile_id] =
-        (circleCountByProfile[row.profile_id] ?? 0) + 1;
+      circleCountByProfile[row.profile_id] = (circleCountByProfile[row.profile_id] ?? 0) + 1;
+      totalCircleMembers += 1;
     }
   }
 
   const nextAppointmentByProfile: Record<string, AppointmentRow> = {};
+  const allFutureAppointments: AppointmentRow[] = [];
   if (hasProfiles && !profilesError) {
-    const profileIds = list.map((p) => p.id);
     const nowIso = new Date().toISOString();
     const { data: appointmentRows } = await supabase
       .from("appointments")
@@ -129,15 +180,24 @@ export default async function DashboardPage() {
       .order("appointment_date", { ascending: true });
 
     for (const row of (appointmentRows ?? []) as AppointmentRow[]) {
+      allFutureAppointments.push(row);
       if (!nextAppointmentByProfile[row.profile_id]) {
         nextAppointmentByProfile[row.profile_id] = row;
       }
     }
   }
 
+  const now = new Date();
+  const in30 = new Date(now);
+  in30.setDate(in30.getDate() + 30);
+  let appointmentsNext30Days = 0;
+  for (const a of allFutureAppointments) {
+    const t = new Date(a.appointment_date).getTime();
+    if (!Number.isNaN(t) && t <= in30.getTime()) appointmentsNext30Days += 1;
+  }
+
   const docCountByProfile: Record<string, number> = {};
   if (hasProfiles && !profilesError) {
-    const profileIds = list.map((p) => p.id);
     const { data: docRows } = await supabase
       .from("documents")
       .select("profile_id")
@@ -150,10 +210,9 @@ export default async function DashboardPage() {
 
   const latestNoteByProfile: Record<string, LatestNoteRow> = {};
   if (hasProfiles && !profilesError) {
-    const profileIds = list.map((p) => p.id);
     const { data: noteRows } = await supabase
       .from("notes")
-      .select("profile_id, content, created_at")
+      .select("profile_id, content, created_at, author_name")
       .in("profile_id", profileIds)
       .order("created_at", { ascending: false });
 
@@ -164,12 +223,11 @@ export default async function DashboardPage() {
     }
   }
 
-  const now = new Date();
-
   const overdueBillsByProfile: Record<string, number> = {};
   const dueSoonBillsByProfile: Record<string, number> = {};
+  let totalOverdueBills = 0;
+  let totalDueSoonBills = 0;
   if (hasProfiles && !profilesError) {
-    const profileIds = list.map((p) => p.id);
     const { data: billRows } = await supabase
       .from("bills")
       .select("profile_id, status, due_date")
@@ -178,284 +236,434 @@ export default async function DashboardPage() {
     for (const row of (billRows ?? []) as BillDashRow[]) {
       const bucket = getBillBucket(row, now);
       if (bucket === "overdue") {
-        overdueBillsByProfile[row.profile_id] =
-          (overdueBillsByProfile[row.profile_id] ?? 0) + 1;
+        overdueBillsByProfile[row.profile_id] = (overdueBillsByProfile[row.profile_id] ?? 0) + 1;
+        totalOverdueBills += 1;
       } else if (bucket === "dueSoon") {
-        dueSoonBillsByProfile[row.profile_id] =
-          (dueSoonBillsByProfile[row.profile_id] ?? 0) + 1;
+        dueSoonBillsByProfile[row.profile_id] = (dueSoonBillsByProfile[row.profile_id] ?? 0) + 1;
+        totalDueSoonBills += 1;
       }
     }
   }
 
+  let recentNotes: NoteFeedRow[] = [];
+  if (hasProfiles && !profilesError) {
+    const { data: feedRows } = await supabase
+      .from("notes")
+      .select("id, profile_id, content, created_at, author_name")
+      .in("profile_id", profileIds)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    recentNotes = (feedRows ?? []) as NoteFeedRow[];
+  }
+
+  const globalNextAppointment = allFutureAppointments[0] ?? null;
+  const globalNextDays = globalNextAppointment
+    ? daysUntilAppointment(globalNextAppointment.appointment_date, now)
+    : null;
+
+  let refillDueWeekTotal = 0;
+  for (const p of list) {
+    const meds = medsByProfile[p.id] ?? [];
+    for (const m of meds) {
+      if (m.is_active === true && refillDueThisWeek(m.refill_date, now)) refillDueWeekTotal += 1;
+    }
+  }
+
+  const showRefillAlert = refillDueWeekTotal > 0;
+  const showOverdueAlert = totalOverdueBills > 0;
+  const showApptAlert =
+    globalNextAppointment != null &&
+    globalNextDays != null &&
+    globalNextDays >= 0 &&
+    globalNextDays <= 14;
+
+  const billsStatCount = totalOverdueBills + totalDueSoonBills;
+  const billsStatLabel =
+    totalOverdueBills > 0 ? "Overdue / due soon" : totalDueSoonBills > 0 ? "Due soon" : "Bills";
+
   return (
-    <main className="min-h-screen bg-white">
-      <div className="mx-auto w-full max-w-3xl px-6 py-10">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">
-          KinCare
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#1a2e22]">Dashboard</h1>
-        <p className="mt-2 text-sm text-[#5c6d5f]">
-          Signed in as <span className="font-medium text-[#2d4a38]">{user?.email}</span>. Your
-          session locks after 15 minutes of inactivity.
-        </p>
+    <main className="min-h-full bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
+            <h2 className="font-display mt-1 text-2xl font-medium tracking-[-0.02em] text-[#1A2E22] sm:text-3xl">
+              Your care hub
+            </h2>
+            <p className="mt-1 text-[17px] leading-[1.75] text-[#5C6D5F]">
+              Everything your family needs in one calm place.
+            </p>
+          </div>
+          {hasProfiles && (
+            <Link
+              href="/profile/new"
+              className="inline-flex w-fit items-center justify-center rounded-2xl bg-[#F2A97E] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:opacity-95"
+            >
+              Add profile
+            </Link>
+          )}
+        </div>
 
         {profilesError && (
-          <p className="mt-6 rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">
+          <p className="mb-6 rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">
             We could not load care profiles right now. Refresh the page or try again shortly.
           </p>
         )}
 
-        <section className="mt-8">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <h2 className="text-lg font-semibold text-[#1a2e22]">Care profiles</h2>
-            {hasProfiles && (
-              <Link
-                href="/profile/new"
-                className="inline-flex w-fit items-center justify-center rounded-lg bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
-              >
-                Add profile
-              </Link>
-            )}
+        {!profilesError && !hasProfiles && (
+          <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-14 text-center shadow-sm transition-all duration-200 hover:-translate-y-px">
+            <div className="mx-auto mb-4 h-1 w-14 rounded-full bg-[#F2A97E]" aria-hidden />
+            <h3 className="font-display text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+              Welcome to KinCare
+            </h3>
+            <p className="mx-auto mt-3 max-w-md text-[17px] leading-[1.75] text-[#5C6D5F]">
+              You have not created a care profile yet. Add one to keep health details organized for
+              someone you look after.
+            </p>
+            <Link
+              href="/profile/new"
+              className="mt-8 inline-flex items-center justify-center rounded-2xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#6a9e7a]"
+            >
+              Create your first profile
+            </Link>
           </div>
+        )}
 
-          {!profilesError && !hasProfiles && (
-            <div className="rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-[#7BAE8A]/[0.07] to-white px-6 py-12 text-center shadow-sm">
+        {hasProfiles && !profilesError && (
+          <>
+            {(showRefillAlert || showOverdueAlert || showApptAlert) && (
+              <div className="mb-6 -mx-1 overflow-x-auto pb-1">
+                <div className="flex min-w-min gap-3 px-1">
+                  {showRefillAlert && (
+                    <Link
+                      href={
+                        defaultProfileId
+                          ? `/medications?profileId=${encodeURIComponent(defaultProfileId)}`
+                          : "/medications"
+                      }
+                      className="shrink-0 rounded-full border border-[#F2A97E]/40 bg-[#FDF0E8] px-4 py-2 text-sm font-semibold text-[#8b4a24] shadow-sm transition-all duration-200 hover:-translate-y-px"
+                    >
+                      {refillDueWeekTotal} medication refill{refillDueWeekTotal === 1 ? "" : "s"} due
+                      this week
+                    </Link>
+                  )}
+                  {showOverdueAlert && (
+                    <Link
+                      href={
+                        defaultProfileId
+                          ? `/bills?profileId=${encodeURIComponent(defaultProfileId)}`
+                          : "/bills"
+                      }
+                      className="shrink-0 rounded-full border border-[#c45c4a]/35 bg-[#fdf4f2] px-4 py-2 text-sm font-semibold text-[#9b4336] shadow-sm transition-all duration-200 hover:-translate-y-px"
+                    >
+                      {totalOverdueBills} overdue bill{totalOverdueBills === 1 ? "" : "s"}
+                    </Link>
+                  )}
+                  {showApptAlert && globalNextAppointment && globalNextDays != null && (
+                    <Link
+                      href={`/appointments?profileId=${encodeURIComponent(globalNextAppointment.profile_id)}`}
+                      className="shrink-0 rounded-full border border-[#7BAE8A]/40 bg-[#EBF4EE] px-4 py-2 text-sm font-semibold text-[#2d5c3d] shadow-sm transition-all duration-200 hover:-translate-y-px"
+                    >
+                      Appointment in {globalNextDays === 0 ? "today" : `${globalNextDays} day${globalNextDays === 1 ? "" : "s"}`}
+                      : {globalNextAppointment.title}
+                    </Link>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#F2A97E]">Medications</p>
+                <p className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">{totalActiveMedications}</p>
+                <p className="mt-1 text-sm text-[#5C6D5F]">Active across profiles</p>
+              </div>
+              <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#7BAE8A]">Upcoming</p>
+                <p className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">{appointmentsNext30Days}</p>
+                <p className="mt-1 text-sm text-[#5C6D5F]">Appointments (30 days)</p>
+              </div>
+              <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#A89CC8]">Care Circle</p>
+                <p className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">{totalCircleMembers}</p>
+                <p className="mt-1 text-sm text-[#5C6D5F]">Members linked</p>
+              </div>
               <div
-                className="mx-auto mb-4 h-1 w-14 rounded-full bg-[#F2A97E]"
-                aria-hidden
-              />
-              <h3 className="text-xl font-semibold text-[#1a2e22]">Welcome to KinCare</h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#5c6d5f]">
-                You have not created a care profile yet. Add one to keep health details organized
-                for someone you look after.
-              </p>
-              <Link
-                href="/profile/new"
-                className="mt-6 inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#6a9e7a]"
+                className={`rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px ${
+                  totalOverdueBills > 0 ? "ring-1 ring-[#c45c4a]/25" : totalDueSoonBills > 0 ? "ring-1 ring-[#E8B86D]/35" : ""
+                }`}
               >
-                Create your first profile
-              </Link>
+                <p
+                  className={`text-xs font-semibold uppercase tracking-wide ${
+                    totalOverdueBills > 0 ? "text-[#c45c4a]" : totalDueSoonBills > 0 ? "text-[#b8892c]" : "text-[#5C6D5F]"
+                  }`}
+                >
+                  {billsStatLabel}
+                </p>
+                <p className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">{billsStatCount}</p>
+                <p className="mt-1 text-sm text-[#5C6D5F]">
+                  {totalOverdueBills > 0
+                    ? `${totalOverdueBills} overdue`
+                    : totalDueSoonBills > 0
+                      ? `${totalDueSoonBills} due soon`
+                      : "None due soon"}
+                </p>
+              </div>
             </div>
-          )}
 
-          {hasProfiles && (
-            <ul className="space-y-4">
-              {list.map((profile) => {
-                const conditions = profile.medical_conditions?.length ?? 0;
-                const allergyCount = profile.allergies?.length ?? 0;
-                const profileMeds = medsByProfile[profile.id] ?? [];
-                const activeMeds = profileMeds.filter((m) => m.is_active === true);
-                const activeMedCount = activeMeds.length;
-                const circleMemberCount = circleCountByProfile[profile.id] ?? 0;
-                const documentCount = docCountByProfile[profile.id] ?? 0;
-                const overdueBillCount = overdueBillsByProfile[profile.id] ?? 0;
-                const dueSoonBillCount = dueSoonBillsByProfile[profile.id] ?? 0;
-                const latestNote = latestNoteByProfile[profile.id];
-                const latestNoteText = latestNote?.content?.trim() ?? "";
-                const notePreview = latestNoteText.slice(0, 80);
-                const notePreviewSuffix = latestNoteText.length > 80 ? "…" : "";
-                const lastNoteRelative = latestNote
-                  ? formatRelativeTime(latestNote.created_at, now)
-                  : null;
-                const nextAppointment = nextAppointmentByProfile[profile.id];
-                const nextAppointmentLabel = formatDateTime(nextAppointment?.appointment_date ?? null);
-                return (
-                  <li key={profile.id}>
-                    <article className="rounded-2xl border border-[#7BAE8A]/20 bg-white p-5 shadow-sm ring-1 ring-[#7BAE8A]/5 transition hover:border-[#7BAE8A]/40">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <h3 className="text-lg font-semibold text-[#1a2e22]">
-                            {profile.full_name}
-                          </h3>
-                          <p className="mt-1 text-sm text-[#5c6d5f]">
-                            Born {formatDate(profile.date_of_birth)}
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap items-center justify-end gap-2">
-                          {overdueBillCount > 0 && (
-                            <span
-                              className="rounded-full border border-[#c45c4a]/50 bg-[#fdf4f2] px-3 py-1 text-xs font-semibold text-[#9b4336]"
-                              title="Overdue bills"
-                            >
-                              {overdueBillCount} overdue
-                            </span>
-                          )}
-                          {dueSoonBillCount > 0 && (
-                            <span
-                              className="rounded-full border border-[#F2A97E]/55 bg-[#F2A97E]/18 px-3 py-1 text-xs font-semibold text-[#8b4a24]"
-                              title="Bills due within 7 days"
-                            >
-                              {dueSoonBillCount} due soon
-                            </span>
-                          )}
-                          {documentCount > 0 && (
-                            <span
-                              className="rounded-full border border-[#45785A]/35 bg-[#7BAE8A]/15 px-3 py-1 text-xs font-semibold text-[#2d5c3d]"
-                              title="Documents in vault"
-                            >
-                              {documentCount} doc{documentCount === 1 ? "" : "s"}
-                            </span>
-                          )}
-                          <span
-                            className="rounded-full border border-[#F2A97E]/40 bg-[#F2A97E]/12 px-3 py-1 text-xs font-semibold text-[#8b4a24]"
-                            title="Care circle member count"
-                          >
-                            {circleMemberCount} member{circleMemberCount === 1 ? "" : "s"}
-                          </span>
-                          <span
-                            className="rounded-full border border-[#7BAE8A]/45 bg-[#7BAE8A]/12 px-3 py-1 text-xs font-semibold text-[#2d5c3d]"
-                            title="Active medications"
-                          >
-                            {activeMedCount} med{activeMedCount === 1 ? "" : "s"}
-                          </span>
-                          {profile.blood_type ? (
-                            <span className="rounded-full border border-[#F2A97E]/50 bg-[#F2A97E]/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#b85a2c]">
-                              {profile.blood_type}
-                            </span>
-                          ) : (
-                            <span className="rounded-full border border-[#7BAE8A]/30 bg-[#7BAE8A]/10 px-3 py-1 text-xs font-medium text-[#45785A]">
-                              Blood type not set
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                        <div>
-                          <dt className="text-xs font-medium uppercase tracking-wide text-[#7BAE8A]">
-                            Conditions
-                          </dt>
-                          <dd className="mt-0.5 text-[#2d4a38]">
-                            {conditions === 0
-                              ? "None recorded"
-                              : `${conditions} tag${conditions === 1 ? "" : "s"}`}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs font-medium uppercase tracking-wide text-[#F2A97E]">
-                            Allergies
-                          </dt>
-                          <dd className="mt-0.5 text-[#2d4a38]">
-                            {allergyCount === 0
-                              ? "None recorded"
-                              : `${allergyCount} tag${allergyCount === 1 ? "" : "s"}`}
-                          </dd>
-                        </div>
-                      </dl>
-                      <p className="mt-4 text-sm text-[#2d4a38]">
-                        {nextAppointment && nextAppointmentLabel ? (
-                          <>
-                            <span className="font-semibold text-[#45785A]">Next:</span>{" "}
-                            {nextAppointment.title} on {nextAppointmentLabel}
-                          </>
-                        ) : (
-                          <>
-                            <span className="font-semibold text-[#45785A]">Next:</span> No upcoming
-                            appointments
-                          </>
-                        )}
-                      </p>
-                      <p className="mt-3 text-sm text-[#2d4a38]">
-                        {latestNote && latestNoteText ? (
-                          <>
-                            <span className="font-semibold text-[#45785A]">Latest note</span>
-                            {lastNoteRelative && (
-                              <span className="text-[#5c6d5f]"> · {lastNoteRelative}</span>
-                            )}
-                            <span className="mt-1 block text-[#314d3c]">
-                              “{notePreview}
-                              {notePreviewSuffix}”
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-[#5c6d5f]">No notes yet for this profile.</span>
-                        )}
-                      </p>
-                      <div className="mt-4 flex flex-wrap gap-3">
-                        <Link
-                          href={`/bills?profileId=${encodeURIComponent(profile.id)}`}
-                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
-                        >
-                          Bills
-                        </Link>
-                        <Link
-                          href={`/notes?profileId=${encodeURIComponent(profile.id)}`}
-                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#F2A97E] bg-white px-4 py-2 text-sm font-semibold text-[#b85a2c] shadow-sm hover:bg-[#F2A97E]/10"
-                        >
-                          Notes
-                        </Link>
-                        <Link
-                          href={`/documents?profileId=${encodeURIComponent(profile.id)}`}
-                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
-                        >
-                          Documents
-                        </Link>
-                        <Link
-                          href={`/qr-card?profileId=${encodeURIComponent(profile.id)}`}
-                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
-                        >
-                          QR Card
-                        </Link>
-                        <Link
-                          href={`/appointments?profileId=${encodeURIComponent(profile.id)}`}
-                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#F2A97E] bg-white px-4 py-2 text-sm font-semibold text-[#b85a2c] shadow-sm hover:bg-[#F2A97E]/10"
-                        >
-                          View appointments
-                        </Link>
-                        <Link
-                          href={`/circle?profileId=${encodeURIComponent(profile.id)}`}
-                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
-                        >
-                          Manage circle
-                        </Link>
-                        <Link
-                          href={`/medications/new?profileId=${encodeURIComponent(profile.id)}`}
-                          className="inline-flex items-center justify-center rounded-lg bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
-                        >
-                          Add medication
-                        </Link>
-                        <Link
-                          href={`/ask?profileId=${encodeURIComponent(profile.id)}`}
-                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#A89CC8] bg-[#A89CC8] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#9a8db8]"
-                        >
-                          Ask AI
-                        </Link>
-                      </div>
-                      {activeMeds.length > 0 && (
-                        <div className="mt-4 rounded-xl border border-[#7BAE8A]/20 bg-[#7BAE8A]/[0.06] px-4 py-3">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-[#45785A]">
-                            Active medications
-                          </p>
-                          <ul className="mt-2 space-y-2">
-                            {activeMeds.map((med) => (
-                              <li
-                                key={med.id}
-                                className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-[#1a2e22]"
-                              >
-                                <span className="font-medium">{med.name}</span>
-                                <span className="text-[#5c6d5f]">
-                                  {med.dosage?.trim() ? med.dosage : "Dosage not set"}
+            <div className="grid gap-8 lg:grid-cols-3">
+              <div className="space-y-6 lg:col-span-2">
+                <ul className="space-y-6">
+                  {list.map((profile) => {
+                    const profileMeds = medsByProfile[profile.id] ?? [];
+                    const activeMeds = profileMeds.filter((m) => m.is_active === true);
+                    const activeMedCount = activeMeds.length;
+                    const refillAlerts = activeMeds.filter((m) => refillDueThisWeek(m.refill_date, now)).length;
+                    const circleMemberCount = circleCountByProfile[profile.id] ?? 0;
+                    const documentCount = docCountByProfile[profile.id] ?? 0;
+                    const overdueBillCount = overdueBillsByProfile[profile.id] ?? 0;
+                    const latestNote = latestNoteByProfile[profile.id];
+                    const lastNoteRelative = latestNote
+                      ? formatRelativeTime(latestNote.created_at, now)
+                      : null;
+                    const nextAppointment = nextAppointmentByProfile[profile.id];
+                    const nextAppointmentLabel = formatDateTime(nextAppointment?.appointment_date ?? null);
+                    const age = calcAge(profile.date_of_birth, now);
+                    const conditions = profile.medical_conditions ?? [];
+
+                    return (
+                      <li key={profile.id}>
+                        <article className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px sm:p-6">
+                          <div className="flex flex-wrap items-start gap-4">
+                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#EBF4EE] text-base font-semibold text-[#4A7A5C]">
+                              {initialsFromName(profile.full_name)}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-baseline gap-2 gap-y-1">
+                                <h3 className="font-display text-xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+                                  {profile.full_name}
+                                </h3>
+                                {age != null && (
+                                  <span className="text-sm text-[#5C6D5F]">{age} yrs</span>
+                                )}
+                                {profile.blood_type ? (
+                                  <span className="rounded-full border border-[#F2A97E]/45 bg-[#FDF0E8] px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-[#b85a2c]">
+                                    {profile.blood_type}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p className="mt-1 text-sm text-[#5C6D5F]">Born {formatDate(profile.date_of_birth)}</p>
+                            </div>
+                          </div>
+
+                          {conditions.length > 0 && (
+                            <div className="mt-4 flex flex-wrap gap-2">
+                              {conditions.map((c) => (
+                                <span
+                                  key={c}
+                                  className="rounded-full border border-[#7BAE8A]/25 bg-[#EBF4EE]/80 px-3 py-1 text-xs font-medium text-[#2d5c3d]"
+                                >
+                                  {c}
                                 </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </article>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                              ))}
+                            </div>
+                          )}
 
-        <form action={signOut} className="mt-10 border-t border-[#7BAE8A]/15 pt-8">
-          <button
-            type="submit"
-            className="rounded-lg border border-[#2d4a38]/15 bg-[#1a2e22] px-4 py-2 text-sm font-medium text-white hover:bg-[#2d4a38]"
-          >
-            Sign out
-          </button>
-        </form>
+                          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            <Link
+                              href={`/medications?profileId=${encodeURIComponent(profile.id)}`}
+                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#F2A97E]/50 hover:shadow-sm"
+                            >
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#F2A97E]">
+                                Medications
+                              </p>
+                              <p className="font-display mt-1 text-lg font-medium text-[#1A2E22]">{activeMedCount}</p>
+                              {refillAlerts > 0 ? (
+                                <span className="mt-1 inline-block rounded-full bg-[#F2A97E] px-2 py-0.5 text-[10px] font-bold text-[#1A2E22]">
+                                  {refillAlerts} refill{refillAlerts === 1 ? "" : "s"}
+                                </span>
+                              ) : (
+                                <p className="mt-1 text-xs text-[#8A9A8D]">Active</p>
+                              )}
+                            </Link>
+                            <Link
+                              href={`/appointments?profileId=${encodeURIComponent(profile.id)}`}
+                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#7BAE8A]/45 hover:shadow-sm"
+                            >
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7BAE8A]">
+                                Appointments
+                              </p>
+                              <p className="mt-1 line-clamp-2 text-sm font-medium leading-snug text-[#1A2E22]">
+                                {nextAppointment && nextAppointmentLabel
+                                  ? `${formatDate(nextAppointment.appointment_date.split("T")[0] ?? null)} · ${nextAppointment.title}`
+                                  : "None scheduled"}
+                              </p>
+                            </Link>
+                            <Link
+                              href={`/documents?profileId=${encodeURIComponent(profile.id)}`}
+                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#7BAE8A]/40 hover:shadow-sm"
+                            >
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#4A7A5C]">
+                                Documents
+                              </p>
+                              <p className="font-display mt-1 text-lg font-medium text-[#1A2E22]">{documentCount}</p>
+                              <p className="mt-1 text-xs text-[#8A9A8D]">Files</p>
+                            </Link>
+                            <Link
+                              href={`/bills?profileId=${encodeURIComponent(profile.id)}`}
+                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#c45c4a]/30 hover:shadow-sm"
+                            >
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#c45c4a]">Bills</p>
+                              <p className="font-display mt-1 text-lg font-medium text-[#1A2E22]">
+                                {overdueBillCount + (dueSoonBillsByProfile[profile.id] ?? 0)}
+                              </p>
+                              {overdueBillCount > 0 ? (
+                                <span className="mt-1 inline-block rounded-full bg-[#c45c4a] px-2 py-0.5 text-[10px] font-bold text-white">
+                                  {overdueBillCount} overdue
+                                </span>
+                              ) : (
+                                <p className="mt-1 text-xs text-[#8A9A8D]">Tracked</p>
+                              )}
+                            </Link>
+                            <Link
+                              href={`/notes?profileId=${encodeURIComponent(profile.id)}`}
+                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#F2A97E]/45 hover:shadow-sm"
+                            >
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#F2A97E]">Notes</p>
+                              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#1A2E22]">
+                                {latestNote?.content?.trim()
+                                  ? `${latestNote.author_name?.trim() || "Someone"} · ${lastNoteRelative ?? ""}`
+                                  : "No notes yet"}
+                              </p>
+                            </Link>
+                            <Link
+                              href={`/circle?profileId=${encodeURIComponent(profile.id)}`}
+                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#A89CC8]/40 hover:shadow-sm"
+                            >
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#A89CC8]">
+                                Care Circle
+                              </p>
+                              <p className="font-display mt-1 text-lg font-medium text-[#1A2E22]">{circleMemberCount}</p>
+                              <p className="mt-1 text-xs text-[#8A9A8D]">Members</p>
+                            </Link>
+                          </div>
+
+                          <div className="mt-5 flex flex-wrap gap-2">
+                            <Link
+                              href={`/medications?profileId=${encodeURIComponent(profile.id)}`}
+                              className="inline-flex items-center justify-center rounded-full border-2 border-[#F2A97E] bg-white px-3 py-1.5 text-xs font-semibold text-[#b85a2c] transition-all duration-200 hover:bg-[#FDF0E8] sm:text-sm"
+                            >
+                              Medications
+                            </Link>
+                            <Link
+                              href={`/appointments?profileId=${encodeURIComponent(profile.id)}`}
+                              className="inline-flex items-center justify-center rounded-full border-2 border-[#7BAE8A] bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition-all duration-200 hover:bg-[#EBF4EE] sm:text-sm"
+                            >
+                              Appointments
+                            </Link>
+                            <Link
+                              href={`/notes?profileId=${encodeURIComponent(profile.id)}`}
+                              className="inline-flex items-center justify-center rounded-full border-2 border-[#F2A97E] bg-white px-3 py-1.5 text-xs font-semibold text-[#b85a2c] transition-all duration-200 hover:bg-[#FDF0E8] sm:text-sm"
+                            >
+                              Notes
+                            </Link>
+                            <Link
+                              href={`/ask?profileId=${encodeURIComponent(profile.id)}`}
+                              className="inline-flex items-center justify-center rounded-full border-2 border-[#A89CC8] bg-[#A89CC8] px-3 py-1.5 text-xs font-semibold text-white transition-all duration-200 hover:bg-[#9a8db8] sm:text-sm"
+                            >
+                              Ask AI
+                            </Link>
+                            <Link
+                              href={`/qr-card?profileId=${encodeURIComponent(profile.id)}`}
+                              className="inline-flex items-center justify-center rounded-full border-2 border-[#7BAE8A] bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition-all duration-200 hover:bg-[#EBF4EE] sm:text-sm"
+                            >
+                              QR Card
+                            </Link>
+                            <Link
+                              href={`/documents?profileId=${encodeURIComponent(profile.id)}`}
+                              className="inline-flex items-center justify-center rounded-full border-2 border-[#4A7A5C] bg-[#1A2E22] px-3 py-1.5 text-xs font-semibold text-white transition-all duration-200 hover:bg-[#2d4a38] sm:text-sm"
+                            >
+                              View Details
+                            </Link>
+                          </div>
+                        </article>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              <aside className="lg:col-span-1">
+                <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm sm:p-6">
+                  <h3 className="font-display text-lg font-medium tracking-[-0.02em] text-[#1A2E22]">
+                    Recent activity
+                  </h3>
+                  <p className="mt-1 text-sm text-[#5C6D5F]">Latest notes across your profiles</p>
+                  {recentNotes.length === 0 ? (
+                    <p className="mt-6 text-sm text-[#8A9A8D]">No notes yet. Add one from a profile&apos;s notes page.</p>
+                  ) : (
+                    <ul className="relative mt-6 space-y-0">
+                      {recentNotes.map((n, idx) => {
+                        const preview = (n.content ?? "").trim().slice(0, 72);
+                        const suffix = (n.content ?? "").trim().length > 72 ? "…" : "";
+                        const elder = nameByProfile[n.profile_id] ?? "Profile";
+                        const author = n.author_name?.trim() || "Someone";
+                        return (
+                          <li key={n.id} className="relative flex gap-3 pb-6 last:pb-0">
+                            {idx < recentNotes.length - 1 ? (
+                              <div
+                                className="absolute left-[7px] top-3 h-[calc(100%-0.5rem)] w-px bg-[#E8E0D8]"
+                                aria-hidden
+                              />
+                            ) : null}
+                            <div className="relative z-[1] flex shrink-0 flex-col items-center pt-1">
+                              <span
+                                className={`h-3.5 w-3.5 rounded-full ${timelineDotClass(n.profile_id)} ring-4 ring-white`}
+                                aria-hidden
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm leading-snug text-[#1A2E22]">
+                                <span className="font-medium">{author}</span> on{" "}
+                                <span className="text-[#4A7A5C]">{elder}</span>
+                              </p>
+                              <p className="mt-1 text-sm leading-relaxed text-[#5C6D5F]">
+                                {preview}
+                                {suffix}
+                              </p>
+                              <p className="mt-1 text-xs text-[#8A9A8D]">
+                                {formatRelativeTime(n.created_at, now)}
+                              </p>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+
+                  {globalNextAppointment && (
+                    <div className="mt-6 rounded-xl border border-[#7BAE8A]/35 bg-[#EBF4EE] p-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[#4A7A5C]">Next appointment</p>
+                      <p className="mt-1 font-display text-base font-medium text-[#1A2E22]">
+                        {globalNextAppointment.title}
+                      </p>
+                      <p className="mt-0.5 text-sm text-[#5C6D5F]">
+                        {nameByProfile[globalNextAppointment.profile_id] ?? "Profile"} ·{" "}
+                        {formatDateTime(globalNextAppointment.appointment_date)}
+                      </p>
+                      <Link
+                        href={`/appointments?profileId=${encodeURIComponent(globalNextAppointment.profile_id)}`}
+                        className="mt-3 inline-flex text-sm font-semibold text-[#4A7A5C] underline-offset-2 hover:underline"
+                      >
+                        View in calendar
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              </aside>
+            </div>
+          </>
+        )}
       </div>
     </main>
   );

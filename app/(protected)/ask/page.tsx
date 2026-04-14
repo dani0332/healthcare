@@ -15,23 +15,33 @@ export default async function AskPage({ searchParams }: Props) {
   const profileId = readParam(params.profileId)?.trim() ?? "";
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   let elderNameForChat = "someone you support";
   let pageTitle = "Ask KinCare AI";
+  let profileAllowed = false;
 
-  if (profileId) {
+  if (profileId && user) {
     const { data: profile } = await supabase
       .from("care_profiles")
-      .select("full_name")
+      .select("full_name, owner_id")
       .eq("id", profileId)
       .single();
 
-    const name = (profile?.full_name as string | undefined)?.trim();
-    if (name) {
-      elderNameForChat = name;
-      pageTitle = `Ask about ${name}'s care`;
+    if (!profile || profile.owner_id !== user.id) {
+      profileAllowed = false;
+      pageTitle = "Profile not found";
     } else {
-      pageTitle = "Ask about this care profile";
+      profileAllowed = true;
+      const name = (profile.full_name as string | undefined)?.trim();
+      if (name) {
+        elderNameForChat = name;
+        pageTitle = `Ask about ${name}'s care`;
+      } else {
+        pageTitle = "Ask about this care profile";
+      }
     }
   }
 
@@ -49,7 +59,21 @@ export default async function AskPage({ searchParams }: Props) {
 
         <div className="mt-8 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
           <div className="mb-6 h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
-          {profileId ? (
+          {profileId && !profileAllowed ? (
+            <div className="rounded-xl border border-[#7BAE8A]/30 bg-[#7BAE8A]/10 px-4 py-5 text-sm text-[#2d4a38]">
+              <p className="font-medium">We could not open this care profile</p>
+              <p className="mt-2 leading-relaxed text-[#5c6d5f]">
+                This link may be invalid, or the profile may belong to another account. Open KinCare AI
+                from your dashboard on a profile you manage.
+              </p>
+              <Link
+                href="/dashboard"
+                className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#6a9e7a]"
+              >
+                Go to dashboard
+              </Link>
+            </div>
+          ) : profileAllowed ? (
             <ChatInterface profileId={profileId} elderName={elderNameForChat} />
           ) : (
             <div className="rounded-xl border border-[#F2A97E]/35 bg-[#F2A97E]/10 px-4 py-5 text-sm text-[#5c3d28]">

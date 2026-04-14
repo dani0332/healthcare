@@ -59,5 +59,100 @@ export async function createMedication(
   }
 
   revalidatePath('/dashboard')
-  redirect('/dashboard')
+  revalidatePath('/medications')
+  redirect(`/medications?profileId=${encodeURIComponent(input.profileId.trim())}`)
+}
+
+export async function markMedicationInactive(medicationId: string) {
+  const id = medicationId.trim()
+  if (!id) {
+    redirect('/dashboard')
+  }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/login')
+  }
+
+  const { data: med, error: medErr } = await supabase
+    .from('medications')
+    .select('id, profile_id')
+    .eq('id', id)
+    .single()
+
+  if (medErr || !med) {
+    redirect('/dashboard')
+  }
+
+  const { data: profile, error: profileErr } = await supabase
+    .from('care_profiles')
+    .select('owner_id')
+    .eq('id', med.profile_id)
+    .single()
+
+  if (profileErr || !profile || profile.owner_id !== user.id) {
+    redirect('/dashboard')
+  }
+
+  const { error } = await supabase.from('medications').update({ is_active: false }).eq('id', id)
+
+  if (error) {
+    console.error('Supabase medication update error:', error.message)
+    redirect('/dashboard')
+  }
+
+  revalidatePath('/medications')
+  revalidatePath('/dashboard')
+  redirect(`/medications?profileId=${encodeURIComponent(med.profile_id)}`)
+}
+
+export async function deleteMedication(medicationId: string) {
+  const id = medicationId.trim()
+  if (!id) {
+    redirect('/dashboard')
+  }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/login')
+  }
+
+  const { data: med, error: medErr } = await supabase
+    .from('medications')
+    .select('id, profile_id')
+    .eq('id', id)
+    .single()
+
+  if (medErr || !med) {
+    redirect('/dashboard')
+  }
+
+  const { data: profile, error: profileErr } = await supabase
+    .from('care_profiles')
+    .select('owner_id')
+    .eq('id', med.profile_id)
+    .single()
+
+  if (profileErr || !profile || profile.owner_id !== user.id) {
+    redirect('/dashboard')
+  }
+
+  const { error } = await supabase.from('medications').delete().eq('id', id)
+
+  if (error) {
+    console.error('Supabase medication delete error:', error.message)
+    redirect('/dashboard')
+  }
+
+  revalidatePath('/medications')
+  revalidatePath('/dashboard')
+  redirect(`/medications?profileId=${encodeURIComponent(med.profile_id)}`)
 }

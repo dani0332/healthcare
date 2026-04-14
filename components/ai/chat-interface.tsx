@@ -77,6 +77,9 @@ type Props = {
 
 export function ChatInterface({ profileId, elderName }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const messagesRef = useRef<ChatMessage[]>([]);
+  messagesRef.current = messages;
+
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
@@ -104,7 +107,7 @@ export function ChatInterface({ profileId, elderName }: Props) {
         createdAt: Date.now(),
       };
 
-      const historyPayload = messages.map((m) => ({
+      const historyPayload = messagesRef.current.map((m) => ({
         role: m.role,
         content: m.content,
       }));
@@ -156,7 +159,7 @@ export function ChatInterface({ profileId, elderName }: Props) {
         setLoading(false);
       }
     },
-    [loading, messages, profileId],
+    [loading, profileId],
   );
 
   const onSubmit = (e: React.FormEvent) => {
