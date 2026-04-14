@@ -31,6 +31,10 @@ type AppointmentRow = {
   appointment_date: string;
 };
 
+type DocumentCountRow = {
+  profile_id: string;
+};
+
 function formatDate(value: string | null) {
   if (!value) return "—";
   const d = new Date(value + "T12:00:00");
@@ -117,6 +121,19 @@ export default async function DashboardPage() {
     }
   }
 
+  const docCountByProfile: Record<string, number> = {};
+  if (hasProfiles && !profilesError) {
+    const profileIds = list.map((p) => p.id);
+    const { data: docRows } = await supabase
+      .from("documents")
+      .select("profile_id")
+      .in("profile_id", profileIds);
+
+    for (const row of (docRows ?? []) as DocumentCountRow[]) {
+      docCountByProfile[row.profile_id] = (docCountByProfile[row.profile_id] ?? 0) + 1;
+    }
+  }
+
   return (
     <main className="min-h-screen bg-white">
       <div className="mx-auto w-full max-w-3xl px-6 py-10">
@@ -177,6 +194,7 @@ export default async function DashboardPage() {
                 const activeMeds = profileMeds.filter((m) => m.is_active === true);
                 const activeMedCount = activeMeds.length;
                 const circleMemberCount = circleCountByProfile[profile.id] ?? 0;
+                const documentCount = docCountByProfile[profile.id] ?? 0;
                 const nextAppointment = nextAppointmentByProfile[profile.id];
                 const nextAppointmentLabel = formatDateTime(nextAppointment?.appointment_date ?? null);
                 return (
@@ -192,6 +210,14 @@ export default async function DashboardPage() {
                           </p>
                         </div>
                         <div className="flex flex-wrap items-center justify-end gap-2">
+                          {documentCount > 0 && (
+                            <span
+                              className="rounded-full border border-[#45785A]/35 bg-[#7BAE8A]/15 px-3 py-1 text-xs font-semibold text-[#2d5c3d]"
+                              title="Documents in vault"
+                            >
+                              {documentCount} doc{documentCount === 1 ? "" : "s"}
+                            </span>
+                          )}
                           <span
                             className="rounded-full border border-[#F2A97E]/40 bg-[#F2A97E]/12 px-3 py-1 text-xs font-semibold text-[#8b4a24]"
                             title="Care circle member count"
@@ -251,6 +277,12 @@ export default async function DashboardPage() {
                         )}
                       </p>
                       <div className="mt-4 flex flex-wrap gap-3">
+                        <Link
+                          href={`/documents?profileId=${encodeURIComponent(profile.id)}`}
+                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
+                        >
+                          Documents
+                        </Link>
                         <Link
                           href={`/qr-card?profileId=${encodeURIComponent(profile.id)}`}
                           className="inline-flex items-center justify-center rounded-lg border-2 border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
