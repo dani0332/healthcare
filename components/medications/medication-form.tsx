@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { createMedication } from "@/app/actions/medication";
+import { MedicationNameInput } from "@/components/medications/medication-name-input";
 
 type Props = {
   profileId: string;
@@ -60,15 +61,12 @@ export function MedicationForm({ profileId }: Props) {
         <label className={labelClass} htmlFor="med-name">
           Medication name <span className="text-[#b85a2c]">*</span>
         </label>
-        <input
+        <MedicationNameInput
           id="med-name"
-          name="name"
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
+          name={name}
+          onChange={setName}
+          disabled={isPending}
           className={fieldClass}
-          placeholder="e.g. Lisinopril"
-          autoComplete="off"
         />
       </div>
 

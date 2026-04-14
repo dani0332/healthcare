@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getBillBucket } from "@/lib/bill-buckets";
+import { formatRelativeTime } from "@/lib/relative-time";
 
 type CareProfileRow = {
   id: string;
@@ -33,6 +35,18 @@ type AppointmentRow = {
 
 type DocumentCountRow = {
   profile_id: string;
+};
+
+type LatestNoteRow = {
+  profile_id: string;
+  content: string;
+  created_at: string;
+};
+
+type BillDashRow = {
+  profile_id: string;
+  status: string | null;
+  due_date: string;
 };
 
 function formatDate(value: string | null) {
@@ -134,6 +148,45 @@ export default async function DashboardPage() {
     }
   }
 
+  const latestNoteByProfile: Record<string, LatestNoteRow> = {};
+  if (hasProfiles && !profilesError) {
+    const profileIds = list.map((p) => p.id);
+    const { data: noteRows } = await supabase
+      .from("notes")
+      .select("profile_id, content, created_at")
+      .in("profile_id", profileIds)
+      .order("created_at", { ascending: false });
+
+    for (const row of (noteRows ?? []) as LatestNoteRow[]) {
+      if (!latestNoteByProfile[row.profile_id]) {
+        latestNoteByProfile[row.profile_id] = row;
+      }
+    }
+  }
+
+  const now = new Date();
+
+  const overdueBillsByProfile: Record<string, number> = {};
+  const dueSoonBillsByProfile: Record<string, number> = {};
+  if (hasProfiles && !profilesError) {
+    const profileIds = list.map((p) => p.id);
+    const { data: billRows } = await supabase
+      .from("bills")
+      .select("profile_id, status, due_date")
+      .in("profile_id", profileIds);
+
+    for (const row of (billRows ?? []) as BillDashRow[]) {
+      const bucket = getBillBucket(row, now);
+      if (bucket === "overdue") {
+        overdueBillsByProfile[row.profile_id] =
+          (overdueBillsByProfile[row.profile_id] ?? 0) + 1;
+      } else if (bucket === "dueSoon") {
+        dueSoonBillsByProfile[row.profile_id] =
+          (dueSoonBillsByProfile[row.profile_id] ?? 0) + 1;
+      }
+    }
+  }
+
   return (
     <main className="min-h-screen bg-white">
       <div className="mx-auto w-full max-w-3xl px-6 py-10">
@@ -195,6 +248,15 @@ export default async function DashboardPage() {
                 const activeMedCount = activeMeds.length;
                 const circleMemberCount = circleCountByProfile[profile.id] ?? 0;
                 const documentCount = docCountByProfile[profile.id] ?? 0;
+                const overdueBillCount = overdueBillsByProfile[profile.id] ?? 0;
+                const dueSoonBillCount = dueSoonBillsByProfile[profile.id] ?? 0;
+                const latestNote = latestNoteByProfile[profile.id];
+                const latestNoteText = latestNote?.content?.trim() ?? "";
+                const notePreview = latestNoteText.slice(0, 80);
+                const notePreviewSuffix = latestNoteText.length > 80 ? "…" : "";
+                const lastNoteRelative = latestNote
+                  ? formatRelativeTime(latestNote.created_at, now)
+                  : null;
                 const nextAppointment = nextAppointmentByProfile[profile.id];
                 const nextAppointmentLabel = formatDateTime(nextAppointment?.appointment_date ?? null);
                 return (
@@ -210,6 +272,22 @@ export default async function DashboardPage() {
                           </p>
                         </div>
                         <div className="flex flex-wrap items-center justify-end gap-2">
+                          {overdueBillCount > 0 && (
+                            <span
+                              className="rounded-full border border-[#c45c4a]/50 bg-[#fdf4f2] px-3 py-1 text-xs font-semibold text-[#9b4336]"
+                              title="Overdue bills"
+                            >
+                              {overdueBillCount} overdue
+                            </span>
+                          )}
+                          {dueSoonBillCount > 0 && (
+                            <span
+                              className="rounded-full border border-[#F2A97E]/55 bg-[#F2A97E]/18 px-3 py-1 text-xs font-semibold text-[#8b4a24]"
+                              title="Bills due within 7 days"
+                            >
+                              {dueSoonBillCount} due soon
+                            </span>
+                          )}
                           {documentCount > 0 && (
                             <span
                               className="rounded-full border border-[#45785A]/35 bg-[#7BAE8A]/15 px-3 py-1 text-xs font-semibold text-[#2d5c3d]"
@@ -276,7 +354,35 @@ export default async function DashboardPage() {
                           </>
                         )}
                       </p>
+                      <p className="mt-3 text-sm text-[#2d4a38]">
+                        {latestNote && latestNoteText ? (
+                          <>
+                            <span className="font-semibold text-[#45785A]">Latest note</span>
+                            {lastNoteRelative && (
+                              <span className="text-[#5c6d5f]"> · {lastNoteRelative}</span>
+                            )}
+                            <span className="mt-1 block text-[#314d3c]">
+                              “{notePreview}
+                              {notePreviewSuffix}”
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-[#5c6d5f]">No notes yet for this profile.</span>
+                        )}
+                      </p>
                       <div className="mt-4 flex flex-wrap gap-3">
+                        <Link
+                          href={`/bills?profileId=${encodeURIComponent(profile.id)}`}
+                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
+                        >
+                          Bills
+                        </Link>
+                        <Link
+                          href={`/notes?profileId=${encodeURIComponent(profile.id)}`}
+                          className="inline-flex items-center justify-center rounded-lg border-2 border-[#F2A97E] bg-white px-4 py-2 text-sm font-semibold text-[#b85a2c] shadow-sm hover:bg-[#F2A97E]/10"
+                        >
+                          Notes
+                        </Link>
                         <Link
                           href={`/documents?profileId=${encodeURIComponent(profile.id)}`}
                           className="inline-flex items-center justify-center rounded-lg border-2 border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
