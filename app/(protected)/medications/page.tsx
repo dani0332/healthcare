@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { deleteMedication, markMedicationInactive } from "@/app/actions/medication";
+import {
+  MedicationActionToast,
+  type MedicationToastAction,
+} from "@/components/medications/medication-action-toast";
 import { createClient } from "@/lib/supabase/server";
 import { parseLocalDate, startOfDay } from "@/lib/parse-local-date";
 
@@ -85,14 +89,24 @@ function MedicationCard({
 
   return (
     <article
-      className={`rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px ${
+      className={`relative rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px ${
         active ? "" : "opacity-80"
       }`}
     >
+      <Link
+        href={`/medications/${encodeURIComponent(med.id)}`}
+        aria-label={`View details for ${med.name}`}
+        className="absolute inset-0 rounded-2xl"
+      />
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="relative z-10 min-w-0 flex-1">
           <h2 className="font-display text-xl font-medium tracking-[-0.02em] text-[#1A2E22] sm:text-2xl">
-            {med.name}
+            <Link
+              href={`/medications/${encodeURIComponent(med.id)}`}
+              className="relative z-10 rounded-sm underline-offset-2 hover:underline"
+            >
+              {med.name}
+            </Link>
           </h2>
           <p className="mt-1 text-[15px] leading-relaxed text-[#5C6D5F]">{dosageLine}</p>
           {med.prescribing_doctor?.trim() ? (
@@ -112,7 +126,7 @@ function MedicationCard({
             <p className="mt-3 text-xs leading-relaxed text-[#8A9A8D]">Side effects: {med.side_effects.trim()}</p>
           ) : null}
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="relative z-20 flex shrink-0 flex-wrap gap-2">
           {active ? (
             <form action={markMedicationInactive.bind(null, med.id)}>
               <button
@@ -140,6 +154,15 @@ function MedicationCard({
 export default async function MedicationsListPage({ searchParams }: Props) {
   const params = await searchParams;
   const profileId = readParam(params.profileId)?.trim() ?? "";
+  const medActionParam = readParam(params.medAction);
+  const medAction: MedicationToastAction | null =
+    medActionParam === "updated" ||
+    medActionParam === "refilled" ||
+    medActionParam === "inactive" ||
+    medActionParam === "active" ||
+    medActionParam === "deleted"
+      ? medActionParam
+      : null;
 
   if (!profileId) {
     redirect("/dashboard");
@@ -182,6 +205,7 @@ export default async function MedicationsListPage({ searchParams }: Props) {
 
   return (
     <main className="min-h-full bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+      {medAction ? <MedicationActionToast action={medAction} /> : null}
       <div className="mx-auto max-w-2xl px-4 sm:px-6">
         <Link
           href="/dashboard"
