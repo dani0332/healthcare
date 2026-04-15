@@ -14,6 +14,7 @@ function normalizePassword(value: FormDataEntryValue | null) {
 }
 
 export async function signUp(formData: FormData) {
+  const fullName = String(formData.get("full_name") ?? "").trim();
   const email = normalizeEmail(formData.get("email"));
   const password = normalizePassword(formData.get("password"));
 
@@ -25,10 +26,15 @@ export async function signUp(formData: FormData) {
   const { error } = await supabase.auth.signUp({
     email,
     password,
+    options: {
+      data: {
+        full_name: fullName,
+      },
+    },
   });
 
   if (error) {
-    redirect("/signup?error=Unable+to+create+account");
+    redirect(`/signup?error=${encodeURIComponent(error.message)}`);
   }
 
   redirect("/mfa");
