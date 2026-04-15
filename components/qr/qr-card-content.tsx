@@ -4,13 +4,11 @@ import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 
 type Props = {
-  profileId: string;
   elderName: string;
+  qrUrl: string;
 };
 
-export function QrCardContent({ profileId, elderName }: Props) {
-  const emergencyUrl = `http://localhost:3000/api/emergency/${profileId}`;
-
+export function QrCardContent({ elderName, qrUrl }: Props) {
   return (
     <div className="rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-8 shadow-sm">
       <style jsx global>{`
@@ -39,7 +37,7 @@ export function QrCardContent({ profileId, elderName }: Props) {
 
       <div className="print-only flex flex-col items-center text-center">
         <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-[#7BAE8A]/20">
-          <QRCodeSVG value={emergencyUrl} size={280} includeMargin />
+          <QRCodeSVG value={qrUrl} size={280} includeMargin />
         </div>
         <h2 className="mt-5 text-2xl font-semibold text-[#1a2e22]">{elderName}</h2>
         <p className="mt-2 text-sm text-[#5c6d5f]">Scan for emergency medical information</p>

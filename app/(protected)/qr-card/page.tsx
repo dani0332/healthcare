@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { QrCardContent } from "@/components/qr/qr-card-content";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,6 +19,12 @@ function readParam(value: string | string[] | undefined) {
 export default async function QrCardPage({ searchParams }: Props) {
   const params = await searchParams;
   const profileId = readParam(params.profileId)?.trim() ?? "";
+
+  const headersList = await headers();
+  const host = headersList.get("host") || "localhost:3000";
+  const protocol = host.includes("localhost") ? "http" : "https";
+  const baseUrl = `${protocol}://${host}`;
+  const qrUrl = profileId ? `${baseUrl}/api/emergency/${profileId}` : "";
 
   let elderName = "Care profile";
   let profileError = false;
@@ -68,7 +75,7 @@ export default async function QrCardPage({ searchParams }: Props) {
               We could not find this profile. Please return to dashboard and try again.
             </div>
           ) : (
-            <QrCardContent profileId={profileId} elderName={elderName} />
+            <QrCardContent elderName={elderName} qrUrl={qrUrl} />
           )}
         </div>
 
