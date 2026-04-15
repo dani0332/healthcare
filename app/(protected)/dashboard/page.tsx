@@ -435,13 +435,21 @@ export default async function DashboardPage() {
                       <li key={profile.id}>
                         <article className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px sm:p-6">
                           <div className="flex flex-wrap items-start gap-4">
-                            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#EBF4EE] text-base font-semibold text-[#4A7A5C]">
+                            <Link
+                              href={`/profile/${encodeURIComponent(profile.id)}`}
+                              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#EBF4EE] text-base font-semibold text-[#4A7A5C] transition-all duration-200 hover:-translate-y-px hover:bg-[#dff0e5]"
+                            >
                               {initialsFromName(profile.full_name)}
-                            </div>
+                            </Link>
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-baseline gap-2 gap-y-1">
                                 <h3 className="font-display text-xl font-medium tracking-[-0.02em] text-[#1A2E22]">
-                                  {profile.full_name}
+                                  <Link
+                                    href={`/profile/${encodeURIComponent(profile.id)}`}
+                                    className="transition-colors duration-200 hover:text-[#4A7A5C]"
+                                  >
+                                    {profile.full_name}
+                                  </Link>
                                 </h3>
                                 {age != null && (
                                   <span className="text-sm text-[#5C6D5F]">{age} yrs</span>

@@ -13,6 +13,16 @@ type CreateCareProfileInput = {
   notes: string
 }
 
+type UpdateCareProfileInput = {
+  profileId: string
+  fullName: string
+  dateOfBirth: string
+  bloodType: string
+  medicalConditions: string[]
+  allergies: string[]
+  notes: string
+}
+
 export async function createCareProfile(input: CreateCareProfileInput) {
   const supabase = await createClient()
 
@@ -41,4 +51,58 @@ export async function createCareProfile(input: CreateCareProfileInput) {
 
   revalidatePath('/dashboard')
   redirect('/dashboard')
+}
+
+export async function updateCareProfile(input: UpdateCareProfileInput) {
+  const supabase = await createClient()
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/login')
+  }
+
+  const profileId = input.profileId.trim()
+  if (!profileId) {
+    return { error: 'A care profile id is required.' }
+  }
+
+  const fullName = input.fullName.trim()
+  if (!fullName) {
+    return { error: 'Please enter a full name.' }
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from('care_profiles')
+    .select('id, owner_id')
+    .eq('id', profileId)
+    .single()
+
+  if (profileError || !profile || profile.owner_id !== user.id) {
+    return { error: 'We could not find that profile or you do not have access.' }
+  }
+
+  const { error } = await supabase
+    .from('care_profiles')
+    .update({
+      full_name: fullName,
+      date_of_birth: input.dateOfBirth.trim() || null,
+      blood_type: input.bloodType.trim() || null,
+      medical_conditions: input.medicalConditions,
+      allergies: input.allergies,
+      notes: input.notes.trim() || null,
+    })
+    .eq('id', profileId)
+
+  if (error) {
+    console.error('Supabase update error:', error.message)
+    return { error: error.message }
+  }
+
+  revalidatePath('/dashboard')
+  revalidatePath(`/profile/${profileId}`)
+  revalidatePath(`/profile/${profileId}/edit`)
+  redirect(`/profile/${profileId}?updated=1`)
 }
