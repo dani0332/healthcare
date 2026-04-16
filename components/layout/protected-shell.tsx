@@ -34,6 +34,9 @@ function navActive(pathname: string, href: string, profileLess: boolean) {
   if (base === "/medications") {
     return path.startsWith("/medications");
   }
+  if (base === "/vitals") {
+    return path === "/vitals" || path.startsWith("/vitals/");
+  }
   return path === base || path.startsWith(`${base}/`);
 }
 
@@ -41,13 +44,17 @@ function pageTitleFromPath(pathname: string) {
   if (pathname === "/dashboard" || pathname === "/") return "Dashboard";
   const rules: [string, string][] = [
     ["/medications", "Medications"],
+    ["/vitals", "Health vitals"],
     ["/appointments", "Appointments"],
     ["/documents", "Documents"],
     ["/circle", "Care Circle"],
     ["/notes", "Notes"],
+    ["/checkin", "Daily check-in"],
+    ["/symptoms", "Symptoms"],
     ["/bills", "Bills"],
     ["/ask", "Ask AI"],
     ["/qr-card", "QR Card"],
+    ["/report", "Doctor visit report"],
     ["/profile/new", "New care profile"],
   ];
   for (const [prefix, title] of rules) {
@@ -130,6 +137,33 @@ function NavIconSpark() {
   );
 }
 
+function NavIconHeartPulse() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path d="M3 12h4l2-7 4 14 2-7h6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function NavIconSun() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function NavIconStethoscope() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path d="M6 4v6a6 6 0 0012 0V4" strokeLinecap="round" />
+      <path d="M18 8v1a3 3 0 006 0v-4" strokeLinecap="round" />
+      <circle cx="6" cy="19" r="2" />
+    </svg>
+  );
+}
+
 export function ProtectedShell({
   children,
   fontClassName,
@@ -154,6 +188,12 @@ export function ProtectedShell({
       badge: navBadges.refillsDueWeek,
     },
     {
+      href: withProfile("/vitals", defaultProfileId),
+      label: "Health Vitals",
+      icon: NavIconHeartPulse,
+      profile: true,
+    },
+    {
       href: withProfile("/appointments", defaultProfileId),
       label: "Appointments",
       icon: NavIconCalendar,
@@ -175,6 +215,18 @@ export function ProtectedShell({
       href: withProfile("/notes", defaultProfileId),
       label: "Notes",
       icon: NavIconNote,
+      profile: true,
+    },
+    {
+      href: withProfile("/checkin", defaultProfileId),
+      label: "Daily Check-in",
+      icon: NavIconSun,
+      profile: true,
+    },
+    {
+      href: withProfile("/symptoms", defaultProfileId),
+      label: "Symptoms",
+      icon: NavIconStethoscope,
       profile: true,
     },
     {
@@ -243,7 +295,7 @@ export function ProtectedShell({
     >
       {/* Desktop sidebar */}
       <aside
-        className="fixed bottom-0 left-0 top-0 z-30 hidden w-[220px] flex-col border-r border-white/10 bg-[#1A2E22] text-white md:flex"
+        className="fixed bottom-0 left-0 top-0 z-30 hidden w-[220px] flex-col border-r border-white/10 bg-[#1A2E22] text-white print:hidden md:flex"
         aria-label="Sidebar"
       >
         <div className="border-b border-white/10 px-5 py-6">
@@ -263,8 +315,8 @@ export function ProtectedShell({
         </div>
       </aside>
 
-      <div className="flex min-h-screen flex-col md:pl-[220px]">
-        <header className="sticky top-0 z-20 border-b border-[#E8E0D8] bg-white">
+      <div className="flex min-h-screen flex-col md:pl-[220px] print:pl-0">
+        <header className="sticky top-0 z-20 border-b border-[#E8E0D8] bg-white print:hidden">
           <div className="flex items-center justify-between bg-[#1A2E22] px-3 py-2 md:hidden">
             <MobileNav
               profileId={defaultProfileId || null}

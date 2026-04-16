@@ -1,8 +1,18 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { CheckinReminder } from "@/components/dashboard/checkin-reminder";
+import { TodaysMedicationsSummary } from "@/components/dashboard/todays-medications-summary";
+import { feelingEmoji } from "@/lib/checkin/mood-color";
 import { createClient } from "@/lib/supabase/server";
 import { getBillBucket } from "@/lib/bill-buckets";
-import { parseLocalDate, startOfDay } from "@/lib/parse-local-date";
+import {
+  BP_COLORS,
+  BS_COLORS,
+  bloodSugarMgDl,
+  classifyBloodPressure,
+  classifyBloodSugarMgDl,
+} from "@/lib/health/vitals-classify";
+import { formatLocalYmd, parseLocalDate, startOfDay } from "@/lib/parse-local-date";
 import { formatRelativeTime } from "@/lib/relative-time";
 
 type CareProfileRow = {
@@ -270,6 +280,77 @@ export default async function DashboardPage() {
     recentNotes = (feedRows ?? []) as NoteFeedRow[];
   }
 
+  const todayYmd = formatLocalYmd(now);
+  const doseTodayByProfile: Record<string, { medication_id: string; taken: boolean | null }[]> = {};
+  const latestBpByProfile: Record<string, { systolic: number; diastolic: number } | null> = {};
+  const latestBsByProfile: Record<
+    string,
+    { blood_sugar_value: number; blood_sugar_unit: string | null; blood_sugar_context: string | null } | null
+  > = {};
+  const checkinTodayByProfile: Record<string, { feeling_score: number; mood: string } | null> = {};
+
+  if (hasProfiles && !profilesError) {
+    const { data: doseTodayRows } = await supabase
+      .from("medication_doses")
+      .select("profile_id, medication_id, taken")
+      .in("profile_id", profileIds)
+      .eq("scheduled_date", todayYmd);
+
+    for (const r of doseTodayRows ?? []) {
+      const pid = (r as { profile_id: string }).profile_id;
+      if (!doseTodayByProfile[pid]) doseTodayByProfile[pid] = [];
+      doseTodayByProfile[pid].push({
+        medication_id: (r as { medication_id: string }).medication_id,
+        taken: (r as { taken: boolean | null }).taken,
+      });
+    }
+
+    const { data: vitalDash } = await supabase
+      .from("health_vitals")
+      .select("profile_id, vital_type, systolic, diastolic, blood_sugar_value, blood_sugar_unit, blood_sugar_context")
+      .in("profile_id", profileIds)
+      .order("measured_at", { ascending: false });
+
+    for (const v of vitalDash ?? []) {
+      const pid = (v as { profile_id: string }).profile_id;
+      const vt = (v as { vital_type: string }).vital_type;
+      if (vt === "blood_pressure" && latestBpByProfile[pid] == null) {
+        const systolic = (v as { systolic: number | null }).systolic;
+        const diastolic = (v as { diastolic: number | null }).diastolic;
+        if (systolic != null && diastolic != null) {
+          latestBpByProfile[pid] = { systolic, diastolic };
+        }
+      }
+      if (vt === "blood_sugar" && latestBsByProfile[pid] == null) {
+        const val = (v as { blood_sugar_value: number | null }).blood_sugar_value;
+        if (val != null) {
+          latestBsByProfile[pid] = {
+            blood_sugar_value: val,
+            blood_sugar_unit: (v as { blood_sugar_unit: string | null }).blood_sugar_unit,
+            blood_sugar_context: (v as { blood_sugar_context: string | null }).blood_sugar_context,
+          };
+        }
+      }
+    }
+
+    const { data: checkinsToday } = await supabase
+      .from("daily_checkins")
+      .select("profile_id, feeling_score, mood")
+      .in("profile_id", profileIds)
+      .eq("checkin_date", todayYmd);
+
+    for (const c of checkinsToday ?? []) {
+      checkinTodayByProfile[(c as { profile_id: string }).profile_id] = {
+        feeling_score: (c as { feeling_score: number }).feeling_score,
+        mood: (c as { mood: string }).mood,
+      };
+    }
+  }
+
+  const checkinReminderItems = list
+    .filter((p) => !checkinTodayByProfile[p.id])
+    .map((p) => ({ profileId: p.id, elderName: p.full_name }));
+
   const globalNextAppointment = allFutureAppointments[0] ?? null;
   const globalNextDays = globalNextAppointment
     ? daysUntilAppointment(globalNextAppointment.appointment_date, now)
@@ -427,6 +508,9 @@ export default async function DashboardPage() {
 
             <div className="grid gap-8 lg:grid-cols-3">
               <div className="space-y-6 lg:col-span-2">
+                {checkinReminderItems.length > 0 ? (
+                  <CheckinReminder items={checkinReminderItems} todayYmd={todayYmd} />
+                ) : null}
                 <ul className="space-y-6">
                   {list.map((profile) => {
                     const profileMeds = medsByProfile[profile.id] ?? [];
@@ -444,6 +528,23 @@ export default async function DashboardPage() {
                     const nextAppointmentLabel = formatDateTime(nextAppointment?.appointment_date ?? null);
                     const age = calcAge(profile.date_of_birth, now);
                     const conditions = profile.medical_conditions ?? [];
+                    const doseRowsToday = doseTodayByProfile[profile.id] ?? [];
+                    const medIds = activeMeds.map((m) => m.id);
+                    let takenCount = 0;
+                    for (const id of medIds) {
+                      const d = doseRowsToday.find((x) => x.medication_id === id);
+                      if (d?.taken === true) takenCount += 1;
+                    }
+                    const bp = latestBpByProfile[profile.id];
+                    const bs = latestBsByProfile[profile.id];
+                    const bpDec = bp ? classifyBloodPressure(bp.systolic, bp.diastolic) : null;
+                    const bsDec = bs
+                      ? classifyBloodSugarMgDl(
+                          bloodSugarMgDl(bs.blood_sugar_value, bs.blood_sugar_unit === "mmol/L" ? "mmol/L" : "mg/dL"),
+                          bs.blood_sugar_context ?? "Random",
+                        )
+                      : null;
+                    const checkin = checkinTodayByProfile[profile.id];
 
                     return (
                       <li key={profile.id}>
@@ -570,6 +671,83 @@ export default async function DashboardPage() {
                             </Link>
                           </div>
 
+                          <div className="mt-5 space-y-4">
+                            <TodaysMedicationsSummary
+                              profileId={profile.id}
+                              elderName={profile.full_name}
+                              scheduledDate={todayYmd}
+                              takenCount={takenCount}
+                              totalCount={activeMedCount}
+                            />
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <div className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-4">
+                                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7BAE8A]">Latest BP</p>
+                                {bp && bpDec ? (
+                                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                                    <span className="font-display text-lg text-[#1A2E22]">
+                                      {bp.systolic}/{bp.diastolic}
+                                    </span>
+                                    <span
+                                      className="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white"
+                                      style={{ backgroundColor: BP_COLORS[bpDec.bucket] }}
+                                    >
+                                      {bpDec.label}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <p className="mt-2 text-sm text-[#8A9A8D]">No readings yet</p>
+                                )}
+                              </div>
+                              <div className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-4">
+                                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#89B8D4]">Latest glucose</p>
+                                {bs && bsDec ? (
+                                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                                    <span className="font-display text-lg text-[#1A2E22]">
+                                      {bs.blood_sugar_value} {bs.blood_sugar_unit ?? "mg/dL"}
+                                    </span>
+                                    <span
+                                      className="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white"
+                                      style={{ backgroundColor: BS_COLORS[bsDec.bucket] }}
+                                    >
+                                      {bsDec.label}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <p className="mt-2 text-sm text-[#8A9A8D]">No readings yet</p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Link
+                                href={`/vitals?profileId=${encodeURIComponent(profile.id)}`}
+                                className="inline-flex rounded-full bg-[#7BAE8A] px-4 py-2 text-xs font-semibold text-white hover:opacity-95 sm:text-sm"
+                              >
+                                Log vitals
+                              </Link>
+                              {checkin ? (
+                                <span className="inline-flex items-center gap-2 rounded-full border border-[#7BAE8A]/40 bg-[#EBF4EE] px-4 py-2 text-xs font-semibold text-[#2d5c3d] sm:text-sm">
+                                  <span className="text-base" aria-hidden>
+                                    {feelingEmoji(checkin.feeling_score)}
+                                  </span>
+                                  Checked in · {checkin.mood}
+                                </span>
+                              ) : (
+                                <Link
+                                  href={`/checkin?profileId=${encodeURIComponent(profile.id)}`}
+                                  className="inline-flex rounded-full border border-[#E8B86D] bg-[#FDF0E8] px-4 py-2 text-xs font-semibold text-[#8b4a24] sm:text-sm"
+                                >
+                                  Check in today
+                                </Link>
+                              )}
+                              <Link
+                                href={`/symptoms?profileId=${encodeURIComponent(profile.id)}`}
+                                className="inline-flex rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-xs font-semibold text-[#5C6D5F] sm:text-sm"
+                              >
+                                Symptoms
+                              </Link>
+                            </div>
+                          </div>
+
                           <div className="mt-5 flex flex-wrap gap-2">
                             <Link
                               href={`/medications?profileId=${encodeURIComponent(profile.id)}`}
@@ -588,6 +766,18 @@ export default async function DashboardPage() {
                               className="inline-flex items-center justify-center rounded-full border-2 border-[#F2A97E] bg-white px-3 py-1.5 text-xs font-semibold text-[#b85a2c] transition-all duration-200 hover:bg-[#FDF0E8] sm:text-sm"
                             >
                               Notes
+                            </Link>
+                            <Link
+                              href={`/vitals?profileId=${encodeURIComponent(profile.id)}`}
+                              className="inline-flex items-center justify-center rounded-full border-2 border-[#7BAE8A] bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition-all duration-200 hover:bg-[#EBF4EE] sm:text-sm"
+                            >
+                              Vitals
+                            </Link>
+                            <Link
+                              href={`/checkin?profileId=${encodeURIComponent(profile.id)}`}
+                              className="inline-flex items-center justify-center rounded-full border-2 border-[#E8B86D] bg-white px-3 py-1.5 text-xs font-semibold text-[#8b4a24] transition-all duration-200 hover:bg-[#FDF0E8] sm:text-sm"
+                            >
+                              Check-in
                             </Link>
                             <Link
                               href={`/ask?profileId=${encodeURIComponent(profile.id)}`}

@@ -88,6 +88,13 @@ body {
   }
 }
 
+@keyframes kincareConfettiFall {
+  to {
+    transform: translateY(120vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
 .onboarding-checkmark::before {
   content: "";
   display: block;

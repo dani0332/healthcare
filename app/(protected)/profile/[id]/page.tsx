@@ -323,6 +323,12 @@ export default async function CareProfileDetailPage({ params, searchParams }: Pr
                 Edit profile
               </Link>
               <Link
+                href={`/report?profileId=${encodeURIComponent(profileId)}`}
+                className="inline-flex items-center justify-center rounded-full border border-[#A89CC8]/50 bg-white px-4 py-2 text-sm font-semibold text-[#6f628f] transition-all duration-200 hover:bg-[#f1edf8]"
+              >
+                Generate report
+              </Link>
+              <Link
                 href={`/qr-card?profileId=${encodeURIComponent(profileId)}`}
                 className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#4A7A5C]"
               >

@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KinCare
+
+KinCare is a family care coordination platform for managing medications, appointments, documents, health logs, and care-circle collaboration in one place.
+
+## Documentation
+
+- [Health Schema Verification](docs/health-schema-verification.md)
+- Product Requirements Document (stored externally as Word document)
+- Business Plan (stored externally as Word document)
+
+## Tech Stack
+
+- Framework: Next.js 14 (App Router)
+- Language: TypeScript
+- Styling: Tailwind CSS
+- Database & Auth: Supabase
+- Cloud: Vercel
+- AI: Anthropic Claude API
+- Email: Resend
+- Drug Database: OpenFDA API
 
 ## Getting Started
 
-First, run the development server:
+1. Clone the repository.
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Copy `.env.local.example` to `.env.local`.
+4. Add required environment variables to `.env.local`.
+5. Start the development server:
+   ```bash
+   npm run dev
+   ```
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Then open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Project Structure
+
+```text
+kincare/
+├─ app/                # Next.js App Router pages, layouts, server actions, and API routes
+│  ├─ (auth)/          # Authentication routes (login, signup, MFA)
+│  ├─ (protected)/     # Authenticated product experience (dashboard, meds, vitals, etc.)
+│  ├─ actions/         # Server actions for data mutations and workflows
+│  └─ api/             # Route handlers (AI chat, emergency endpoints, etc.)
+├─ components/         # Reusable UI and feature components (forms, trackers, layout)
+├─ lib/                # Shared utilities, integrations, Supabase clients, domain helpers
+├─ public/             # Static assets
+├─ docs/               # Internal project documentation and verification checklists
+├─ next.config.ts      # Next.js configuration
+└─ package.json        # Scripts, dependencies, and project metadata
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Where to start
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+#### 1) Adding a new feature page
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Create a route in `app/(protected)/<feature>/page.tsx` (server component by default).
+- Build reusable UI in `components/<feature>/` and keep interactive parts in client components (`"use client"`).
+- Add/update data mutations in `app/actions/<feature>.ts` and revalidate affected paths.
+- Link the page from navigation (`components/layout/protected-shell.tsx` and `components/layout/mobile-nav.tsx`) if needed.
 
-## Learn More
+#### 2) Adding a new API route
 
-To learn more about Next.js, take a look at the following resources:
+- Create `route.ts` under `app/api/<endpoint>/` (or nested dynamic segments as needed).
+- Validate auth/permissions first, then parse input and return typed JSON responses.
+- Keep business logic in `lib/` helpers when possible to avoid route-level bloat.
+- Test with local calls (browser/fetch/Postman) and confirm expected status codes and errors.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+#### 3) Adding a new server action
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Add the action in `app/actions/<domain>.ts` with `"use server"` at the top.
+- Fetch the current user via Supabase auth, enforce profile ownership/access checks, then write to DB.
+- Return clear error payloads (or redirects where appropriate) and call `revalidatePath(...)` for impacted pages.
+- Invoke the action from forms/components and handle pending/error UI with `useTransition`.

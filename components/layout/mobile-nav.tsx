@@ -19,6 +19,8 @@ function withProfile(path: string, profileId: string | null) {
 function isActive(pathname: string, href: string) {
   const base = href.split('?')[0]
   if (base === '/dashboard') return pathname === '/dashboard' || pathname === '/'
+  if (base === '/medications') return pathname.startsWith('/medications')
+  if (base === '/vitals') return pathname === '/vitals' || pathname.startsWith('/vitals/')
   return pathname === base || pathname.startsWith(`${base}/`)
 }
 
@@ -82,10 +84,13 @@ export function MobileNav({ profileId, userEmail, userInitials }: Props) {
   const links = [
     { label: 'Dashboard', href: '/dashboard' },
     { label: 'Medications', href: withProfile('/medications', profileId) },
+    { label: 'Health Vitals', href: withProfile('/vitals', profileId) },
     { label: 'Appointments', href: withProfile('/appointments', profileId) },
     { label: 'Documents', href: withProfile('/documents', profileId) },
     { label: 'Care Circle', href: withProfile('/circle', profileId) },
     { label: 'Notes', href: withProfile('/notes', profileId) },
+    { label: 'Daily Check-in', href: withProfile('/checkin', profileId) },
+    { label: 'Symptoms', href: withProfile('/symptoms', profileId) },
     { label: 'Bills', href: withProfile('/bills', profileId) },
     { label: 'Ask AI', href: withProfile('/ask', profileId) },
   ]
