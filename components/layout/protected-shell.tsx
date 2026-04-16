@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
-import { useCallback, useEffect, useState } from "react";
+import { MobileNav } from "@/components/layout/mobile-nav";
 
 type NavBadge = {
   overdueBills: number;
@@ -140,19 +140,7 @@ export function ProtectedShell({
   navBadges,
 }: Props) {
   const pathname = usePathname();
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const isOnboarding = (pathname ?? "").startsWith("/onboarding");
-
-  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
-
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeDrawer();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drawerOpen, closeDrawer]);
 
   const pageTitle = pageTitleFromPath(pathname ?? "");
 
@@ -255,7 +243,7 @@ export function ProtectedShell({
     >
       {/* Desktop sidebar */}
       <aside
-        className="fixed bottom-0 left-0 top-0 z-30 hidden w-[220px] flex-col border-r border-white/10 bg-[#1A2E22] text-white lg:flex"
+        className="fixed bottom-0 left-0 top-0 z-30 hidden w-[220px] flex-col border-r border-white/10 bg-[#1A2E22] text-white md:flex"
         aria-label="Sidebar"
       >
         <div className="border-b border-white/10 px-5 py-6">
@@ -275,82 +263,47 @@ export function ProtectedShell({
         </div>
       </aside>
 
-      {/* Mobile drawer */}
-      <div
-        className={`fixed inset-0 z-40 bg-black/40 transition-opacity duration-200 lg:hidden ${
-          drawerOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-        }`}
-        aria-hidden={!drawerOpen}
-        onClick={closeDrawer}
-      />
-      <aside
-        className={`fixed bottom-0 left-0 top-0 z-50 flex w-[min(288px,88vw)] max-w-full flex-col border-r border-white/10 bg-[#1A2E22] text-white shadow-xl transition-transform duration-200 ease-out lg:hidden ${
-          drawerOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-        aria-hidden={!drawerOpen}
-      >
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
-          <Link href="/dashboard" className="font-display text-xl tracking-[-0.02em]" onClick={closeDrawer}>
-            <span className="font-semibold text-[#7BAE8A]">Kin</span>
-            <span className="font-normal text-white">Care</span>
-          </Link>
-          <button
-            type="button"
-            className="rounded-lg p-2 text-white/70 transition-all duration-200 hover:bg-white/10 hover:text-white"
-            aria-label="Close menu"
-            onClick={closeDrawer}
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        </div>
-        {renderNav(closeDrawer)}
-        <div className="mt-auto border-t border-white/10 p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold text-white">
-              {userInitials}
-            </div>
-            <p className="truncate text-xs text-white/60">{userEmail}</p>
-          </div>
-        </div>
-      </aside>
-
-      <div className="flex min-h-screen flex-col lg:pl-[220px]">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-[#E8E0D8] bg-white px-4 py-3 sm:px-6">
-          <button
-            type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E8E0D8] text-[#1A2E22] transition-all duration-200 hover:bg-[#F3EEE8] lg:hidden"
-            aria-label="Open menu"
-            aria-expanded={drawerOpen}
-            onClick={() => setDrawerOpen(true)}
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          </button>
-
-          <h1 className="font-display min-w-0 flex-1 text-lg font-medium tracking-[-0.02em] text-[#1A2E22] sm:text-xl lg:max-w-[200px]">
-            {pageTitle}
-          </h1>
-
-          <p className="order-last w-full text-center text-sm text-[#5C6D5F] sm:order-none sm:flex-1 sm:whitespace-nowrap lg:text-[15px]">
-            {greetingLine}
-          </p>
-
-          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-            <span className="hidden items-center gap-1.5 rounded-full border border-[#7BAE8A]/30 bg-[#EBF4EE] px-2.5 py-1 text-xs font-medium text-[#4A7A5C] sm:inline-flex">
+      <div className="flex min-h-screen flex-col md:pl-[220px]">
+        <header className="sticky top-0 z-20 border-b border-[#E8E0D8] bg-white">
+          <div className="flex items-center justify-between bg-[#1A2E22] px-3 py-2 md:hidden">
+            <MobileNav
+              profileId={defaultProfileId || null}
+              userEmail={userEmail || null}
+              userInitials={userInitials}
+            />
+            <Link href="/dashboard" className="font-display text-lg tracking-[-0.02em] text-white">
+              <span className="font-semibold text-[#7BAE8A]">Kin</span>
+              <span className="font-normal text-white">Care</span>
+            </Link>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7BAE8A]/30 bg-[#EBF4EE] px-2 py-1 text-[10px] font-medium text-[#4A7A5C]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#7BAE8A]" aria-hidden />
               HIPAA Secure
             </span>
-            <form action={signOut}>
-              <button
-                type="submit"
-                className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-1.5 text-xs font-semibold text-[#1A2E22] transition-all duration-200 hover:border-[#7BAE8A]/40 hover:bg-white sm:px-4 sm:text-sm"
-              >
-                Sign out
-              </button>
-            </form>
+          </div>
+
+          <div className="hidden flex-wrap items-center gap-3 px-4 py-3 sm:px-6 md:flex">
+            <h1 className="font-display min-w-0 flex-1 text-lg font-medium tracking-[-0.02em] text-[#1A2E22] sm:text-xl md:max-w-[200px]">
+            {pageTitle}
+            </h1>
+
+            <p className="order-last w-full text-center text-sm text-[#5C6D5F] sm:order-none sm:flex-1 sm:whitespace-nowrap md:text-[15px]">
+            {greetingLine}
+            </p>
+
+            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+              <span className="hidden items-center gap-1.5 rounded-full border border-[#7BAE8A]/30 bg-[#EBF4EE] px-2.5 py-1 text-xs font-medium text-[#4A7A5C] sm:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#7BAE8A]" aria-hidden />
+                HIPAA Secure
+              </span>
+              <form action={signOut}>
+                <button
+                  type="submit"
+                  className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-1.5 text-xs font-semibold text-[#1A2E22] transition-all duration-200 hover:border-[#7BAE8A]/40 hover:bg-white sm:px-4 sm:text-sm"
+                >
+                  Sign out
+                </button>
+              </form>
+            </div>
           </div>
         </header>
 

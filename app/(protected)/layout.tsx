@@ -89,7 +89,7 @@ export default async function ProtectedLayout({
     .order("created_at", { ascending: false });
 
   const profileIds = (profiles ?? []).map((p) => p.id as string);
-  const defaultProfileId = profileIds[0] ?? "";
+  const firstProfileId = profileIds[0] ?? "";
 
   let overdueBills = 0;
   let refillsDueWeek = 0;
@@ -128,7 +128,7 @@ export default async function ProtectedLayout({
       <IdleTimeout />
       <ProtectedShell
         fontClassName={`${lora.variable} ${dmSans.variable}`}
-        defaultProfileId={defaultProfileId}
+        defaultProfileId={firstProfileId}
         userEmail={user.email}
         userInitials={initials}
         greetingLine={greetingLine(first)}
