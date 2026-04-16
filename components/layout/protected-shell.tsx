@@ -141,6 +141,7 @@ export function ProtectedShell({
 }: Props) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const isOnboarding = (pathname ?? "").startsWith("/onboarding");
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
@@ -237,6 +238,16 @@ export function ProtectedShell({
       })}
     </nav>
   );
+
+  if (isOnboarding) {
+    return (
+      <div
+        className={`kincare-protected min-h-screen ${fontClassName} font-[family-name:var(--font-dm-sans),ui-sans-serif,system-ui,sans-serif]`}
+      >
+        <div className="flex min-h-screen flex-col">{children}</div>
+      </div>
+    );
+  }
 
   return (
     <div

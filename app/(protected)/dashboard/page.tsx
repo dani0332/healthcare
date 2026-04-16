@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getBillBucket } from "@/lib/bill-buckets";
 import { parseLocalDate, startOfDay } from "@/lib/parse-local-date";
@@ -127,6 +128,19 @@ function timelineDotClass(profileId: string) {
 
 export default async function DashboardPage() {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  const onboardingCompleted =
+    (user.user_metadata as Record<string, unknown> | undefined)?.onboarding_completed;
+  if (onboardingCompleted === false) {
+    redirect("/onboarding");
+  }
 
   const { data: profiles, error: profilesError } = await supabase
     .from("care_profiles")

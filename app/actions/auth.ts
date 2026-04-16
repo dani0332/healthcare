@@ -29,6 +29,7 @@ export async function signUp(formData: FormData) {
     options: {
       data: {
         full_name: fullName,
+        onboarding_completed: false,
       },
     },
   });
@@ -65,4 +66,30 @@ export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+export async function completeOnboarding() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  const nextMetadata = {
+    ...(user.user_metadata ?? {}),
+    onboarding_completed: true,
+  };
+
+  const { error } = await supabase.auth.updateUser({
+    data: nextMetadata,
+  });
+
+  if (error) {
+    redirect("/onboarding/complete");
+  }
+
+  redirect("/dashboard");
 }
