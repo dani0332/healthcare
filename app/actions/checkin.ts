@@ -51,9 +51,9 @@ export async function logCheckin(input: LogCheckinInput): Promise<{ error?: stri
     checkin_date: checkinDate,
     feeling_score: input.feelingScore,
     medications_taken: input.medicationsTaken,
-    appetite: input.appetite.trim(),
-    sleep_quality: input.sleepQuality.trim(),
-    mood: input.mood.trim(),
+    appetite: input.appetite.trim().toLowerCase(),
+    sleep_quality: input.sleepQuality.trim().toLowerCase(),
+    mood: input.mood.trim().toLowerCase(),
     notes: input.notes.trim() || null,
     logged_by: user.id,
     logged_by_name: loggedByNameFromUser(user),
@@ -64,10 +64,9 @@ export async function logCheckin(input: LogCheckinInput): Promise<{ error?: stri
   });
 
   if (error) {
-    console.error("daily_checkins upsert:", error.message);
+    console.error("daily_checkins upsert:", error.message, error.code, error.details, error.hint);
     return {
-      error:
-        "Could not save check-in. Ensure daily_checkins has a unique constraint on (profile_id, checkin_date).",
+      error: error.message,
     };
   }
 

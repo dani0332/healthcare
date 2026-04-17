@@ -83,6 +83,7 @@ export default async function ProtectedLayout({
   }
 
   /* Most recently created profile first — used as default profileId for sidebar list links. */
+  // TODO: make sidebar profileId dynamic based on active profile
   const { data: profiles } = await supabase
     .from("care_profiles")
     .select("id")

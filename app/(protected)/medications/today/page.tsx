@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { DoseTracker } from "@/components/medications/dose-tracker";
+import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 import {
   adherenceForDay,
   adherenceStreakEndingOn,
@@ -29,16 +32,27 @@ function dotClass(status: ReturnType<typeof adherenceForDay>, future: boolean) {
 
 export default async function MedicationsTodayPage({ searchParams }: Props) {
   const q = await searchParams;
-  const profileId = readParam(q.profileId)?.trim() ?? "";
-  if (!profileId) {
-    redirect("/medications");
-  }
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+
+  const { data: profileRows } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, date_of_birth")
+    .eq("owner_id", user.id)
+    .order("full_name", { ascending: true });
+
+  const profiles = (profileRows ?? []).map((p) => ({
+    id: p.id as string,
+    full_name: p.full_name as string,
+    date_of_birth: (p.date_of_birth as string | null) ?? null,
+  }));
+
+  const active = resolveActiveProfileOrRedirect(profiles, readParam(q.profileId), "/medications/today");
+  const profileId = active.id;
 
   const { data: profile, error: profileErr } = await supabase
     .from("care_profiles")
@@ -103,6 +117,14 @@ export default async function MedicationsTodayPage({ searchParams }: Props) {
           </svg>
           Back to medications
         </Link>
+
+        {profiles.length > 1 ? (
+          <div className="mt-6">
+            <Suspense fallback={<div className="h-16 rounded-2xl border border-[#E8E0D8] bg-white/60" aria-hidden />}>
+              <ProfileSelectorNav profiles={profiles} selectedProfileId={profileId} />
+            </Suspense>
+          </div>
+        ) : null}
 
         <header className="mt-6">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Today</p>

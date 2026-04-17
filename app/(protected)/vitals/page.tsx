@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { VitalsPageClient } from "@/components/vitals/vitals-page-client";
 import { createClient } from "@/lib/supabase/server";
 import type { VitalRow } from "@/lib/health/vitals-stats";
+import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -14,16 +17,27 @@ function readParam(value: string | string[] | undefined) {
 
 export default async function VitalsPage({ searchParams }: Props) {
   const q = await searchParams;
-  const profileId = readParam(q.profileId)?.trim() ?? "";
-  if (!profileId) {
-    redirect("/dashboard");
-  }
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+
+  const { data: profileRows } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, date_of_birth")
+    .eq("owner_id", user.id)
+    .order("full_name", { ascending: true });
+
+  const profiles = (profileRows ?? []).map((p) => ({
+    id: p.id as string,
+    full_name: p.full_name as string,
+    date_of_birth: (p.date_of_birth as string | null) ?? null,
+  }));
+
+  const active = resolveActiveProfileOrRedirect(profiles, readParam(q.profileId), "/vitals");
+  const profileId = active.id;
 
   const { data: profile, error: pErr } = await supabase
     .from("care_profiles")
@@ -56,9 +70,18 @@ export default async function VitalsPage({ searchParams }: Props) {
         </Link>
         <header className="mt-4">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Health</p>
-          <h1 className="font-display text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">Vitals</h1>
-          <p className="mt-2 text-[#5C6D5F]">{profile.full_name as string}</p>
+          <h1 className="font-display text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+            Vitals for {profile.full_name as string}
+          </h1>
         </header>
+
+        {profiles.length > 1 ? (
+          <div className="mt-6">
+            <Suspense fallback={<div className="h-16 rounded-2xl border border-[#E8E0D8] bg-white/60" aria-hidden />}>
+              <ProfileSelectorNav profiles={profiles} selectedProfileId={profileId} />
+            </Suspense>
+          </div>
+        ) : null}
 
         <div className="mt-8">
           <VitalsPageClient
