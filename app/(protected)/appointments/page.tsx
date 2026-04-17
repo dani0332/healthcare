@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { deleteAppointment } from "@/app/actions/appointment";
+import { AppointmentsCalendar, type AppointmentCalendarRow } from "@/components/appointments/appointments-calendar";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = {
@@ -19,27 +19,6 @@ type AppointmentRow = {
 
 function readParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
-}
-
-function monthHeading(dateValue: string) {
-  const date = new Date(dateValue);
-  if (Number.isNaN(date.getTime())) return "Unknown month";
-  return date.toLocaleString(undefined, { month: "long", year: "numeric" }).toUpperCase();
-}
-
-function dayLabel(dateValue: string) {
-  const date = new Date(dateValue);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString(undefined, { weekday: "short", day: "numeric" });
-}
-
-function timeLabel(dateValue: string) {
-  const date = new Date(dateValue);
-  if (Number.isNaN(date.getTime())) return "Time TBD";
-  return date.toLocaleString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  });
 }
 
 export default async function AppointmentsPage({ searchParams }: Props) {
@@ -64,18 +43,8 @@ export default async function AppointmentsPage({ searchParams }: Props) {
     }
   }
 
-  const byMonth = new Map<string, AppointmentRow[]>();
-  for (const appt of appointments) {
-    const key = monthHeading(appt.appointment_date);
-    const current = byMonth.get(key) ?? [];
-    current.push(appt);
-    byMonth.set(key, current);
-  }
-
-  const nowIso = new Date().toISOString();
-
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-[#F3EEE8]">
       <div className="mx-auto w-full max-w-3xl px-6 py-10">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">
           KinCare
@@ -130,63 +99,10 @@ export default async function AppointmentsPage({ searchParams }: Props) {
               </Link>
             </div>
           ) : (
-            <div className="space-y-8">
-              {Array.from(byMonth.entries()).map(([month, items]) => (
-                <section key={month}>
-                  <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">
-                    {month}
-                  </h2>
-                  <ul className="mt-3 space-y-3">
-                    {items.map((appt) => {
-                      const isPast = appt.appointment_date < nowIso;
-                      return (
-                        <li
-                          key={appt.id}
-                          className={`rounded-xl border border-[#7BAE8A]/20 bg-white px-4 py-3 shadow-sm ${isPast ? "opacity-50" : ""}`}
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-[#1a2e22]">
-                                <span className="text-[#45785A]">{dayLabel(appt.appointment_date)}</span>{" "}
-                                — {appt.title}
-                              </p>
-                              <p className="mt-1 text-sm text-[#2d4a38]">
-                                {appt.doctor_name?.trim()
-                                  ? `${appt.doctor_name} @ ${timeLabel(appt.appointment_date)}`
-                                  : timeLabel(appt.appointment_date)}
-                              </p>
-                              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                                {appt.specialty?.trim() && (
-                                  <span className="rounded-full border border-[#F2A97E]/45 bg-[#F2A97E]/12 px-2.5 py-0.5 font-semibold text-[#8b4a24]">
-                                    {appt.specialty}
-                                  </span>
-                                )}
-                                {appt.location?.trim() && (
-                                  <span className="text-[#5c6d5f]">{appt.location}</span>
-                                )}
-                              </div>
-                              {appt.notes?.trim() && (
-                                <p className="mt-2 text-sm text-[#5c6d5f]">
-                                  {appt.notes}
-                                </p>
-                              )}
-                            </div>
-                            <form action={deleteAppointment.bind(null, appt.id)}>
-                              <button
-                                type="submit"
-                                className="rounded-lg border border-[#c45c4a]/35 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] hover:bg-[#fdf4f2]"
-                              >
-                                Delete
-                              </button>
-                            </form>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              ))}
-            </div>
+            <AppointmentsCalendar
+              profileId={profileId}
+              appointments={appointments as AppointmentCalendarRow[]}
+            />
           )}
         </div>
 
