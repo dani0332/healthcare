@@ -234,13 +234,6 @@ export function VitalsPageClient({ profileId, profileName, vitals, currentUserId
             </div>
           ) : null}
         </div>
-
-        <Link
-          href={`/report?profileId=${encodeURIComponent(profileId)}`}
-          className="ml-auto rounded-full border border-[#A89CC8]/45 bg-white px-4 py-2 text-sm font-semibold text-[#6f628f] hover:bg-[#f1edf8]"
-        >
-          Full doctor report
-        </Link>
       </div>
 
       {moreModalOpen ? (

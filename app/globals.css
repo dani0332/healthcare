@@ -107,3 +107,46 @@ body {
   transform-origin: left top;
   animation: onboarding-checkmark-draw 0.6s ease-out both;
 }
+
+/* Printable health report */
+@media print {
+  @page {
+    size: letter;
+    margin: 0.75in;
+  }
+
+  .kincare-report {
+    background: white !important;
+    color: #000 !important;
+    font-size: 11pt;
+  }
+
+  .health-report-article {
+    font-size: 11pt;
+  }
+
+  .report-section-card {
+    break-inside: avoid;
+  }
+
+  .report-break-before {
+    break-before: page;
+  }
+
+  .report-table {
+    font-size: 10pt;
+  }
+
+  .report-table thead {
+    display: table-header-group;
+  }
+
+  .report-table th,
+  .report-table td {
+    break-inside: avoid;
+  }
+
+  .report-disclaimer {
+    break-inside: avoid;
+  }
+}

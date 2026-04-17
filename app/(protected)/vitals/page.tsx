@@ -65,9 +65,17 @@ export default async function VitalsPage({ searchParams }: Props) {
   return (
     <main className="min-h-full bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <Link href="/dashboard" className="text-sm font-medium text-[#45785A] hover:underline">
-          ← Dashboard
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link href="/dashboard" className="text-sm font-medium text-[#45785A] hover:underline">
+            ← Dashboard
+          </Link>
+          <Link
+            href={`/report?profileId=${encodeURIComponent(profileId)}`}
+            className="inline-flex items-center rounded-full border border-[#7BAE8A] bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition-colors hover:bg-[#EBF4EE]"
+          >
+            Share with doctor
+          </Link>
+        </div>
         <header className="mt-4">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Health</p>
           <h1 className="font-display text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">

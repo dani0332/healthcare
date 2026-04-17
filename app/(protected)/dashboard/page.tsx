@@ -669,6 +669,20 @@ export default async function DashboardPage() {
                               <p className="font-display mt-1 text-lg font-medium text-[#1A2E22]">{circleMemberCount}</p>
                               <p className="mt-1 text-xs text-[#8A9A8D]">Members</p>
                             </Link>
+                            <Link
+                              href={`/report?profileId=${encodeURIComponent(profile.id)}`}
+                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#7BAE8A]/45 hover:shadow-sm"
+                            >
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7BAE8A]">Report</p>
+                              <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#45785A]">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" strokeLinejoin="round" />
+                                  <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" strokeLinecap="round" />
+                                </svg>
+                                Generate
+                              </p>
+                              <p className="mt-1 text-xs text-[#8A9A8D]">Health PDF</p>
+                            </Link>
                           </div>
 
                           <div className="mt-5 space-y-4">
