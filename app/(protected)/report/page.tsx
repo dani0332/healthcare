@@ -4,12 +4,14 @@ import { AppointmentsSection } from "@/components/report/appointments-section";
 import { MedicationsSection } from "@/components/report/medications-section";
 import { NotesSection } from "@/components/report/notes-section";
 import { ReportDisclaimer } from "@/components/report/report-disclaimer";
+import { ReportInteractionsSection } from "@/components/report/interactions-section";
 import { ReportPatientSummaryCard, ReportPrintBanner, ReportScreenHeading } from "@/components/report/report-header";
 import { SymptomsSection } from "@/components/report/symptoms-section";
 import { VitalsSection } from "@/components/report/vitals-section";
 import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { computeMedicationAdherence, type ActiveMed, type DoseSlice } from "@/lib/health/report-metrics";
+import { checkDrugInteractions } from "@/lib/fda-interactions";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 import type { VitalRow } from "@/lib/health/vitals-stats";
 import { addDaysYmd, formatLocalYmd } from "@/lib/parse-local-date";
@@ -150,6 +152,11 @@ export default async function ReportPage({ searchParams }: Props) {
     medications.map((m) => m.prescribing_doctor?.trim()).find((d) => d) ??
     "— (add prescribing doctor on medications)";
 
+  const interactionWarnings =
+    medications.length >= 2
+      ? await checkDrugInteractions(medications.slice(0, 8).map((m) => ({ id: m.id, name: m.name })))
+      : [];
+
   const vitals = (vitalsRes.data ?? []) as VitalRow[];
   const bpRows = vitals.filter((v) => v.vital_type === "blood_pressure");
   const bsRows = vitals.filter((v) => v.vital_type === "blood_sugar");
@@ -216,6 +223,8 @@ export default async function ReportPage({ searchParams }: Props) {
             perMed={adherence.perMed}
             now={now}
           />
+
+          <ReportInteractionsSection interactions={interactionWarnings} />
 
           <VitalsSection bpRows={bpRows} bsRows={bsRows} dateRangeLabel={dateRangeLabel} />
 

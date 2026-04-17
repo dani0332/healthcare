@@ -6,6 +6,7 @@ import {
   type MedicationToastAction,
 } from "@/components/medications/medication-action-toast";
 import { MedicationDetailActions } from "@/components/medications/medication-detail-actions";
+import { InteractionChecker } from "@/components/medications/interaction-checker";
 import { RefillTracker } from "@/components/medications/refill-tracker";
 import { createClient } from "@/lib/supabase/server";
 import { parseLocalDate, startOfDay } from "@/lib/parse-local-date";
@@ -123,7 +124,15 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
     .order("created_at", { ascending: false })
     .limit(3);
 
+  const { data: activeMedsForInteractions } = await supabase
+    .from("medications")
+    .select("id, name, dosage")
+    .eq("profile_id", med.profile_id)
+    .eq("is_active", true)
+    .order("name", { ascending: true });
+
   const notes = (matchingNotes ?? []) as NoteRow[];
+  const interactionMeds = (activeMedsForInteractions ?? []) as { id: string; name: string; dosage: string | null }[];
   const medActionParam = readParam(query.medAction);
   const medAction: MedicationToastAction | null =
     medActionParam === "updated" ||
@@ -220,6 +229,18 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
             </div>
           </article>
         </section>
+
+        {interactionMeds.length >= 2 ? (
+          <InteractionChecker
+            profileId={med.profile_id}
+            medications={interactionMeds.map((m) => ({
+              id: m.id,
+              name: m.name,
+              dosage: m.dosage ?? "",
+            }))}
+            onlyForMedicationId={med.id}
+          />
+        ) : null}
 
         <section className="mt-5 rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
           <h2 className="font-display text-xl text-[#1A2E22]">Medication Photo</h2>

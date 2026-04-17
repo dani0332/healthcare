@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { deleteMedication, markMedicationInactive } from "@/app/actions/medication";
+import { InteractionChecker } from "@/components/medications/interaction-checker";
 import {
   MedicationActionToast,
   type MedicationToastAction,
@@ -261,6 +262,17 @@ export default async function MedicationsListPage({ searchParams }: Props) {
             ) : (
               activeMeds.map((med) => <MedicationCard key={med.id} med={med} now={now} active />)
             )}
+
+            {!medError && activeMeds.length >= 2 ? (
+              <InteractionChecker
+                profileId={profileId}
+                medications={activeMeds.map((m) => ({
+                  id: m.id,
+                  name: m.name,
+                  dosage: m.dosage ?? "",
+                }))}
+              />
+            ) : null}
 
             {inactiveMeds.length > 0 && (
               <details className="group mt-8 rounded-2xl border border-[#E8E0D8] bg-white/90 p-1 shadow-sm open:pb-4">
