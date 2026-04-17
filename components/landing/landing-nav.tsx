@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 function scrollToHash(hash: string) {
   if (!hash || hash === "#") return;
@@ -14,6 +15,8 @@ function scrollToHash(hash: string) {
 export function LandingNav() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const pathname = usePathname();
+  const onHome = pathname === "/";
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -50,13 +53,10 @@ export function LandingNav() {
       }`}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-6">
-        <a
-          href="#top"
+        <Link
+          href="/"
           className="group flex shrink-0 items-baseline gap-0 transition-opacity duration-200 hover:opacity-90"
-          onClick={(e) => {
-            e.preventDefault();
-            window.scrollTo({ top: 0, behavior: "smooth" });
-            window.history.replaceState(null, "", "/");
+          onClick={() => {
             close();
           }}
         >
@@ -66,12 +66,18 @@ export function LandingNav() {
           <span className="font-display text-xl font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-2xl">
             Care
           </span>
-        </a>
+        </Link>
 
         <nav className="hidden items-center gap-8 md:flex" aria-label="Primary">
-          {navLink("#features", "Features")}
-          {navLink("#how-it-works", "How it works")}
-          {navLink("#testimonials", "Testimonials")}
+          {onHome ? navLink("#features", "Features") : <Link key="/#features" href="/#features" className="text-[17px] leading-[1.75] text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--text-primary)]">Features</Link>}
+          {onHome ? navLink("#how-it-works", "How it works") : <Link key="/#how-it-works" href="/#how-it-works" className="text-[17px] leading-[1.75] text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--text-primary)]">How it works</Link>}
+          {onHome ? navLink("#testimonials", "Testimonials") : <Link key="/#testimonials" href="/#testimonials" className="text-[17px] leading-[1.75] text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--text-primary)]">Testimonials</Link>}
+          <Link
+            href="/pricing"
+            className="text-[17px] leading-[1.75] text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--text-primary)]"
+          >
+            Pricing
+          </Link>
           <Link
             href="/login"
             className="text-[17px] leading-[1.75] text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--text-primary)]"
@@ -122,9 +128,16 @@ export function LandingNav() {
         }`}
       >
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-4">
-          {navLink("#features", "Features")}
-          {navLink("#how-it-works", "How it works")}
-          {navLink("#testimonials", "Testimonials")}
+          {onHome ? navLink("#features", "Features") : <Link key="/#features-mobile" href="/#features" className="text-[17px] leading-[1.75] text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--text-primary)]" onClick={close}>Features</Link>}
+          {onHome ? navLink("#how-it-works", "How it works") : <Link key="/#how-it-works-mobile" href="/#how-it-works" className="text-[17px] leading-[1.75] text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--text-primary)]" onClick={close}>How it works</Link>}
+          {onHome ? navLink("#testimonials", "Testimonials") : <Link key="/#testimonials-mobile" href="/#testimonials" className="text-[17px] leading-[1.75] text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--text-primary)]" onClick={close}>Testimonials</Link>}
+          <Link
+            href="/pricing"
+            className="text-[17px] leading-[1.75] text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--text-primary)]"
+            onClick={close}
+          >
+            Pricing
+          </Link>
           <Link
             href="/login"
             className="mt-2 border-t border-[var(--cream-dark)] pt-3 text-[17px] text-[var(--text-secondary)] transition-all duration-200 hover:text-[var(--text-primary)]"
