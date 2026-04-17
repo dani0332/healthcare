@@ -1,8 +1,12 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { NoteForm } from "@/components/notes/note-form";
 import { NoteItem, type NoteItemData } from "@/components/notes/note-item";
 import { NotesFeedRefresh } from "@/components/notes/notes-feed-refresh";
+import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -13,32 +17,54 @@ function readParam(value: string | string[] | undefined) {
 }
 
 export default async function NotesPage({ searchParams }: Props) {
-  const params = await searchParams;
-  const profileId = readParam(params.profileId)?.trim() ?? "";
-
+  const q = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: profileRows } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, date_of_birth")
+    .eq("owner_id", user.id)
+    .order("full_name", { ascending: true });
+
+  const profiles = (profileRows ?? []).map((p) => ({
+    id: p.id as string,
+    full_name: p.full_name as string,
+    date_of_birth: (p.date_of_birth as string | null) ?? null,
+  }));
+
+  const active = resolveActiveProfileOrRedirect(profiles, readParam(q.profileId), "/notes");
+  const profileId = active.id;
+
+  const { data: profile, error: pErr } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, owner_id")
+    .eq("id", profileId)
+    .single();
+
+  if (pErr || !profile || profile.owner_id !== user.id) redirect("/dashboard");
+
+  const elderName = ((profile.full_name as string) ?? "").trim() || "This profile";
 
   let notes: NoteItemData[] = [];
   let notesError = false;
 
-  if (profileId) {
-    const { data, error } = await supabase
-      .from("notes")
-      .select("id, author_id, author_name, content, created_at")
-      .eq("profile_id", profileId)
-      .order("created_at", { ascending: false });
+  const { data, error } = await supabase
+    .from("notes")
+    .select("id, author_id, author_name, content, created_at")
+    .eq("profile_id", profileId)
+    .order("created_at", { ascending: false });
 
-    if (error) {
-      notesError = true;
-    } else {
-      notes = (data ?? []) as NoteItemData[];
-    }
+  if (error) {
+    notesError = true;
+  } else {
+    notes = (data ?? []) as NoteItemData[];
   }
 
-  const currentUserId = user?.id ?? "";
+  const currentUserId = user.id;
   const total = notes.length;
 
   return (
@@ -48,40 +74,29 @@ export default async function NotesPage({ searchParams }: Props) {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">
           KinCare
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#1a2e22]">Care notes</h1>
+        <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
+          {elderName}&apos;s Notes
+        </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
           Share updates and observations so everyone supporting this profile stays in sync.
         </p>
 
+        {profiles.length > 1 ? (
+          <div className="mt-6">
+            <Suspense fallback={<div className="h-16 rounded-2xl border border-[#E8E0D8] bg-white/60" aria-hidden />}>
+              <ProfileSelectorNav profiles={profiles} selectedProfileId={profileId} />
+            </Suspense>
+          </div>
+        ) : null}
+
         <div className="mt-8 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
-            {profileId && (
-              <p className="text-sm font-medium text-[#45785A]">
-                {total} note{total === 1 ? "" : "s"}
-              </p>
-            )}
+            <p className="text-sm font-medium text-[#45785A]">
+              {total} note{total === 1 ? "" : "s"}
+            </p>
           </div>
 
-          {!profileId ? (
-            <div className="rounded-xl border border-[#F2A97E]/35 bg-[#F2A97E]/10 px-4 py-5 text-sm text-[#5c3d28]">
-              <p className="font-medium text-[#2d4a38]">Choose a care profile first</p>
-              <p className="mt-2 leading-relaxed">
-                Open the dashboard and tap <span className="font-semibold">Notes</span> on a
-                profile, or add{" "}
-                <code className="rounded bg-white/80 px-1.5 py-0.5 text-xs text-[#1a2e22]">
-                  ?profileId=
-                </code>{" "}
-                to the URL.
-              </p>
-              <Link
-                href="/dashboard"
-                className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#6a9e7a]"
-              >
-                Go to dashboard
-              </Link>
-            </div>
-          ) : (
             <>
               <div className="rounded-xl border border-[#7BAE8A]/20 bg-white/90 p-5 shadow-sm">
                 <h2 className="text-lg font-semibold text-[#1a2e22]">Post an update</h2>
@@ -114,7 +129,6 @@ export default async function NotesPage({ searchParams }: Props) {
                 )}
               </div>
             </>
-          )}
         </div>
 
         <p className="mt-6 text-center text-sm text-[#5c6d5f]">

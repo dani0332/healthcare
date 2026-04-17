@@ -1,15 +1,14 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { QrCardContent } from "@/components/qr/qr-card-content";
+import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
-
-type ProfileRow = {
-  id: string;
-  full_name: string | null;
 };
 
 function readParam(value: string | string[] | undefined) {
@@ -17,32 +16,43 @@ function readParam(value: string | string[] | undefined) {
 }
 
 export default async function QrCardPage({ searchParams }: Props) {
-  const params = await searchParams;
-  const profileId = readParam(params.profileId)?.trim() ?? "";
+  const q = await searchParams;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: profileRows } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, date_of_birth")
+    .eq("owner_id", user.id)
+    .order("full_name", { ascending: true });
+
+  const profiles = (profileRows ?? []).map((p) => ({
+    id: p.id as string,
+    full_name: p.full_name as string,
+    date_of_birth: (p.date_of_birth as string | null) ?? null,
+  }));
+
+  const active = resolveActiveProfileOrRedirect(profiles, readParam(q.profileId), "/qr-card");
+  const profileId = active.id;
+
+  const { data: profile, error: pErr } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, owner_id")
+    .eq("id", profileId)
+    .single();
+
+  if (pErr || !profile || profile.owner_id !== user.id) redirect("/dashboard");
+
+  const elderName = ((profile.full_name as string) ?? "").trim() || "Care profile";
 
   const headersList = await headers();
   const host = headersList.get("host") || "localhost:3000";
   const protocol = host.includes("localhost") ? "http" : "https";
   const baseUrl = `${protocol}://${host}`;
-  const qrUrl = profileId ? `${baseUrl}/api/emergency/${profileId}` : "";
-
-  let elderName = "Care profile";
-  let profileError = false;
-
-  if (profileId) {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("care_profiles")
-      .select("id, full_name")
-      .eq("id", profileId)
-      .single();
-
-    if (error) {
-      profileError = true;
-    } else {
-      elderName = ((data as ProfileRow).full_name ?? "Care profile").trim() || "Care profile";
-    }
-  }
+  const qrUrl = `${baseUrl}/api/emergency/${profileId}`;
 
   return (
     <main className="min-h-screen bg-white">
@@ -50,33 +60,23 @@ export default async function QrCardPage({ searchParams }: Props) {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">
           KinCare
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#1a2e22]">QR Emergency Card</h1>
+        <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
+          QR card for {elderName}
+        </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
           Print this card and keep it accessible for first responders.
         </p>
 
+        {profiles.length > 1 ? (
+          <div className="mt-6">
+            <Suspense fallback={<div className="h-16 rounded-2xl border border-[#E8E0D8] bg-white/60" aria-hidden />}>
+              <ProfileSelectorNav profiles={profiles} selectedProfileId={profileId} />
+            </Suspense>
+          </div>
+        ) : null}
+
         <div className="mt-8">
-          {!profileId ? (
-            <div className="rounded-2xl border border-[#F2A97E]/35 bg-[#F2A97E]/10 px-5 py-6 text-sm text-[#5c3d28]">
-              <p className="font-medium text-[#2d4a38]">Choose a care profile first</p>
-              <p className="mt-2">
-                Go to your dashboard and open <span className="font-semibold">QR Card</span> from a
-                profile.
-              </p>
-              <Link
-                href="/dashboard"
-                className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#6a9e7a]"
-              >
-                Go to dashboard
-              </Link>
-            </div>
-          ) : profileError ? (
-            <div className="rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-5 py-6 text-sm text-[#7a3d32]">
-              We could not find this profile. Please return to dashboard and try again.
-            </div>
-          ) : (
-            <QrCardContent elderName={elderName} qrUrl={qrUrl} />
-          )}
+          <QrCardContent elderName={elderName} qrUrl={qrUrl} />
         </div>
 
         <p className="mt-6 text-center text-sm text-[#5c6d5f]">

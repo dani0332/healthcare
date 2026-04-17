@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { ChatInterface } from "@/components/ai/chat-interface";
+import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -11,39 +15,39 @@ function readParam(value: string | string[] | undefined) {
 }
 
 export default async function AskPage({ searchParams }: Props) {
-  const params = await searchParams;
-  const profileId = readParam(params.profileId)?.trim() ?? "";
-
+  const q = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
 
-  let elderNameForChat = "someone you support";
-  let pageTitle = "Ask KinCare AI";
-  let profileAllowed = false;
+  const { data: profileRows } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, date_of_birth")
+    .eq("owner_id", user.id)
+    .order("full_name", { ascending: true });
 
-  if (profileId && user) {
-    const { data: profile } = await supabase
-      .from("care_profiles")
-      .select("full_name, owner_id")
-      .eq("id", profileId)
-      .single();
+  const profiles = (profileRows ?? []).map((p) => ({
+    id: p.id as string,
+    full_name: p.full_name as string,
+    date_of_birth: (p.date_of_birth as string | null) ?? null,
+  }));
 
-    if (!profile || profile.owner_id !== user.id) {
-      profileAllowed = false;
-      pageTitle = "Profile not found";
-    } else {
-      profileAllowed = true;
-      const name = (profile.full_name as string | undefined)?.trim();
-      if (name) {
-        elderNameForChat = name;
-        pageTitle = `Ask about ${name}'s care`;
-      } else {
-        pageTitle = "Ask about this care profile";
-      }
-    }
-  }
+  const active = resolveActiveProfileOrRedirect(profiles, readParam(q.profileId), "/ask");
+  const profileId = active.id;
+
+  const { data: profile, error: pErr } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, owner_id")
+    .eq("id", profileId)
+    .single();
+
+  if (pErr || !profile || profile.owner_id !== user.id) redirect("/dashboard");
+
+  const name = ((profile.full_name as string) ?? "").trim();
+  const elderNameForChat = name || "someone you support";
+  const pageTitle = name ? `Ask about ${name}'s care` : "Ask about this care profile";
 
   return (
     <main className="min-h-screen bg-white">
@@ -51,49 +55,23 @@ export default async function AskPage({ searchParams }: Props) {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">
           KinCare
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#1a2e22]">{pageTitle}</h1>
+        <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">{pageTitle}</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
           KinCare AI uses your profile, medications, and appointments to give practical, plain-language
           guidance. It is not a substitute for a clinician.
         </p>
 
+        {profiles.length > 1 ? (
+          <div className="mt-6">
+            <Suspense fallback={<div className="h-16 rounded-2xl border border-[#E8E0D8] bg-white/60" aria-hidden />}>
+              <ProfileSelectorNav profiles={profiles} selectedProfileId={profileId} />
+            </Suspense>
+          </div>
+        ) : null}
+
         <div className="mt-8 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
           <div className="mb-6 h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
-          {profileId && !profileAllowed ? (
-            <div className="rounded-xl border border-[#7BAE8A]/30 bg-[#7BAE8A]/10 px-4 py-5 text-sm text-[#2d4a38]">
-              <p className="font-medium">We could not open this care profile</p>
-              <p className="mt-2 leading-relaxed text-[#5c6d5f]">
-                This link may be invalid, or the profile may belong to another account. Open KinCare AI
-                from your dashboard on a profile you manage.
-              </p>
-              <Link
-                href="/dashboard"
-                className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#6a9e7a]"
-              >
-                Go to dashboard
-              </Link>
-            </div>
-          ) : profileAllowed ? (
-            <ChatInterface profileId={profileId} elderName={elderNameForChat} />
-          ) : (
-            <div className="rounded-xl border border-[#F2A97E]/35 bg-[#F2A97E]/10 px-4 py-5 text-sm text-[#5c3d28]">
-              <p className="font-medium text-[#2d4a38]">Choose a care profile first</p>
-              <p className="mt-2 leading-relaxed">
-                Open the dashboard and tap <span className="font-semibold">Ask AI</span> on a
-                profile, or add{" "}
-                <code className="rounded bg-white/80 px-1.5 py-0.5 text-xs text-[#1a2e22]">
-                  ?profileId=
-                </code>{" "}
-                to the URL with a valid profile id.
-              </p>
-              <Link
-                href="/dashboard"
-                className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#6a9e7a]"
-              >
-                Go to dashboard
-              </Link>
-            </div>
-          )}
+          <ChatInterface profileId={profileId} elderName={elderNameForChat} />
         </div>
 
         <p className="mt-6 text-center text-sm text-[#5c6d5f]">

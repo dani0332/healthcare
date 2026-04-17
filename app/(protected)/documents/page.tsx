@@ -1,7 +1,11 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { DocumentRowActions } from "@/components/documents/document-row-actions";
 import { UploadForm } from "@/components/documents/upload-form";
+import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -113,26 +117,51 @@ function FileIcon({ document }: { document: DocumentRow }) {
 }
 
 export default async function DocumentsPage({ searchParams }: Props) {
-  const params = await searchParams;
-  const profileId = readParam(params.profileId)?.trim() ?? "";
-
+  const q = await searchParams;
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: profileRows } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, date_of_birth")
+    .eq("owner_id", user.id)
+    .order("full_name", { ascending: true });
+
+  const profiles = (profileRows ?? []).map((p) => ({
+    id: p.id as string,
+    full_name: p.full_name as string,
+    date_of_birth: (p.date_of_birth as string | null) ?? null,
+  }));
+
+  const active = resolveActiveProfileOrRedirect(profiles, readParam(q.profileId), "/documents");
+  const profileId = active.id;
+
+  const { data: profile, error: pErr } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, owner_id")
+    .eq("id", profileId)
+    .single();
+
+  if (pErr || !profile || profile.owner_id !== user.id) redirect("/dashboard");
+
+  const elderName = ((profile.full_name as string) ?? "").trim() || "This profile";
 
   let documents: DocumentRow[] = [];
   let documentsError = false;
 
-  if (profileId) {
-    const { data, error } = await supabase
-      .from("documents")
-      .select("id, created_at, profile_id, name, description, category, file_type, file_size")
-      .eq("profile_id", profileId)
-      .order("created_at", { ascending: false });
+  const { data, error } = await supabase
+    .from("documents")
+    .select("id, created_at, profile_id, name, description, category, file_type, file_size")
+    .eq("profile_id", profileId)
+    .order("created_at", { ascending: false });
 
-    if (error) {
-      documentsError = true;
-    } else {
-      documents = (data ?? []) as DocumentRow[];
-    }
+  if (error) {
+    documentsError = true;
+  } else {
+    documents = (data ?? []) as DocumentRow[];
   }
 
   const grouped = new Map<string, DocumentRow[]>();
@@ -151,47 +180,34 @@ export default async function DocumentsPage({ searchParams }: Props) {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">
           KinCare
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#1a2e22]">
-          Document vault
+        <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
+          {elderName}&apos;s Documents
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
           Store insurance cards, prescriptions, and other records securely. Downloads use a
           short-lived private link — file paths are never shown on this page.
         </p>
 
+        {profiles.length > 1 ? (
+          <div className="mt-6">
+            <Suspense fallback={<div className="h-16 rounded-2xl border border-[#E8E0D8] bg-white/60" aria-hidden />}>
+              <ProfileSelectorNav profiles={profiles} selectedProfileId={profileId} />
+            </Suspense>
+          </div>
+        ) : null}
+
         <div className="mt-8 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
-            {profileId && (
-              <Link
-                href={`/documents?profileId=${encodeURIComponent(profileId)}#upload`}
-                className="inline-flex items-center justify-center rounded-lg bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
-              >
-                Upload document
-              </Link>
-            )}
+            <Link
+              href={`/documents?profileId=${encodeURIComponent(profileId)}#upload`}
+              className="inline-flex items-center justify-center rounded-lg bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
+            >
+              Upload document
+            </Link>
           </div>
 
-          {!profileId ? (
-            <div className="rounded-xl border border-[#F2A97E]/35 bg-[#F2A97E]/10 px-4 py-5 text-sm text-[#5c3d28]">
-              <p className="font-medium text-[#2d4a38]">Choose a care profile first</p>
-              <p className="mt-2 leading-relaxed">
-                Open the dashboard and select <span className="font-semibold">Documents</span> on a
-                profile, or add{" "}
-                <code className="rounded bg-white/80 px-1.5 py-0.5 text-xs text-[#1a2e22]">
-                  ?profileId=
-                </code>{" "}
-                to the URL.
-              </p>
-              <Link
-                href="/dashboard"
-                className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#6a9e7a]"
-              >
-                Go to dashboard
-              </Link>
-            </div>
-          ) : (
-            <>
+          <>
               <div id="upload" className="scroll-mt-8 rounded-xl border border-[#7BAE8A]/20 bg-white/90 p-5 shadow-sm">
                 <h2 className="text-lg font-semibold text-[#1a2e22]">Upload</h2>
                 <p className="mt-1 text-sm text-[#5c6d5f]">Add a new file to this profile&apos;s vault.</p>
@@ -255,8 +271,7 @@ export default async function DocumentsPage({ searchParams }: Props) {
                   </div>
                 )}
               </div>
-            </>
-          )}
+          </>
         </div>
 
         <p className="mt-6 text-center text-sm text-[#5c6d5f]">

@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { deleteMedication, markMedicationInactive } from "@/app/actions/medication";
 import { InteractionChecker } from "@/components/medications/interaction-checker";
 import {
   MedicationActionToast,
   type MedicationToastAction,
 } from "@/components/medications/medication-action-toast";
+import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { parseLocalDate, startOfDay } from "@/lib/parse-local-date";
+import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -154,7 +157,6 @@ function MedicationCard({
 
 export default async function MedicationsListPage({ searchParams }: Props) {
   const params = await searchParams;
-  const profileId = readParam(params.profileId)?.trim() ?? "";
   const medActionParam = readParam(params.medAction);
   const medAction: MedicationToastAction | null =
     medActionParam === "updated" ||
@@ -165,10 +167,6 @@ export default async function MedicationsListPage({ searchParams }: Props) {
       ? medActionParam
       : null;
 
-  if (!profileId) {
-    redirect("/dashboard");
-  }
-
   const supabase = await createClient();
   const {
     data: { user },
@@ -177,6 +175,21 @@ export default async function MedicationsListPage({ searchParams }: Props) {
   if (!user) {
     redirect("/login");
   }
+
+  const { data: profileRows } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, date_of_birth")
+    .eq("owner_id", user.id)
+    .order("full_name", { ascending: true });
+
+  const profiles = (profileRows ?? []).map((p) => ({
+    id: p.id as string,
+    full_name: p.full_name as string,
+    date_of_birth: (p.date_of_birth as string | null) ?? null,
+  }));
+
+  const active = resolveActiveProfileOrRedirect(profiles, readParam(params.profileId), "/medications");
+  const profileId = active.id;
 
   const { data: profile, error: profileError } = await supabase
     .from("care_profiles")
@@ -254,6 +267,14 @@ export default async function MedicationsListPage({ searchParams }: Props) {
             </Link>
           </div>
         </div>
+
+        {profiles.length > 1 ? (
+          <div className="mt-6">
+            <Suspense fallback={<div className="h-16 rounded-2xl border border-[#E8E0D8] bg-white/60" aria-hidden />}>
+              <ProfileSelectorNav profiles={profiles} selectedProfileId={profileId} />
+            </Suspense>
+          </div>
+        ) : null}
 
         {medError && (
           <p className="mt-6 rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">

@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { InviteForm } from "@/components/circle/invite-form";
+import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -42,63 +46,77 @@ function statusBadgeClass(status: string | null) {
 }
 
 export default async function CirclePage({ searchParams }: Props) {
-  const params = await searchParams
-  const profileId = readParam(params.profileId)?.trim() ?? "";
-
+  const q = await searchParams;
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: profileRows } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, date_of_birth")
+    .eq("owner_id", user.id)
+    .order("full_name", { ascending: true });
+
+  const profiles = (profileRows ?? []).map((p) => ({
+    id: p.id as string,
+    full_name: p.full_name as string,
+    date_of_birth: (p.date_of_birth as string | null) ?? null,
+  }));
+
+  const active = resolveActiveProfileOrRedirect(profiles, readParam(q.profileId), "/circle");
+  const profileId = active.id;
+
+  const { data: profile, error: pErr } = await supabase
+    .from("care_profiles")
+    .select("id, full_name, owner_id")
+    .eq("id", profileId)
+    .single();
+
+  if (pErr || !profile || profile.owner_id !== user.id) redirect("/dashboard");
+
+  const elderName = ((profile.full_name as string) ?? "").trim() || "This profile";
 
   let members: CircleMemberRow[] = [];
   let membersError = false;
 
-  if (profileId) {
-    const { data, error } = await supabase
-      .from("care_circle_members")
-      .select("id, created_at, profile_id, user_id, email, full_name, role, status")
-      .eq("profile_id", profileId)
-      .order("created_at", { ascending: true });
+  const { data, error } = await supabase
+    .from("care_circle_members")
+    .select("id, created_at, profile_id, user_id, email, full_name, role, status")
+    .eq("profile_id", profileId)
+    .order("created_at", { ascending: true });
 
-    if (error) {
-      membersError = true;
-    } else {
-      members = (data ?? []) as CircleMemberRow[];
-    }
+  if (error) {
+    membersError = true;
+  } else {
+    members = (data ?? []) as CircleMemberRow[];
   }
 
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-[#F3EEE8]">
       <div className="mx-auto w-full max-w-2xl px-6 py-10">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">
           KinCare
         </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#1a2e22]">
-          Care circle
+        <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
+          {elderName}&apos;s Care circle
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
           Invite family or helpers, assign roles, and keep everyone on the same page.
         </p>
 
+        {profiles.length > 1 ? (
+          <div className="mt-6">
+            <Suspense fallback={<div className="h-16 rounded-2xl border border-[#E8E0D8] bg-white/60" aria-hidden />}>
+              <ProfileSelectorNav profiles={profiles} selectedProfileId={profileId} />
+            </Suspense>
+          </div>
+        ) : null}
+
         <div className="mt-8 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
           <div className="mb-8 h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
 
-          {!profileId ? (
-            <div className="rounded-xl border border-[#F2A97E]/35 bg-[#F2A97E]/10 px-4 py-5 text-sm text-[#5c3d28]">
-              <p className="font-medium text-[#2d4a38]">Select a care profile</p>
-              <p className="mt-2 leading-relaxed">
-                Open the dashboard and choose <span className="font-semibold">Manage circle</span>{' '}
-                on a profile, or add{' '}
-                <code className="rounded bg-white/80 px-1.5 py-0.5 text-xs text-[#1a2e22]">
-                  ?profileId=
-                </code>{' '}
-                to the URL.
-              </p>
-              <Link
-                href="/dashboard"
-                className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#6a9e7a]"
-              >
-                Go to dashboard
-              </Link>
-            </div>
-          ) : (
             <>
               <h2 className="text-lg font-semibold text-[#1a2e22]">Members</h2>
               {membersError ? (
@@ -153,7 +171,6 @@ export default async function CirclePage({ searchParams }: Props) {
                 </div>
               </div>
             </>
-          )}
         </div>
 
         <p className="mt-6 text-center text-sm text-[#5c6d5f]">
