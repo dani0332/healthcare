@@ -16,6 +16,17 @@ export type CreateMedicationInput = {
   sideEffects: string
 }
 
+export type ImportMedicationInput = {
+  name: string
+  dosage: string | null
+  frequency: string | null
+  prescribingDoctor: string | null
+  pharmacy: string | null
+  refillDate: string | null
+  notes: string | null
+  needsReview: boolean
+}
+
 export type UpdateMedicationInput = {
   medicationId: string
   name: string
@@ -353,4 +364,101 @@ export async function markAsRefilled(
   revalidatePath(`/medications/${id}`)
   revalidatePath('/dashboard')
   return {}
+}
+
+export async function importMedications(
+  profileId: string,
+  medications: ImportMedicationInput[],
+): Promise<{ imported: number; errors: string[]; firstNeedsReviewMedicationId?: string }> {
+  const pid = profileId.trim()
+  if (!pid) {
+    return { imported: 0, errors: ['A care profile is required.'] }
+  }
+  if (!Array.isArray(medications) || medications.length === 0) {
+    return { imported: 0, errors: ['No medications to import.'] }
+  }
+  if (medications.length > 50) {
+    return { imported: 0, errors: ['You can import up to 50 medications at once.'] }
+  }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/login')
+  }
+
+  const { data: profile, error: profileErr } = await supabase
+    .from('care_profiles')
+    .select('id, owner_id')
+    .eq('id', pid)
+    .single()
+
+  if (profileErr || !profile || profile.owner_id !== user.id) {
+    return { imported: 0, errors: ['You do not have access to this profile.'] }
+  }
+
+  const rows: Array<{
+    profile_id: string
+    name: string
+    dosage: string | null
+    frequency: string | null
+    prescribing_doctor: string | null
+    pharmacy: string | null
+    refill_date: string | null
+    uses: null
+    side_effects: null
+    notes: string | null
+    is_active: true
+  }> = []
+  let firstNeedsReviewIndex = -1
+
+  for (const m of medications) {
+      const name = m.name?.trim() ?? ''
+      if (!name) continue
+      const rawNotes = m.notes?.trim() || null
+      const notes = m.needsReview
+        ? `[Needs review] ${rawNotes ?? ''}`.trim()
+        : rawNotes
+      if (m.needsReview && firstNeedsReviewIndex === -1) {
+        firstNeedsReviewIndex = rows.length
+      }
+      rows.push({
+        profile_id: pid,
+        name,
+        dosage: m.dosage?.trim() || null,
+        frequency: m.frequency?.trim() || null,
+        prescribing_doctor: m.prescribingDoctor?.trim() || null,
+        pharmacy: m.pharmacy?.trim() || null,
+        refill_date: m.refillDate?.trim() || null,
+        uses: null,
+        side_effects: null,
+        notes: notes || null,
+        is_active: true as const,
+      })
+    }
+
+  if (rows.length === 0) {
+    return { imported: 0, errors: ['No valid medication names were found.'] }
+  }
+
+  const { data, error } = await supabase
+    .from('medications')
+    .insert(rows)
+    .select('id')
+  if (error) {
+    console.error('Supabase medication batch import error:', error.message)
+    return { imported: 0, errors: ['Could not import medications. Please try again.'] }
+  }
+
+  const firstNeedsReviewMedicationId =
+    firstNeedsReviewIndex >= 0
+      ? (data?.[firstNeedsReviewIndex] as { id?: string } | undefined)?.id
+      : undefined
+
+  revalidatePath('/medications')
+  revalidatePath('/dashboard')
+  return { imported: rows.length, errors: [], firstNeedsReviewMedicationId }
 }

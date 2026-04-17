@@ -152,7 +152,7 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
   })();
 
   return (
-    <main className="min-h-full bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+    <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
       {medAction ? <MedicationActionToast action={medAction} /> : null}
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <nav className="text-sm text-[#8A9A8D]">

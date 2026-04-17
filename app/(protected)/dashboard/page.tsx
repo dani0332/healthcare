@@ -377,7 +377,7 @@ export default async function DashboardPage() {
     totalOverdueBills > 0 ? "Overdue / due soon" : totalDueSoonBills > 0 ? "Due soon" : "Bills";
 
   return (
-    <main className="min-h-full bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+    <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>

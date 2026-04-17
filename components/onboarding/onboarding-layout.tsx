@@ -28,7 +28,7 @@ export function OnboardingLayout({
   primaryHref,
 }: Props) {
   return (
-    <main className="min-h-full bg-[#F3EEE8] px-4 py-8 sm:py-12">
+    <main className="min-h-screen bg-[#F3EEE8] px-4 py-8 sm:py-12">
       <div className="mx-auto w-full max-w-[600px]">
         <div className="mb-5 text-center font-display text-3xl tracking-[-0.02em]">
           <span className="font-semibold text-[#7BAE8A]">Kin</span>

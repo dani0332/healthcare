@@ -30,7 +30,7 @@ export default async function EditProfileStubPage({ params }: Props) {
   }
 
   return (
-    <main className="min-h-full bg-[#F3EEE8] px-4 py-10 sm:px-6">
+    <main className="min-h-screen bg-[#F3EEE8] px-4 py-10 sm:px-6">
       <div className="mx-auto max-w-3xl rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">

@@ -42,7 +42,7 @@ export default async function NotesPage({ searchParams }: Props) {
   const total = notes.length;
 
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-[#F3EEE8]">
       <NotesFeedRefresh />
       <div className="mx-auto w-full max-w-2xl px-6 py-10">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">

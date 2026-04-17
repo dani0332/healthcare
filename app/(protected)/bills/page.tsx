@@ -96,7 +96,7 @@ export default async function BillsPage({ searchParams }: Props) {
   const hasAnyBills = bills.length > 0;
 
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-[#F3EEE8]">
       <div className="mx-auto w-full max-w-3xl px-6 py-10">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#1a2e22]">Bill tracker</h1>

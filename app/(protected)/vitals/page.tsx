@@ -63,7 +63,7 @@ export default async function VitalsPage({ searchParams }: Props) {
   const vitals = (vitalRows ?? []) as VitalRow[];
 
   return (
-    <main className="min-h-full bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+    <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/dashboard" className="text-sm font-medium text-[#45785A] hover:underline">

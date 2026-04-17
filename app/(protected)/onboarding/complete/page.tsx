@@ -60,7 +60,7 @@ export default async function OnboardingCompletePage({ searchParams }: Props) {
   }
 
   return (
-    <main className="min-h-full bg-[#F3EEE8] px-4 py-8 sm:py-12">
+    <main className="min-h-screen bg-[#F3EEE8] px-4 py-8 sm:py-12">
       <div className="mx-auto w-full max-w-[640px]">
         <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-8">
           <div className="mx-auto mb-4 h-16 w-16 rounded-full bg-[#EBF4EE] p-1">

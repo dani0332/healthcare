@@ -188,7 +188,7 @@ export default async function ReportPage({ searchParams }: Props) {
     ) : null;
 
   return (
-    <main className="kincare-report min-h-full bg-[#F3EEE8] pb-12 pt-6 print:bg-white sm:pb-16 sm:pt-8">
+    <main className="kincare-report min-h-screen bg-[#F3EEE8] pb-12 pt-6 print:bg-white sm:pb-16 sm:pt-8">
       <div className="mx-auto max-w-4xl px-4 print:max-w-none print:px-0 sm:px-6">
         <ReportScreenHeading
           elderName={elderName}

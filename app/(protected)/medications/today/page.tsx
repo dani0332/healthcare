@@ -106,7 +106,7 @@ export default async function MedicationsTodayPage({ searchParams }: Props) {
   const elderName = (profile.full_name as string) ?? "them";
 
   return (
-    <main className="min-h-full bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+    <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
       <div className="mx-auto max-w-2xl px-4 sm:px-6">
         <Link
           href={`/medications?profileId=${encodeURIComponent(profileId)}`}

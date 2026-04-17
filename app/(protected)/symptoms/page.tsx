@@ -80,7 +80,7 @@ export default async function SymptomsPage({ searchParams }: Props) {
   const distinctSymptoms = Array.from(new Set(list.map((r) => r.symptom).filter(Boolean))).sort((a, b) => a.localeCompare(b));
 
   return (
-    <main className="min-h-full bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+    <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <Link href="/dashboard" className="text-sm font-medium text-[#45785A] hover:underline">
           ← Dashboard

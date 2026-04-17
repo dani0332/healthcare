@@ -190,22 +190,31 @@ export default async function MedicationsListPage({ searchParams }: Props) {
 
   const elderName = (profile.full_name as string)?.trim() || "This profile";
 
-  const { data: medRows, error: medError } = await supabase
+  const { data: activeRows, error: medError } = await supabase
     .from("medications")
     .select(
       "id, name, dosage, frequency, prescribing_doctor, pharmacy, refill_date, side_effects, is_active",
     )
     .eq("profile_id", profileId)
+    .eq("is_active", true)
     .order("name", { ascending: true });
 
-  const all = (medRows ?? []) as MedicationRow[];
-  const activeMeds = all.filter((m) => m.is_active === true);
-  const inactiveMeds = all.filter((m) => m.is_active === false);
+  const { data: inactiveRows } = await supabase
+    .from("medications")
+    .select(
+      "id, name, dosage, frequency, prescribing_doctor, pharmacy, refill_date, side_effects, is_active",
+    )
+    .eq("profile_id", profileId)
+    .eq("is_active", false)
+    .order("name", { ascending: true });
+
+  const activeMeds = (activeRows ?? []) as MedicationRow[];
+  const inactiveMeds = (inactiveRows ?? []) as MedicationRow[];
   const now = new Date();
-  const hasAny = all.length > 0;
+  const hasAny = activeMeds.length + inactiveMeds.length > 0;
 
   return (
-    <main className="min-h-full bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+    <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
       {medAction ? <MedicationActionToast action={medAction} /> : null}
       <div className="mx-auto max-w-2xl px-4 sm:px-6">
         <Link
@@ -227,12 +236,23 @@ export default async function MedicationsListPage({ searchParams }: Props) {
               {elderName}&apos;s Medications
             </h1>
           </div>
-          <Link
-            href={`/medications/new?profileId=${encodeURIComponent(profileId)}`}
-            className="inline-flex items-center justify-center rounded-2xl bg-[#F2A97E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:opacity-95"
-          >
-            Add medication
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/medications/import?profileId=${encodeURIComponent(profileId)}`}
+              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#7BAE8A] bg-white px-4 py-2.5 text-sm font-semibold text-[#45785A] shadow-sm transition-all duration-200 hover:bg-[#EBF4EE]"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Import medications
+            </Link>
+            <Link
+              href={`/medications/new?profileId=${encodeURIComponent(profileId)}`}
+              className="inline-flex items-center justify-center rounded-2xl bg-[#F2A97E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:opacity-95"
+            >
+              Add medication
+            </Link>
+          </div>
         </div>
 
         {medError && (
@@ -264,14 +284,16 @@ export default async function MedicationsListPage({ searchParams }: Props) {
             )}
 
             {!medError && activeMeds.length >= 2 ? (
-              <InteractionChecker
-                profileId={profileId}
-                medications={activeMeds.map((m) => ({
-                  id: m.id,
-                  name: m.name,
-                  dosage: m.dosage ?? "",
-                }))}
-              />
+              <div className="bg-white rounded-2xl border border-[#E8E0D8] p-5 mt-6">
+                <InteractionChecker
+                  profileId={profileId}
+                  medications={activeMeds.map((m) => ({
+                    id: m.id,
+                    name: m.name,
+                    dosage: m.dosage ?? "",
+                  }))}
+                />
+              </div>
             ) : null}
 
             {inactiveMeds.length > 0 && (

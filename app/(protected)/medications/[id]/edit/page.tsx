@@ -56,7 +56,7 @@ export default async function EditMedicationPage({ params }: Props) {
   const elderName = (profile.full_name as string)?.trim() || "Care profile";
 
   return (
-    <main className="min-h-full bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+    <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
       <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
         <Link
           href={`/medications/${encodeURIComponent(medicationId)}`}

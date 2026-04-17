@@ -3,6 +3,7 @@
 import { type FormEvent, useState, useTransition } from 'react'
 import { createMedicationOnboarding } from '@/app/actions/onboarding'
 import { MedicationNameInput } from '@/components/medications/medication-name-input'
+import Link from 'next/link'
 
 type Props = {
   profileId: string
@@ -97,6 +98,16 @@ export function OnboardingMedicationStepForm({ profileId }: Props) {
       </div>
 
       {isPending ? <p className="text-sm text-[#8A9A8D]">Saving medication...</p> : null}
+
+      <p className="pt-2 text-xs text-[#8A9A8D]">
+        Moving from another app?{' '}
+        <Link
+          href={`/medications/import?profileId=${encodeURIComponent(profileId)}`}
+          className="font-semibold text-[#45785A] hover:underline"
+        >
+          Import from another app
+        </Link>
+      </p>
     </form>
   )
 }

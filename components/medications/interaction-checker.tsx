@@ -141,14 +141,23 @@ export function InteractionChecker({ profileId, medications, onlyForMedicationId
   if (medications.length < 2) return null;
 
   return (
-    <section className="mt-10" aria-labelledby="interaction-check-heading">
+    <section className="mt-10 bg-white" aria-labelledby="interaction-check-heading">
       <h2 id="interaction-check-heading" className="font-display text-xl font-medium text-[#1A2E22]">
         Drug Interaction Check
       </h2>
 
       <div className="mt-4 rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm sm:p-6">
         {loading ? (
-          <div className="flex items-center gap-3 text-sm text-[#5C6D5F]">
+          <div
+            style={{
+              background: "var(--color-background-primary)",
+              borderRadius: "16px",
+              border: "0.5px solid var(--color-border-tertiary)",
+              padding: "20px",
+              marginTop: "16px",
+            }}
+            className="flex items-center gap-3 text-sm text-[#5C6D5F]"
+          >
             <span
               className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-[#7BAE8A] border-t-transparent"
               aria-hidden
