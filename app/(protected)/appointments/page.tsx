@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { getOrSeedPreventiveCare } from "@/app/actions/preventive-care";
 import { AppointmentsCalendar, type AppointmentCalendarRow } from "@/components/appointments/appointments-calendar";
+import { PreventiveCareTab } from "@/components/preventive-care/preventive-care-tab";
 import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
+
+export const dynamic = 'force-dynamic';
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -47,6 +51,7 @@ export default async function AppointmentsPage({ searchParams }: Props) {
 
   const active = resolveActiveProfileOrRedirect(profiles, readParam(q.profileId), "/appointments");
   const profileId = active.id;
+  const activeTab = readParam(q.tab) === "preventive" ? "preventive" : "upcoming";
 
   const { data: profile, error: pErr } = await supabase
     .from("care_profiles")
@@ -73,6 +78,9 @@ export default async function AppointmentsPage({ searchParams }: Props) {
     appointments = (data ?? []) as AppointmentRow[];
   }
 
+  const { data: preventiveCareData } = await getOrSeedPreventiveCare(profileId);
+  const preventiveCare = preventiveCareData ?? [];
+
   return (
     <main className="min-h-screen bg-[#F3EEE8]">
       <div className="mx-auto w-full max-w-3xl px-6 py-10">
@@ -92,36 +100,67 @@ export default async function AppointmentsPage({ searchParams }: Props) {
           </div>
         ) : null}
 
-        <div className="mt-8 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-            <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
-            <Link
-              href={`/appointments/new?profileId=${encodeURIComponent(profileId)}`}
-              className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#6a9e7a]"
-            >
-              Add appointment
-            </Link>
-          </div>
+        {/* Tab bar */}
+        <div className="mt-8 flex gap-1 rounded-2xl border border-[#E8E0D8] bg-white p-1.5 shadow-sm">
+          <Link
+            href={`/appointments?profileId=${encodeURIComponent(profileId)}&tab=upcoming`}
+            className={`flex-1 rounded-xl py-2.5 text-center text-sm font-semibold transition-all duration-200 ${
+              activeTab === "upcoming"
+                ? "bg-[#7BAE8A] text-white shadow-sm"
+                : "text-[#5C6D5F] hover:bg-[#F3EEE8]"
+            }`}
+          >
+            Upcoming
+          </Link>
+          <Link
+            href={`/appointments?profileId=${encodeURIComponent(profileId)}&tab=preventive`}
+            className={`flex-1 rounded-xl py-2.5 text-center text-sm font-semibold transition-all duration-200 ${
+              activeTab === "preventive"
+                ? "bg-[#7BAE8A] text-white shadow-sm"
+                : "text-[#5C6D5F] hover:bg-[#F3EEE8]"
+            }`}
+          >
+            Preventive Care
+          </Link>
+        </div>
 
-          {appointmentsError ? (
-            <p className="rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">
-              We could not load appointments right now. Please refresh and try again.
-            </p>
-          ) : appointments.length === 0 ? (
-            <div className="rounded-xl border border-[#7BAE8A]/25 bg-white px-5 py-8 text-center">
-              <p className="text-lg font-semibold text-[#1a2e22]">No appointments yet</p>
-              <p className="mt-2 text-sm text-[#5c6d5f]">
-                Add the first appointment to keep important visits in one place.
-              </p>
-              <Link
-                href={`/appointments/new?profileId=${encodeURIComponent(profileId)}`}
-                className="mt-5 inline-flex items-center justify-center rounded-lg bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
-              >
-                Add first appointment
-              </Link>
+        {/* Tab content */}
+        <div className="mt-5">
+          {activeTab === "upcoming" ? (
+            <div className="rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+                <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
+                <Link
+                  href={`/appointments/new?profileId=${encodeURIComponent(profileId)}`}
+                  className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#6a9e7a]"
+                >
+                  Add appointment
+                </Link>
+              </div>
+
+              {appointmentsError ? (
+                <p className="rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">
+                  We could not load appointments right now. Please refresh and try again.
+                </p>
+              ) : appointments.length === 0 ? (
+                <div className="rounded-xl border border-[#7BAE8A]/25 bg-white px-5 py-8 text-center">
+                  <p className="text-lg font-semibold text-[#1a2e22]">No appointments yet</p>
+                  <p className="mt-2 text-sm text-[#5c6d5f]">
+                    Add the first appointment to keep important visits in one place.
+                  </p>
+                  <Link
+                    href={`/appointments/new?profileId=${encodeURIComponent(profileId)}`}
+                    className="mt-5 inline-flex items-center justify-center rounded-lg bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
+                  >
+                    Add first appointment
+                  </Link>
+                </div>
+              ) : (
+                <AppointmentsCalendar profileId={profileId} appointments={appointments as AppointmentCalendarRow[]} />
+              )}
             </div>
           ) : (
-            <AppointmentsCalendar profileId={profileId} appointments={appointments as AppointmentCalendarRow[]} />
+            <PreventiveCareTab profileId={profileId} initialData={preventiveCare} />
           )}
         </div>
 
