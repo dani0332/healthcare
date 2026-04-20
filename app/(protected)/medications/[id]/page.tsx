@@ -277,6 +277,7 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
           <DoseTracker
             medicationId={med.id}
             medicationName={medName}
+            frequency={med.frequency ?? null}
           />
         </div>
 

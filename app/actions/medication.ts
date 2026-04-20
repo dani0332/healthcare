@@ -409,13 +409,80 @@ export async function recordDose(
     .single()
 
   if (error) {
-    console.error('Supabase dose insert error:', error.message)
-    return { error: 'Could not record dose. Please try again.' }
+    console.error(
+      'Supabase dose insert error:',
+      JSON.stringify({
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+      }),
+    )
+    return { error: `Could not record dose: ${error.message}` }
   }
 
   revalidatePath(`/medications/${id}`)
   revalidatePath('/dashboard')
   return { doseId: data.id }
+}
+
+export async function getTodayDoseCount(
+  medicationId: string,
+): Promise<{ count: number; error?: string }> {
+  const id = medicationId.trim()
+  if (!id) return { count: 0 }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { count: 0 }
+
+  const todayStart = new Date()
+  todayStart.setHours(0, 0, 0, 0)
+  const todayEnd = new Date()
+  todayEnd.setHours(23, 59, 59, 999)
+
+  const { count, error } = await supabase
+    .from('medication_doses')
+    .select('id', { count: 'exact', head: true })
+    .eq('medication_id', id)
+    .eq('taken', true)
+    .gte('taken_at', todayStart.toISOString())
+    .lte('taken_at', todayEnd.toISOString())
+
+  if (error) return { count: 0, error: error.message }
+  return { count: count ?? 0 }
+}
+
+export async function getTodayDoses(
+  medicationId: string,
+): Promise<{ doses: { id: string; taken_at: string }[]; error?: string }> {
+  const id = medicationId.trim()
+  if (!id) return { doses: [] }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { doses: [] }
+
+  const todayStart = new Date()
+  todayStart.setHours(0, 0, 0, 0)
+  const todayEnd = new Date()
+  todayEnd.setHours(23, 59, 59, 999)
+
+  const { data, error } = await supabase
+    .from('medication_doses')
+    .select('id, taken_at')
+    .eq('medication_id', id)
+    .eq('taken', true)
+    .gte('taken_at', todayStart.toISOString())
+    .lte('taken_at', todayEnd.toISOString())
+    .order('taken_at', { ascending: true })
+
+  if (error) return { doses: [], error: error.message }
+  return { doses: data ?? [] }
 }
 
 export async function undoDose(

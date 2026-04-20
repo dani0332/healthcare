@@ -171,7 +171,12 @@ export default async function MedicationsTodayPage({ searchParams }: Props) {
 
         <div className="mt-8 space-y-4">
           {medications.map((med) => (
-            <DoseTracker key={med.id} medicationId={med.id} medicationName={med.name} />
+            <DoseTracker
+              key={med.id}
+              medicationId={med.id}
+              medicationName={med.name}
+              frequency={med.frequency ?? null}
+            />
           ))}
         </div>
       </div>

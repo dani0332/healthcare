@@ -88,14 +88,20 @@ export function MedicationForm({ profileId }: Props) {
           <label className={labelClass} htmlFor="med-frequency">
             Frequency
           </label>
-          <input
+          <select
             id="med-frequency"
             name="frequency"
             value={frequency}
             onChange={(e) => setFrequency(e.target.value)}
             className={fieldClass}
-            placeholder="e.g. Once daily"
-          />
+          >
+            <option value="">Select frequency…</option>
+            <option value="Once daily">Once daily</option>
+            <option value="Twice daily">Twice daily</option>
+            <option value="Three times daily">Three times daily</option>
+            <option value="Four times daily">Four times daily</option>
+            <option value="As needed">As needed (PRN)</option>
+          </select>
         </div>
       </div>
 
