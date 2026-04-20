@@ -467,44 +467,6 @@ export default async function DashboardPage() {
               </div>
             )}
 
-            <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#F2A97E]">Medications</p>
-                <p className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">{totalActiveMedications}</p>
-                <p className="mt-1 text-sm text-[#5C6D5F]">Active across profiles</p>
-              </div>
-              <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#7BAE8A]">Upcoming</p>
-                <p className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">{appointmentsNext30Days}</p>
-                <p className="mt-1 text-sm text-[#5C6D5F]">Appointments (30 days)</p>
-              </div>
-              <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#A89CC8]">Care Circle</p>
-                <p className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">{totalCircleMembers}</p>
-                <p className="mt-1 text-sm text-[#5C6D5F]">Members linked</p>
-              </div>
-              <div
-                className={`rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px ${
-                  totalOverdueBills > 0 ? "ring-1 ring-[#c45c4a]/25" : totalDueSoonBills > 0 ? "ring-1 ring-[#E8B86D]/35" : ""
-                }`}
-              >
-                <p
-                  className={`text-xs font-semibold uppercase tracking-wide ${
-                    totalOverdueBills > 0 ? "text-[#c45c4a]" : totalDueSoonBills > 0 ? "text-[#b8892c]" : "text-[#5C6D5F]"
-                  }`}
-                >
-                  {billsStatLabel}
-                </p>
-                <p className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">{billsStatCount}</p>
-                <p className="mt-1 text-sm text-[#5C6D5F]">
-                  {totalOverdueBills > 0
-                    ? `${totalOverdueBills} overdue`
-                    : totalDueSoonBills > 0
-                      ? `${totalDueSoonBills} due soon`
-                      : "None due soon"}
-                </p>
-              </div>
-            </div>
 
             <div className="grid gap-8 lg:grid-cols-3">
               <div className="space-y-6 lg:col-span-2">
@@ -592,98 +554,7 @@ export default async function DashboardPage() {
                             </div>
                           )}
 
-                          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                            <Link
-                              href={`/medications?profileId=${encodeURIComponent(profile.id)}`}
-                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#F2A97E]/50 hover:shadow-sm"
-                            >
-                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#F2A97E]">
-                                Medications
-                              </p>
-                              <p className="font-display mt-1 text-lg font-medium text-[#1A2E22]">{activeMedCount}</p>
-                              {refillAlerts > 0 ? (
-                                <span className="mt-1 inline-block rounded-full bg-[#F2A97E] px-2 py-0.5 text-[10px] font-bold text-[#1A2E22]">
-                                  {refillAlerts} refill{refillAlerts === 1 ? "" : "s"}
-                                </span>
-                              ) : (
-                                <p className="mt-1 text-xs text-[#8A9A8D]">Active</p>
-                              )}
-                            </Link>
-                            <Link
-                              href={`/appointments?profileId=${encodeURIComponent(profile.id)}`}
-                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#7BAE8A]/45 hover:shadow-sm"
-                            >
-                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7BAE8A]">
-                                Appointments
-                              </p>
-                              <p className="mt-1 line-clamp-2 text-sm font-medium leading-snug text-[#1A2E22]">
-                                {nextAppointment && nextAppointmentLabel
-                                  ? `${formatDate(nextAppointment.appointment_date.split("T")[0] ?? null)} · ${nextAppointment.title}`
-                                  : "None scheduled"}
-                              </p>
-                            </Link>
-                            <Link
-                              href={`/documents?profileId=${encodeURIComponent(profile.id)}`}
-                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#7BAE8A]/40 hover:shadow-sm"
-                            >
-                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#4A7A5C]">
-                                Documents
-                              </p>
-                              <p className="font-display mt-1 text-lg font-medium text-[#1A2E22]">{documentCount}</p>
-                              <p className="mt-1 text-xs text-[#8A9A8D]">Files</p>
-                            </Link>
-                            <Link
-                              href={`/bills?profileId=${encodeURIComponent(profile.id)}`}
-                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#c45c4a]/30 hover:shadow-sm"
-                            >
-                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#c45c4a]">Bills</p>
-                              <p className="font-display mt-1 text-lg font-medium text-[#1A2E22]">
-                                {overdueBillCount + (dueSoonBillsByProfile[profile.id] ?? 0)}
-                              </p>
-                              {overdueBillCount > 0 ? (
-                                <span className="mt-1 inline-block rounded-full bg-[#c45c4a] px-2 py-0.5 text-[10px] font-bold text-white">
-                                  {overdueBillCount} overdue
-                                </span>
-                              ) : (
-                                <p className="mt-1 text-xs text-[#8A9A8D]">Tracked</p>
-                              )}
-                            </Link>
-                            <Link
-                              href={`/notes?profileId=${encodeURIComponent(profile.id)}`}
-                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#F2A97E]/45 hover:shadow-sm"
-                            >
-                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#F2A97E]">Notes</p>
-                              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#1A2E22]">
-                                {latestNote?.content?.trim()
-                                  ? `${latestNote.author_name?.trim() || "Someone"} · ${lastNoteRelative ?? ""}`
-                                  : "No notes yet"}
-                              </p>
-                            </Link>
-                            <Link
-                              href={`/circle?profileId=${encodeURIComponent(profile.id)}`}
-                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#A89CC8]/40 hover:shadow-sm"
-                            >
-                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#A89CC8]">
-                                Care Circle
-                              </p>
-                              <p className="font-display mt-1 text-lg font-medium text-[#1A2E22]">{circleMemberCount}</p>
-                              <p className="mt-1 text-xs text-[#8A9A8D]">Members</p>
-                            </Link>
-                            <Link
-                              href={`/report?profileId=${encodeURIComponent(profile.id)}`}
-                              className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3 transition-all duration-200 hover:border-[#7BAE8A]/45 hover:shadow-sm"
-                            >
-                              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7BAE8A]">Report</p>
-                              <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#45785A]">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" strokeLinejoin="round" />
-                                  <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" strokeLinecap="round" />
-                                </svg>
-                                Generate
-                              </p>
-                              <p className="mt-1 text-xs text-[#8A9A8D]">Health PDF</p>
-                            </Link>
-                          </div>
+
 
                           <div className="mt-5 space-y-4">
                             <TodaysMedicationsSummary
@@ -762,56 +633,7 @@ export default async function DashboardPage() {
                             </div>
                           </div>
 
-                          <div className="mt-5 flex flex-wrap gap-2">
-                            <Link
-                              href={`/medications?profileId=${encodeURIComponent(profile.id)}`}
-                              className="inline-flex items-center justify-center rounded-full border-2 border-[#F2A97E] bg-white px-3 py-1.5 text-xs font-semibold text-[#b85a2c] transition-all duration-200 hover:bg-[#FDF0E8] sm:text-sm"
-                            >
-                              Medications
-                            </Link>
-                            <Link
-                              href={`/appointments?profileId=${encodeURIComponent(profile.id)}`}
-                              className="inline-flex items-center justify-center rounded-full border-2 border-[#7BAE8A] bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition-all duration-200 hover:bg-[#EBF4EE] sm:text-sm"
-                            >
-                              Appointments
-                            </Link>
-                            <Link
-                              href={`/notes?profileId=${encodeURIComponent(profile.id)}`}
-                              className="inline-flex items-center justify-center rounded-full border-2 border-[#F2A97E] bg-white px-3 py-1.5 text-xs font-semibold text-[#b85a2c] transition-all duration-200 hover:bg-[#FDF0E8] sm:text-sm"
-                            >
-                              Notes
-                            </Link>
-                            <Link
-                              href={`/vitals?profileId=${encodeURIComponent(profile.id)}`}
-                              className="inline-flex items-center justify-center rounded-full border-2 border-[#7BAE8A] bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition-all duration-200 hover:bg-[#EBF4EE] sm:text-sm"
-                            >
-                              Vitals
-                            </Link>
-                            <Link
-                              href={`/checkin?profileId=${encodeURIComponent(profile.id)}`}
-                              className="inline-flex items-center justify-center rounded-full border-2 border-[#E8B86D] bg-white px-3 py-1.5 text-xs font-semibold text-[#8b4a24] transition-all duration-200 hover:bg-[#FDF0E8] sm:text-sm"
-                            >
-                              Check-in
-                            </Link>
-                            <Link
-                              href={`/ask?profileId=${encodeURIComponent(profile.id)}`}
-                              className="inline-flex items-center justify-center rounded-full border-2 border-[#A89CC8] bg-[#A89CC8] px-3 py-1.5 text-xs font-semibold text-white transition-all duration-200 hover:bg-[#9a8db8] sm:text-sm"
-                            >
-                              Ask AI
-                            </Link>
-                            <Link
-                              href={`/qr-card?profileId=${encodeURIComponent(profile.id)}`}
-                              className="inline-flex items-center justify-center rounded-full border-2 border-[#7BAE8A] bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition-all duration-200 hover:bg-[#EBF4EE] sm:text-sm"
-                            >
-                              QR Card
-                            </Link>
-                            <Link
-                              href={`/documents?profileId=${encodeURIComponent(profile.id)}`}
-                              className="inline-flex items-center justify-center rounded-full border-2 border-[#4A7A5C] bg-[#1A2E22] px-3 py-1.5 text-xs font-semibold text-white transition-all duration-200 hover:bg-[#2d4a38] sm:text-sm"
-                            >
-                              View Details
-                            </Link>
-                          </div>
+
                         </article>
                       </li>
                     );
@@ -820,71 +642,95 @@ export default async function DashboardPage() {
               </div>
 
               <aside className="lg:col-span-1">
-                <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm sm:p-6">
-                  <h3 className="font-display text-lg font-medium tracking-[-0.02em] text-[#1A2E22]">
-                    Recent activity
-                  </h3>
-                  <p className="mt-1 text-sm text-[#5C6D5F]">Latest notes across your profiles</p>
-                  {recentNotes.length === 0 ? (
-                    <p className="mt-6 text-sm text-[#8A9A8D]">No notes yet. Add one from a profile&apos;s notes page.</p>
-                  ) : (
-                    <ul className="relative mt-6 space-y-0">
-                      {recentNotes.map((n, idx) => {
-                        const preview = (n.content ?? "").trim().slice(0, 72);
-                        const suffix = (n.content ?? "").trim().length > 72 ? "…" : "";
-                        const elder = nameByProfile[n.profile_id] ?? "Profile";
-                        const author = n.author_name?.trim() || "Someone";
-                        return (
-                          <li key={n.id} className="relative flex gap-3 pb-6 last:pb-0">
-                            {idx < recentNotes.length - 1 ? (
-                              <div
-                                className="absolute left-[7px] top-3 h-[calc(100%-0.5rem)] w-px bg-[#E8E0D8]"
-                                aria-hidden
-                              />
-                            ) : null}
-                            <div className="relative z-[1] flex shrink-0 flex-col items-center pt-1">
-                              <span
-                                className={`h-3.5 w-3.5 rounded-full ${timelineDotClass(n.profile_id)} ring-4 ring-white`}
-                                aria-hidden
-                              />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm leading-snug text-[#1A2E22]">
-                                <span className="font-medium">{author}</span> on{" "}
-                                <span className="text-[#4A7A5C]">{elder}</span>
-                              </p>
-                              <p className="mt-1 text-sm leading-relaxed text-[#5C6D5F]">
-                                {preview}
-                                {suffix}
-                              </p>
-                              <p className="mt-1 text-xs text-[#8A9A8D]">
-                                {formatRelativeTime(n.created_at, now)}
-                              </p>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-
-                  {globalNextAppointment && (
-                    <div className="mt-6 rounded-xl border border-[#7BAE8A]/35 bg-[#EBF4EE] p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-[#4A7A5C]">Next appointment</p>
-                      <p className="mt-1 font-display text-base font-medium text-[#1A2E22]">
-                        {globalNextAppointment.title}
+                <div className="space-y-5">
+                  {/* Next appointment */}
+                  {globalNextAppointment ? (
+                    <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Next appointment</p>
+                      <p className="mt-3 font-display text-lg text-[#1A2E22]">{globalNextAppointment.title}</p>
+                      <p className="mt-1 text-sm text-[#5C6D5F]">
+                        {new Date(globalNextAppointment.appointment_date).toLocaleDateString(undefined, {
+                          weekday: "short", month: "short", day: "numeric"
+                        })}
+                        {globalNextDays === 0 ? " · Today" : globalNextDays === 1 ? " · Tomorrow" : ` · In ${globalNextDays} days`}
                       </p>
-                      <p className="mt-0.5 text-sm text-[#5C6D5F]">
-                        {nameByProfile[globalNextAppointment.profile_id] ?? "Profile"} ·{" "}
-                        {formatDateTime(globalNextAppointment.appointment_date)}
-                      </p>
+                      {(() => {
+                        const apptProfile = list.find(p => p.id === globalNextAppointment.profile_id);
+                        return apptProfile ? (
+                          <p className="mt-1 text-sm text-[#8A9A8D]">{apptProfile.full_name}</p>
+                        ) : null;
+                      })()}
                       <Link
                         href={`/appointments?profileId=${encodeURIComponent(globalNextAppointment.profile_id)}`}
-                        className="mt-3 inline-flex text-sm font-semibold text-[#4A7A5C] underline-offset-2 hover:underline"
+                        className="mt-3 inline-flex text-sm font-semibold text-[#45785A] hover:text-[#1A2E22]"
                       >
-                        View in calendar
+                        View in calendar →
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Next appointment</p>
+                      <p className="mt-3 text-sm text-[#5C6D5F]">No upcoming appointments scheduled.</p>
+                      <Link
+                        href="/appointments"
+                        className="mt-3 inline-flex text-sm font-semibold text-[#45785A] hover:text-[#1A2E22]"
+                      >
+                        Add appointment →
                       </Link>
                     </div>
                   )}
+
+                  {/* Recent activity */}
+                  <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Recent activity</p>
+                    {recentNotes.length === 0 ? (
+                      <p className="mt-3 text-sm text-[#5C6D5F]">No notes yet.</p>
+                    ) : (
+                      <ul className="mt-3 space-y-3">
+                        {recentNotes.slice(0, 5).map((note) => {
+                          const noteProfile = list.find(p => p.id === note.profile_id);
+                          return (
+                            <li key={note.id} className="text-sm">
+                              <p className="font-medium text-[#1A2E22] truncate">{noteProfile?.full_name ?? "Profile"}</p>
+                              <p className="mt-0.5 text-[#5C6D5F] line-clamp-2">{note.content}</p>
+                              <p className="mt-0.5 text-xs text-[#8A9A8D]">{formatRelativeTime(note.created_at, now)}</p>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    <Link
+                      href="/notes"
+                      className="mt-3 inline-flex text-sm font-semibold text-[#45785A] hover:text-[#1A2E22]"
+                    >
+                      View all notes →
+                    </Link>
+                  </div>
+
+                  {/* Global stats */}
+                  <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Overview</p>
+                    <dl className="mt-3 space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <dt className="text-[#5C6D5F]">Active medications</dt>
+                        <dd className="font-semibold text-[#1A2E22]">{totalActiveMedications}</dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt className="text-[#5C6D5F]">Appointments (30 days)</dt>
+                        <dd className="font-semibold text-[#1A2E22]">{appointmentsNext30Days}</dd>
+                      </div>
+                      <div className="flex justify-between">
+                        <dt className="text-[#5C6D5F]">Care circle members</dt>
+                        <dd className="font-semibold text-[#1A2E22]">{totalCircleMembers}</dd>
+                      </div>
+                      {totalOverdueBills > 0 ? (
+                        <div className="flex justify-between">
+                          <dt className="text-[#9b4336]">Overdue bills</dt>
+                          <dd className="font-semibold text-[#9b4336]">{totalOverdueBills}</dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                  </div>
                 </div>
               </aside>
             </div>
