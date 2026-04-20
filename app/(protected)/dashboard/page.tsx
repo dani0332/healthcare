@@ -381,9 +381,15 @@ export default async function DashboardPage() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">
+              {now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+            </p>
             <h2 className="font-display mt-1 text-2xl font-medium tracking-[-0.02em] text-[#1A2E22] sm:text-3xl">
-              Your care hub
+              {(() => {
+                const hour = now.getHours();
+                const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+                return greeting;
+              })()}
             </h2>
             <p className="mt-1 text-[17px] leading-[1.75] text-[#5C6D5F]">
               Everything your family needs in one calm place.
