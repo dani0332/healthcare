@@ -8,6 +8,7 @@ import { MobileNav } from "@/components/layout/mobile-nav";
 type NavBadge = {
   overdueBills: number;
   refillsDueWeek: number;
+  preventiveOverdue?: number;
 };
 
 type Props = {
@@ -178,71 +179,95 @@ export function ProtectedShell({
 
   const pageTitle = pageTitleFromPath(pathname ?? "");
 
-  const items = [
-    { href: "/dashboard", label: "Dashboard", icon: NavIconDashboard, profile: false },
+  const sections = [
     {
-      href: withProfile("/medications", defaultProfileId),
-      label: "Medications",
-      icon: NavIconPill,
-      profile: true,
-      badge: navBadges.refillsDueWeek,
+      label: "Care",
+      items: [
+        { href: "/dashboard", label: "Dashboard", icon: NavIconDashboard, profile: false },
+        {
+          href: withProfile("/medications", defaultProfileId),
+          label: "Medications",
+          icon: NavIconPill,
+          profile: true,
+          badge: navBadges.refillsDueWeek,
+        },
+        {
+          href: withProfile("/appointments", defaultProfileId),
+          label: "Appointments",
+          icon: NavIconCalendar,
+          profile: true,
+        },
+        {
+          href: withProfile("/vitals", defaultProfileId),
+          label: "Health Vitals",
+          icon: NavIconHeartPulse,
+          profile: true,
+        },
+        {
+          href: withProfile("/documents", defaultProfileId),
+          label: "Documents",
+          icon: NavIconFolder,
+          profile: true,
+        },
+      ],
     },
     {
-      href: withProfile("/vitals", defaultProfileId),
-      label: "Health Vitals",
-      icon: NavIconHeartPulse,
-      profile: true,
+      label: "Wellness",
+      items: [
+        {
+          href: withProfile("/checkin", defaultProfileId),
+          label: "Daily Check-in",
+          icon: NavIconSun,
+          profile: true,
+        },
+        {
+          href: defaultProfileId
+            ? `/appointments?profileId=${encodeURIComponent(defaultProfileId)}&tab=preventive`
+            : "/appointments?tab=preventive",
+          label: "Preventive Care",
+          icon: NavIconCalendar,
+          profile: true,
+          badge: navBadges.preventiveOverdue ?? 0,
+        },
+        {
+          href: withProfile("/symptoms", defaultProfileId),
+          label: "Symptoms",
+          icon: NavIconStethoscope,
+          profile: true,
+        },
+        {
+          href: withProfile("/notes", defaultProfileId),
+          label: "Notes",
+          icon: NavIconNote,
+          profile: true,
+        },
+        {
+          href: withProfile("/ask", defaultProfileId),
+          label: "Ask AI",
+          icon: NavIconSpark,
+          profile: true,
+        },
+      ],
     },
     {
-      href: withProfile("/appointments", defaultProfileId),
-      label: "Appointments",
-      icon: NavIconCalendar,
-      profile: true,
+      label: "Admin",
+      items: [
+        {
+          href: withProfile("/circle", defaultProfileId),
+          label: "Care Circle",
+          icon: NavIconPeople,
+          profile: true,
+        },
+        {
+          href: withProfile("/bills", defaultProfileId),
+          label: "Bills",
+          icon: NavIconBill,
+          profile: true,
+          badge: navBadges.overdueBills,
+        },
+      ],
     },
-    {
-      href: withProfile("/documents", defaultProfileId),
-      label: "Documents",
-      icon: NavIconFolder,
-      profile: true,
-    },
-    {
-      href: withProfile("/circle", defaultProfileId),
-      label: "Care Circle",
-      icon: NavIconPeople,
-      profile: true,
-    },
-    {
-      href: withProfile("/notes", defaultProfileId),
-      label: "Notes",
-      icon: NavIconNote,
-      profile: true,
-    },
-    {
-      href: withProfile("/checkin", defaultProfileId),
-      label: "Daily Check-in",
-      icon: NavIconSun,
-      profile: true,
-    },
-    {
-      href: withProfile("/symptoms", defaultProfileId),
-      label: "Symptoms",
-      icon: NavIconStethoscope,
-      profile: true,
-    },
-    {
-      href: withProfile("/bills", defaultProfileId),
-      label: "Bills",
-      icon: NavIconBill,
-      profile: true,
-      badge: navBadges.overdueBills,
-    },
-    {
-      href: withProfile("/ask", defaultProfileId),
-      label: "Ask AI",
-      icon: NavIconSpark,
-      profile: true,
-    },
-  ] as const;
+  ];
 
   const linkClass = (active: boolean) =>
     `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
@@ -252,30 +277,39 @@ export function ProtectedShell({
     }`;
 
   const renderNav = (onNavigate?: () => void) => (
-    <nav className="flex flex-1 flex-col gap-0.5 px-3 py-4" aria-label="Main">
-      {items.map((item) => {
-        const active = navActive(pathname ?? "", item.href, !item.profile);
-        const Icon = item.icon;
-        const badge = "badge" in item ? item.badge : undefined;
-        return (
-          <Link
-            key={item.label}
-            href={item.href}
-            className={linkClass(active)}
-            onClick={onNavigate}
-          >
-            <span className="opacity-90" aria-hidden>
-              <Icon />
-            </span>
-            <span className="flex-1">{item.label}</span>
-            {typeof badge === "number" && badge > 0 ? (
-              <span className="min-w-[1.25rem] rounded-full bg-[#F2A97E] px-1.5 py-0.5 text-center text-[11px] font-bold text-[#1A2E22]">
-                {badge > 99 ? "99+" : badge}
-              </span>
-            ) : null}
-          </Link>
-        );
-      })}
+    <nav className="flex flex-1 flex-col px-3 py-2" aria-label="Main">
+      {sections.map((section) => (
+        <div key={section.label}>
+          <p className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">
+            {section.label}
+          </p>
+          <div className="flex flex-col gap-0.5">
+            {section.items.map((item) => {
+              const active = navActive(pathname ?? "", item.href, !item.profile);
+              const Icon = item.icon;
+              const badge = "badge" in item ? item.badge : undefined;
+              return (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className={linkClass(active)}
+                  onClick={onNavigate}
+                >
+                  <span className="opacity-90" aria-hidden>
+                    <Icon />
+                  </span>
+                  <span className="flex-1">{item.label}</span>
+                  {typeof badge === "number" && badge > 0 ? (
+                    <span className="min-w-[1.25rem] rounded-full bg-[#F2A97E] px-1.5 py-0.5 text-center text-[11px] font-bold text-[#1A2E22]">
+                      {badge > 99 ? "99+" : badge}
+                    </span>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </nav>
   );
 

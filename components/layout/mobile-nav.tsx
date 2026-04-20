@@ -9,6 +9,7 @@ type Props = {
   profileId: string | null
   userEmail: string | null
   userInitials: string
+  preventiveOverdueCount?: number
 }
 
 function withProfile(path: string, profileId: string | null) {
@@ -24,7 +25,7 @@ function isActive(pathname: string, href: string) {
   return pathname === base || pathname.startsWith(`${base}/`)
 }
 
-export function MobileNav({ profileId, userEmail, userInitials }: Props) {
+export function MobileNav({ profileId, userEmail, userInitials, preventiveOverdueCount = 0 }: Props) {
   const [mounted, setMounted] = useState(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isVisible, setIsVisible] = useState(false)
@@ -81,18 +82,40 @@ export function MobileNav({ profileId, userEmail, userInitials }: Props) {
     return () => document.removeEventListener('keydown', handleKey)
   }, [closeMenu])
 
-  const links = [
-    { label: 'Dashboard', href: '/dashboard' },
-    { label: 'Medications', href: withProfile('/medications', profileId) },
-    { label: 'Health Vitals', href: withProfile('/vitals', profileId) },
-    { label: 'Appointments', href: withProfile('/appointments', profileId) },
-    { label: 'Documents', href: withProfile('/documents', profileId) },
-    { label: 'Care Circle', href: withProfile('/circle', profileId) },
-    { label: 'Notes', href: withProfile('/notes', profileId) },
-    { label: 'Daily Check-in', href: withProfile('/checkin', profileId) },
-    { label: 'Symptoms', href: withProfile('/symptoms', profileId) },
-    { label: 'Bills', href: withProfile('/bills', profileId) },
-    { label: 'Ask AI', href: withProfile('/ask', profileId) },
+  const sections = [
+    {
+      label: 'Care',
+      items: [
+        { label: 'Dashboard', href: '/dashboard', badge: 0 },
+        { label: 'Medications', href: withProfile('/medications', profileId), badge: 0 },
+        { label: 'Appointments', href: withProfile('/appointments', profileId), badge: 0 },
+        { label: 'Health Vitals', href: withProfile('/vitals', profileId), badge: 0 },
+        { label: 'Documents', href: withProfile('/documents', profileId), badge: 0 },
+      ],
+    },
+    {
+      label: 'Wellness',
+      items: [
+        { label: 'Daily Check-in', href: withProfile('/checkin', profileId), badge: 0 },
+        {
+          label: 'Preventive Care',
+          href: profileId
+            ? `/appointments?profileId=${encodeURIComponent(profileId)}&tab=preventive`
+            : '/appointments?tab=preventive',
+          badge: preventiveOverdueCount,
+        },
+        { label: 'Symptoms', href: withProfile('/symptoms', profileId), badge: 0 },
+        { label: 'Notes', href: withProfile('/notes', profileId), badge: 0 },
+        { label: 'Ask AI', href: withProfile('/ask', profileId), badge: 0 },
+      ],
+    },
+    {
+      label: 'Admin',
+      items: [
+        { label: 'Care Circle', href: withProfile('/circle', profileId), badge: 0 },
+        { label: 'Bills', href: withProfile('/bills', profileId), badge: 0 },
+      ],
+    },
   ]
 
   return (
@@ -170,24 +193,38 @@ export function MobileNav({ profileId, userEmail, userInitials }: Props) {
                   </button>
                 </div>
 
-                <nav className="flex-1 space-y-1 px-3 py-4">
-                  {links.map((link) => {
-                    const active = isActive(pathname ?? '', link.href)
-                    return (
-                      <Link
-                        key={link.label}
-                        href={link.href}
-                        onClick={closeMenu}
-                        className={`block rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
-                          active
-                            ? 'bg-[#7BAE8A]/20 text-[#7BAE8A]'
-                            : 'text-white/70 hover:bg-white/10 hover:text-white'
-                        }`}
-                      >
-                        {link.label}
-                      </Link>
-                    )
-                  })}
+                <nav className="flex-1 px-3 py-2 overflow-y-auto">
+                  {sections.map((section) => (
+                    <div key={section.label}>
+                      <p className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">
+                        {section.label}
+                      </p>
+                      <div className="space-y-0.5">
+                        {section.items.map((link) => {
+                          const active = isActive(pathname ?? '', link.href)
+                          return (
+                            <Link
+                              key={link.label}
+                              href={link.href}
+                              onClick={closeMenu}
+                              className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
+                                active
+                                  ? 'bg-[#7BAE8A]/20 text-[#7BAE8A]'
+                                  : 'text-white/70 hover:bg-white/10 hover:text-white'
+                              }`}
+                            >
+                              <span>{link.label}</span>
+                              {link.badge > 0 ? (
+                                <span className="min-w-[1.25rem] rounded-full bg-[#F2A97E] px-1.5 py-0.5 text-center text-[11px] font-bold text-[#1A2E22]">
+                                  {link.badge > 99 ? '99+' : link.badge}
+                                </span>
+                              ) : null}
+                            </Link>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </nav>
 
                 <div className="mt-auto border-t border-white/10 p-4">
