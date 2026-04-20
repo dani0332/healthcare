@@ -7,6 +7,7 @@ import {
 } from "@/components/medications/medication-action-toast";
 import { MedicationDetailActions } from "@/components/medications/medication-detail-actions";
 import { InteractionChecker } from "@/components/medications/interaction-checker";
+import { DoseTracker } from "@/components/medications/dose-tracker";
 import { RefillTracker } from "@/components/medications/refill-tracker";
 import { createClient } from "@/lib/supabase/server";
 import { parseLocalDate, startOfDay } from "@/lib/parse-local-date";
@@ -269,6 +270,13 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
             medicationId={med.id}
             refillDate={med.refill_date}
             daysToRefill={medDays}
+          />
+        </div>
+
+        <div className="mt-5">
+          <DoseTracker
+            medicationId={med.id}
+            medicationName={medName}
           />
         </div>
 

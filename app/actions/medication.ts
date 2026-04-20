@@ -366,6 +366,91 @@ export async function markAsRefilled(
   return {}
 }
 
+export async function recordDose(
+  medicationId: string,
+  takenAt: string,
+): Promise<{ error?: string; doseId?: string }> {
+  const id = medicationId.trim()
+  if (!id) return { error: 'Medication ID is required.' }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { error: 'Please sign in again.' }
+
+  const { data: med, error: medErr } = await supabase
+    .from('medications')
+    .select('id, profile_id')
+    .eq('id', id)
+    .single()
+  if (medErr || !med) return { error: 'Medication not found.' }
+
+  const { data: profile, error: profileErr } = await supabase
+    .from('care_profiles')
+    .select('owner_id')
+    .eq('id', med.profile_id)
+    .single()
+  if (profileErr || !profile || profile.owner_id !== user.id)
+    return { error: 'You do not have access to this medication.' }
+
+  const { data, error } = await supabase
+    .from('medication_doses')
+    .insert({
+      medication_id: id,
+      profile_id: med.profile_id,
+      taken_at: takenAt,
+      taken: true,
+      skipped: false,
+      logged_by: user.id,
+      scheduled_date: takenAt.slice(0, 10),
+    })
+    .select('id')
+    .single()
+
+  if (error) {
+    console.error('Supabase dose insert error:', error.message)
+    return { error: 'Could not record dose. Please try again.' }
+  }
+
+  revalidatePath(`/medications/${id}`)
+  revalidatePath('/dashboard')
+  return { doseId: data.id }
+}
+
+export async function undoDose(
+  doseId: string,
+  medicationId: string,
+): Promise<{ error?: string }> {
+  const id = doseId.trim()
+  if (!id) return { error: 'Dose ID is required.' }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { error: 'Please sign in again.' }
+
+  const { data: dose, error: doseErr } = await supabase
+    .from('medication_doses')
+    .select('id, medication_id, logged_by')
+    .eq('id', id)
+    .single()
+  if (doseErr || !dose) return { error: 'Dose not found.' }
+  if (dose.logged_by !== user.id) return { error: 'You cannot undo this dose.' }
+
+  const { error } = await supabase.from('medication_doses').delete().eq('id', id)
+
+  if (error) {
+    console.error('Supabase dose delete error:', error.message)
+    return { error: 'Could not undo dose. Please try again.' }
+  }
+
+  revalidatePath(`/medications/${medicationId}`)
+  revalidatePath('/dashboard')
+  return {}
+}
+
 export async function importMedications(
   profileId: string,
   medications: ImportMedicationInput[],

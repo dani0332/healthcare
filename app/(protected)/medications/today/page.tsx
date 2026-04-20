@@ -96,8 +96,6 @@ export default async function MedicationsTodayPage({ searchParams }: Props) {
 
   const weekDoses = doses.filter((d) => d.scheduled_date >= week[0] && d.scheduled_date <= week[6]);
 
-  const todayDoses = doses.filter((d) => d.scheduled_date === todayYmd);
-
   const allTakenToday = medIds.length > 0 && medIds.every((id) => doses.find((d) => d.medication_id === id && d.scheduled_date === todayYmd)?.taken === true);
 
   const streak = adherenceStreakEndingOn(todayYmd, todayYmd, medIds, doses);
@@ -171,19 +169,10 @@ export default async function MedicationsTodayPage({ searchParams }: Props) {
           </div>
         </section>
 
-        <div className="mt-8">
-          <DoseTracker
-            profileId={profileId}
-            scheduledDate={todayYmd}
-            medications={medications}
-            initialDoses={todayDoses.map((d) => ({
-              medication_id: d.medication_id,
-              taken: d.taken,
-              skip_reason: d.skip_reason,
-              taken_at: d.taken_at,
-              notes: null,
-            }))}
-          />
+        <div className="mt-8 space-y-4">
+          {medications.map((med) => (
+            <DoseTracker key={med.id} medicationId={med.id} medicationName={med.name} />
+          ))}
         </div>
       </div>
     </main>
