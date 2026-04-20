@@ -517,15 +517,15 @@ export default async function DashboardPage() {
                     return (
                       <li key={profile.id}>
                         <article className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px sm:p-6">
-                          <div className="flex flex-wrap items-start gap-4">
+                          <div className="flex items-start gap-4">
                             <Link
                               href={`/profile/${encodeURIComponent(profile.id)}`}
-                              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#EBF4EE] text-base font-semibold text-[#4A7A5C] transition-all duration-200 hover:-translate-y-px hover:bg-[#dff0e5]"
+                              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#1A2E22] text-lg font-semibold text-[#7BAE8A] transition-all duration-200 hover:-translate-y-px hover:bg-[#2d4a38]"
                             >
                               {initialsFromName(profile.full_name)}
                             </Link>
                             <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-baseline gap-2 gap-y-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
                                 <h3 className="font-display text-xl font-medium tracking-[-0.02em] text-[#1A2E22]">
                                   <Link
                                     href={`/profile/${encodeURIComponent(profile.id)}`}
@@ -534,8 +534,19 @@ export default async function DashboardPage() {
                                     {profile.full_name}
                                   </Link>
                                 </h3>
+                                <Link
+                                  href={`/profile/${encodeURIComponent(profile.id)}`}
+                                  className="text-xs font-semibold text-[#7BAE8A] hover:text-[#4A7A5C]"
+                                >
+                                  View profile →
+                                </Link>
+                              </div>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2">
                                 {age != null && (
                                   <span className="text-sm text-[#5C6D5F]">{age} yrs</span>
+                                )}
+                                {profile.date_of_birth && (
+                                  <span className="text-sm text-[#8A9A8D]">· Born {formatDate(profile.date_of_birth)}</span>
                                 )}
                                 {profile.blood_type ? (
                                   <span className="rounded-full border border-[#F2A97E]/45 bg-[#FDF0E8] px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-[#b85a2c]">
@@ -543,22 +554,20 @@ export default async function DashboardPage() {
                                   </span>
                                 ) : null}
                               </div>
-                              <p className="mt-1 text-sm text-[#5C6D5F]">Born {formatDate(profile.date_of_birth)}</p>
+                              {conditions.length > 0 && (
+                                <div className="mt-3 flex flex-wrap gap-1.5">
+                                  {conditions.map((c) => (
+                                    <span
+                                      key={c}
+                                      className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-2.5 py-0.5 text-xs font-medium text-[#5C6D5F]"
+                                    >
+                                      {c}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
                             </div>
                           </div>
-
-                          {conditions.length > 0 && (
-                            <div className="mt-4 flex flex-wrap gap-2">
-                              {conditions.map((c) => (
-                                <span
-                                  key={c}
-                                  className="rounded-full border border-[#7BAE8A]/25 bg-[#EBF4EE]/80 px-3 py-1 text-xs font-medium text-[#2d5c3d]"
-                                >
-                                  {c}
-                                </span>
-                              ))}
-                            </div>
-                          )}
 
 
 
