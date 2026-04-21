@@ -725,24 +725,48 @@ export default async function DashboardPage() {
                   {/* Global stats */}
                   <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Overview</p>
-                    <dl className="mt-3 space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <dt className="text-[#5C6D5F]">Active medications</dt>
-                        <dd className="font-semibold text-[#1A2E22]">{totalActiveMedications}</dd>
-                      </div>
-                      <div className="flex justify-between">
-                        <dt className="text-[#5C6D5F]">Appointments (30 days)</dt>
-                        <dd className="font-semibold text-[#1A2E22]">{appointmentsNext30Days}</dd>
-                      </div>
-                      <div className="flex justify-between">
-                        <dt className="text-[#5C6D5F]">Care circle members</dt>
-                        <dd className="font-semibold text-[#1A2E22]">{totalCircleMembers}</dd>
-                      </div>
+                    <dl className="mt-3 space-y-1 text-sm">
+                      <Link
+                        href={list[0]?.id ? `/medications?profileId=${encodeURIComponent(list[0].id)}` : '/medications'}
+                        className="flex items-center justify-between rounded-xl px-2 py-2 transition-colors hover:bg-[#F3EEE8] group"
+                      >
+                        <dt className="text-[#5C6D5F] group-hover:text-[#1A2E22] transition-colors">Active medications</dt>
+                        <dd className="font-semibold text-[#1A2E22] flex items-center gap-1">
+                          {totalActiveMedications}
+                          <span className="text-[#8A9A8D] opacity-0 group-hover:opacity-100 transition-opacity text-xs">→</span>
+                        </dd>
+                      </Link>
+                      <Link
+                        href={list[0]?.id ? `/appointments?profileId=${encodeURIComponent(list[0].id)}` : '/appointments'}
+                        className="flex items-center justify-between rounded-xl px-2 py-2 transition-colors hover:bg-[#F3EEE8] group"
+                      >
+                        <dt className="text-[#5C6D5F] group-hover:text-[#1A2E22] transition-colors">Appointments (30 days)</dt>
+                        <dd className="font-semibold text-[#1A2E22] flex items-center gap-1">
+                          {appointmentsNext30Days}
+                          <span className="text-[#8A9A8D] opacity-0 group-hover:opacity-100 transition-opacity text-xs">→</span>
+                        </dd>
+                      </Link>
+                      <Link
+                        href={list[0]?.id ? `/circle?profileId=${encodeURIComponent(list[0].id)}` : '/circle'}
+                        className="flex items-center justify-between rounded-xl px-2 py-2 transition-colors hover:bg-[#F3EEE8] group"
+                      >
+                        <dt className="text-[#5C6D5F] group-hover:text-[#1A2E22] transition-colors">Care circle members</dt>
+                        <dd className="font-semibold text-[#1A2E22] flex items-center gap-1">
+                          {totalCircleMembers}
+                          <span className="text-[#8A9A8D] opacity-0 group-hover:opacity-100 transition-opacity text-xs">→</span>
+                        </dd>
+                      </Link>
                       {totalOverdueBills > 0 ? (
-                        <div className="flex justify-between">
-                          <dt className="text-[#9b4336]">Overdue bills</dt>
-                          <dd className="font-semibold text-[#9b4336]">{totalOverdueBills}</dd>
-                        </div>
+                        <Link
+                          href={list[0]?.id ? `/bills?profileId=${encodeURIComponent(list[0].id)}` : '/bills'}
+                          className="flex items-center justify-between rounded-xl px-2 py-2 transition-colors hover:bg-[#fdf4f2] group"
+                        >
+                          <dt className="text-[#9b4336] group-hover:text-[#7a3d32] transition-colors">Overdue bills</dt>
+                          <dd className="font-semibold text-[#9b4336] flex items-center gap-1">
+                            {totalOverdueBills}
+                            <span className="text-[#9b4336] opacity-0 group-hover:opacity-100 transition-opacity text-xs">→</span>
+                          </dd>
+                        </Link>
                       ) : null}
                     </dl>
                   </div>
