@@ -85,7 +85,7 @@ export function SymptomForm({ profileId, onDone }: Props) {
           list="sx-suggestions"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2.5 text-sm outline-none focus:border-[#7BAE8A]"
+          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2.5 text-sm text-[#1A2E22] placeholder:text-[#8A9A8D] outline-none focus:border-[#7BAE8A]"
           placeholder="What did you notice?"
           required
         />
@@ -135,7 +135,7 @@ export function SymptomForm({ profileId, onDone }: Props) {
           id="sx-dur"
           value={duration}
           onChange={(e) => setDuration(e.target.value)}
-          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm outline-none focus:border-[#7BAE8A]"
+          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22] placeholder:text-[#8A9A8D] outline-none focus:border-[#7BAE8A]"
           placeholder='e.g. "Started this morning" or "2 days"'
         />
       </div>
@@ -149,7 +149,7 @@ export function SymptomForm({ profileId, onDone }: Props) {
           type="datetime-local"
           value={occurredAt}
           onChange={(e) => setOccurredAt(e.target.value)}
-          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm outline-none focus:border-[#7BAE8A]"
+          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
         />
       </div>
 
@@ -157,7 +157,7 @@ export function SymptomForm({ profileId, onDone }: Props) {
         <label className="text-sm font-medium text-[#2d4a38]" htmlFor="sx-notes">
           Notes
         </label>
-        <textarea id="sx-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm outline-none focus:border-[#7BAE8A]" />
+        <textarea id="sx-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]" />
       </div>
 
       <p className="text-xs text-[#8A9A8D]">For reference only. Consult your doctor for medical advice.</p>

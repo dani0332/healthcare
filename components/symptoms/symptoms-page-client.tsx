@@ -113,7 +113,7 @@ export function SymptomsPageClient({ profileId, profileName, grouped, distinctSy
           id="sx-filter"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm outline-none focus:border-[#7BAE8A]"
+          className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
         >
           <option value="">All symptoms</option>
           {distinctSymptoms.map((s) => (

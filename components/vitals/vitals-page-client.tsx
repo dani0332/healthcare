@@ -222,13 +222,13 @@ export function VitalsPageClient({ profileId, profileName, vitals, currentUserId
           </button>
           {moreOpen ? (
             <div className="absolute left-0 z-20 mt-2 min-w-[200px] rounded-xl border border-[#E8E0D8] bg-white py-1 shadow-lg">
-              <button type="button" className="block w-full px-4 py-2 text-left text-sm hover:bg-[#F3EEE8]" onClick={() => { setMoreType("weight"); setMoreOpen(false); setMoreModalOpen(true); }}>
+              <button type="button" className="block w-full px-4 py-2 text-left text-sm text-[#1A2E22] hover:bg-[#F3EEE8]" onClick={() => { setMoreType("weight"); setMoreOpen(false); setMoreModalOpen(true); }}>
                 Weight
               </button>
-              <button type="button" className="block w-full px-4 py-2 text-left text-sm hover:bg-[#F3EEE8]" onClick={() => { setMoreType("temperature"); setMoreOpen(false); setMoreModalOpen(true); }}>
+              <button type="button" className="block w-full px-4 py-2 text-left text-sm text-[#1A2E22] hover:bg-[#F3EEE8]" onClick={() => { setMoreType("temperature"); setMoreOpen(false); setMoreModalOpen(true); }}>
                 Temperature
               </button>
-              <button type="button" className="block w-full px-4 py-2 text-left text-sm hover:bg-[#F3EEE8]" onClick={() => { setMoreType("spo2"); setMoreOpen(false); setMoreModalOpen(true); }}>
+              <button type="button" className="block w-full px-4 py-2 text-left text-sm text-[#1A2E22] hover:bg-[#F3EEE8]" onClick={() => { setMoreType("spo2"); setMoreOpen(false); setMoreModalOpen(true); }}>
                 Oxygen (SpO₂)
               </button>
             </div>
