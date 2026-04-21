@@ -96,7 +96,7 @@ export async function logVital(input: LogVitalInput): Promise<{ error?: string }
   const { error } = await supabase.from("health_vitals").insert(payload);
   if (error) {
     console.error("health_vitals insert:", error.message);
-    return { error: "Could not save vital. Check column names match your Supabase schema." };
+    return { error: "Could not save vital. Please try again." };
   }
 
   revalidatePath("/vitals");

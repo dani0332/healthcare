@@ -5,14 +5,14 @@ import { BS_COLORS, bloodSugarMgDl, classifyBloodSugarMgDl } from "@/lib/health/
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
-const CONTEXTS = [
-  "Fasting",
-  "Before meal",
-  "After meal (1 hour)",
-  "2 hours after meal",
-  "Bedtime",
-  "Random",
-] as const;
+const CONTEXTS: { value: string; label: string }[] = [
+  { value: "fasting", label: "Fasting" },
+  { value: "before_meal", label: "Before meal" },
+  { value: "after_meal", label: "After meal (1 hour)" },
+  { value: "2hrs_after_meal", label: "2 hours after meal" },
+  { value: "bedtime", label: "Bedtime" },
+  { value: "random", label: "Random" },
+];
 
 type Props = {
   profileId: string;
@@ -23,7 +23,7 @@ export function BloodSugarForm({ profileId, onLogged }: Props) {
   const router = useRouter();
   const [value, setValue] = useState("100");
   const [unit, setUnit] = useState<"mg/dL" | "mmol/L">("mg/dL");
-  const [context, setContext] = useState<string>(CONTEXTS[0]!);
+  const [context, setContext] = useState<string>(CONTEXTS[0]!.value);
   const [measuredAt, setMeasuredAt] = useState(() => {
     const d = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
@@ -121,8 +121,8 @@ export function BloodSugarForm({ profileId, onLogged }: Props) {
           className="mt-1 w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
         >
           {CONTEXTS.map((c) => (
-            <option key={c} value={c}>
-              {c}
+            <option key={c.value} value={c.value}>
+              {c.label}
             </option>
           ))}
         </select>

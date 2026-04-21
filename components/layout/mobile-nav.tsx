@@ -65,11 +65,14 @@ export function MobileNav({ profileId, userEmail, userInitials, preventiveOverdu
     }, 200)
   }, [])
 
+  const isFirstRender = useRef(true)
   useEffect(() => {
-    if (!isMenuOpen) return
-    const timer = window.setTimeout(() => closeMenu(), 0)
-    return () => window.clearTimeout(timer)
-  }, [pathname, isMenuOpen, closeMenu])
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
+    closeMenu()
+  }, [pathname, closeMenu])
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -123,7 +126,7 @@ export function MobileNav({ profileId, userEmail, userInitials, preventiveOverdu
     <>
       <button
         type="button"
-        className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg text-white transition-all duration-200 hover:bg-white/10"
+        className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg text-white transition-all duration-200 hover:bg-white/10 z-50"
         aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
         aria-expanded={isMenuOpen}
         onClick={() => {
@@ -169,7 +172,7 @@ export function MobileNav({ profileId, userEmail, userInitials, preventiveOverdu
                   top: 0,
                   left: 0,
                   bottom: 0,
-                  width: '280px',
+                  width: 'min(280px, 85vw)',
                   zIndex: 9999,
                   backgroundColor: '#1A2E22',
                   transform: isVisible ? 'translateX(0)' : 'translateX(-100%)',
