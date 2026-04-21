@@ -356,6 +356,12 @@ export function ProtectedShell({
           </Link>
         </div>
         {renderNav()}
+        <div className="px-4 pb-2 flex flex-wrap gap-x-3 gap-y-1">
+          <a href="/privacy" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">Privacy</a>
+          <a href="/terms" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">Terms</a>
+          <a href="/security" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">Security</a>
+          <a href="/baa" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">BAA</a>
+        </div>
         <div className="mt-auto border-t border-white/10 p-4">
           <Link
             href="/settings"

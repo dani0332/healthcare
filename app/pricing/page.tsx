@@ -310,9 +310,14 @@ export default function PricingPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Legal</p>
               <ul className="mt-4 space-y-2 text-sm">
-                {["Privacy Policy", "Terms of Service", "HIPAA Notice", "Cookie Policy"].map((label) => (
+                {[
+                  ["Privacy Policy", "/privacy"],
+                  ["Terms of Use", "/terms"],
+                  ["Business Associate Agreement", "/baa"],
+                  ["Security", "/security"],
+                ].map(([label, href]) => (
                   <li key={label}>
-                    <a href="mailto:hello@kincare.app" className="text-white/70 transition-all duration-200 hover:text-white">
+                    <a href={href} className="text-white/70 transition-all duration-200 hover:text-white">
                       {label}
                     </a>
                   </li>
