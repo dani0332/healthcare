@@ -329,7 +329,7 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
           </div>
 
           {selectedDayKey && selectedAppointments.length > 0 ? (
-            <div className="mt-5 rounded-2xl border border-[#E8E0D8] border-l-4 border-l-[#7BAE8A] bg-white p-4 shadow-sm transition-all">
+            <div className="mt-5 rounded-2xl border-l-4 border-l-[#7BAE8A] border-y border-r border-[#E8E0D8] bg-white p-4 shadow-sm transition-all">
               <h3 className="font-display text-lg text-[#1A2E22]">{selectedPanelDateLabel(selectedDayKey)}</h3>
               <ul className="mt-3 space-y-3">
                 {selectedAppointments.map((appt) => {

@@ -221,7 +221,7 @@ export function VitalsPageClient({ profileId, profileName, vitals, currentUserId
             More vitals ▾
           </button>
           {moreOpen ? (
-            <div className="absolute left-0 z-20 mt-2 min-w-[200px] rounded-xl border border-[#E8E0D8] bg-white py-1 shadow-lg">
+            <div className="absolute right-0 z-20 mt-2 min-w-[200px] rounded-xl border border-[#E8E0D8] bg-white py-1 shadow-lg">
               <button type="button" className="block w-full px-4 py-2 text-left text-sm text-[#1A2E22] hover:bg-[#F3EEE8]" onClick={() => { setMoreType("weight"); setMoreOpen(false); setMoreModalOpen(true); }}>
                 Weight
               </button>
