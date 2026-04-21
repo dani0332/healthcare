@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { getQrVisibilityPublic } from "@/app/actions/qr-visibility";
 
 type ProfileRow = {
   id: string;
@@ -17,6 +18,8 @@ type MedicationRow = {
   name: string | null;
   dosage: string | null;
   frequency: string | null;
+  prescribing_doctor?: string | null;
+  pharmacy?: string | null;
   is_active: boolean | null;
   created_at?: string | null;
 };
@@ -62,6 +65,7 @@ export async function GET(
   context: { params: Promise<{ profileId: string }> },
 ) {
   const { profileId } = await context.params;
+  const visibility = await getQrVisibilityPublic(profileId)
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -86,7 +90,7 @@ export async function GET(
   const profile = profileData as ProfileRow;
   const { data: medicationRows } = await supabase
     .from("medications")
-    .select("id, name, dosage, frequency, is_active, created_at")
+    .select("id, name, dosage, frequency, prescribing_doctor, pharmacy, is_active, created_at")
     .eq("profile_id", profileId)
     .eq("is_active", true)
     .order("name", { ascending: true });
@@ -108,10 +112,17 @@ export async function GET(
             const name = htmlEscape(med.name?.trim() || "Unnamed medication");
             const dosage = htmlEscape(med.dosage?.trim() || "Dosage not listed");
             const frequency = htmlEscape(med.frequency?.trim() || "Frequency not listed");
+            const prescriber = visibility.show_prescribing_doctors && med.prescribing_doctor?.trim()
+              ? `<div>Prescriber: ${htmlEscape(med.prescribing_doctor!.trim())}</div>`
+              : "";
+            const pharmacy = visibility.show_pharmacy && med.pharmacy?.trim()
+              ? `<div>Pharmacy: ${htmlEscape(med.pharmacy!.trim())}</div>`
+              : "";
             return `<li style="padding:10px 0;border-bottom:1px solid #7BAE8A22;">
               <div style="font-weight:700;">${name}</div>
               <div>Dosage: ${dosage}</div>
               <div>Frequency: ${frequency}</div>
+              ${prescriber}${pharmacy}
             </li>`;
           })
           .join("");
@@ -121,12 +132,24 @@ export async function GET(
       ? "<li style='padding:8px 0;'>No allergies listed.</li>"
       : allergies.map((allergy) => `<li style="padding:8px 0;">${htmlEscape(allergy)}</li>`).join("");
 
+  const showName = visibility.show_emergency_contact_name;
+  const showPhone = visibility.show_emergency_contact_phone;
   const contactItems =
-    emergencyContacts.length === 0
+    emergencyContacts.length === 0 || (!showName && !showPhone)
       ? "<li style='padding:8px 0;'>No emergency contacts listed.</li>"
       : emergencyContacts
-          .map((contact) => `<li style="padding:8px 0;">${htmlEscape(contact)}</li>`)
-          .join("");
+          .map((contact) => {
+            const parts = contact.split(" — ");
+            const name = parts[0]?.trim() ?? "";
+            const phone = parts[1]?.trim() ?? "";
+            const displayParts: string[] = [];
+            if (showName && name) displayParts.push(htmlEscape(name));
+            if (showPhone && phone) displayParts.push(htmlEscape(phone));
+            const display = displayParts.join(" — ");
+            return display ? `<li style="padding:8px 0;">${display}</li>` : "";
+          })
+          .filter(Boolean)
+          .join("") || "<li style='padding:8px 0;'>No emergency contacts listed.</li>";
 
   const html = `<!doctype html>
 <html lang="en">
@@ -140,23 +163,23 @@ export async function GET(
       <header style="border:2px solid #7BAE8A55;border-radius:18px;padding:22px;background:linear-gradient(160deg,#ffffff,#7BAE8A0F);">
         <p style="margin:0 0 6px 0;color:#4e7f5b;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:14px;">KinCare Emergency Card</p>
         <h1 style="margin:0;font-size:42px;line-height:1.15;">${htmlEscape(elderName)}</h1>
-        <p style="margin:14px 0 0 0;font-size:24px;line-height:1.35;"><strong>Blood Type:</strong> ${htmlEscape(bloodType)}</p>
+        ${visibility.show_blood_type ? `<p style="margin:14px 0 0 0;font-size:24px;line-height:1.35;"><strong>Blood Type:</strong> ${htmlEscape(bloodType)}</p>` : ""}
       </header>
 
-      <section style="margin-top:28px;">
+      ${visibility.show_medications ? `<section style="margin-top:28px;">
         <h2 style="margin:0 0 10px 0;color:#3f7050;font-size:30px;">Active Medications</h2>
         <ul style="margin:0;padding-left:22px;font-size:22px;line-height:1.5;">${medicationItems}</ul>
-      </section>
+      </section>` : ""}
 
-      <section style="margin-top:28px;">
+      ${visibility.show_allergies ? `<section style="margin-top:28px;">
         <h2 style="margin:0 0 10px 0;color:#3f7050;font-size:30px;">Allergies</h2>
         <ul style="margin:0;padding-left:22px;font-size:22px;line-height:1.5;">${allergyItems}</ul>
-      </section>
+      </section>` : ""}
 
-      <section style="margin-top:28px;">
+      ${showName || showPhone ? `<section style="margin-top:28px;">
         <h2 style="margin:0 0 10px 0;color:#3f7050;font-size:30px;">Emergency Contacts</h2>
         <ul style="margin:0;padding-left:22px;font-size:22px;line-height:1.5;">${contactItems}</ul>
-      </section>
+      </section>` : ""}
 
       <footer style="margin-top:30px;border-top:1px solid #7BAE8A44;padding-top:16px;">
         <p style="margin:0;color:#4c5f52;font-size:18px;">Last updated: ${htmlEscape(lastUpdated)}</p>
