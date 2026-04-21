@@ -7,8 +7,8 @@ import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 import { getQrVisibility } from '@/app/actions/qr-visibility'
+import { QrCardVisibilityWrapper } from '@/components/qr-card/qr-card-visibility-wrapper'
 import { QrVisibilityControls } from '@/components/qr-card/qr-visibility-controls'
-import { QrPreview } from '@/components/qr-card/qr-preview'
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -106,15 +106,9 @@ export default async function QrCardPage({ searchParams }: Props) {
 
         {fullProfile ? (
           <div className="mt-6">
-            <div className="mb-3 flex items-center gap-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">
-                Preview
-              </p>
-              <span className="rounded-full border border-[#7BAE8A]/40 bg-[#EBF4EE] px-2.5 py-0.5 text-xs font-medium text-[#2d5c3d]">
-                What responders will see
-              </span>
-            </div>
-            <QrPreview
+            <QrCardVisibilityWrapper
+              profileId={profileId}
+              initialVisibility={visibility}
               profile={{
                 full_name: fullProfile.full_name ?? '',
                 date_of_birth: fullProfile.date_of_birth ?? null,
@@ -131,17 +125,16 @@ export default async function QrCardPage({ searchParams }: Props) {
                 pinned_notes: fullProfile.pinned_notes ?? null,
               }}
               medications={medications}
-              visibility={visibility}
             />
           </div>
-        ) : null}
-
-        <div className="mt-6">
-          <QrVisibilityControls
-            profileId={profileId}
-            initialVisibility={visibility}
-          />
-        </div>
+        ) : (
+          <div className="mt-6">
+            <QrVisibilityControls
+              profileId={profileId}
+              initialVisibility={visibility}
+            />
+          </div>
+        )}
 
         <p className="mt-6 text-center text-sm text-[#5c6d5f]">
           <Link

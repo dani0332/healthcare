@@ -10,6 +10,7 @@ import { QR_VISIBILITY_LABELS } from '@/lib/qr-visibility-utils'
 type Props = {
   profileId: string
   initialVisibility: QrVisibility
+  onVisibilityChange?: (visibility: QrVisibility) => void
 }
 
 const FIELD_GROUPS: { label: string; fields: (keyof QrVisibility)[] }[] = [
@@ -38,7 +39,7 @@ const FIELD_GROUPS: { label: string; fields: (keyof QrVisibility)[] }[] = [
   },
 ]
 
-export function QrVisibilityControls({ profileId, initialVisibility }: Props) {
+export function QrVisibilityControls({ profileId, initialVisibility, onVisibilityChange }: Props) {
   const [open, setOpen] = useState(false)
   const [visibility, setVisibility] = useState<QrVisibility>(initialVisibility)
 
@@ -48,8 +49,9 @@ export function QrVisibilityControls({ profileId, initialVisibility }: Props) {
     if (prevProfileId.current !== profileId) {
       prevProfileId.current = profileId
       setVisibility(initialVisibility)
+      onVisibilityChange?.(initialVisibility)
     }
-  }, [profileId, initialVisibility])
+  }, [profileId, initialVisibility, onVisibilityChange])
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -57,6 +59,7 @@ export function QrVisibilityControls({ profileId, initialVisibility }: Props) {
   function toggle(field: keyof QrVisibility) {
     const updated = { ...visibility, [field]: !visibility[field] }
     setVisibility(updated)
+    onVisibilityChange?.(updated)
     setError(null)
     setSuccess(null)
     startTransition(async () => {
