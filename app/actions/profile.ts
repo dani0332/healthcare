@@ -21,6 +21,14 @@ type UpdateCareProfileInput = {
   medicalConditions: string[]
   allergies: string[]
   notes: string
+  emergencyContactName: string
+  emergencyContactPhone: string
+  emergencyContactRelationship: string
+  primaryCareDoctor: string
+  primaryCareDoctorPhone: string
+  insuranceProvider: string
+  insurancePolicyNumber: string
+  pinnedNotes: string
 }
 
 export async function createCareProfile(input: CreateCareProfileInput) {
@@ -93,6 +101,14 @@ export async function updateCareProfile(input: UpdateCareProfileInput) {
       medical_conditions: input.medicalConditions,
       allergies: input.allergies,
       notes: input.notes.trim() || null,
+      emergency_contact_name: input.emergencyContactName.trim() || null,
+      emergency_contact_phone: input.emergencyContactPhone.trim() || null,
+      emergency_contact_relationship: input.emergencyContactRelationship.trim() || null,
+      primary_care_doctor: input.primaryCareDoctor.trim() || null,
+      primary_care_doctor_phone: input.primaryCareDoctorPhone.trim() || null,
+      insurance_provider: input.insuranceProvider.trim() || null,
+      insurance_policy_number: input.insurancePolicyNumber.trim() || null,
+      pinned_notes: input.pinnedNotes.trim() || null,
     })
     .eq('id', profileId)
 

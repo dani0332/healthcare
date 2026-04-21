@@ -100,6 +100,14 @@ type Props = {
     medicalConditions: string[];
     allergies: string[];
     notes: string;
+    emergencyContactName?: string;
+    emergencyContactPhone?: string;
+    emergencyContactRelationship?: string;
+    primaryCareDoctor?: string;
+    primaryCareDoctorPhone?: string;
+    insuranceProvider?: string;
+    insurancePolicyNumber?: string;
+    pinnedNotes?: string;
   };
 };
 
@@ -110,6 +118,14 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
   const [medicalConditions, setMedicalConditions] = useState<string[]>(initialValues.medicalConditions);
   const [allergies, setAllergies] = useState<string[]>(initialValues.allergies);
   const [notes, setNotes] = useState(initialValues.notes);
+  const [emergencyContactName, setEmergencyContactName] = useState(initialValues.emergencyContactName ?? "");
+  const [emergencyContactPhone, setEmergencyContactPhone] = useState(initialValues.emergencyContactPhone ?? "");
+  const [emergencyContactRelationship, setEmergencyContactRelationship] = useState(initialValues.emergencyContactRelationship ?? "");
+  const [primaryCareDoctor, setPrimaryCareDoctor] = useState(initialValues.primaryCareDoctor ?? "");
+  const [primaryCareDoctorPhone, setPrimaryCareDoctorPhone] = useState(initialValues.primaryCareDoctorPhone ?? "");
+  const [insuranceProvider, setInsuranceProvider] = useState(initialValues.insuranceProvider ?? "");
+  const [insurancePolicyNumber, setInsurancePolicyNumber] = useState(initialValues.insurancePolicyNumber ?? "");
+  const [pinnedNotes, setPinnedNotes] = useState(initialValues.pinnedNotes ?? "");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const initialSnapshot = useMemo(() => JSON.stringify(initialValues), [initialValues]);
@@ -122,8 +138,16 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
         medicalConditions,
         allergies,
         notes,
+        emergencyContactName,
+        emergencyContactPhone,
+        emergencyContactRelationship,
+        primaryCareDoctor,
+        primaryCareDoctorPhone,
+        insuranceProvider,
+        insurancePolicyNumber,
+        pinnedNotes,
       }),
-    [fullName, dateOfBirth, bloodType, medicalConditions, allergies, notes],
+    [fullName, dateOfBirth, bloodType, medicalConditions, allergies, notes, emergencyContactName, emergencyContactPhone, emergencyContactRelationship, primaryCareDoctor, primaryCareDoctorPhone, insuranceProvider, insurancePolicyNumber, pinnedNotes],
   );
   const hasUnsavedChanges = initialSnapshot !== currentSnapshot;
 
@@ -147,6 +171,14 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
         medicalConditions,
         allergies,
         notes,
+        emergencyContactName,
+        emergencyContactPhone,
+        emergencyContactRelationship,
+        primaryCareDoctor,
+        primaryCareDoctorPhone,
+        insuranceProvider,
+        insurancePolicyNumber,
+        pinnedNotes,
       });
       if (result?.error) {
         setError(result.error);
@@ -284,6 +316,71 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
           className="w-full resize-y rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2"
           placeholder="Anything else caregivers should know…"
         />
+      </div>
+
+      {/* Emergency Contact */}
+      <div className="border-t border-[#7BAE8A]/20 pt-6">
+        <h3 className="font-display text-lg text-[#1A2E22] mb-4">Emergency Contact</h3>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ecName">Contact name</label>
+            <input id="ecName" value={emergencyContactName} onChange={(e) => setEmergencyContactName(e.target.value)}
+              className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2"
+              placeholder="e.g. Jane Smith" />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ecPhone">Contact phone</label>
+            <input id="ecPhone" type="tel" value={emergencyContactPhone} onChange={(e) => setEmergencyContactPhone(e.target.value)}
+              className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2"
+              placeholder="e.g. (555) 123-4567" />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ecRel">Relationship</label>
+            <input id="ecRel" value={emergencyContactRelationship} onChange={(e) => setEmergencyContactRelationship(e.target.value)}
+              className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2"
+              placeholder="e.g. Daughter" />
+          </div>
+        </div>
+      </div>
+
+      {/* Primary Care & Insurance */}
+      <div className="border-t border-[#7BAE8A]/20 pt-6">
+        <h3 className="font-display text-lg text-[#1A2E22] mb-4">Medical &amp; Insurance</h3>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="pcd">Primary care doctor</label>
+            <input id="pcd" value={primaryCareDoctor} onChange={(e) => setPrimaryCareDoctor(e.target.value)}
+              className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2"
+              placeholder="e.g. Dr. Sarah Chen" />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="pcdPhone">Doctor phone</label>
+            <input id="pcdPhone" type="tel" value={primaryCareDoctorPhone} onChange={(e) => setPrimaryCareDoctorPhone(e.target.value)}
+              className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2"
+              placeholder="e.g. (555) 987-6543" />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="insProvider">Insurance provider</label>
+            <input id="insProvider" value={insuranceProvider} onChange={(e) => setInsuranceProvider(e.target.value)}
+              className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2"
+              placeholder="e.g. Blue Cross Blue Shield" />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="insPolicy">Policy number</label>
+            <input id="insPolicy" value={insurancePolicyNumber} onChange={(e) => setInsurancePolicyNumber(e.target.value)}
+              className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2"
+              placeholder="e.g. XYZ123456789" />
+          </div>
+        </div>
+      </div>
+
+      {/* Pinned notes */}
+      <div className="border-t border-[#7BAE8A]/20 pt-6">
+        <h3 className="font-display text-lg text-[#1A2E22] mb-1">Pinned notes</h3>
+        <p className="mb-3 text-xs text-[#5c6d5f]">Shown on the emergency QR card if enabled.</p>
+        <textarea id="pinnedNotes" rows={3} value={pinnedNotes} onChange={(e) => setPinnedNotes(e.target.value)}
+          className="w-full resize-y rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2"
+          placeholder="e.g. DNR on file, prefers no opioids…" />
       </div>
 
       <div className="flex flex-col gap-3 border-t border-[#7BAE8A]/20 pt-6 sm:flex-row sm:items-center sm:justify-between">

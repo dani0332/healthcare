@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 import { getQrVisibility } from '@/app/actions/qr-visibility'
 import { QrVisibilityControls } from '@/components/qr-card/qr-visibility-controls'
+import { QrPreview } from '@/components/qr-card/qr-preview'
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -51,6 +52,27 @@ export default async function QrCardPage({ searchParams }: Props) {
   const elderName = ((profile.full_name as string) ?? "").trim() || "Care profile";
   const visibility = await getQrVisibility(profileId)
 
+  const { data: fullProfile } = await supabase
+    .from('care_profiles')
+    .select('full_name, date_of_birth, blood_type, medical_conditions, allergies, emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, primary_care_doctor, primary_care_doctor_phone, insurance_provider, insurance_policy_number, pinned_notes')
+    .eq('id', profileId)
+    .single()
+
+  const { data: medicationRows } = await supabase
+    .from('medications')
+    .select('name, dosage, frequency, prescribing_doctor, pharmacy')
+    .eq('profile_id', profileId)
+    .eq('is_active', true)
+    .order('name', { ascending: true })
+
+  const medications = (medicationRows ?? []) as {
+    name: string
+    dosage: string | null
+    frequency: string | null
+    prescribing_doctor: string | null
+    pharmacy: string | null
+  }[]
+
   const headersList = await headers();
   const host = headersList.get("host") || "localhost:3000";
   const protocol = host.includes("localhost") ? "http" : "https";
@@ -81,6 +103,38 @@ export default async function QrCardPage({ searchParams }: Props) {
         <div className="mt-8">
           <QrCardContent elderName={elderName} qrUrl={qrUrl} />
         </div>
+
+        {fullProfile ? (
+          <div className="mt-6">
+            <div className="mb-3 flex items-center gap-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">
+                Preview
+              </p>
+              <span className="rounded-full border border-[#7BAE8A]/40 bg-[#EBF4EE] px-2.5 py-0.5 text-xs font-medium text-[#2d5c3d]">
+                What responders will see
+              </span>
+            </div>
+            <QrPreview
+              profile={{
+                full_name: fullProfile.full_name ?? '',
+                date_of_birth: fullProfile.date_of_birth ?? null,
+                blood_type: fullProfile.blood_type ?? null,
+                medical_conditions: fullProfile.medical_conditions ?? null,
+                allergies: fullProfile.allergies ?? null,
+                emergency_contact_name: fullProfile.emergency_contact_name ?? null,
+                emergency_contact_phone: fullProfile.emergency_contact_phone ?? null,
+                emergency_contact_relationship: fullProfile.emergency_contact_relationship ?? null,
+                primary_care_doctor: fullProfile.primary_care_doctor ?? null,
+                primary_care_doctor_phone: fullProfile.primary_care_doctor_phone ?? null,
+                insurance_provider: fullProfile.insurance_provider ?? null,
+                insurance_policy_number: fullProfile.insurance_policy_number ?? null,
+                pinned_notes: fullProfile.pinned_notes ?? null,
+              }}
+              medications={medications}
+              visibility={visibility}
+            />
+          </div>
+        ) : null}
 
         <div className="mt-6">
           <QrVisibilityControls

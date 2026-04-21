@@ -7,6 +7,25 @@ type Props = {
   params: Promise<{ id: string }>;
 };
 
+type ProfileRow = {
+  id: string;
+  owner_id: string;
+  full_name: string | null;
+  date_of_birth: string | null;
+  blood_type: string | null;
+  medical_conditions: string[] | null;
+  allergies: string[] | null;
+  notes: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+  emergency_contact_relationship: string | null;
+  primary_care_doctor: string | null;
+  primary_care_doctor_phone: string | null;
+  insurance_provider: string | null;
+  insurance_policy_number: string | null;
+  pinned_notes: string | null;
+};
+
 export default async function EditProfileStubPage({ params }: Props) {
   const { id } = await params;
   const profileId = id?.trim() ?? "";
@@ -21,13 +40,15 @@ export default async function EditProfileStubPage({ params }: Props) {
 
   const { data: profile, error } = await supabase
     .from("care_profiles")
-    .select("id, owner_id, full_name, date_of_birth, blood_type, medical_conditions, allergies, notes")
+    .select("id, owner_id, full_name, date_of_birth, blood_type, medical_conditions, allergies, notes, emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, primary_care_doctor, primary_care_doctor_phone, insurance_provider, insurance_policy_number, pinned_notes")
     .eq("id", profileId)
     .single();
 
   if (error || !profile || profile.owner_id !== user.id) {
     notFound();
   }
+
+  const p = profile as ProfileRow;
 
   return (
     <main className="min-h-screen bg-[#F3EEE8] px-4 py-10 sm:px-6">
@@ -58,12 +79,20 @@ export default async function EditProfileStubPage({ params }: Props) {
           <EditProfileForm
             profileId={profileId}
             initialValues={{
-              fullName: (profile.full_name as string) ?? "",
-              dateOfBirth: (profile.date_of_birth as string | null) ?? "",
-              bloodType: (profile.blood_type as string | null) ?? "",
-              medicalConditions: (profile.medical_conditions as string[] | null) ?? [],
-              allergies: (profile.allergies as string[] | null) ?? [],
-              notes: (profile.notes as string | null) ?? "",
+              fullName: p.full_name ?? "",
+              dateOfBirth: p.date_of_birth ?? "",
+              bloodType: p.blood_type ?? "",
+              medicalConditions: p.medical_conditions ?? [],
+              allergies: p.allergies ?? [],
+              notes: p.notes ?? "",
+              emergencyContactName: p.emergency_contact_name ?? "",
+              emergencyContactPhone: p.emergency_contact_phone ?? "",
+              emergencyContactRelationship: p.emergency_contact_relationship ?? "",
+              primaryCareDoctor: p.primary_care_doctor ?? "",
+              primaryCareDoctorPhone: p.primary_care_doctor_phone ?? "",
+              insuranceProvider: p.insurance_provider ?? "",
+              insurancePolicyNumber: p.insurance_policy_number ?? "",
+              pinnedNotes: p.pinned_notes ?? "",
             }}
           />
         </div>
