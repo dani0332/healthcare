@@ -61,6 +61,8 @@ function pageTitleFromPath(pathname: string) {
   for (const [prefix, title] of rules) {
     if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return title;
   }
+  const p = pathname.split("?")[0];
+  if (p === "/settings") return "Settings";
   return "KinCare";
 }
 
@@ -165,6 +167,15 @@ function NavIconStethoscope() {
   );
 }
 
+function NavIconSettings() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path d="M12 15a3 3 0 100-6 3 3 0 000 6z" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
 export function ProtectedShell({
   children,
   fontClassName,
@@ -265,6 +276,12 @@ export function ProtectedShell({
           profile: true,
           badge: navBadges.overdueBills,
         },
+        {
+          href: "/settings",
+          label: "Settings",
+          icon: NavIconSettings,
+          profile: false,
+        },
       ],
     },
   ];
@@ -340,12 +357,21 @@ export function ProtectedShell({
         </div>
         {renderNav()}
         <div className="mt-auto border-t border-white/10 p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold text-white">
+          <Link
+            href="/settings"
+            className="flex items-center gap-3 rounded-xl px-2 py-2 transition-all hover:bg-white/10"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold text-white">
               {userInitials}
             </div>
-            <p className="truncate text-xs text-white/60">{userEmail}</p>
-          </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs text-white/60">{userEmail}</p>
+              <p className="text-[11px] text-white/40">Settings</p>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-white/30">
+              <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </Link>
         </div>
       </aside>
 
