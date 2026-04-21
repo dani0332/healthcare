@@ -118,7 +118,7 @@ export function BloodSugarForm({ profileId, onLogged }: Props) {
           id="bs-ctx"
           value={context}
           onChange={(e) => setContext(e.target.value)}
-          className="mt-1 w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#7BAE8A]"
+          className="mt-1 w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
         >
           {CONTEXTS.map((c) => (
             <option key={c} value={c}>
@@ -137,7 +137,7 @@ export function BloodSugarForm({ profileId, onLogged }: Props) {
           type="datetime-local"
           value={measuredAt}
           onChange={(e) => setMeasuredAt(e.target.value)}
-          className="mt-1 w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm outline-none focus:border-[#7BAE8A]"
+          className="mt-1 w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
         />
       </div>
 
@@ -150,7 +150,7 @@ export function BloodSugarForm({ profileId, onLogged }: Props) {
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
-          className="mt-1 w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm outline-none focus:border-[#7BAE8A]"
+          className="mt-1 w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
         />
       </div>
 

@@ -841,7 +841,7 @@ function ColumnMapping({
             <select
               value={mapping[field.key] ?? ""}
               onChange={(e) => onChange(field.key, e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-2 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-2 py-2 text-sm text-[#1A2E22]"
             >
               <option value="">Not mapped</option>
               {headers.map((h) => (
@@ -908,7 +908,7 @@ function ManualRows({
               <MedicationNameInput
                 name={row.name}
                 onChange={(value) => setRow(i, { name: value })}
-                className="w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22]"
               />
             </div>
             <label className="text-sm text-[#5C6D5F]">
@@ -916,7 +916,7 @@ function ManualRows({
               <input
                 value={row.dosage}
                 onChange={(e) => setRow(i, { dosage: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22]"
                 placeholder="500mg"
               />
             </label>
@@ -928,7 +928,7 @@ function ManualRows({
                   const value = e.target.value;
                   setRow(i, { frequency: value === "Other" ? row.frequency : value });
                 }}
-                className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22]"
               >
                 <option value="">Select</option>
                 {FREQUENCY_OPTIONS.map((option) => (
@@ -945,7 +945,7 @@ function ManualRows({
               <input
                 value={row.prescribingDoctor}
                 onChange={(e) => setRow(i, { prescribingDoctor: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22]"
               />
             </label>
             <label className="text-sm text-[#5C6D5F]">
@@ -953,7 +953,7 @@ function ManualRows({
               <input
                 value={row.pharmacy}
                 onChange={(e) => setRow(i, { pharmacy: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22]"
               />
             </label>
             <label className="text-sm text-[#5C6D5F]">
@@ -962,7 +962,7 @@ function ManualRows({
                 type="date"
                 value={row.refillDate}
                 onChange={(e) => setRow(i, { refillDate: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22]"
               />
             </label>
             <label className="text-sm text-[#5C6D5F]">
@@ -970,7 +970,7 @@ function ManualRows({
               <input
                 value={row.notes}
                 onChange={(e) => setRow(i, { notes: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22]"
               />
             </label>
           </div>

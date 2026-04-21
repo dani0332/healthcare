@@ -247,7 +247,7 @@ export function VitalsPageClient({ profileId, profileName, vitals, currentUserId
                   required
                   value={moreValue}
                   onChange={(e) => setMoreValue(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22] placeholder:text-[#8A9A8D]"
                   placeholder={moreType === "weight" ? "e.g. 162" : moreType === "temperature" ? "e.g. 98.6" : "e.g. 97"}
                 />
               </div>
@@ -257,7 +257,7 @@ export function VitalsPageClient({ profileId, profileName, vitals, currentUserId
                   type="datetime-local"
                   value={moreWhen}
                   onChange={(e) => setMoreWhen(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22]"
                 />
               </div>
               <div>
