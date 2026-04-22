@@ -355,12 +355,20 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
                       {appt.notes?.trim() ? (
                         <p className="mt-2 line-clamp-2 text-sm text-[#5C6D5F]">{appt.notes.trim()}</p>
                       ) : null}
-                      <Link
-                        href={`/appointments?profileId=${encodeURIComponent(profileId)}#appointment-${encodeURIComponent(appt.id)}`}
-                        className="mt-2 inline-flex text-sm font-semibold text-[#45785A] hover:underline"
-                      >
-                        View details
-                      </Link>
+                      <div className="mt-2 flex items-center gap-3">
+                        <Link
+                          href={`/appointments?profileId=${encodeURIComponent(profileId)}#appointment-${encodeURIComponent(appt.id)}`}
+                          className="inline-flex text-sm font-semibold text-[#45785A] hover:underline"
+                        >
+                          View details
+                        </Link>
+                        <Link
+                          href={`/appointments/${encodeURIComponent(appt.id)}/edit`}
+                          className="text-sm font-semibold text-[#5C6D5F] hover:text-[#1A2E22] transition-colors"
+                        >
+                          Edit
+                        </Link>
+                      </div>
                     </li>
                   );
                 })}
@@ -405,14 +413,22 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
                             <p className="mt-2 text-sm text-[#5c6d5f]">{appt.notes}</p>
                           )}
                         </div>
-                        <form action={deleteAppointment.bind(null, appt.id)}>
-                          <button
-                            type="submit"
-                            className="rounded-lg border border-[#c45c4a]/35 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] hover:bg-[#fdf4f2]"
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/appointments/${encodeURIComponent(appt.id)}/edit`}
+                            className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] hover:bg-[#F3EEE8] transition-colors"
                           >
-                            Delete
-                          </button>
-                        </form>
+                            Edit
+                          </Link>
+                          <form action={deleteAppointment.bind(null, appt.id)}>
+                            <button
+                              type="submit"
+                              className="rounded-lg border border-[#c45c4a]/35 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] hover:bg-[#fdf4f2]"
+                            >
+                              Delete
+                            </button>
+                          </form>
+                        </div>
                       </div>
                     </li>
                   );

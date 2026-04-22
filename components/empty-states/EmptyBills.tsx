@@ -1,0 +1,27 @@
+type Props = { scrollToForm: string };
+
+export function EmptyBills({ scrollToForm }: Props) {
+  return (
+    <div className="rounded-xl border border-[#7BAE8A]/25 bg-white px-5 py-10 text-center shadow-sm">
+      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EBF4EE]" aria-hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7BAE8A" strokeWidth="1.75">
+          <rect x="5" y="4" width="14" height="16" rx="2" />
+          <path d="M9 9h6M9 13h4M9 17h2" strokeLinecap="round" />
+        </svg>
+      </div>
+      <p className="font-display text-base font-medium text-[#1a2e22]">No bills tracked yet</p>
+      <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#5c6d5f]">
+        Add insurance premiums, utilities, or care expenses. You&apos;ll get alerts before due dates.
+      </p>
+      <a
+        href={scrollToForm}
+        className="mt-5 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#6a9e7a]"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden>
+          <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+        </svg>
+        Add first bill
+      </a>
+    </div>
+  );
+}

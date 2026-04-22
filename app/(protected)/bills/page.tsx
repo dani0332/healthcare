@@ -7,6 +7,7 @@ import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { getBillBucket } from "@/lib/bill-buckets";
 import { createClient } from "@/lib/supabase/server";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
+import { EmptyBills } from "@/components/empty-states/EmptyBills";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -197,9 +198,7 @@ export default async function BillsPage({ searchParams }: Props) {
 
               <div className="mt-10 space-y-10">
                 {!hasAnyBills ? (
-                  <p className="rounded-xl border border-[#7BAE8A]/25 bg-white px-5 py-10 text-center text-sm text-[#5c6d5f]">
-                    No bills yet. Add your first bill using the form above.
-                  </p>
+                  <EmptyBills scrollToForm={`/bills?profileId=${encodeURIComponent(profileId)}#add-bill`} />
                 ) : (
                   <>
                     {overdue.length > 0 && (

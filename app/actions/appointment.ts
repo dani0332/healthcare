@@ -111,3 +111,71 @@ export async function deleteAppointment(
   revalidatePath('/appointments')
   return
 }
+
+export type UpdateAppointmentInput = {
+  appointmentId: string
+  profileId: string
+  title: string
+  doctorName: string
+  specialty: string
+  location: string
+  appointmentDate: string
+  appointmentTime: string
+  notes: string
+}
+
+export async function updateAppointment(
+  input: UpdateAppointmentInput,
+): Promise<{ error: string } | undefined> {
+  const id = input.appointmentId.trim()
+  const title = input.title.trim()
+  if (!id) return { error: 'Appointment ID is required.' }
+  if (!title) return { error: 'Please enter a title.' }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const { data: appt, error: apptErr } = await supabase
+    .from('appointments')
+    .select('id, profile_id')
+    .eq('id', id)
+    .single()
+
+  if (apptErr || !appt) return { error: 'Appointment not found.' }
+
+  const { data: profile, error: profileErr } = await supabase
+    .from('care_profiles')
+    .select('owner_id')
+    .eq('id', appt.profile_id)
+    .single()
+
+  if (profileErr || !profile || profile.owner_id !== user.id)
+    return { error: 'You do not have access to this appointment.' }
+
+  const appointmentDate = buildAppointmentTimestamp(
+    input.appointmentDate.trim(),
+    input.appointmentTime.trim(),
+  )
+
+  const { error } = await supabase
+    .from('appointments')
+    .update({
+      title,
+      doctor_name: input.doctorName.trim() || null,
+      specialty: input.specialty.trim() || null,
+      location: input.location.trim() || null,
+      appointment_date: appointmentDate,
+      notes: input.notes.trim() || null,
+    })
+    .eq('id', id)
+
+  if (error) {
+    console.error('updateAppointment error:', error.message)
+    return { error: 'Could not update appointment. Please try again.' }
+  }
+
+  revalidatePath('/appointments')
+  revalidatePath('/dashboard')
+  redirect(`/appointments?profileId=${encodeURIComponent(appt.profile_id)}&apptAction=updated`)
+}

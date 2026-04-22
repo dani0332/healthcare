@@ -11,6 +11,7 @@ import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { parseLocalDate, startOfDay } from "@/lib/parse-local-date";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
+import { EmptyMedications } from "@/components/empty-states/EmptyMedications";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -283,15 +284,7 @@ export default async function MedicationsListPage({ searchParams }: Props) {
         )}
 
         {!medError && !hasAny && (
-          <div className="mt-10 rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center shadow-sm">
-            <p className="text-[17px] leading-relaxed text-[#5C6D5F]">No medications added yet.</p>
-            <Link
-              href={`/medications/new?profileId=${encodeURIComponent(profileId)}`}
-              className="mt-6 inline-flex items-center justify-center rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#6a9e7a]"
-            >
-              Add first medication
-            </Link>
-          </div>
+          <EmptyMedications profileId={profileId} elderName={elderName} />
         )}
 
         {!medError && hasAny && (

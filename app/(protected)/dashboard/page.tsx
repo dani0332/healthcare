@@ -14,6 +14,8 @@ import {
 } from "@/lib/health/vitals-classify";
 import { formatLocalYmd, parseLocalDate, startOfDay } from "@/lib/parse-local-date";
 import { formatRelativeTime } from "@/lib/relative-time";
+import { EmptyDashboard } from "@/components/empty-states/EmptyDashboard";
+import { getProfilePhotoUrl } from "@/app/actions/profile-photo";
 
 type CareProfileRow = {
   id: string;
@@ -23,6 +25,7 @@ type CareProfileRow = {
   medical_conditions: string[] | null;
   allergies: string[] | null;
   created_at: string;
+  photo_url?: string | null;
 };
 
 type MedicationRow = {
@@ -154,7 +157,7 @@ export default async function DashboardPage() {
 
   const { data: profiles, error: profilesError } = await supabase
     .from("care_profiles")
-    .select("id, full_name, date_of_birth, blood_type, medical_conditions, allergies, created_at")
+    .select("id, full_name, date_of_birth, blood_type, medical_conditions, allergies, created_at, photo_url")
     .order("created_at", { ascending: false });
 
   const list = (profiles ?? []) as CareProfileRow[];
@@ -376,6 +379,13 @@ export default async function DashboardPage() {
   const billsStatLabel =
     totalOverdueBills > 0 ? "Overdue / due soon" : totalDueSoonBills > 0 ? "Due soon" : "Bills";
 
+  const photoUrlByProfile: Record<string, string | null> = {};
+  await Promise.all(
+    list.map(async (profile) => {
+      photoUrlByProfile[profile.id] = await getProfilePhotoUrl(profile.photo_url ?? null);
+    }),
+  );
+
   return (
     <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -411,24 +421,7 @@ export default async function DashboardPage() {
           </p>
         )}
 
-        {!profilesError && !hasProfiles && (
-          <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-14 text-center shadow-sm transition-all duration-200 hover:-translate-y-px">
-            <div className="mx-auto mb-4 h-1 w-14 rounded-full bg-[#F2A97E]" aria-hidden />
-            <h3 className="font-display text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
-              Welcome to KinCare
-            </h3>
-            <p className="mx-auto mt-3 max-w-md text-[17px] leading-[1.75] text-[#5C6D5F]">
-              You have not created a care profile yet. Add one to keep health details organized for
-              someone you look after.
-            </p>
-            <Link
-              href="/profile/new"
-              className="mt-8 inline-flex items-center justify-center rounded-2xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#6a9e7a]"
-            >
-              Create your first profile
-            </Link>
-          </div>
-        )}
+        {!profilesError && !hasProfiles && <EmptyDashboard />}
 
         {hasProfiles && !profilesError && (
           <>
@@ -520,9 +513,19 @@ export default async function DashboardPage() {
                           <div className="flex items-start gap-4">
                             <Link
                               href={`/profile/${encodeURIComponent(profile.id)}`}
-                              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#1A2E22] text-lg font-semibold text-[#7BAE8A] transition-all duration-200 hover:-translate-y-px hover:bg-[#2d4a38]"
+                              className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl overflow-hidden transition-all duration-200 hover:-translate-y-px"
                             >
-                              {initialsFromName(profile.full_name)}
+                              {photoUrlByProfile[profile.id] ? (
+                                <img
+                                  src={photoUrlByProfile[profile.id]!}
+                                  alt={`${profile.full_name} profile photo`}
+                                  className="h-16 w-16 object-cover rounded-2xl"
+                                />
+                              ) : (
+                                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#1A2E22] text-lg font-semibold text-[#7BAE8A] hover:bg-[#2d4a38]">
+                                  {initialsFromName(profile.full_name)}
+                                </div>
+                              )}
                             </Link>
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center justify-between gap-2">

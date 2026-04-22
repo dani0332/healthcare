@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EditProfileForm } from "@/components/care-profile/edit-profile-form";
+import { ProfilePhotoUpload } from "@/components/care-profile/profile-photo-upload";
+import { getProfilePhotoUrl } from "@/app/actions/profile-photo";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = {
@@ -24,6 +26,7 @@ type ProfileRow = {
   insurance_provider: string | null;
   insurance_policy_number: string | null;
   pinned_notes: string | null;
+  photo_url: string | null;
 };
 
 export default async function EditProfileStubPage({ params }: Props) {
@@ -40,7 +43,7 @@ export default async function EditProfileStubPage({ params }: Props) {
 
   const { data: profile, error } = await supabase
     .from("care_profiles")
-    .select("id, owner_id, full_name, date_of_birth, blood_type, medical_conditions, allergies, notes, emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, primary_care_doctor, primary_care_doctor_phone, insurance_provider, insurance_policy_number, pinned_notes")
+    .select("id, owner_id, full_name, date_of_birth, blood_type, medical_conditions, allergies, notes, emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, primary_care_doctor, primary_care_doctor_phone, insurance_provider, insurance_policy_number, pinned_notes, photo_url")
     .eq("id", profileId)
     .single();
 
@@ -49,6 +52,7 @@ export default async function EditProfileStubPage({ params }: Props) {
   }
 
   const p = profile as ProfileRow;
+  const photoUrl = await getProfilePhotoUrl(p.photo_url ?? null);
 
   return (
     <main className="min-h-screen bg-[#F3EEE8] px-4 py-10 sm:px-6">
@@ -60,6 +64,14 @@ export default async function EditProfileStubPage({ params }: Props) {
         <p className="mt-3 text-sm leading-relaxed text-[#5C6D5F]">
           Update medical details, allergies, and notes for this care profile.
         </p>
+        <div className="mt-5 border-t border-[#E8E0D8] pt-5">
+          <p className="mb-3 text-sm font-medium text-[#2d4a38]">Profile photo</p>
+          <ProfilePhotoUpload
+            profileId={profileId}
+            currentPhotoUrl={photoUrl}
+            elderName={p.full_name ?? 'Profile'}
+          />
+        </div>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href={`/profile/${encodeURIComponent(profileId)}`}

@@ -7,6 +7,7 @@ import { NotesFeedRefresh } from "@/components/notes/notes-feed-refresh";
 import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
+import { EmptyNotes } from "@/components/empty-states/EmptyNotes";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -115,9 +116,7 @@ export default async function NotesPage({ searchParams }: Props) {
                     We could not load notes. Please refresh and try again.
                   </p>
                 ) : total === 0 ? (
-                  <p className="mt-4 rounded-xl border border-[#7BAE8A]/25 bg-white px-4 py-6 text-center text-sm text-[#5c6d5f]">
-                    No notes yet. Be the first to add an update for the care circle.
-                  </p>
+                  <EmptyNotes />
                 ) : (
                   <ul className="mt-4 space-y-4">
                     {notes.map((note) => (

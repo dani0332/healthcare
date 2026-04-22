@@ -6,6 +6,7 @@ import { UploadForm } from "@/components/documents/upload-form";
 import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
+import { EmptyDocuments } from "@/components/empty-states/EmptyDocuments";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -223,12 +224,7 @@ export default async function DocumentsPage({ searchParams }: Props) {
                     We could not load documents. Please refresh and try again.
                   </p>
                 ) : documents.length === 0 ? (
-                  <div className="mt-4 rounded-xl border border-[#7BAE8A]/25 bg-white px-5 py-10 text-center">
-                    <p className="text-base font-semibold text-[#1a2e22]">No documents yet</p>
-                    <p className="mt-2 text-sm text-[#5c6d5f]">
-                      Upload insurance cards, prescriptions, or other files using the form above.
-                    </p>
-                  </div>
+                  <EmptyDocuments scrollToUpload={`/documents?profileId=${encodeURIComponent(profileId)}#upload`} />
                 ) : (
                   <div className="mt-6 space-y-10">
                     {orderedGroups.map((groupName) => {

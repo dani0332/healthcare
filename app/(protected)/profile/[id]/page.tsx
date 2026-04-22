@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProfileUpdatedToast } from "@/components/care-profile/profile-updated-toast";
+import { getProfilePhotoUrl } from "@/app/actions/profile-photo";
 import { createClient } from "@/lib/supabase/server";
 import { getBillBucket } from "@/lib/bill-buckets";
 import { formatRelativeTime } from "@/lib/relative-time";
@@ -20,6 +21,7 @@ type ProfileRow = {
   medical_conditions: string[] | null;
   allergies: string[] | null;
   notes: string | null;
+  photo_url?: string | null;
 };
 
 type MedicationRow = {
@@ -173,13 +175,17 @@ export default async function CareProfileDetailPage({ params, searchParams }: Pr
 
   const { data: profileData, error: profileError } = await supabase
     .from("care_profiles")
-    .select("id, owner_id, full_name, date_of_birth, blood_type, medical_conditions, allergies, notes")
+    .select("id, owner_id, full_name, date_of_birth, blood_type, medical_conditions, allergies, notes, photo_url")
     .eq("id", profileId)
     .single();
 
   if (profileError || !profileData) notFound();
   const profile = profileData as ProfileRow;
   if (profile.owner_id !== user.id) notFound();
+
+  const photoUrl = await getProfilePhotoUrl(
+    (profile as { photo_url?: string | null }).photo_url ?? null
+  );
 
   const now = new Date();
   const nowIso = now.toISOString();
@@ -264,8 +270,18 @@ export default async function CareProfileDetailPage({ params, searchParams }: Pr
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0 flex-1">
               <div className="flex items-start gap-4">
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#EBF4EE] font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#4A7A5C]">
-                  {initialsFromName(profile.full_name)}
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full">
+                  {photoUrl ? (
+                    <img
+                      src={photoUrl}
+                      alt={`${profile.full_name} profile photo`}
+                      className="h-20 w-20 object-cover rounded-full"
+                    />
+                  ) : (
+                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#EBF4EE] font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#4A7A5C]">
+                      {initialsFromName(profile.full_name)}
+                    </div>
+                  )}
                 </div>
                 <div className="min-w-0">
                   <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl leading-tight tracking-[-0.02em] text-[#1A2E22] sm:text-[32px]">

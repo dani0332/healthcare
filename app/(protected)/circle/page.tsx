@@ -5,6 +5,7 @@ import { InviteForm } from "@/components/circle/invite-form";
 import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
+import { EmptyCircle } from "@/components/empty-states/EmptyCircle";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -124,9 +125,7 @@ export default async function CirclePage({ searchParams }: Props) {
                   We could not load the care circle for this profile. Try refreshing the page.
                 </p>
               ) : members.length === 0 ? (
-                <p className="mt-4 text-sm text-[#5c6d5f]">
-                  No one has been invited yet. Send an invitation below to add the first member.
-                </p>
+                <EmptyCircle />
               ) : (
                 <ul className="mt-4 space-y-3">
                   {members.map((m) => (

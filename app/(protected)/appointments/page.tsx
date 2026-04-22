@@ -7,6 +7,7 @@ import { PreventiveCareTab } from "@/components/preventive-care/preventive-care-
 import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
+import { EmptyAppointments } from "@/components/empty-states/EmptyAppointments";
 
 export const dynamic = 'force-dynamic';
 
@@ -143,18 +144,7 @@ export default async function AppointmentsPage({ searchParams }: Props) {
                   We could not load appointments right now. Please refresh and try again.
                 </p>
               ) : appointments.length === 0 ? (
-                <div className="rounded-xl border border-[#7BAE8A]/25 bg-white px-5 py-8 text-center">
-                  <p className="text-lg font-semibold text-[#1a2e22]">No appointments yet</p>
-                  <p className="mt-2 text-sm text-[#5c6d5f]">
-                    Add the first appointment to keep important visits in one place.
-                  </p>
-                  <Link
-                    href={`/appointments/new?profileId=${encodeURIComponent(profileId)}`}
-                    className="mt-5 inline-flex items-center justify-center rounded-lg bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
-                  >
-                    Add first appointment
-                  </Link>
-                </div>
+                <EmptyAppointments profileId={profileId} />
               ) : (
                 <AppointmentsCalendar profileId={profileId} appointments={appointments as AppointmentCalendarRow[]} />
               )}

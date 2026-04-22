@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { EmptySidebarProfile } from "@/components/empty-states/EmptySidebarProfile";
 
 type NavBadge = {
   overdueBills: number;
@@ -356,6 +357,7 @@ export function ProtectedShell({
           </Link>
         </div>
         {renderNav()}
+        {!defaultProfileId && <EmptySidebarProfile />}
         <div className="px-4 pb-2 flex flex-wrap gap-x-3 gap-y-1">
           <a href="/privacy" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">Privacy</a>
           <a href="/terms" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">Terms</a>
