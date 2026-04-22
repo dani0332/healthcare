@@ -115,6 +115,16 @@ function NavIconPeople() {
   );
 }
 
+function NavIconContacts() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" strokeLinecap="round" strokeLinejoin="round"/>
+      <circle cx="9" cy="7" r="4" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
 function NavIconNote() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
@@ -269,6 +279,12 @@ export function ProtectedShell({
           label: "Care Circle",
           icon: NavIconPeople,
           profile: true,
+        },
+        {
+          href: "/contacts",
+          label: "Contacts",
+          icon: NavIconContacts,
+          profile: false,
         },
         {
           href: withProfile("/bills", defaultProfileId),

@@ -116,6 +116,7 @@ export function MobileNav({ profileId, userEmail, userInitials, preventiveOverdu
       label: 'Admin',
       items: [
         { label: 'Care Circle', href: withProfile('/circle', profileId), badge: 0 },
+        { label: 'Contacts', href: '/contacts', badge: 0 },
         { label: 'Bills', href: withProfile('/bills', profileId), badge: 0 },
         { label: 'Settings', href: '/settings', badge: 0 },
       ],
