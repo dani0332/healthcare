@@ -74,7 +74,7 @@ export function SymptomForm({ profileId, onDone }: Props) {
   return (
     <form onSubmit={submit} className="space-y-5 rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
       <h3 className="font-display text-lg text-[#1A2E22]">Log a symptom</h3>
-      {error ? <p className="text-sm text-[#7a3d32]">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-[#7a3d32]">{error}</p> : null}
 
       <div>
         <label className="text-sm font-medium text-[#2d4a38]" htmlFor="sx-name">

@@ -62,6 +62,10 @@ export function DoseTracker({ medicationId, medicationName, frequency }: Props) 
 
   // Auto-dismiss undo banner after 10s
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const confirmModalRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const previousConfirmFocusRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (lastDose) {
       undoTimer.current = setTimeout(() => setLastDose(null), 10000);
@@ -76,6 +80,80 @@ export function DoseTracker({ medicationId, medicationName, frequency }: Props) 
       setTodayDoses(doses);
     });
   }, [medicationId, lastDose]);
+
+  useEffect(() => {
+    if (!showModal) {
+      previousFocusRef.current?.focus();
+      return;
+    }
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const modal = modalRef.current;
+    if (!modal) return;
+    const focusable = modal.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    );
+    focusable[0]?.focus();
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setShowModal(false);
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey) {
+        if (document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    modal.addEventListener("keydown", handleKeyDown);
+    return () => modal.removeEventListener("keydown", handleKeyDown);
+  }, [showModal]);
+
+  useEffect(() => {
+    if (!showConfirm) {
+      previousConfirmFocusRef.current?.focus();
+      return;
+    }
+    previousConfirmFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const modal = confirmModalRef.current;
+    if (!modal) return;
+    const focusable = modal.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    );
+    focusable[0]?.focus();
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setShowConfirm(false);
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey) {
+        if (document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    modal.addEventListener("keydown", handleKeyDown);
+    return () => modal.removeEventListener("keydown", handleKeyDown);
+  }, [showConfirm]);
 
   function openModal() {
     setTimeValue(toLocalISOString(new Date())); // refresh to now
@@ -269,7 +347,7 @@ export function DoseTracker({ medicationId, medicationName, frequency }: Props) 
           <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={() => setShowModal(false)} aria-hidden />
 
           {/* Panel */}
-          <div className="relative w-full max-w-sm rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
+          <div ref={modalRef} className="relative w-full max-w-sm rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
             <h2 id="dose-modal-title" className="font-display text-xl text-[#1A2E22]">
               Record dose
             </h2>
@@ -331,7 +409,7 @@ export function DoseTracker({ medicationId, medicationName, frequency }: Props) 
             onClick={() => setShowConfirm(false)}
             aria-hidden
           />
-          <div className="relative w-full max-w-sm rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
+          <div ref={confirmModalRef} className="relative w-full max-w-sm rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
             <h2
               id="confirm-modal-title"
               className="font-display text-xl text-[#1A2E22]"

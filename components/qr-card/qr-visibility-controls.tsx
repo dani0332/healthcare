@@ -142,6 +142,7 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
                       <button
                         type="button"
                         role="switch"
+                        aria-label={QR_VISIBILITY_LABELS[field]}
                         aria-checked={visibility[field]}
                         onClick={() => toggle(field)}
                         disabled={isPending}

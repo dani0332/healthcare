@@ -34,6 +34,7 @@ function TagField({
   accentClass: string;
 }) {
   const [draft, setDraft] = useState("");
+  const fieldId = `tag-field-${label.toLowerCase().replace(/\s+/g, "-")}`;
 
   const commit = useCallback(() => {
     const value = draft.trim();
@@ -44,10 +45,11 @@ function TagField({
 
   return (
     <div>
-      <label className="mb-1 block text-sm font-medium text-[#2d4a38]">{label}</label>
+      <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor={fieldId}>{label}</label>
       <p className="mb-2 text-xs text-[#5c6d5f]">{description}</p>
       <div className="flex gap-2">
         <input
+          id={fieldId}
           type="text"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

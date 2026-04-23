@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import {
   type TodoRow,
   type TodoStatus,
@@ -186,6 +186,46 @@ export function TodosClient({
   const [editingTodo, setEditingTodo] = useState<TodoRow | null>(null)
   const [, startTransition] = useTransition()
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
+  const modalRef = useRef<HTMLDivElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (!showForm) {
+      previousFocusRef.current?.focus()
+      return
+    }
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const modal = modalRef.current
+    if (!modal) return
+    const focusable = modal.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    )
+    focusable[0]?.focus()
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setShowForm(false)
+        setEditingTodo(null)
+        return
+      }
+      if (e.key !== 'Tab') return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (!first || !last) return
+      if (e.shiftKey) {
+        if (document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        }
+      } else if (document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+
+    modal.addEventListener('keydown', handleKeyDown)
+    return () => modal.removeEventListener('keydown', handleKeyDown)
+  }, [showForm])
 
   function showSuccess(msg: string) {
     setSuccessMsg(msg)
@@ -286,7 +326,7 @@ export function TodosClient({
       {showForm ? (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={() => { setShowForm(false); setEditingTodo(null) }} aria-hidden />
-          <div className="relative w-full max-w-lg rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl overflow-y-auto max-h-[90vh]">
+          <div ref={modalRef} className="relative w-full max-w-lg rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl overflow-y-auto max-h-[90vh]">
             <h2 className="font-display text-xl text-[#1A2E22] mb-5">
               {editingTodo ? 'Edit task' : 'Add task'}
             </h2>

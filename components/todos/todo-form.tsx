@@ -79,7 +79,7 @@ export function TodoForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {error ? (
-        <p className="rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p>
+        <p role="alert" className="rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p>
       ) : null}
 
       {/* Care profile */}
@@ -157,6 +157,7 @@ export function TodoForm({
         <button
           type="button"
           role="switch"
+          aria-label="Notify when completed"
           aria-checked={notifyOnComplete}
           onClick={() => setNotifyOnComplete((v) => !v)}
           className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors ${notifyOnComplete ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'}`}

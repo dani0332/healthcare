@@ -70,7 +70,7 @@ export function ContactForm({ profiles, initialValues, onSaved, onCancel }: Prop
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {error ? (
-        <p className="rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p>
+        <p role="alert" className="rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p>
       ) : null}
 
       {/* Category */}
@@ -179,6 +179,7 @@ export function ContactForm({ profiles, initialValues, onSaved, onCancel }: Prop
         <button
           type="button"
           role="switch"
+          aria-label="Mark as favorite"
           aria-checked={isFavorite}
           onClick={() => setIsFavorite((v) => !v)}
           className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors ${isFavorite ? 'bg-[#E8B86D]' : 'bg-[#E8E0D8]'}`}

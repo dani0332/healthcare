@@ -79,6 +79,7 @@ export function NotificationsForm({ initialPrefs }: Props) {
             <button
               type="button"
               role="switch"
+              aria-label={item.label}
               aria-checked={prefs[item.key]}
               onClick={() => toggle(item.key)}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#7BAE8A] focus:ring-offset-2 ${
@@ -96,7 +97,7 @@ export function NotificationsForm({ initialPrefs }: Props) {
       </div>
 
       {error ? (
-        <p className="rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">
+        <p role="alert" className="rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">
           {error}
         </p>
       ) : null}

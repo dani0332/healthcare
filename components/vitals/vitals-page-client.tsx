@@ -18,7 +18,7 @@ import {
 } from "@/lib/health/vitals-stats";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 type Tab = "bp" | "bs";
 
@@ -71,6 +71,8 @@ export function VitalsPageClient({ profileId, profileName, vitals, currentUserId
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   });
   const [pending, startTransition] = useTransition();
+  const moreModalRef = useRef<HTMLDivElement | null>(null);
+  const previousModalFocusRef = useRef<HTMLElement | null>(null);
 
   const bpRows = useMemo(
     () => vitals.filter((v) => v.vital_type === "blood_pressure").sort((a, b) => new Date(b.measured_at).getTime() - new Date(a.measured_at).getTime()),
@@ -189,6 +191,43 @@ export function VitalsPageClient({ profileId, profileName, vitals, currentUserId
 
   const empty = tab === "bp" ? bpRows.length === 0 : bsRows.length === 0;
 
+  useEffect(() => {
+    if (!moreModalOpen) {
+      previousModalFocusRef.current?.focus();
+      return;
+    }
+    previousModalFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const modal = moreModalRef.current;
+    if (!modal) return;
+    const focusable = modal.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    );
+    focusable[0]?.focus();
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setMoreModalOpen(false);
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey) {
+        if (document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    modal.addEventListener("keydown", handleKeyDown);
+    return () => modal.removeEventListener("keydown", handleKeyDown);
+  }, [moreModalOpen]);
+
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-3">
@@ -238,13 +277,14 @@ export function VitalsPageClient({ profileId, profileName, vitals, currentUserId
       </div>
 
       {moreModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog">
-          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="font-display text-lg text-[#1A2E22]">Log {moreType === "weight" ? "weight" : moreType === "temperature" ? "temperature" : "oxygen saturation"}</h3>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="more-vital-modal-title">
+          <div ref={moreModalRef} className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+            <h3 id="more-vital-modal-title" className="font-display text-lg text-[#1A2E22]">Log {moreType === "weight" ? "weight" : moreType === "temperature" ? "temperature" : "oxygen saturation"}</h3>
             <form className="mt-4 space-y-3" onSubmit={submitMore}>
               <div>
-                <label className="text-sm font-medium text-[#2d4a38]">Value</label>
+                <label className="text-sm font-medium text-[#2d4a38]" htmlFor="more-vital-value">Value</label>
                 <input
+                  id="more-vital-value"
                   required
                   value={moreValue}
                   onChange={(e) => setMoreValue(e.target.value)}
@@ -253,8 +293,9 @@ export function VitalsPageClient({ profileId, profileName, vitals, currentUserId
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-[#2d4a38]">When</label>
+                <label className="text-sm font-medium text-[#2d4a38]" htmlFor="more-vital-when">When</label>
                 <input
+                  id="more-vital-when"
                   type="datetime-local"
                   value={moreWhen}
                   onChange={(e) => setMoreWhen(e.target.value)}
@@ -262,8 +303,8 @@ export function VitalsPageClient({ profileId, profileName, vitals, currentUserId
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-[#2d4a38]">Notes</label>
-                <textarea value={moreNotes} onChange={(e) => setMoreNotes(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm" />
+                <label className="text-sm font-medium text-[#2d4a38]" htmlFor="more-vital-notes">Notes</label>
+                <textarea id="more-vital-notes" value={moreNotes} onChange={(e) => setMoreNotes(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm" />
               </div>
               <div className="flex gap-2 pt-2">
                 <button type="button" className="flex-1 rounded-full border py-2 text-sm font-semibold" onClick={() => setMoreModalOpen(false)}>

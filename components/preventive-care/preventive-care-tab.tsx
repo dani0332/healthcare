@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import {
   type PreventiveCareRow,
   markPreventiveCareDone,
@@ -72,6 +72,45 @@ export function PreventiveCareTab({ profileId, initialData }: Props) {
   const [editProviderPhone, setEditProviderPhone] = useState('')
   const [editProviderAddress, setEditProviderAddress] = useState('')
   const [editNotes, setEditNotes] = useState('')
+  const modalRef = useRef<HTMLDivElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (!activeModal) {
+      previousFocusRef.current?.focus()
+      return
+    }
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const modal = modalRef.current
+    if (!modal) return
+    const focusable = modal.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    )
+    focusable[0]?.focus()
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        closeModal()
+        return
+      }
+      if (e.key !== 'Tab') return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (!first || !last) return
+      if (e.shiftKey) {
+        if (document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        }
+      } else if (document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+
+    modal.addEventListener('keydown', handleKeyDown)
+    return () => modal.removeEventListener('keydown', handleKeyDown)
+  }, [activeModal])
 
   function showSuccess(msg: string) {
     setSuccessMsg(msg)
@@ -419,7 +458,7 @@ export function PreventiveCareTab({ profileId, initialData }: Props) {
       {activeModal === 'done' && selectedItem ? (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={closeModal} aria-hidden />
-          <div className="relative w-full max-w-sm rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
+          <div ref={modalRef} className="relative w-full max-w-sm rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
             <h2 className="font-display text-xl text-[#1A2E22]">Mark as completed</h2>
             <p className="mt-1 text-sm text-[#5C6D5F]">{selectedItem.care_type}</p>
             <div className="mt-5">
@@ -445,7 +484,7 @@ export function PreventiveCareTab({ profileId, initialData }: Props) {
       {activeModal === 'snooze' && selectedItem ? (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={closeModal} aria-hidden />
-          <div className="relative w-full max-w-sm rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
+          <div ref={modalRef} className="relative w-full max-w-sm rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
             <h2 className="font-display text-xl text-[#1A2E22]">Remind me later</h2>
             <p className="mt-1 text-sm text-[#5C6D5F]">When should we remind you about {selectedItem.care_type}?</p>
             <div className="mt-5">
@@ -471,7 +510,7 @@ export function PreventiveCareTab({ profileId, initialData }: Props) {
       {(activeModal === 'edit' || activeModal === 'add') ? (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={closeModal} aria-hidden />
-          <div className="relative w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl overflow-y-auto max-h-[90vh]">
+          <div ref={modalRef} className="relative w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl overflow-y-auto max-h-[90vh]">
             <h2 className="font-display text-xl text-[#1A2E22]">
               {activeModal === 'add' ? 'Add screening' : `Edit ${selectedItem?.care_type}`}
             </h2>

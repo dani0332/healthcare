@@ -15,6 +15,7 @@ type TagFieldProps = {
 
 function TagField({ label, tags, onAdd, onRemove, placeholder }: TagFieldProps) {
   const [draft, setDraft] = useState('')
+  const fieldId = `tag-field-${label.toLowerCase().replace(/\s+/g, '-')}`
 
   const commit = useCallback(() => {
     const value = draft.trim()
@@ -25,9 +26,10 @@ function TagField({ label, tags, onAdd, onRemove, placeholder }: TagFieldProps) 
 
   return (
     <div>
-      <label className="mb-1 block text-sm font-medium text-[#2d4a38]">{label}</label>
+      <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor={fieldId}>{label}</label>
       <div className="flex gap-2">
         <input
+          id={fieldId}
           type="text"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -98,7 +100,7 @@ export function OnboardingProfileStepForm() {
 
   return (
     <form id="onboarding-profile-form" onSubmit={onSubmit} className="space-y-4">
-      {error ? <p className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">{error}</p> : null}
+      {error ? <p role="alert" className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">{error}</p> : null}
 
       <div>
         <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ob-full-name">Full name *</label>
