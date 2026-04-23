@@ -333,12 +333,6 @@ export function ProtectedShell({
           icon: NavIconSettings,
           profile: false,
         },
-        {
-          href: "/audit-log",
-          label: "Audit Log",
-          icon: NavIconAuditLog,
-          profile: false,
-        },
       ],
     },
   ];
@@ -416,6 +410,7 @@ export function ProtectedShell({
         {!defaultProfileId && <EmptySidebarProfile />}
         <div className="px-4 pb-2 flex flex-wrap gap-x-3 gap-y-1">
           <a href="/privacy" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">Privacy</a>
+          <a href="/hipaa" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">HIPAA</a>
           <a href="/terms" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">Terms</a>
           <a href="/security" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">Security</a>
           <a href="/baa" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">BAA</a>

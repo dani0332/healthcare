@@ -71,6 +71,29 @@ export default async function SettingsPage() {
             </Link>
           </div>
 
+          <div className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
+            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">
+              Audit Log
+            </p>
+            <p className="mb-4 text-sm text-[#5C6D5F]">
+              View a complete record of all actions taken in your
+              account including data access, changes, and deletions.
+              Retained for 6 years per HIPAA requirements.
+            </p>
+            <Link
+              href="/audit-log"
+              className="inline-flex items-center gap-2 rounded-2xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" strokeLinecap="round" strokeLinejoin="round"/>
+                <polyline points="14 2 14 8 20 8" strokeLinecap="round" strokeLinejoin="round"/>
+                <line x1="16" y1="13" x2="8" y2="13" strokeLinecap="round"/>
+                <line x1="16" y1="17" x2="8" y2="17" strokeLinecap="round"/>
+              </svg>
+              View audit log
+            </Link>
+          </div>
+
           {account.provider === 'email' ? (
             <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
               <h2 className="font-display text-xl text-[#1A2E22]">Password</h2>

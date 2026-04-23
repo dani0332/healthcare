@@ -459,6 +459,7 @@ export function KinCareLanding({ fontClassName }: Props) {
               <ul className="mt-4 space-y-2 text-sm">
                 {[
                   ["Privacy Policy", "/privacy"],
+                  ["HIPAA Notice", "/hipaa"],
                   ["Terms of Use", "/terms"],
                   ["Business Associate Agreement", "/baa"],
                   ["Security", "/security"],
