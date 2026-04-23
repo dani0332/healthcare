@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { type ContactCategory, CATEGORY_LABELS } from '@/lib/contacts-utils'
+import { logAuditEvent } from '@/lib/audit-log'
 
 export type { ContactCategory } from '@/lib/contacts-utils'
 
@@ -112,6 +113,12 @@ export async function upsertContact(
       .eq('owner_id', user.id)
     if (error) return { error: error.message }
     revalidatePath('/contacts')
+    await logAuditEvent({
+      action: 'update_contact',
+      resourceType: 'contact',
+      resourceId: input.id,
+      profileId: payload.profile_id ?? undefined,
+    })
     return { id: input.id }
   } else {
     const { data, error } = await supabase
@@ -121,6 +128,12 @@ export async function upsertContact(
       .single()
     if (error) return { error: error.message }
     revalidatePath('/contacts')
+    await logAuditEvent({
+      action: 'create_contact',
+      resourceType: 'contact',
+      resourceId: data.id,
+      profileId: payload.profile_id ?? undefined,
+    })
     return { id: data.id }
   }
 }
@@ -140,6 +153,11 @@ export async function deleteContact(
 
   if (error) return { error: error.message }
   revalidatePath('/contacts')
+  await logAuditEvent({
+    action: 'delete_contact',
+    resourceType: 'contact',
+    resourceId: id,
+  })
   return {}
 }
 

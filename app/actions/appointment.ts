@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { logAuditEvent } from '@/lib/audit-log'
 
 export type CreateAppointmentInput = {
   profileId: string
@@ -81,6 +82,11 @@ export async function createAppointment(
 
   revalidatePath('/dashboard')
   revalidatePath('/appointments')
+  await logAuditEvent({
+    action: 'create_appointment',
+    resourceType: 'appointment',
+    profileId: input.profileId.trim(),
+  })
   return undefined
 }
 
@@ -101,6 +107,12 @@ export async function deleteAppointment(
     redirect('/login')
   }
 
+  const { data: appt } = await supabase
+    .from('appointments')
+    .select('id, profile_id')
+    .eq('id', id)
+    .single()
+
   const { error } = await supabase.from('appointments').delete().eq('id', id)
   if (error) {
     console.error('Supabase appointment delete error:', error.message)
@@ -109,6 +121,12 @@ export async function deleteAppointment(
 
   revalidatePath('/dashboard')
   revalidatePath('/appointments')
+  await logAuditEvent({
+    action: 'delete_appointment',
+    resourceType: 'appointment',
+    resourceId: id,
+    profileId: appt?.profile_id as string | undefined,
+  })
   return
 }
 
@@ -177,5 +195,11 @@ export async function updateAppointment(
 
   revalidatePath('/appointments')
   revalidatePath('/dashboard')
+  await logAuditEvent({
+    action: 'update_appointment',
+    resourceType: 'appointment',
+    resourceId: id,
+    profileId: appt.profile_id,
+  })
   redirect(`/appointments?profileId=${encodeURIComponent(appt.profile_id)}&apptAction=updated`)
 }

@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { logAuditEvent } from '@/lib/audit-log'
 
 type CreateCareProfileInput = {
   fullName: string
@@ -120,5 +121,11 @@ export async function updateCareProfile(input: UpdateCareProfileInput) {
   revalidatePath('/dashboard')
   revalidatePath(`/profile/${profileId}`)
   revalidatePath(`/profile/${profileId}/edit`)
+  await logAuditEvent({
+    action: 'update_profile',
+    resourceType: 'profile',
+    resourceId: profileId,
+    profileId,
+  })
   redirect(`/profile/${profileId}?updated=1`)
 }

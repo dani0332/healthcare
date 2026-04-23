@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { logAuditEvent } from '@/lib/audit-log'
 
 export type CreateMedicationInput = {
   profileId: string
@@ -84,6 +85,11 @@ export async function createMedication(
 
   revalidatePath('/dashboard')
   revalidatePath('/medications')
+  await logAuditEvent({
+    action: 'create_medication',
+    resourceType: 'medication',
+    profileId: input.profileId.trim(),
+  })
   redirect(`/medications?profileId=${encodeURIComponent(input.profileId.trim())}`)
 }
 
@@ -180,6 +186,12 @@ export async function deleteMedication(medicationId: string) {
 
   revalidatePath('/medications')
   revalidatePath('/dashboard')
+  await logAuditEvent({
+    action: 'delete_medication',
+    resourceType: 'medication',
+    resourceId: id,
+    profileId: med.profile_id,
+  })
   redirect(
     `/medications?profileId=${encodeURIComponent(med.profile_id)}&medAction=deleted`,
   )
@@ -254,6 +266,12 @@ export async function updateMedication(
   revalidatePath(`/medications/${id}`)
   revalidatePath(`/medications/${id}/edit`)
   revalidatePath('/dashboard')
+  await logAuditEvent({
+    action: 'update_medication',
+    resourceType: 'medication',
+    resourceId: id,
+    profileId: med.profile_id,
+  })
   redirect(`/medications/${id}?medAction=updated`)
 }
 
@@ -423,6 +441,12 @@ export async function recordDose(
 
   revalidatePath(`/medications/${id}`)
   revalidatePath('/dashboard')
+  await logAuditEvent({
+    action: 'log_dose',
+    resourceType: 'dose',
+    resourceId: data.id,
+    profileId: med.profile_id,
+  })
   return { doseId: data.id }
 }
 
@@ -515,6 +539,11 @@ export async function undoDose(
 
   revalidatePath(`/medications/${medicationId}`)
   revalidatePath('/dashboard')
+  await logAuditEvent({
+    action: 'undo_dose',
+    resourceType: 'dose',
+    resourceId: id,
+  })
   return {}
 }
 

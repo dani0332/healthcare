@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { logAuditEvent } from '@/lib/audit-log'
 import {
   type TodoPriority,
   type TodoStatus,
@@ -100,6 +101,12 @@ export async function upsertTodo(
     if (error) return { error: error.message }
     revalidatePath('/todos')
     revalidatePath('/circle')
+    await logAuditEvent({
+      action: 'update_todo',
+      resourceType: 'todo',
+      resourceId: input.id,
+      profileId: input.profileId,
+    })
     return { id: input.id }
   } else {
     const { data, error } = await supabase
@@ -110,6 +117,12 @@ export async function upsertTodo(
     if (error) return { error: error.message }
     revalidatePath('/todos')
     revalidatePath('/circle')
+    await logAuditEvent({
+      action: 'create_todo',
+      resourceType: 'todo',
+      resourceId: data.id,
+      profileId: input.profileId,
+    })
     return { id: data.id }
   }
 }
@@ -137,6 +150,11 @@ export async function updateTodoStatus(
   revalidatePath('/todos')
   revalidatePath('/circle')
   revalidatePath('/dashboard')
+  await logAuditEvent({
+    action: 'update_todo',
+    resourceType: 'todo',
+    resourceId: id,
+  })
   return {}
 }
 
@@ -161,6 +179,11 @@ export async function assignTodo(
   if (error) return { error: error.message }
   revalidatePath('/todos')
   revalidatePath('/circle')
+  await logAuditEvent({
+    action: 'delete_todo',
+    resourceType: 'todo',
+    resourceId: id,
+  })
   return {}
 }
 

@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { logAuditEvent } from "@/lib/audit-log";
 
 export type LogVitalInput = {
   profileId: string;
@@ -102,6 +103,12 @@ export async function logVital(input: LogVitalInput): Promise<{ error?: string }
   revalidatePath("/vitals");
   revalidatePath("/dashboard");
   revalidatePath("/report");
+  await logAuditEvent({
+    action: "log_vital",
+    resourceType: "vital",
+    profileId,
+    metadata: { vitalType },
+  });
   return {};
 }
 
@@ -135,5 +142,11 @@ export async function deleteVital(vitalId: string): Promise<{ error?: string }> 
   revalidatePath("/vitals");
   revalidatePath("/dashboard");
   revalidatePath("/report");
+  await logAuditEvent({
+    action: "delete_vital",
+    resourceType: "vital",
+    resourceId: id,
+    profileId: row.profile_id as string,
+  });
   return {};
 }

@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { type QrVisibility, QR_VISIBILITY_DEFAULTS } from '@/lib/qr-visibility-utils'
+import { logAuditEvent } from '@/lib/audit-log'
 
 export type { QrVisibility } from '@/lib/qr-visibility-utils'
 
@@ -98,5 +99,10 @@ export async function updateQrVisibility(
 
   revalidatePath(`/qr-card`)
   revalidatePath(`/emergency/${profileId}`)
+  await logAuditEvent({
+    action: 'update_qr_visibility',
+    resourceType: 'qr_card',
+    profileId,
+  })
   return {}
 }

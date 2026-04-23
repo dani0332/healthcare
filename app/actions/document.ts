@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { logAuditEvent } from '@/lib/audit-log'
 
 const BUCKET = 'documents'
 const MAX_BYTES = 10 * 1024 * 1024
@@ -106,6 +107,12 @@ export async function uploadDocument(
 
   revalidatePath('/documents')
   revalidatePath('/dashboard')
+  await logAuditEvent({
+    action: 'upload_document',
+    resourceType: 'document',
+    profileId,
+    metadata: { name },
+  })
   return undefined
 }
 
@@ -197,5 +204,10 @@ export async function deleteDocument(
 
   revalidatePath('/documents')
   revalidatePath('/dashboard')
+  await logAuditEvent({
+    action: 'delete_document',
+    resourceType: 'document',
+    resourceId: id,
+  })
   return undefined
 }

@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { logAuditEvent } from '@/lib/audit-log'
 
 const BUCKET = 'profile-photos'
 const MAX_SIZE = 2 * 1024 * 1024 // 2MB
@@ -85,6 +86,12 @@ export async function uploadProfilePhoto(
   revalidatePath(`/profile/${profileId}`)
   revalidatePath(`/profile/${profileId}/edit`)
   revalidatePath('/dashboard')
+  await logAuditEvent({
+    action: 'upload_profile_photo',
+    resourceType: 'profile',
+    resourceId: profileId,
+    profileId,
+  })
   return { url: signedData.signedUrl }
 }
 
@@ -132,5 +139,11 @@ export async function deleteProfilePhoto(
   revalidatePath(`/profile/${profileId}`)
   revalidatePath(`/profile/${profileId}/edit`)
   revalidatePath('/dashboard')
+  await logAuditEvent({
+    action: 'delete_profile_photo',
+    resourceType: 'profile',
+    resourceId: profileId,
+    profileId,
+  })
   return {}
 }
