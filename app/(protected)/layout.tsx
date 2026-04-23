@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getBillBucket, type BillBucketInput } from "@/lib/bill-buckets";
 import { parseLocalDate, startOfDay } from "@/lib/parse-local-date";
 import type { User } from "@supabase/supabase-js";
+import { getOverdueTodoCount } from "@/app/actions/todos";
 
 const lora = Lora({
   subsets: ["latin"],
@@ -122,6 +123,8 @@ export default async function ProtectedLayout({
     }
   }
 
+  const overdueTodos = await getOverdueTodoCount();
+
   const first = firstNameFromUser(user);
   const initials = initialsForUser(user);
 
@@ -134,7 +137,7 @@ export default async function ProtectedLayout({
         userEmail={user.email}
         userInitials={initials}
         greetingLine={greetingLine(first)}
-        navBadges={{ overdueBills, refillsDueWeek }}
+        navBadges={{ overdueBills, refillsDueWeek, overdueTodos }}
       >
         {children}
       </ProtectedShell>

@@ -10,6 +10,7 @@ type NavBadge = {
   overdueBills: number;
   refillsDueWeek: number;
   preventiveOverdue?: number;
+  overdueTodos?: number;
 };
 
 type Props = {
@@ -48,6 +49,7 @@ function pageTitleFromPath(pathname: string) {
     ["/medications", "Medications"],
     ["/vitals", "Health vitals"],
     ["/appointments", "Appointments"],
+    ["/todos", "To-Dos"],
     ["/documents", "Documents"],
     ["/circle", "Care Circle"],
     ["/notes", "Notes"],
@@ -94,6 +96,15 @@ function NavIconCalendar() {
       <path d="M8 3v4M16 3v4M4 11h16" />
     </svg>
   );
+}
+
+function NavIconTodos() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path d="M9 11l3 3L22 4" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  )
 }
 
 function NavIconFolder() {
@@ -218,6 +229,13 @@ export function ProtectedShell({
           label: "Appointments",
           icon: NavIconCalendar,
           profile: true,
+        },
+        {
+          href: "/todos",
+          label: "To-Dos",
+          icon: NavIconTodos,
+          profile: false,
+          badge: navBadges.overdueTodos ?? 0,
         },
         {
           href: withProfile("/vitals", defaultProfileId),
@@ -406,6 +424,7 @@ export function ProtectedShell({
               profileId={defaultProfileId || null}
               userEmail={userEmail || null}
               userInitials={userInitials}
+              overdueTodoCount={navBadges.overdueTodos ?? 0}
             />
             <Link href="/dashboard" className="font-display text-lg tracking-[-0.02em] text-white">
               <span className="font-semibold text-[#7BAE8A]">Kin</span>

@@ -10,6 +10,7 @@ type Props = {
   userEmail: string | null
   userInitials: string
   preventiveOverdueCount?: number
+  overdueTodoCount?: number
 }
 
 function withProfile(path: string, profileId: string | null) {
@@ -25,7 +26,13 @@ function isActive(pathname: string, href: string) {
   return pathname === base || pathname.startsWith(`${base}/`)
 }
 
-export function MobileNav({ profileId, userEmail, userInitials, preventiveOverdueCount = 0 }: Props) {
+export function MobileNav({
+  profileId,
+  userEmail,
+  userInitials,
+  preventiveOverdueCount = 0,
+  overdueTodoCount = 0,
+}: Props) {
   const [mounted, setMounted] = useState(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isVisible, setIsVisible] = useState(false)
@@ -92,6 +99,7 @@ export function MobileNav({ profileId, userEmail, userInitials, preventiveOverdu
         { label: 'Dashboard', href: '/dashboard', badge: 0 },
         { label: 'Medications', href: withProfile('/medications', profileId), badge: 0 },
         { label: 'Appointments', href: withProfile('/appointments', profileId), badge: 0 },
+        { label: 'To-Dos', href: '/todos', badge: overdueTodoCount },
         { label: 'Health Vitals', href: withProfile('/vitals', profileId), badge: 0 },
         { label: 'Documents', href: withProfile('/documents', profileId), badge: 0 },
       ],
