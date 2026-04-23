@@ -2,7 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getOrSeedPreventiveCare } from "@/app/actions/preventive-care";
+import { getTodos } from "@/app/actions/todos";
 import { AppointmentsCalendar, type AppointmentCalendarRow } from "@/components/appointments/appointments-calendar";
+import { TodosClient } from "@/components/todos/todos-client";
 import { PreventiveCareTab } from "@/components/preventive-care/preventive-care-tab";
 import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
@@ -52,7 +54,11 @@ export default async function AppointmentsPage({ searchParams }: Props) {
 
   const active = resolveActiveProfileOrRedirect(profiles, readParam(q.profileId), "/appointments");
   const profileId = active.id;
-  const activeTab = readParam(q.tab) === "preventive" ? "preventive" : "upcoming";
+  const activeTab = readParam(q.tab) === "preventive"
+    ? "preventive"
+    : readParam(q.tab) === "todos"
+    ? "todos"
+    : "upcoming";
 
   const { data: profile, error: pErr } = await supabase
     .from("care_profiles")
@@ -81,6 +87,25 @@ export default async function AppointmentsPage({ searchParams }: Props) {
 
   const { data: preventiveCareData } = await getOrSeedPreventiveCare(profileId);
   const preventiveCare = preventiveCareData ?? [];
+  const { data: todos } = await getTodos(profileId);
+
+  const { data: memberRows } = await supabase
+    .from("care_circle_members")
+    .select("email, full_name, status")
+    .eq("profile_id", profileId)
+    .eq("status", "active");
+
+  const seen = new Set<string>();
+  const circleMembers = (memberRows ?? [])
+    .filter((m) => {
+      if (seen.has(m.email as string)) return false;
+      seen.add(m.email as string);
+      return true;
+    })
+    .map((m) => ({
+      email: m.email as string,
+      full_name: m.full_name as string,
+    }));
 
   return (
     <main className="min-h-screen bg-[#F3EEE8]">
@@ -112,6 +137,16 @@ export default async function AppointmentsPage({ searchParams }: Props) {
             }`}
           >
             Upcoming
+          </Link>
+          <Link
+            href={`/appointments?profileId=${encodeURIComponent(profileId)}&tab=todos`}
+            className={`flex-1 rounded-xl py-2.5 text-center text-sm font-semibold transition-all duration-200 ${
+              activeTab === "todos"
+                ? "bg-[#7BAE8A] text-white shadow-sm"
+                : "text-[#5C6D5F] hover:bg-[#F3EEE8]"
+            }`}
+          >
+            To-Dos
           </Link>
           <Link
             href={`/appointments?profileId=${encodeURIComponent(profileId)}&tab=preventive`}
@@ -148,6 +183,15 @@ export default async function AppointmentsPage({ searchParams }: Props) {
               ) : (
                 <AppointmentsCalendar profileId={profileId} appointments={appointments as AppointmentCalendarRow[]} />
               )}
+            </div>
+          ) : activeTab === "todos" ? (
+            <div className="mt-5">
+              <TodosClient
+                initialTodos={todos ?? []}
+                profiles={profiles}
+                circleMembers={circleMembers}
+                defaultProfileId={profileId}
+              />
             </div>
           ) : (
             <PreventiveCareTab profileId={profileId} initialData={preventiveCare} />
