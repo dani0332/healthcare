@@ -21,6 +21,8 @@ type Props = {
   userInitials: string;
   greetingLine: string;
   navBadges: NavBadge;
+  deletionScheduled?: boolean;
+  deletionDueAt?: string | null;
 };
 
 function withProfile(path: string, profileId: string) {
@@ -218,6 +220,8 @@ export function ProtectedShell({
   userInitials,
   greetingLine,
   navBadges,
+  deletionScheduled,
+  deletionDueAt,
 }: Props) {
   const pathname = usePathname();
   const isOnboarding = (pathname ?? "").startsWith("/onboarding");
@@ -480,6 +484,22 @@ export function ProtectedShell({
           </div>
         </header>
 
+        {deletionScheduled && deletionDueAt ? (
+          <div className="border-b border-[#c45c4a]/20 bg-[#fdf4f2] px-4 py-3 text-center text-sm text-[#7a3d32]">
+            ⚠ Your account is scheduled for deletion on{' '}
+            <strong>
+              {new Date(deletionDueAt).toLocaleDateString(undefined, {
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+            </strong>
+            .{' '}
+            <a href="/settings" className="font-semibold underline hover:no-underline">
+              Cancel deletion
+            </a>
+          </div>
+        ) : null}
         <div className="flex-1">{children}</div>
       </div>
     </div>

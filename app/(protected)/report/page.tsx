@@ -88,6 +88,11 @@ export default async function ReportPage({ searchParams }: Props) {
     symptomsRes,
     upcomingApptsRes,
     notesRes,
+    { data: billRows },
+    { data: contactRows },
+    { data: todoRows },
+    { data: documentRows },
+    { data: circleRows },
   ] = await Promise.all([
     supabase
       .from("medications")
@@ -128,6 +133,35 @@ export default async function ReportPage({ searchParams }: Props) {
       .eq("profile_id", profileId)
       .order("created_at", { ascending: false })
       .limit(5),
+    supabase
+      .from("bills")
+      .select("id, payee, amount, due_date, status, category, notes")
+      .eq("profile_id", profileId)
+      .order("due_date", { ascending: false })
+      .limit(50),
+    supabase
+      .from("contacts")
+      .select("first_name, last_name, organization, title, phone, email, category, notes")
+      .eq("owner_id", user.id)
+      .order("category", { ascending: true })
+      .limit(100),
+    supabase
+      .from("todos")
+      .select("title, description, priority, status, assigned_to_name, due_date, completed_at")
+      .eq("profile_id", profileId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("documents")
+      .select("name, category, description, created_at")
+      .eq("profile_id", profileId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("care_circle_members")
+      .select("full_name, email, role, status")
+      .eq("profile_id", profileId)
+      .order("created_at", { ascending: true }),
   ]);
 
   const medications = (medsRes.data ?? []) as {
@@ -233,6 +267,145 @@ export default async function ReportPage({ searchParams }: Props) {
           <AppointmentsSection appointments={upcoming} />
 
           <NotesSection notes={notes} />
+
+          {/* Bills Section */}
+          {billRows && billRows.length > 0 ? (
+            <section className="mt-8 print:mt-6">
+              <h2 className="font-display mb-4 border-b border-[#E8E0D8] pb-2 text-xl text-[#1A2E22]">
+                Bills & Insurance
+              </h2>
+              <div className="space-y-2">
+                {billRows.map((bill: { id: string; payee: string; amount: number | null; due_date: string | null; status: string; category: string | null; notes: string | null }) => (
+                  <div key={bill.id} className="flex items-start justify-between gap-4 rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm print:border-gray-200">
+                    <div>
+                      <p className="font-medium text-[#1A2E22]">{bill.payee}</p>
+                      {bill.category ? <p className="text-[#5C6D5F]">{bill.category}</p> : null}
+                      {bill.notes ? <p className="mt-1 text-xs text-[#8A9A8D]">{bill.notes}</p> : null}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      {bill.amount != null ? (
+                        <p className="font-semibold text-[#1A2E22]">${Number(bill.amount).toFixed(2)}</p>
+                      ) : null}
+                      {bill.due_date ? (
+                        <p className="text-xs text-[#5C6D5F]">Due {new Date(bill.due_date + "T00:00:00").toLocaleDateString()}</p>
+                      ) : null}
+                      <p className="mt-0.5 text-xs capitalize text-[#8A9A8D]">{bill.status}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {/* Care Circle Section */}
+          {circleRows && circleRows.length > 0 ? (
+            <section className="mt-8 print:mt-6">
+              <h2 className="font-display mb-4 border-b border-[#E8E0D8] pb-2 text-xl text-[#1A2E22]">
+                Care Circle
+              </h2>
+              <div className="space-y-2">
+                {circleRows.map((member: { full_name: string; email: string; role: string; status: string }, i: number) => (
+                  <div key={i} className="flex items-center justify-between gap-4 rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm print:border-gray-200">
+                    <div>
+                      <p className="font-medium text-[#1A2E22]">{member.full_name}</p>
+                      <p className="text-[#5C6D5F]">{member.email}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="capitalize text-[#5C6D5F]">{member.role}</p>
+                      <p className="text-xs capitalize text-[#8A9A8D]">{member.status}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {/* To-Dos Section */}
+          {todoRows && todoRows.length > 0 ? (
+            <section className="mt-8 print:mt-6">
+              <h2 className="font-display mb-4 border-b border-[#E8E0D8] pb-2 text-xl text-[#1A2E22]">
+                Care To-Dos
+              </h2>
+              <div className="space-y-2">
+                {todoRows.map((todo: { title: string; description: string | null; priority: string; status: string; assigned_to_name: string | null; due_date: string | null; completed_at: string | null }, i: number) => (
+                  <div key={i} className="rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm print:border-gray-200">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="font-medium text-[#1A2E22]">{todo.title}</p>
+                        {todo.description ? <p className="mt-1 text-[#5C6D5F]">{todo.description}</p> : null}
+                        {todo.assigned_to_name ? (
+                          <p className="mt-1 text-xs text-[#8A9A8D]">Assigned to: {todo.assigned_to_name}</p>
+                        ) : null}
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="capitalize text-[#5C6D5F]">{todo.priority} priority</p>
+                        <p className="text-xs capitalize text-[#8A9A8D]">{todo.status.replace("_", " ")}</p>
+                        {todo.due_date ? (
+                          <p className="text-xs text-[#8A9A8D]">Due {new Date(todo.due_date + "T00:00:00").toLocaleDateString()}</p>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {/* Documents Section */}
+          {documentRows && documentRows.length > 0 ? (
+            <section className="mt-8 print:mt-6">
+              <h2 className="font-display mb-4 border-b border-[#E8E0D8] pb-2 text-xl text-[#1A2E22]">
+                Documents on File
+              </h2>
+              <div className="space-y-2">
+                {documentRows.map((doc: { name: string; category: string | null; description: string | null; created_at: string }, i: number) => (
+                  <div key={i} className="flex items-start justify-between gap-4 rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm print:border-gray-200">
+                    <div>
+                      <p className="font-medium text-[#1A2E22]">{doc.name}</p>
+                      {doc.description ? <p className="text-[#5C6D5F]">{doc.description}</p> : null}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      {doc.category ? <p className="capitalize text-[#5C6D5F]">{doc.category}</p> : null}
+                      <p className="text-xs text-[#8A9A8D]">{new Date(doc.created_at).toLocaleDateString()}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {/* Contacts Section */}
+          {contactRows && contactRows.length > 0 ? (
+            <section className="mt-8 print:mt-6">
+              <h2 className="font-display mb-4 border-b border-[#E8E0D8] pb-2 text-xl text-[#1A2E22]">
+                Contacts
+              </h2>
+              <div className="space-y-2">
+                {contactRows.map((contact: { first_name: string; last_name: string | null; organization: string | null; title: string | null; phone: string | null; email: string | null; category: string; notes: string | null }, i: number) => (
+                  <div key={i} className="rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm print:border-gray-200">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="font-medium text-[#1A2E22]">
+                          {[contact.first_name, contact.last_name].filter(Boolean).join(" ")}
+                        </p>
+                        {contact.title || contact.organization ? (
+                          <p className="text-[#5C6D5F]">
+                            {[contact.title, contact.organization].filter(Boolean).join(" · ")}
+                          </p>
+                        ) : null}
+                        {contact.phone ? <p className="text-[#5C6D5F]">{contact.phone}</p> : null}
+                        {contact.email ? <p className="text-[#5C6D5F]">{contact.email}</p> : null}
+                        {contact.notes ? <p className="mt-1 text-xs text-[#8A9A8D]">{contact.notes}</p> : null}
+                      </div>
+                      <p className="shrink-0 text-xs capitalize text-[#8A9A8D]">
+                        {contact.category.replace("_", " ")}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           <ReportDisclaimer />
         </article>

@@ -7,6 +7,7 @@ import { getBillBucket, type BillBucketInput } from "@/lib/bill-buckets";
 import { parseLocalDate, startOfDay } from "@/lib/parse-local-date";
 import type { User } from "@supabase/supabase-js";
 import { getOverdueTodoCount } from "@/app/actions/todos";
+import { getDeletionStatus } from "@/app/actions/delete-account";
 
 const lora = Lora({
   subsets: ["latin"],
@@ -124,6 +125,8 @@ export default async function ProtectedLayout({
   }
 
   const overdueTodos = await getOverdueTodoCount();
+  const { isScheduled: deletionScheduled, deletionDueAt } =
+    await getDeletionStatus();
 
   const first = firstNameFromUser(user);
   const initials = initialsForUser(user);
@@ -138,6 +141,8 @@ export default async function ProtectedLayout({
         userInitials={initials}
         greetingLine={greetingLine(first)}
         navBadges={{ overdueBills, refillsDueWeek, overdueTodos }}
+        deletionScheduled={deletionScheduled}
+        deletionDueAt={deletionDueAt ?? null}
       >
         {children}
       </ProtectedShell>

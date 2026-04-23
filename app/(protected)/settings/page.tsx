@@ -1,9 +1,12 @@
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getAccountInfo, getUserPreferences } from '@/app/actions/settings'
 import { AccountForm } from '@/components/settings/account-form'
 import { PasswordForm } from '@/components/settings/password-form'
 import { NotificationsForm } from '@/components/settings/notifications-form'
+import { DeleteAccountSection } from '@/components/settings/delete-account-section'
+import { getDeletionStatus } from '@/app/actions/delete-account'
 
 export default async function SettingsPage() {
   const supabase = await createClient()
@@ -14,6 +17,7 @@ export default async function SettingsPage() {
     getAccountInfo(),
     getUserPreferences(),
   ])
+  const { isScheduled, deletionDueAt } = await getDeletionStatus()
 
   return (
     <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
@@ -46,6 +50,27 @@ export default async function SettingsPage() {
             </div>
           </section>
 
+          <div className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
+            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">
+              Data Export
+            </p>
+            <p className="mb-4 text-sm text-[#5C6D5F]">
+              Download a complete copy of your KinCare health data as a PDF report.
+              This includes all care profiles, medications, vitals, appointments,
+              documents, contacts, and care circle information. Required under HIPAA
+              Right of Access.
+            </p>
+            <Link
+              href="/report"
+              className="inline-flex items-center gap-2 rounded-2xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Export my data
+            </Link>
+          </div>
+
           {account.provider === 'email' ? (
             <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
               <h2 className="font-display text-xl text-[#1A2E22]">Password</h2>
@@ -77,6 +102,17 @@ export default async function SettingsPage() {
             <div className="mt-6">
               <NotificationsForm initialPrefs={prefs} />
             </div>
+          </section>
+
+          {/* Danger Zone */}
+          <section className="mt-8 rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D] mb-5">
+              Danger Zone
+            </p>
+            <DeleteAccountSection
+              isScheduled={isScheduled}
+              deletionDueAt={deletionDueAt}
+            />
           </section>
         </div>
       </div>
