@@ -7,6 +7,7 @@ type Props = {
   id?: string;
   name: string;
   onChange: (value: string) => void;
+  onSelected?: (name: string) => void;
   disabled?: boolean;
   className?: string;
 };
@@ -15,6 +16,7 @@ export function MedicationNameInput({
   id: idProp,
   name,
   onChange,
+  onSelected,
   disabled,
   className,
 }: Props) {
@@ -65,6 +67,7 @@ export function MedicationNameInput({
   }, []);
 
   function pick(s: string) {
+    onSelected?.(s);
     onChange(s);
     setOpen(false);
     setHighlight(-1);

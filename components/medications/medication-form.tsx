@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { createMedication } from "@/app/actions/medication";
 import { MedicationNameInput } from "@/components/medications/medication-name-input";
+import { fetchMedicationDetails } from "@/lib/fda";
 
 type Props = {
   profileId: string;
@@ -17,8 +18,26 @@ export function MedicationForm({ profileId }: Props) {
   const [refillDate, setRefillDate] = useState("");
   const [uses, setUses] = useState("");
   const [sideEffects, setSideEffects] = useState("");
+  const [isFetchingDetails, setIsFetchingDetails] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  async function handleMedicationSelected(selectedName: string) {
+    if (!selectedName.trim()) return;
+    // Clear existing FDA-populated fields when switching medications
+    setUses("");
+    setSideEffects("");
+    setIsFetchingDetails(true);
+    try {
+      const details = await fetchMedicationDetails(selectedName);
+      if (details) {
+        if (details.uses) setUses(details.uses);
+        if (details.sideEffects) setSideEffects(details.sideEffects);
+      }
+    } finally {
+      setIsFetchingDetails(false);
+    }
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -65,6 +84,7 @@ export function MedicationForm({ profileId }: Props) {
           id="med-name"
           name={name}
           onChange={setName}
+          onSelected={handleMedicationSelected}
           disabled={isPending}
           className={fieldClass}
         />
@@ -151,6 +171,11 @@ export function MedicationForm({ profileId }: Props) {
       <div>
         <label className={labelClass} htmlFor="med-uses">
           Uses
+          {isFetchingDetails ? (
+            <span className="ml-2 text-xs font-normal text-[#7BAE8A]">
+              Loading from FDA…
+            </span>
+          ) : null}
         </label>
         <textarea
           id="med-uses"

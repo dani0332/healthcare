@@ -148,3 +148,72 @@ export function searchMedications(query: string): Promise<string[]> {
     }, 300);
   });
 }
+
+export async function fetchMedicationDetails(
+  medicationName: string,
+): Promise<{ uses: string; sideEffects: string } | null> {
+  if (!medicationName?.trim()) return null;
+
+  try {
+    // Extract just brand name — strip "(generic name)" suffix
+    const baseName = medicationName.trim().replace(/\s*\([^)]*\)\s*$/, "").trim();
+    const encoded = encodeURIComponent(baseName);
+
+    // Try brand name first, then generic
+    const urls = [
+      `https://api.fda.gov/drug/label.json?search=openfda.brand_name:"${encoded}"&limit=1`,
+      `https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encoded}"&limit=1`,
+    ];
+
+    for (const url of urls) {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+
+      const data = await res.json();
+      const result = data?.results?.[0];
+      console.log("FDA label result for", medicationName, ":", 
+        JSON.stringify({
+          brand: result?.openfda?.brand_name,
+          generic: result?.openfda?.generic_name,
+          uses: result?.indications_and_usage?.[0]?.slice(0, 100),
+          warnings: result?.warnings_and_cautions?.[0]?.slice(0, 100),
+        })
+      );
+      if (!result) continue;
+
+      // Extract uses from indications_and_usage
+      const rawUses = Array.isArray(result.indications_and_usage)
+        ? result.indications_and_usage[0]
+        : result.indications_and_usage;
+
+      // Extract side effects from warnings_and_cautions or
+      // adverse_reactions as fallback
+      const rawSideEffects =
+        (Array.isArray(result.warnings_and_cautions)
+          ? result.warnings_and_cautions[0]
+          : result.warnings_and_cautions) ||
+        (Array.isArray(result.adverse_reactions)
+          ? result.adverse_reactions[0]
+          : result.adverse_reactions);
+
+      if (rawUses || rawSideEffects) {
+        // Clean up FDA boilerplate text (trim whitespace,
+        // truncate to 1000 chars)
+        const clean = (text: string | undefined) => {
+          if (!text) return "";
+          return text
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 1000);
+        };
+        return {
+          uses: clean(rawUses),
+          sideEffects: clean(rawSideEffects),
+        };
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

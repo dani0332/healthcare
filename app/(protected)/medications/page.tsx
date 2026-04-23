@@ -127,9 +127,6 @@ function MedicationCard({
           <div className="mt-3">
             <RefillBadge refillDate={med.refill_date} now={now} />
           </div>
-          {med.side_effects?.trim() ? (
-            <p className="mt-3 text-xs leading-relaxed text-[#8A9A8D]">Side effects: {med.side_effects.trim()}</p>
-          ) : null}
         </div>
         <div className="relative z-20 flex shrink-0 flex-wrap gap-2">
           {active ? (
