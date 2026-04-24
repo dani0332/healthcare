@@ -107,11 +107,22 @@ export async function deleteAppointment(
     redirect('/login')
   }
 
-  const { data: appt } = await supabase
+  const { data: appt, error: apptErr } = await supabase
     .from('appointments')
     .select('id, profile_id')
     .eq('id', id)
     .single()
+
+  if (apptErr || !appt) return
+
+  const { data: profile, error: profileErr } = await supabase
+    .from('care_profiles')
+    .select('id')
+    .eq('id', appt.profile_id)
+    .eq('owner_id', user.id)
+    .single()
+
+  if (profileErr || !profile) return
 
   const { error } = await supabase.from('appointments').delete().eq('id', id)
   if (error) {
@@ -125,7 +136,7 @@ export async function deleteAppointment(
     action: 'delete_appointment',
     resourceType: 'appointment',
     resourceId: id,
-    profileId: appt?.profile_id as string | undefined,
+    profileId: appt.profile_id as string,
   })
   return
 }

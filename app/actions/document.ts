@@ -29,6 +29,32 @@ function sanitizeFilename(name: string) {
   return base.slice(0, 180) || 'document'
 }
 
+const ALLOWED_SIGNATURES: Record<string, number[][]> = {
+  'application/pdf': [[0x25, 0x50, 0x44, 0x46]],
+  'image/jpeg': [[0xFF, 0xD8, 0xFF]],
+  'image/png': [[0x89, 0x50, 0x4E, 0x47]],
+  'image/gif': [[0x47, 0x49, 0x46, 0x38]],
+  'image/webp': [[0x52, 0x49, 0x46, 0x46]],
+  'text/plain': [],
+  'text/csv': [],
+  'application/msword': [[0xD0, 0xCF, 0x11, 0xE0]],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': [[0x50, 0x4B, 0x03, 0x04]],
+}
+
+async function validateMimeType(
+  file: File,
+  declaredType: string,
+): Promise<boolean> {
+  const signatures = ALLOWED_SIGNATURES[declaredType]
+  if (signatures === undefined) return false
+  if (signatures.length === 0) return true
+  const buffer = await file.slice(0, 8).arrayBuffer()
+  const bytes = new Uint8Array(buffer)
+  return signatures.some((sig) =>
+    sig.every((byte, i) => bytes[i] === byte)
+  )
+}
+
 export async function uploadDocument(
   formData: FormData,
 ): Promise<{ error: string } | undefined> {
@@ -55,6 +81,11 @@ export async function uploadDocument(
   }
   if (file.size === 0) {
     return { error: 'This file appears to be empty.' }
+  }
+
+  const mimeValid = await validateMimeType(file, file.type)
+  if (!mimeValid) {
+    return { error: 'File type could not be verified. Please upload a valid PDF, image, Word document, or text file.' }
   }
 
   const supabase = await createClient()

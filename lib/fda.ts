@@ -50,7 +50,7 @@ async function fetchNdcResults(
   field: "brand_name" | "generic_name",
   query: string,
 ): Promise<NdcResult[]> {
-  const url = `https://api.fda.gov/drug/ndc.json?search=${field}:${encodeURIComponent(query)}*&limit=8`;
+  const url = `/api/fda?endpoint=ndc.json&search=${field}:${encodeURIComponent(query)}*&limit=8`;
   const res = await fetch(url);
   if (!res.ok) return [];
   let data: unknown;
@@ -161,8 +161,8 @@ export async function fetchMedicationDetails(
 
     // Try brand name first, then generic
     const urls = [
-      `https://api.fda.gov/drug/label.json?search=openfda.brand_name:"${encoded}"&limit=1`,
-      `https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encoded}"&limit=1`,
+      `/api/fda?endpoint=label.json&search=openfda.brand_name:"${encoded}"&limit=1`,
+      `/api/fda?endpoint=label.json&search=openfda.generic_name:"${encoded}"&limit=1`,
     ];
 
     for (const url of urls) {

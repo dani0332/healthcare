@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { sendInviteEmail } from '@/lib/email'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { createClient as createAdminClient } from '@supabase/supabase-js'
 
 const ROLES = ['admin', 'editor', 'caregiver', 'viewer'] as const
 export type CircleRole = (typeof ROLES)[number]
@@ -102,4 +103,62 @@ export async function inviteCircleMember(
   revalidatePath('/dashboard')
   revalidatePath('/circle')
   return { success: true }
+}
+
+export async function updateCircleMemberStatus(
+  memberId: string,
+  status: 'active' | 'inactive',
+): Promise<{ error?: string }> {
+  const id = memberId.trim()
+  if (!id) return { error: 'Member ID is required.' }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const { data: member, error: memberErr } = await supabase
+    .from('care_circle_members')
+    .select('id, profile_id, user_id')
+    .eq('id', id)
+    .single()
+
+  if (memberErr || !member) return { error: 'Member not found.' }
+
+  const { data: profile, error: profileErr } = await supabase
+    .from('care_profiles')
+    .select('id')
+    .eq('id', member.profile_id)
+    .eq('owner_id', user.id)
+    .single()
+
+  if (profileErr || !profile) return { error: 'Access denied.' }
+
+  const { error: updateErr } = await supabase
+    .from('care_circle_members')
+    .update({ status })
+    .eq('id', id)
+
+  if (updateErr) {
+    console.error('updateCircleMemberStatus error:', updateErr.message)
+    return { error: 'Could not update member status. Please try again.' }
+  }
+
+  if (status === 'inactive' && member.user_id) {
+    try {
+      const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+      if (serviceRoleKey && supabaseUrl) {
+        const adminClient = createAdminClient(supabaseUrl, serviceRoleKey)
+        await adminClient.auth.admin.signOut(member.user_id as string)
+      } else {
+        console.error('Force sign-out skipped: SUPABASE_SERVICE_ROLE_KEY not set')
+      }
+    } catch (err) {
+      console.error('Force sign-out failed (non-fatal):', err)
+    }
+  }
+
+  revalidatePath('/circle')
+  revalidatePath('/dashboard')
+  return {}
 }
