@@ -463,6 +463,7 @@ export function KinCareLanding({ fontClassName }: Props) {
                   ["Terms of Use", "/terms"],
                   ["Business Associate Agreement", "/baa"],
                   ["Security", "/security"],
+                  ["Accessibility", "/accessibility"],
                 ].map(([label, href]) => (
                   <li key={label}>
                     <a href={href} className="text-white/70 transition-all duration-200 hover:text-white">

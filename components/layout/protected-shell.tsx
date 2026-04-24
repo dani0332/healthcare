@@ -414,6 +414,7 @@ export function ProtectedShell({
           <a href="/terms" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">Terms</a>
           <a href="/security" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">Security</a>
           <a href="/baa" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">BAA</a>
+          <a href="/accessibility" className="text-[10px] text-white/30 hover:text-white/60 transition-colors">Accessibility</a>
         </div>
         <div className="mt-auto border-t border-white/10 p-4">
           <Link

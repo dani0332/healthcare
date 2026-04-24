@@ -33,6 +33,12 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith('/login') ||
     pathname.startsWith('/signup') ||
     pathname.startsWith('/pricing') ||
+    pathname.startsWith('/privacy') ||
+    pathname.startsWith('/hipaa') ||
+    pathname.startsWith('/terms') ||
+    pathname.startsWith('/baa') ||
+    pathname.startsWith('/security') ||
+    pathname.startsWith('/accessibility') ||
     pathname.startsWith('/auth/callback') ||
     pathname.startsWith('/api/emergency')
 
