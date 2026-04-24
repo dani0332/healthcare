@@ -9,6 +9,7 @@ type Props = {
   profileId: string | null
   userEmail: string | null
   userInitials: string
+  isAdmin?: boolean
   preventiveOverdueCount?: number
   overdueTodoCount?: number
 }
@@ -30,6 +31,7 @@ export function MobileNav({
   profileId,
   userEmail,
   userInitials,
+  isAdmin,
   preventiveOverdueCount = 0,
   overdueTodoCount = 0,
 }: Props) {
@@ -123,6 +125,7 @@ export function MobileNav({
     {
       label: 'Admin',
       items: [
+        ...(isAdmin ? [{ label: 'Admin', href: '/admin', badge: 0 }] : []),
         { label: 'Care Circle', href: withProfile('/circle', profileId), badge: 0 },
         { label: 'Contacts', href: '/contacts', badge: 0 },
         { label: 'Bills', href: withProfile('/bills', profileId), badge: 0 },

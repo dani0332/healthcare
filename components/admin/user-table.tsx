@@ -1,0 +1,246 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { type AdminUserDetails } from '@/app/actions/admin'
+import {
+  adminSendPasswordReset,
+  adminForceSignOut,
+  adminGetUserAuditLog,
+} from '@/app/actions/admin'
+
+type Props = {
+  initialUsers: AdminUserDetails[]
+}
+
+function formatDate(iso: string | null) {
+  if (!iso) return 'Never'
+  return new Date(iso).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
+
+function formatDateTime(iso: string | null) {
+  if (!iso) return 'Never'
+  return new Date(iso).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+type AuditEntry = {
+  id: string
+  created_at: string
+  action: string
+  resource_type: string
+  resource_id: string | null
+  metadata: Record<string, unknown> | null
+}
+
+function UserRow({ user }: { user: AdminUserDetails }) {
+  const [expanded, setExpanded] = useState(false)
+  const [auditLog, setAuditLog] = useState<AuditEntry[] | null>(null)
+  const [loadingAudit, setLoadingAudit] = useState(false)
+  const [success, setSuccess] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
+
+  function showSuccess(msg: string) {
+    setSuccess(msg)
+    setTimeout(() => setSuccess(null), 4000)
+  }
+
+  async function handleExpand() {
+    setExpanded((v) => !v)
+    if (!auditLog && !expanded) {
+      setLoadingAudit(true)
+      const res = await adminGetUserAuditLog(user.id)
+      setAuditLog((res.data as AuditEntry[]) ?? [])
+      setLoadingAudit(false)
+    }
+  }
+
+  function handlePasswordReset() {
+    if (!window.confirm(`Send password reset email to ${user.email}?`)) return
+    startTransition(async () => {
+      const res = await adminSendPasswordReset(user.id, user.email)
+      if (res.error) { setError(res.error); return }
+      showSuccess('Password reset email sent.')
+    })
+  }
+
+  function handleForceSignOut() {
+    if (!window.confirm(`Force sign out ${user.email}? Their current session will end immediately.`)) return
+    startTransition(async () => {
+      const res = await adminForceSignOut(user.id)
+      if (res.error) { setError(res.error); return }
+      showSuccess('User signed out.')
+    })
+  }
+
+  return (
+    <article className={`rounded-2xl border bg-white shadow-sm transition-all ${
+      user.deletionScheduled ? 'border-[#c45c4a]/40' : 'border-[#E8E0D8]'
+    }`}>
+      <div
+        className="flex cursor-pointer flex-wrap items-start justify-between gap-3 p-4"
+        onClick={handleExpand}
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-medium text-[#1A2E22]">
+              {user.fullName || 'No name'}
+            </p>
+            {user.deletionScheduled ? (
+              <span className="rounded-full border border-[#c45c4a]/30 bg-[#fdf4f2] px-2 py-0.5 text-xs font-semibold text-[#9b4336]">
+                Deletion scheduled
+              </span>
+            ) : null}
+            {!user.emailConfirmed ? (
+              <span className="rounded-full border border-[#E8B86D]/40 bg-[#FEF7E8] px-2 py-0.5 text-xs font-semibold text-[#9b6a18]">
+                Unconfirmed
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-0.5 text-sm text-[#5C6D5F]">{user.email}</p>
+          <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-[#8A9A8D]">
+            <span>Joined {formatDate(user.createdAt)}</span>
+            <span>Last login {formatDate(user.lastSignIn)}</span>
+            <span>{user.profileCount} profile{user.profileCount !== 1 ? 's' : ''}</span>
+            <span>{user.totalMedications} medications</span>
+            <span>{user.totalDocuments} documents</span>
+          </div>
+        </div>
+        <span className={`text-xs text-[#8A9A8D] transition-transform ${expanded ? 'rotate-180' : ''}`}>▼</span>
+      </div>
+
+      {expanded ? (
+        <div className="border-t border-[#E8E0D8] px-4 pb-4 pt-3">
+          {success ? (
+            <p className="mb-3 rounded-lg border border-[#7BAE8A]/30 bg-[#EBF4EE] px-3 py-2 text-sm font-medium text-[#2d5c3d]">
+              ✓ {success}
+            </p>
+          ) : null}
+          {error ? (
+            <p className="mb-3 rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm font-medium text-[#7a3d32]" role="alert">
+              {error}
+            </p>
+          ) : null}
+
+          {/* Account details */}
+          <div className="mb-4 grid gap-2 text-sm sm:grid-cols-2">
+            <div className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2">
+              <p className="text-xs text-[#8A9A8D]">User ID</p>
+              <p className="mt-0.5 font-mono text-xs text-[#1A2E22] break-all">{user.id}</p>
+            </div>
+            <div className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2">
+              <p className="text-xs text-[#8A9A8D]">Last sign in</p>
+              <p className="mt-0.5 text-xs text-[#1A2E22]">{formatDateTime(user.lastSignIn)}</p>
+            </div>
+            {user.deletionScheduled && user.deletionDueAt ? (
+              <div className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 sm:col-span-2">
+                <p className="text-xs text-[#9b4336]">Deletion scheduled for {formatDate(user.deletionDueAt)}</p>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Actions */}
+          <div className="mb-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handlePasswordReset}
+              disabled={isPending}
+              className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2 text-xs font-semibold text-[#45785A] transition hover:bg-[#EBF4EE] disabled:opacity-60"
+            >
+              Send password reset
+            </button>
+            <button
+              type="button"
+              onClick={handleForceSignOut}
+              disabled={isPending}
+              className="rounded-full border border-[#E8B86D]/50 bg-white px-4 py-2 text-xs font-semibold text-[#9b6a18] transition hover:bg-[#FEF7E8] disabled:opacity-60"
+            >
+              Force sign out
+            </button>
+          </div>
+
+          {/* Audit log */}
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#8A9A8D]">
+              Recent activity (last 50 events)
+            </p>
+            {loadingAudit ? (
+              <p className="text-sm text-[#8A9A8D]">Loading audit log...</p>
+            ) : auditLog && auditLog.length > 0 ? (
+              <div className="space-y-1 max-h-64 overflow-y-auto">
+                {auditLog.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-xs"
+                  >
+                    <span className="font-medium text-[#1A2E22]">
+                      {entry.action.replace(/_/g, ' ')}
+                    </span>
+                    <span className="shrink-0 text-[#8A9A8D]">
+                      {formatDateTime(entry.created_at)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : auditLog ? (
+              <p className="text-sm text-[#8A9A8D]">No audit events found.</p>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </article>
+  )
+}
+
+export function UserTable({ initialUsers }: Props) {
+  const [search, setSearch] = useState('')
+
+  const filtered = initialUsers.filter((u) => {
+    if (!search.trim()) return true
+    const s = search.toLowerCase()
+    return (
+      u.email.toLowerCase().includes(s) ||
+      u.fullName.toLowerCase().includes(s)
+    )
+  })
+
+  return (
+    <div>
+      <div className="mb-5">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by name or email..."
+          className="w-full rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/20"
+        />
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center">
+          <p className="text-[#5C6D5F]">
+            {search ? 'No users match your search.' : 'No users found.'}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-xs text-[#8A9A8D]">
+            Showing {filtered.length} user{filtered.length !== 1 ? 's' : ''}
+          </p>
+          {filtered.map((user) => (
+            <UserRow key={user.id} user={user} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

@@ -21,6 +21,7 @@ type Props = {
   userInitials: string;
   greetingLine: string;
   navBadges: NavBadge;
+  isAdmin?: boolean;
   deletionScheduled?: boolean;
   deletionDueAt?: string | null;
 };
@@ -200,6 +201,14 @@ function NavIconSettings() {
   );
 }
 
+function NavIconAdmin() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  )
+}
+
 function NavIconAuditLog() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
@@ -220,6 +229,7 @@ export function ProtectedShell({
   userInitials,
   greetingLine,
   navBadges,
+  isAdmin,
   deletionScheduled,
   deletionDueAt,
 }: Props) {
@@ -308,6 +318,16 @@ export function ProtectedShell({
     {
       label: "Admin",
       items: [
+        ...(isAdmin
+          ? [
+              {
+                href: "/admin",
+                label: "Admin",
+                icon: NavIconAdmin,
+                profile: false,
+              },
+            ]
+          : []),
         {
           href: withProfile("/circle", defaultProfileId),
           label: "Care Circle",
@@ -442,6 +462,7 @@ export function ProtectedShell({
               profileId={defaultProfileId || null}
               userEmail={userEmail || null}
               userInitials={userInitials}
+              isAdmin={isAdmin}
               overdueTodoCount={navBadges.overdueTodos ?? 0}
             />
             <Link href="/dashboard" className="font-display text-lg tracking-[-0.02em] text-white">
