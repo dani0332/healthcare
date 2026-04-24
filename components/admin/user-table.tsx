@@ -10,6 +10,7 @@ import {
 
 type Props = {
   initialUsers: AdminUserDetails[]
+  initialFilter?: string
 }
 
 function formatDate(iso: string | null) {
@@ -201,10 +202,12 @@ function UserRow({ user }: { user: AdminUserDetails }) {
   )
 }
 
-export function UserTable({ initialUsers }: Props) {
+export function UserTable({ initialUsers, initialFilter = '' }: Props) {
   const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState(initialFilter)
 
   const filtered = initialUsers.filter((u) => {
+    if (filter === 'deletion' && !u.deletionScheduled) return false
     if (!search.trim()) return true
     const s = search.toLowerCase()
     return (
@@ -224,6 +227,21 @@ export function UserTable({ initialUsers }: Props) {
           className="w-full rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/20"
         />
       </div>
+
+      {filter === 'deletion' ? (
+        <div className="mb-4 flex items-center gap-2">
+          <span className="rounded-full border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-1 text-xs font-semibold text-[#9b4336]">
+            Showing: Pending deletions
+          </span>
+          <button
+            type="button"
+            onClick={() => setFilter('')}
+            className="text-xs text-[#8A9A8D] hover:text-[#1A2E22] transition-colors"
+          >
+            Clear filter ×
+          </button>
+        </div>
+      ) : null}
 
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center">

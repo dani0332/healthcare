@@ -6,9 +6,15 @@ import { UserTable } from '@/components/admin/user-table'
 
 export const dynamic = 'force-dynamic'
 
-export default async function AdminUsersPage() {
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default async function AdminUsersPage({ searchParams }: Props) {
   const admin = await isAdmin()
   if (!admin) redirect('/dashboard')
+  const q = await searchParams
+  const filter = typeof q.filter === 'string' ? q.filter : ''
 
   const { users, total, error } = await adminGetUsers('', 1, 100)
 
@@ -39,7 +45,7 @@ export default async function AdminUsersPage() {
           </div>
         ) : null}
 
-        <UserTable initialUsers={users} />
+        <UserTable initialUsers={users} initialFilter={filter} />
       </div>
     </main>
   )
