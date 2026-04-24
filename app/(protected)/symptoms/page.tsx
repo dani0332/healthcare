@@ -57,7 +57,7 @@ export default async function SymptomsPage({ searchParams }: Props) {
   since.setDate(since.getDate() - 30);
   const { data: rows } = await supabase
     .from("symptom_journal")
-    .select("id, symptom, severity, duration, notes, occurred_at")
+    .select("id, symptom, severity, duration, notes, occurred_at, photo_path")
     .eq("profile_id", profileId)
     .gte("occurred_at", since.toISOString())
     .order("occurred_at", { ascending: false });

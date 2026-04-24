@@ -1,8 +1,9 @@
 "use client";
 
 import { logSymptom } from "@/app/actions/symptom";
+import { uploadSymptomPhoto } from "@/app/actions/symptom-photos";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 const SUGGESTIONS = [
   "Dizziness",
@@ -33,6 +34,7 @@ type Props = {
 
 export function SymptomForm({ profileId, onDone }: Props) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [severity, setSeverity] = useState(5);
   const [duration, setDuration] = useState("");
@@ -43,14 +45,49 @@ export function SymptomForm({ profileId, onDone }: Props) {
   });
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const sevLabel = severity <= 3 ? "Mild" : severity <= 7 ? "Moderate" : "Severe";
   const hue = severityHue(severity);
 
+  useEffect(() => {
+    return () => {
+      if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+    };
+  }, [photoPreviewUrl]);
+
+  function onPhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    setPhotoUploadError(null);
+    if (photoPreviewUrl) {
+      URL.revokeObjectURL(photoPreviewUrl);
+    }
+    setPhotoPreviewUrl(null);
+    if (!f) {
+      setPhotoFile(null);
+      return;
+    }
+    setPhotoFile(f);
+    setPhotoPreviewUrl(URL.createObjectURL(f));
+  }
+
+  function removePhoto() {
+    if (photoPreviewUrl) {
+      URL.revokeObjectURL(photoPreviewUrl);
+    }
+    setPhotoPreviewUrl(null);
+    setPhotoFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setPhotoUploadError(null);
+    const file = photoFile;
     startTransition(async () => {
       const res = await logSymptom({
         profileId,
@@ -60,14 +97,27 @@ export function SymptomForm({ profileId, onDone }: Props) {
         notes,
         occurredAt: new Date(occurredAt).toISOString(),
       });
-      if (res.error) setError(res.error);
-      else {
-        setName("");
-        setDuration("");
-        setNotes("");
-        onDone?.();
-        router.refresh();
+      if (res.error) {
+        setError(res.error);
+        return;
       }
+      if (file && res.id) {
+        const up = await uploadSymptomPhoto(file, profileId, res.id);
+        if ("error" in up) {
+          setPhotoUploadError(up.error);
+        }
+      }
+      setName("");
+      setDuration("");
+      setNotes("");
+      if (photoPreviewUrl) {
+        URL.revokeObjectURL(photoPreviewUrl);
+      }
+      setPhotoPreviewUrl(null);
+      setPhotoFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      onDone?.();
+      router.refresh();
     });
   }
 
@@ -159,6 +209,44 @@ export function SymptomForm({ profileId, onDone }: Props) {
         </label>
         <textarea id="sx-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]" />
       </div>
+
+      <div>
+        <p className="text-sm font-medium text-[#2d4a38]">Add a photo (optional)</p>
+        <label
+          className="relative mt-1 block cursor-pointer rounded-xl border border-dashed border-[#E8E0D8] bg-[#F3EEE8] p-4 text-center transition-colors hover:bg-[#EBF4EE]"
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic"
+            capture="environment"
+            className="sr-only"
+            onChange={onPhotoChange}
+          />
+          <span className="text-xs text-[#5C6D5F]">📷 Tap to take a photo or upload an image</span>
+          <span className="mt-1 block text-xs text-[#5C6D5F]/70">Max 10MB · JPG, PNG, WebP, HEIC</span>
+        </label>
+        {photoPreviewUrl && photoFile ? (
+          <div className="mt-2">
+            <img
+              src={photoPreviewUrl}
+              alt="Selected"
+              className="mt-2 w-full max-h-48 rounded-lg object-cover"
+            />
+            <button
+              type="button"
+              onClick={removePhoto}
+              className="mt-2 text-xs text-red-400 hover:text-red-600"
+            >
+              Remove photo
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      {photoUploadError ? (
+        <p role="alert" className="text-sm text-[#7a3d32]">{photoUploadError}</p>
+      ) : null}
 
       <p className="text-xs text-[#8A9A8D]">For reference only. Consult your doctor for medical advice.</p>
 

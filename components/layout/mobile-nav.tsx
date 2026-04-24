@@ -118,7 +118,7 @@ export function MobileNav({
           badge: preventiveOverdueCount,
         },
         { label: 'Symptoms', href: withProfile('/symptoms', profileId), badge: 0 },
-        { label: 'Notes', href: withProfile('/notes', profileId), badge: 0 },
+        { label: 'Care Feed', href: withProfile('/care-feed', profileId), badge: 0 },
         { label: 'Ask AI', href: withProfile('/ask', profileId), badge: 0 },
       ],
     },

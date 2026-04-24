@@ -3,7 +3,7 @@
 import type { FormEvent } from 'react'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { createNote } from '@/app/actions/note'
+import { createNote } from '@/app/actions/care-feed'
 
 const MAX = 1000
 
@@ -36,7 +36,7 @@ export function NoteForm({ profileId }: Props) {
     }
 
     startTransition(async () => {
-      const result = await createNote({ profileId, content: trimmed })
+      const result = await createNote(profileId, trimmed)
       if (result?.error) {
         setError(result.error)
         return

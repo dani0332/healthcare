@@ -39,6 +39,7 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith('/baa') ||
     pathname.startsWith('/security') ||
     pathname.startsWith('/accessibility') ||
+    pathname.startsWith('/circle/') ||
     pathname.startsWith('/auth/callback') ||
     pathname.startsWith('/api/emergency')
 

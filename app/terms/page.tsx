@@ -33,6 +33,21 @@ export default function TermsPage() {
 
           <div className="rounded-2xl border border-[#E8E0D8] bg-white p-6">
             <h2 className="font-display text-lg font-medium text-[#1A2E22]">
+              Geographic Restrictions
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#5C6D5F]">
+              KinCare is intended for use by residents of the United States
+              only. By creating an account or using the KinCare platform, you
+              confirm that you are a current resident of the United States. We
+              do not knowingly provide services to residents of the European
+              Union, European Economic Area, or United Kingdom. If you are
+              accessing KinCare from outside the United States, you are not
+              authorized to use this service and must not create an account.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[#E8E0D8] bg-white p-6">
+            <h2 className="font-display text-lg font-medium text-[#1A2E22]">
               Description of service
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#5C6D5F]">

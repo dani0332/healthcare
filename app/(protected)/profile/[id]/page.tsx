@@ -486,7 +486,7 @@ export default async function CareProfileDetailPage({ params, searchParams }: Pr
             <section className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">Recent Notes</h2>
-                <Link href={`/notes?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#45785A] hover:underline">
+                <Link href={`/care-feed?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#45785A] hover:underline">
                   View all
                 </Link>
               </div>
@@ -517,7 +517,7 @@ export default async function CareProfileDetailPage({ params, searchParams }: Pr
                 )}
               </div>
               <div className="mt-4">
-                <Link href={`/notes?profileId=${encodeURIComponent(profileId)}`} className="rounded-full border border-[#F2A97E] bg-white px-4 py-2 text-sm font-semibold text-[#b85a2c] transition-all duration-200 hover:bg-[#FDF0E8]">
+                <Link href={`/care-feed?profileId=${encodeURIComponent(profileId)}`} className="rounded-full border border-[#F2A97E] bg-white px-4 py-2 text-sm font-semibold text-[#b85a2c] transition-all duration-200 hover:bg-[#FDF0E8]">
                   Add note
                 </Link>
               </div>

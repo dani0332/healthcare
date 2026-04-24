@@ -718,10 +718,10 @@ export default async function DashboardPage() {
                       </ul>
                     )}
                     <Link
-                      href="/notes"
+                      href="/care-feed"
                       className="mt-3 inline-flex text-sm font-semibold text-[#45785A] hover:text-[#1A2E22]"
                     >
-                      View all notes →
+                      View all care feed →
                     </Link>
                   </div>
 

@@ -1,10 +1,11 @@
 "use client";
 
 import { deleteSymptom } from "@/app/actions/symptom";
+import { getSymptomPhotoUrl } from "@/app/actions/symptom-photos";
 import { SymptomForm } from "@/components/symptoms/symptom-form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 
 export type SymptomRow = {
   id: string;
@@ -13,6 +14,7 @@ export type SymptomRow = {
   duration: string | null;
   notes: string | null;
   occurred_at: string;
+  photo_path: string | null;
 };
 
 function severityStyle(sev: number) {
@@ -62,6 +64,46 @@ export function SymptomsPageClient({ profileId, profileName, grouped, distinctSy
   const router = useRouter();
   const [filter, setFilter] = useState("");
   const [pending, startTransition] = useTransition();
+  const [photoUrlById, setPhotoUrlById] = useState<Record<string, string>>({});
+  const [photoErrorById, setPhotoErrorById] = useState<Record<string, true>>({});
+  const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const items = grouped
+      .flatMap((g) => g.items)
+      .filter((i) => i.photo_path && i.photo_path.trim().length > 0);
+    if (items.length === 0) {
+      setPhotoUrlById({});
+      setPhotoErrorById({});
+      return;
+    }
+    setPhotoUrlById({});
+    setPhotoErrorById({});
+
+    let cancelled = false;
+    for (const item of items) {
+      void (async () => {
+        const res = await getSymptomPhotoUrl(item.photo_path!);
+        if (cancelled) return;
+        if ("error" in res) {
+          setPhotoErrorById((p) => ({ ...p, [item.id]: true }));
+        } else {
+          setPhotoUrlById((p) => ({ ...p, [item.id]: res.url }));
+        }
+      })();
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [grouped]);
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedPhotoUrl(null);
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
 
   const filtered = useMemo(() => {
     if (!filter.trim()) return grouped;
@@ -84,6 +126,15 @@ export function SymptomsPageClient({ profileId, profileName, grouped, distinctSy
   }
 
   const empty = grouped.every((g) => g.items.length === 0);
+
+  function hasPhotoPath(r: SymptomRow) {
+    return Boolean(r.photo_path?.trim());
+  }
+
+  function isPhotoLoading(id: string, r: SymptomRow) {
+    if (!hasPhotoPath(r)) return false;
+    return !photoUrlById[id] && !photoErrorById[id];
+  }
 
   return (
     <div className="space-y-8">
@@ -133,6 +184,35 @@ export function SymptomsPageClient({ profileId, profileName, grouped, distinctSy
         </div>
       ) : (
         <div className="space-y-8">
+          {selectedPhotoUrl ? (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
+              onClick={() => setSelectedPhotoUrl(null)}
+              role="presentation"
+            >
+              <button
+                type="button"
+                className="fixed right-4 top-4 z-[60] text-2xl font-bold text-white"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedPhotoUrl(null);
+                }}
+                aria-label="Close"
+              >
+                ×
+              </button>
+              <div
+                className="flex max-h-full max-w-full items-center justify-center p-4"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <img
+                  src={selectedPhotoUrl}
+                  alt="Symptom attachment"
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
+            </div>
+          ) : null}
           {filtered.map((group) => (
             <section key={group.ymd} className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
               <h2 className="font-display text-lg text-[#1A2E22]">{group.dateLabel}</h2>
@@ -144,6 +224,35 @@ export function SymptomsPageClient({ profileId, profileName, grouped, distinctSy
                       <p className="mt-1 text-xs text-[#8A9A8D]">{formatWhen(r.occurred_at)}</p>
                       {r.duration?.trim() ? <p className="mt-1 text-sm text-[#5C6D5F]">Duration: {r.duration}</p> : null}
                       {r.notes?.trim() ? <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">{r.notes}</p> : null}
+                      {hasPhotoPath(r) ? (
+                        <div className="mt-2">
+                          {isPhotoLoading(r.id, r) ? (
+                            <div>
+                              <p className="text-xs text-[#5C6D5F]">
+                                <span aria-hidden>📷</span> Photo attached
+                              </p>
+                              <div
+                                className="mt-2 h-32 w-full animate-pulse rounded-lg bg-[#E8E0D8]"
+                                aria-hidden
+                              />
+                            </div>
+                          ) : photoErrorById[r.id] ? (
+                            <p className="text-xs text-[#5C6D5F]/50">Photo unavailable</p>
+                          ) : photoUrlById[r.id] ? (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedPhotoUrl(photoUrlById[r.id]!)}
+                              className="mt-2 block w-full max-w-full cursor-pointer text-left"
+                            >
+                              <img
+                                src={photoUrlById[r.id]!}
+                                alt=""
+                                className="max-h-40 w-full rounded-lg object-cover"
+                              />
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
                     <span
                       className="h-fit rounded-full px-3 py-1 text-xs font-bold text-white"

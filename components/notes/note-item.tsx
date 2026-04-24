@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { deleteNote } from '@/app/actions/note'
+import { deleteNote } from '@/app/actions/care-feed'
 import { formatRelativeTime } from '@/lib/relative-time'
 
 export type NoteItemData = {
@@ -66,7 +66,7 @@ export function NoteItem({ note, currentUserId }: Props) {
     if (!window.confirm('Delete this note? This cannot be undone.')) return
     setError(null)
     startTransition(async () => {
-      const result = await deleteNote(note.id, note.author_id)
+      const result = await deleteNote(note.id)
       if (result?.error) {
         setError(result.error)
         return

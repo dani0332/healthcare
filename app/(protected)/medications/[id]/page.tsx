@@ -286,7 +286,7 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
           {notes.length === 0 ? (
             <div className="mt-3 rounded-xl border border-[#E8E0D8] bg-white p-4">
               <p className="text-sm text-[#5C6D5F]">No care notes mention this medication yet.</p>
-              <Link href={`/notes?profileId=${encodeURIComponent(med.profile_id)}`} className="mt-3 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#4A7A5C]">Add a note</Link>
+              <Link href={`/care-feed?profileId=${encodeURIComponent(med.profile_id)}`} className="mt-3 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#4A7A5C]">Add a note</Link>
             </div>
           ) : (
             <div className="mt-3 space-y-3">
@@ -296,7 +296,7 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
                   <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">{note.content}</p>
                 </article>
               ))}
-              <Link href={`/notes?profileId=${encodeURIComponent(med.profile_id)}`} className="inline-flex text-sm font-semibold text-[#45785A] hover:text-[#1A2E22]">View all notes</Link>
+              <Link href={`/care-feed?profileId=${encodeURIComponent(med.profile_id)}`} className="inline-flex text-sm font-semibold text-[#45785A] hover:text-[#1A2E22]">View all notes</Link>
             </div>
           )}
         </section>
