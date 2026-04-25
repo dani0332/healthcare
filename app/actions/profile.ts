@@ -17,6 +17,7 @@ type CreateCareProfileInput = {
 type UpdateCareProfileInput = {
   profileId: string
   fullName: string
+  gender: string
   dateOfBirth: string
   bloodType: string
   medicalConditions: string[]
@@ -97,6 +98,7 @@ export async function updateCareProfile(input: UpdateCareProfileInput) {
     .from('care_profiles')
     .update({
       full_name: fullName,
+      gender: input.gender.trim() || null,
       date_of_birth: input.dateOfBirth.trim() || null,
       blood_type: input.bloodType.trim() || null,
       medical_conditions: input.medicalConditions,

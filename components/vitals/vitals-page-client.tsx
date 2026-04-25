@@ -27,6 +27,7 @@ type Props = {
   profileName: string;
   vitals: VitalRow[];
   currentUserId: string;
+  emptyMessage: string;
 };
 
 function formatWhen(iso: string) {
@@ -56,7 +57,7 @@ function openPrintableHtml(title: string, innerHtml: string) {
   w.print();
 }
 
-export function VitalsPageClient({ profileId, profileName, vitals, currentUserId }: Props) {
+export function VitalsPageClient({ profileId, profileName, vitals, currentUserId, emptyMessage }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("bp");
   const [moreOpen, setMoreOpen] = useState(false);
@@ -339,6 +340,7 @@ export function VitalsPageClient({ profileId, profileName, vitals, currentUserId
       {empty ? (
         <EmptyVitals
           tab={tab}
+          emptyMessage={emptyMessage}
           onLogClick={() => formAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
         />
       ) : null}

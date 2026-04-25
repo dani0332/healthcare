@@ -142,6 +142,7 @@ export function MedicationImportWizard({ profileId, profileName, existingActiveM
   const [csvSourceRows, setCsvSourceRows] = useState<Record<string, string>[]>([]);
   const [mapping, setMapping] = useState<Partial<Record<keyof typeof CSV_MATCHERS, string>>>({});
   const [csvError, setCsvError] = useState<string | null>(null);
+  const [csvFileSizeBytes, setCsvFileSizeBytes] = useState<number | null>(null);
   const [reviewRows, setReviewRows] = useState<ReviewRow[]>([]);
   const [importResult, setImportResult] = useState<{
     imported: number;
@@ -218,8 +219,16 @@ export function MedicationImportWizard({ profileId, profileName, existingActiveM
     setCsvRows(out.filter((r) => Object.values(r).some(Boolean)));
   }
 
+  const maxCsvBytes = 1024 * 1024;
+
   function parseCsv(file: File) {
     setCsvError(null);
+    if (file.size > maxCsvBytes) {
+      setCsvError("CSV file exceeds 1MB maximum.");
+      setCsvFileSizeBytes(null);
+      return;
+    }
+    setCsvFileSizeBytes(file.size);
     Papa.parse<Record<string, string>>(file, {
       header: true,
       skipEmptyLines: "greedy",
@@ -273,7 +282,7 @@ export function MedicationImportWizard({ profileId, profileName, existingActiveM
   }
 
   function buildReviewRows() {
-    const rows = normalizedRows.slice(0, 50);
+    const rows = normalizedRows.slice(0, 500);
     const review: ReviewRow[] = rows.map((row, index) => {
       const issues: string[] = [];
       if (!row.name) issues.push("Missing medication name");
@@ -324,7 +333,13 @@ export function MedicationImportWizard({ profileId, profileName, existingActiveM
         notes: r.row.notes.trim() || null,
         needsReview: r.status === "needs-review",
       }));
-      const result = await importMedications(profileId, payload);
+      const result = await importMedications(
+        profileId,
+        payload,
+        method === "csv" && csvFileSizeBytes != null
+          ? { csvSizeBytes: csvFileSizeBytes }
+          : undefined,
+      );
       if (result.errors.length > 0) {
         setTransitionError(result.errors[0] ?? "Could not import medications.");
         return;
@@ -340,7 +355,7 @@ export function MedicationImportWizard({ profileId, profileName, existingActiveM
     });
   }
 
-  const tooManyRows = normalizedRows.length > 50;
+  const tooManyRows = normalizedRows.length > 500;
 
   return (
     <div className="mt-6 rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm sm:p-8">
@@ -349,7 +364,10 @@ export function MedicationImportWizard({ profileId, profileName, existingActiveM
       {step === 1 ? (
         <StepOne
           method={method}
-          onSelect={setMethod}
+          onSelect={(m) => {
+            setMethod(m);
+            if (m === "manual") setCsvFileSizeBytes(null);
+          }}
           onContinue={onNextFromStep1}
         />
       ) : null}
@@ -402,7 +420,7 @@ export function MedicationImportWizard({ profileId, profileName, existingActiveM
 
           {tooManyRows ? (
             <p className="rounded-xl border border-[#c45c4a]/35 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">
-              You can import up to 50 medications at once.
+              You can import up to 500 medications at once.
             </p>
           ) : null}
 

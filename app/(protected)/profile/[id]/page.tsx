@@ -16,6 +16,7 @@ type ProfileRow = {
   id: string;
   owner_id: string;
   full_name: string;
+  gender: string | null;
   date_of_birth: string | null;
   blood_type: string | null;
   medical_conditions: string[] | null;
@@ -99,6 +100,15 @@ function formatDob(dob: string | null) {
   });
 }
 
+function formatGender(gender: string | null) {
+  const g = (gender ?? "").toLowerCase();
+  if (g === "male") return "Male";
+  if (g === "female") return "Female";
+  if (g === "non-binary") return "Non-binary";
+  if (g === "prefer_not_to_say") return "Prefer not to say";
+  return null;
+}
+
 function formatDate(value: string | null) {
   if (!value) return "—";
   const d = new Date(value);
@@ -175,7 +185,7 @@ export default async function CareProfileDetailPage({ params, searchParams }: Pr
 
   const { data: profileData, error: profileError } = await supabase
     .from("care_profiles")
-    .select("id, owner_id, full_name, date_of_birth, blood_type, medical_conditions, allergies, notes, photo_url")
+    .select("id, owner_id, full_name, gender, date_of_birth, blood_type, medical_conditions, allergies, notes, photo_url")
     .eq("id", profileId)
     .single();
 
@@ -248,6 +258,7 @@ export default async function CareProfileDetailPage({ params, searchParams }: Pr
 
   const age = calcAge(profile.date_of_birth, now);
   const birthLabel = formatDob(profile.date_of_birth);
+  const genderLabel = formatGender(profile.gender);
   const medPreview = medications.slice(0, 4);
   const notePreview = recentNotes.slice(0, 3);
   const criticalAllergies = profile.allergies ?? [];
@@ -288,12 +299,27 @@ export default async function CareProfileDetailPage({ params, searchParams }: Pr
                     {profile.full_name}
                   </h1>
                   <p className="mt-1 text-sm text-[#5C6D5F]">
-                    {age != null ? `${age} years old` : "Age not set"} · Born {birthLabel}
+                    {age != null ? `${age} years old` : "Age not set"}
+                    {profile.date_of_birth ? ` · Born ${birthLabel}` : ""}
                   </p>
-                  {profile.blood_type ? (
-                    <span className="mt-2 inline-flex rounded-full border border-[#F2A97E]/45 bg-[#FDF0E8] px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-[#b85a2c]">
-                      {profile.blood_type}
-                    </span>
+                  {profile.date_of_birth || genderLabel || profile.blood_type ? (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {profile.date_of_birth ? (
+                        <span className="inline-flex rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-2.5 py-0.5 text-xs font-medium text-[#5C6D5F]">
+                          Date of birth: {birthLabel}
+                        </span>
+                      ) : null}
+                      {genderLabel ? (
+                        <span className="inline-flex rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-2.5 py-0.5 text-xs font-medium text-[#5C6D5F]">
+                          Biological sex: {genderLabel}
+                        </span>
+                      ) : null}
+                      {profile.blood_type ? (
+                        <span className="inline-flex rounded-full border border-[#F2A97E]/45 bg-[#FDF0E8] px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-[#b85a2c]">
+                          Blood type: {profile.blood_type}
+                        </span>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
               </div>

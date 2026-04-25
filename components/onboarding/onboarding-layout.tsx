@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 type Props = {
-  step: 1 | 2 | 3 | 4
+  step: 1 | 2 | 3 | 4 | 5
   title: string
   description: string
   children: React.ReactNode
@@ -38,8 +38,8 @@ export function OnboardingLayout({
         <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-8">
           {!hideProgress ? (
             <div className="mb-6">
-              <div className="grid grid-cols-4 gap-2">
-                {[1, 2, 3, 4].map((segment) => (
+              <div className="grid grid-cols-5 gap-2">
+                {[1, 2, 3, 4, 5].map((segment) => (
                   <span
                     key={segment}
                     className={`h-2 rounded-full transition-all duration-300 ${
@@ -50,7 +50,7 @@ export function OnboardingLayout({
                 ))}
               </div>
               <p className="mt-2 text-center text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">
-                Step {step} of 4
+                Step {step} of 5
               </p>
             </div>
           ) : null}

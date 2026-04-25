@@ -13,6 +13,17 @@ function normalizePassword(value: FormDataEntryValue | null) {
   return String(value ?? "");
 }
 
+function safeInternalPath(s: string): string | null {
+  const t = s.trim();
+  if (!t.startsWith("/") || t.startsWith("//")) {
+    return null;
+  }
+  if (t.includes("://")) {
+    return null;
+  }
+  return t;
+}
+
 export async function signUp(formData: FormData) {
   const fullName = String(formData.get("full_name") ?? "").trim();
   const email = normalizeEmail(formData.get("email"));
@@ -44,9 +55,13 @@ export async function signUp(formData: FormData) {
 export async function signIn(formData: FormData) {
   const email = normalizeEmail(formData.get("email"));
   const password = normalizePassword(formData.get("password"));
+  const nextFromForm = safeInternalPath(String(formData.get("next") ?? ""));
 
   if (!email || !password) {
-    redirect("/login?error=Email+and+password+are+required");
+    const q = nextFromForm
+      ? `?error=${encodeURIComponent("Email and password are required")}&next=${encodeURIComponent(nextFromForm)}`
+      : "?error=Email+and+password+are+required";
+    redirect(`/login${q}`);
   }
 
   const supabase = await createClient();
@@ -56,9 +71,15 @@ export async function signIn(formData: FormData) {
   });
 
   if (error) {
-    redirect("/login?error=Invalid+credentials");
+    const q = nextFromForm
+      ? `?error=${encodeURIComponent("Invalid credentials")}&next=${encodeURIComponent(nextFromForm)}`
+      : "?error=Invalid+credentials";
+    redirect(`/login${q}`);
   }
 
+  if (nextFromForm) {
+    redirect(nextFromForm);
+  }
   redirect("/dashboard");
 }
 

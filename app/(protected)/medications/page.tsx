@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { parseLocalDate, startOfDay } from "@/lib/parse-local-date";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 import { EmptyMedications } from "@/components/empty-states/EmptyMedications";
+import { getLabels } from "@/lib/mode-labels";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -191,7 +192,7 @@ export default async function MedicationsListPage({ searchParams }: Props) {
 
   const { data: profile, error: profileError } = await supabase
     .from("care_profiles")
-    .select("full_name, owner_id")
+    .select("full_name, owner_id, is_self")
     .eq("id", profileId)
     .single();
 
@@ -200,6 +201,11 @@ export default async function MedicationsListPage({ searchParams }: Props) {
   }
 
   const elderName = (profile.full_name as string)?.trim() || "This profile";
+  const firstName = elderName.split(/\s+/)[0] ?? "Profile";
+  const labels = getLabels({
+    firstName,
+    isSelf: Boolean((profile as { is_self?: boolean | null }).is_self),
+  });
 
   const { data: activeRows, error: medError } = await supabase
     .from("medications")
@@ -244,7 +250,7 @@ export default async function MedicationsListPage({ searchParams }: Props) {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
             <h1 className="font-display mt-2 text-2xl font-medium tracking-[-0.02em] text-[#1A2E22] sm:text-3xl">
-              {elderName}&apos;s Medications
+              {labels.medications}
             </h1>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -281,7 +287,11 @@ export default async function MedicationsListPage({ searchParams }: Props) {
         )}
 
         {!medError && !hasAny && (
-          <EmptyMedications profileId={profileId} elderName={elderName} />
+          <EmptyMedications
+            profileId={profileId}
+            elderName={elderName}
+            emptyMessage={labels.medicationsEmpty}
+          />
         )}
 
         {!medError && hasAny && (

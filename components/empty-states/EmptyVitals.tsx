@@ -1,8 +1,8 @@
 "use client";
 
-type Props = { tab: "bp" | "bs"; onLogClick: () => void; };
+type Props = { tab: "bp" | "bs"; onLogClick: () => void; emptyMessage?: string };
 
-export function EmptyVitals({ tab, onLogClick }: Props) {
+export function EmptyVitals({ tab, onLogClick, emptyMessage }: Props) {
   const isBp = tab === "bp";
   const ranges = isBp
     ? [
@@ -26,7 +26,7 @@ export function EmptyVitals({ tab, onLogClick }: Props) {
           )}
         </div>
         <h3 className="font-display text-xl font-medium tracking-[-0.02em] text-[#1A2E22]">
-          No {isBp ? "blood pressure" : "blood sugar"} readings yet
+          {emptyMessage ?? `No ${isBp ? "blood pressure" : "blood sugar"} readings yet`}
         </h3>
         <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-[#5C6D5F]">
           Log your first reading below. Patterns become visible after just a few entries.

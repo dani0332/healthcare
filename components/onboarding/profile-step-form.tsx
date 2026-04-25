@@ -13,6 +13,14 @@ type TagFieldProps = {
   placeholder: string
 }
 
+type Props = {
+  mode: 'self' | 'caregiver'
+  initialFirstName?: string
+  initialLastName?: string
+}
+
+const RELATIONSHIPS = ['parent', 'spouse', 'sibling', 'child', 'friend', 'other'] as const
+
 function TagField({ label, tags, onAdd, onRemove, placeholder }: TagFieldProps) {
   const [draft, setDraft] = useState('')
   const fieldId = `tag-field-${label.toLowerCase().replace(/\s+/g, '-')}`
@@ -71,28 +79,41 @@ function TagField({ label, tags, onAdd, onRemove, placeholder }: TagFieldProps) 
   )
 }
 
-export function OnboardingProfileStepForm() {
-  const [fullName, setFullName] = useState('')
+export function OnboardingProfileStepForm({
+  mode,
+  initialFirstName = '',
+  initialLastName = '',
+}: Props) {
+  const [firstName, setFirstName] = useState(initialFirstName)
+  const [lastName, setLastName] = useState(initialLastName)
   const [dateOfBirth, setDateOfBirth] = useState('')
   const [bloodType, setBloodType] = useState('')
   const [medicalConditions, setMedicalConditions] = useState<string[]>([])
   const [allergies, setAllergies] = useState<string[]>([])
-  const [notes, setNotes] = useState('')
+  const [relationship, setRelationship] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
+    if (mode === 'caregiver' && !relationship) {
+      setError('Please choose your relationship to them.')
+      return
+    }
 
     startTransition(async () => {
       const result = await createCareProfileOnboarding({
-        fullName,
+        firstName,
+        lastName,
         dateOfBirth,
         bloodType,
         medicalConditions,
         allergies,
-        notes,
+        relationship:
+          mode === 'caregiver'
+            ? (relationship as 'parent' | 'spouse' | 'sibling' | 'child' | 'friend' | 'other')
+            : undefined,
       })
       if (result?.error) setError(result.error)
     })
@@ -102,17 +123,64 @@ export function OnboardingProfileStepForm() {
     <form id="onboarding-profile-form" onSubmit={onSubmit} className="space-y-4">
       {error ? <p role="alert" className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">{error}</p> : null}
 
-      <div>
-        <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ob-full-name">Full name *</label>
-        <input
-          id="ob-full-name"
-          required
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-          placeholder="e.g. Eleanor Patterson"
-        />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ob-first-name">
+            {mode === 'self' ? 'Your name' : 'Their name'} *
+          </label>
+          <input
+            id="ob-first-name"
+            required
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+            placeholder="First name"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ob-last-name">
+            &nbsp;
+          </label>
+          <input
+            id="ob-last-name"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+            placeholder="Last name"
+          />
+        </div>
       </div>
+
+      <div>
+        <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ob-photo-note">
+          {mode === 'self' ? 'Add a photo of yourself (optional)' : 'Add a photo (optional)'}
+        </label>
+        <p id="ob-photo-note" className="text-xs text-[#8A9A8D]">
+          You can add or update this from the profile page after setup.
+        </p>
+      </div>
+
+      {mode === 'caregiver' ? (
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ob-relationship">
+            Your relationship to them
+          </label>
+          <select
+            id="ob-relationship"
+            required
+            value={relationship}
+            onChange={(e) => setRelationship(e.target.value)}
+            className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+          >
+            <option value="">Select relationship</option>
+            {RELATIONSHIPS.map((item) => (
+              <option key={item} value={item}>
+                {item[0].toUpperCase() + item.slice(1)}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
@@ -157,18 +225,6 @@ export function OnboardingProfileStepForm() {
         onRemove={(index) => setAllergies((prev) => prev.filter((_, i) => i !== index))}
         placeholder="e.g. Penicillin"
       />
-
-      <div>
-        <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ob-notes">Notes</label>
-        <textarea
-          id="ob-notes"
-          rows={2}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-          placeholder="Anything caregivers should know"
-        />
-      </div>
 
       {isPending ? <p className="text-sm text-[#8A9A8D]">Saving profile...</p> : null}
     </form>

@@ -193,7 +193,7 @@ export async function toggleWellWishesPage(
       .filter(Boolean)
     const firstName = slugPart(parts[0] ?? 'care')
     const lastName = slugPart(parts[parts.length - 1] ?? 'profile')
-    slug = `${firstName}-${lastName}-${nanoid(4).toLowerCase()}`
+    slug = `${firstName}-${lastName}-${nanoid(10).toLowerCase()}`
   }
 
   const { error } = await supabase

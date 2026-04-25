@@ -1,8 +1,8 @@
 import Link from "next/link";
 
-type Props = { profileId: string };
+type Props = { profileId: string; emptyMessage?: string };
 
-export function EmptyAppointments({ profileId }: Props) {
+export function EmptyAppointments({ profileId, emptyMessage }: Props) {
   const encoded = encodeURIComponent(profileId);
   return (
     <div className="rounded-xl border border-[#7BAE8A]/25 bg-white px-6 py-10 text-center shadow-sm">
@@ -14,7 +14,7 @@ export function EmptyAppointments({ profileId }: Props) {
         </svg>
       </div>
       <h3 className="font-display text-lg font-medium tracking-[-0.02em] text-[#1a2e22]">
-        No appointments yet
+        {emptyMessage ?? "No appointments yet"}
       </h3>
       <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#5c6d5f]">
         Add upcoming visits so everyone in the care circle can plan ahead.

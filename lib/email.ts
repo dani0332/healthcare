@@ -7,7 +7,20 @@ type InviteEmailInput = {
   elderName: string;
   role: string;
   profileId: string;
+  inviteToken: string;
 };
+
+function appOrigin(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
+  if (fromEnv) {
+    return fromEnv;
+  }
+  const v = process.env.VERCEL_URL;
+  if (v) {
+    return v.startsWith("http") ? v : `https://${v}`;
+  }
+  return "http://localhost:3000";
+}
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -23,7 +36,9 @@ export async function sendInviteEmail(
   input: InviteEmailInput,
 ): Promise<{ error: string } | undefined> {
   try {
-    const loginUrl = "http://localhost:3000/login";
+    const base = appOrigin();
+    const inviteUrl = `${base}/accept-invite?token=${encodeURIComponent(input.inviteToken.trim())}`;
+    const loginUrl = `${base}/login`;
     const resolvedElderName = input.elderName.trim() || "your loved one";
     const resolvedInviteeName = input.inviteeName.trim() || "there";
     const resolvedInviter = input.inviterName.trim() || "A KinCare member";
@@ -47,15 +62,21 @@ export async function sendInviteEmail(
               Your role is <strong style="text-transform:capitalize;">${resolvedRole}</strong>:
               ${roleMeaning(resolvedRole)}
             </p>
-            <p style="margin:0 0 22px 0;font-size:14px;line-height:1.7;color:#4b5f53;">
+            <p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#7a3d32;font-weight:600;">
+              This invitation expires in 48 hours.
+            </p>
+            <p style="margin:0 0 14px 0;font-size:14px;line-height:1.7;color:#4b5f53;">
               Profile reference: <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">${input.profileId}</span>
             </p>
             <a
-              href="${loginUrl}"
+              href="${inviteUrl}"
               style="display:inline-block;background:#7BAE8A;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700;font-size:14px;"
             >
-              Open KinCare
+              Accept invitation
             </a>
+            <p style="margin:18px 0 0 0;font-size:13px;line-height:1.6;color:#5c6d5f;">
+              Already have an account? You can <a href="${loginUrl}" style="color:#4A7A5C;font-weight:600;">sign in to KinCare</a> and use the same link (with your token) to join the care circle.
+            </p>
             <p style="margin:22px 0 0 0;font-size:14px;line-height:1.7;color:#5c6d5f;">
               Thank you for being part of a care circle. KinCare exists to make caregiving clearer,
               kinder, and more connected for everyone involved.

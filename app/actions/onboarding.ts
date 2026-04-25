@@ -6,12 +6,13 @@ import { createClient } from '@/lib/supabase/server'
 import { inviteCircleMember } from '@/app/actions/circle'
 
 export type CreateOnboardingProfileInput = {
-  fullName: string
+  firstName: string
+  lastName: string
   dateOfBirth: string
   bloodType: string
   medicalConditions: string[]
   allergies: string[]
-  notes: string
+  relationship?: 'parent' | 'spouse' | 'sibling' | 'child' | 'friend' | 'other'
 }
 
 export type CreateOnboardingMedicationInput = {
@@ -31,12 +32,17 @@ export type InviteOnboardingCircleInput = {
   medicationState?: string
 }
 
-export async function createCareProfileOnboarding(
-  input: CreateOnboardingProfileInput,
-): Promise<{ error: string } | undefined> {
-  const fullName = input.fullName.trim()
-  if (!fullName) {
-    return { error: 'Please enter your loved one\'s full name.' }
+export type SaveHealthInfoInput = {
+  gender?: 'male' | 'female' | 'non-binary' | 'prefer_not_to_say'
+  dateOfBirth?: string
+  bloodType?: 'unknown' | 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-'
+}
+
+export async function setUserMode(
+  mode: 'self' | 'caregiver',
+): Promise<{ error: string } | { success: true }> {
+  if (mode !== 'self' && mode !== 'caregiver') {
+    return { error: 'Please choose a valid setup mode.' }
   }
 
   const supabase = await createClient()
@@ -45,7 +51,68 @@ export async function createCareProfileOnboarding(
   } = await supabase.auth.getUser()
 
   if (!user) {
+    return { error: 'Please sign in again.' }
+  }
+
+  const { error } = await supabase
+    .from('user_preferences')
+    .upsert(
+      {
+        user_id: user.id,
+        mode,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' },
+    )
+
+  if (error) {
+    console.error('setUserMode upsert error:', error.message)
+    return { error: 'We could not save your setup preference. Please try again.' }
+  }
+
+  revalidatePath('/onboarding')
+  revalidatePath('/dashboard')
+  return { success: true }
+}
+
+export async function createCareProfileOnboarding(
+  input: CreateOnboardingProfileInput,
+): Promise<{ error: string } | undefined> {
+  const firstName = input.firstName.trim()
+  const lastName = input.lastName.trim()
+  const fullName = [firstName, lastName].filter(Boolean).join(' ').trim()
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
     redirect('/login')
+  }
+
+  const { data: pref } = await supabase
+    .from('user_preferences')
+    .select('mode')
+    .eq('user_id', user.id)
+    .single()
+
+  const mode = pref?.mode === 'self' ? 'self' : 'caregiver'
+  if (!fullName) {
+    return {
+      error: mode === 'self' ? 'Please enter your name.' : 'Please enter their name.',
+    }
+  }
+  const relationship =
+    mode === 'self'
+      ? 'self'
+      : (input.relationship ?? '').trim().toLowerCase()
+
+  if (
+    mode === 'caregiver' &&
+    !['parent', 'spouse', 'sibling', 'child', 'friend', 'other'].includes(relationship)
+  ) {
+    return { error: 'Please choose your relationship to them.' }
   }
 
   const { data, error } = await supabase
@@ -57,7 +124,8 @@ export async function createCareProfileOnboarding(
       blood_type: input.bloodType.trim() || null,
       medical_conditions: input.medicalConditions,
       allergies: input.allergies,
-      notes: input.notes.trim() || null,
+      is_self: mode === 'self',
+      relationship,
     })
     .select('id')
     .single()
@@ -69,12 +137,75 @@ export async function createCareProfileOnboarding(
 
   revalidatePath('/dashboard')
   revalidatePath('/profile/new')
-  redirect(`/onboarding/medication?profileId=${encodeURIComponent(data.id as string)}&profile=created`)
+  redirect(`/onboarding/health-info?profileId=${encodeURIComponent(data.id as string)}&profile=created`)
+}
+
+export async function saveHealthInfo(
+  profileId: string,
+  data: SaveHealthInfoInput,
+): Promise<{ error: string } | { success: true }> {
+  const id = profileId.trim()
+  if (!id) {
+    return { error: 'A care profile is required.' }
+  }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { error: 'Please sign in again.' }
+  }
+
+  const { data: profile, error: profileErr } = await supabase
+    .from('care_profiles')
+    .select('id, owner_id')
+    .eq('id', id)
+    .single()
+
+  if (profileErr || !profile || profile.owner_id !== user.id) {
+    return { error: 'We could not find that profile.' }
+  }
+
+  const updates: {
+    gender?: string
+    date_of_birth?: string
+    blood_type?: string
+  } = {}
+
+  if (data.gender) {
+    updates.gender = data.gender
+  }
+  if (data.dateOfBirth?.trim()) {
+    updates.date_of_birth = data.dateOfBirth.trim()
+  }
+  if (data.bloodType) {
+    updates.blood_type = data.bloodType
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return { success: true }
+  }
+
+  const { error } = await supabase
+    .from('care_profiles')
+    .update(updates)
+    .eq('id', id)
+
+  if (error) {
+    console.error('saveHealthInfo update error:', error.message)
+    return { error: 'We could not save health info. Please try again.' }
+  }
+
+  revalidatePath('/dashboard')
+  revalidatePath(`/profile/${id}`)
+  return { success: true }
 }
 
 export async function createMedicationOnboarding(
   input: CreateOnboardingMedicationInput,
-): Promise<{ error: string } | undefined> {
+): Promise<{ error: string } | { success: true }> {
   const profileId = input.profileId.trim()
   if (!profileId) {
     return { error: 'A care profile is required.' }
@@ -120,7 +251,7 @@ export async function createMedicationOnboarding(
 
   revalidatePath('/dashboard')
   revalidatePath('/medications')
-  redirect(`/onboarding/circle?profileId=${encodeURIComponent(profileId)}&profile=created&medication=created`)
+  return { success: true }
 }
 
 export async function inviteCircleMemberOnboarding(

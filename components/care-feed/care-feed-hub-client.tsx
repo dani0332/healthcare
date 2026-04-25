@@ -32,6 +32,7 @@ type Props = {
   initialWellWishesEnabled: boolean
   initialPublicSlug: string | null
   initialPendingWishes: PendingWish[]
+  emptyMessage?: string
 }
 
 type ThreadNode = FeedNote & { children: ThreadNode[]; parentName?: string | null }
@@ -268,6 +269,7 @@ export function CareFeedHubClient({
   initialWellWishesEnabled,
   initialPublicSlug,
   initialPendingWishes,
+  emptyMessage,
 }: Props) {
   const [notes, setNotes] = useState<FeedNote[]>(initialNotes)
   const [composer, setComposer] = useState('')
@@ -480,6 +482,11 @@ export function CareFeedHubClient({
       </section>
 
       <section className="space-y-3">
+        {pinned.length === 0 && nonPinnedRoots.length === 0 ? (
+          <p className="rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm text-[#5C6D5F]">
+            {emptyMessage ?? 'No posts yet.'}
+          </p>
+        ) : null}
         {nonPinnedRoots.map((node) => (
           <ThreadedPost
             key={node.id}

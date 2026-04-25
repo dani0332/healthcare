@@ -10,18 +10,6 @@ function readParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value
 }
 
-function firstNameFromUser(meta: Record<string, unknown> | undefined, email: string | null) {
-  const fullName =
-    typeof meta?.full_name === 'string'
-      ? meta.full_name
-      : typeof meta?.name === 'string'
-        ? meta.name
-        : ''
-  const first = fullName.trim().split(/\s+/)[0]
-  if (first) return first
-  return email?.split('@')[0] || 'there'
-}
-
 function statusBadge(done: boolean) {
   return done ? (
     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4EE] text-[#2d5c3d]">✓</span>
@@ -45,19 +33,45 @@ export default async function OnboardingCompletePage({ searchParams }: Props) {
     redirect('/login')
   }
 
-  const meta = (user.user_metadata as Record<string, unknown> | undefined) ?? undefined
-  const firstName = firstNameFromUser(meta, user.email ?? null)
+  const { data: pref } = await supabase
+    .from('user_preferences')
+    .select('mode')
+    .eq('user_id', user.id)
+    .single()
+  const mode: 'self' | 'caregiver' = pref?.mode === 'self' ? 'self' : 'caregiver'
 
-  let elderName = "your loved one's"
-  if (profileId) {
-    const { data: profile } = await supabase
-      .from('care_profiles')
-      .select('full_name')
-      .eq('id', profileId)
-      .single()
-    const value = (profile?.full_name as string | undefined)?.trim()
-    if (value) elderName = `${value}'s`
+  let profileFirstName = 'your loved one'
+  {
+    let profileFullName: string | null = null
+    if (profileId) {
+      const { data: profileById } = await supabase
+        .from('care_profiles')
+        .select('full_name, owner_id')
+        .eq('id', profileId)
+        .single()
+      if (profileById?.owner_id === user.id) {
+        profileFullName = ((profileById.full_name as string | null) ?? '').trim() || null
+      }
+    }
+    if (!profileFullName) {
+      const { data: latestProfile } = await supabase
+        .from('care_profiles')
+        .select('full_name')
+        .eq('owner_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      profileFullName = ((latestProfile?.full_name as string | null) ?? '').trim() || null
+    }
+    if (profileFullName) {
+      profileFirstName = profileFullName.split(/\s+/)[0] || profileFirstName
+    }
   }
+
+  const subheading =
+    mode === 'self'
+      ? 'KinCare is ready. Everything for your health profile is set up and ready to go.'
+      : `KinCare is ready. Everything for ${profileFirstName}'s care profile is set up and ready to go.`
 
   return (
     <main className="min-h-screen bg-[#F3EEE8] px-4 py-8 sm:py-12">
@@ -68,10 +82,10 @@ export default async function OnboardingCompletePage({ searchParams }: Props) {
           </div>
 
           <h1 className="text-center font-display text-3xl tracking-[-0.02em] text-[#1A2E22] sm:text-4xl">
-            You&apos;re all set, {firstName}!
+            You&apos;re all set!
           </h1>
           <p className="mt-2 text-center text-[15px] leading-relaxed text-[#5C6D5F]">
-            KinCare is ready. Everything about {elderName} care is now organized and secure.
+            {subheading}
           </p>
 
           <div className="mt-6 space-y-3">

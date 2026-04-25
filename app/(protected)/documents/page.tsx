@@ -7,6 +7,7 @@ import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 import { EmptyDocuments } from "@/components/empty-states/EmptyDocuments";
+import { getLabels } from "@/lib/mode-labels";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -142,13 +143,18 @@ export default async function DocumentsPage({ searchParams }: Props) {
 
   const { data: profile, error: pErr } = await supabase
     .from("care_profiles")
-    .select("id, full_name, owner_id")
+    .select("id, full_name, owner_id, is_self")
     .eq("id", profileId)
     .single();
 
   if (pErr || !profile || profile.owner_id !== user.id) redirect("/dashboard");
 
   const elderName = ((profile.full_name as string) ?? "").trim() || "This profile";
+  const firstName = elderName.split(/\s+/)[0] ?? "Profile";
+  const labels = getLabels({
+    firstName,
+    isSelf: Boolean((profile as { is_self?: boolean | null }).is_self),
+  });
 
   let documents: DocumentRow[] = [];
   let documentsError = false;
@@ -182,7 +188,7 @@ export default async function DocumentsPage({ searchParams }: Props) {
           KinCare
         </p>
         <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
-          {elderName}&apos;s Documents
+          {labels.documents}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
           Store insurance cards, prescriptions, and other records securely. Downloads use a
@@ -224,7 +230,14 @@ export default async function DocumentsPage({ searchParams }: Props) {
                     We could not load documents. Please refresh and try again.
                   </p>
                 ) : documents.length === 0 ? (
-                  <EmptyDocuments scrollToUpload={`/documents?profileId=${encodeURIComponent(profileId)}#upload`} />
+                  <EmptyDocuments
+                    scrollToUpload={`/documents?profileId=${encodeURIComponent(profileId)}#upload`}
+                    emptyMessage={
+                      (profile as { is_self?: boolean | null }).is_self
+                        ? "No documents yet for your profile"
+                        : `No documents yet for ${firstName}`
+                    }
+                  />
                 ) : (
                   <div className="mt-6 space-y-10">
                     {orderedGroups.map((groupName) => {

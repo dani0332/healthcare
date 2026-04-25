@@ -22,7 +22,7 @@ export default async function OnboardingCirclePage({ searchParams }: Props) {
   if (!profileId) {
     return (
       <OnboardingLayout
-        step={4}
+        step={5}
         title="Invite your care circle"
         description="Add a family member or caregiver so you're not doing this alone."
         primaryLabel="Continue to finish →"
@@ -31,7 +31,7 @@ export default async function OnboardingCirclePage({ searchParams }: Props) {
         skipHref={completeHref}
         skipLabel="Skip for now"
       >
-        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Step 3 of 3</p>
+        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Step 5 of 5</p>
         <div className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-4 text-sm text-[#5C6D5F]">
           <p className="font-medium text-[#1A2E22]">Profile is required for invitations.</p>
           <p className="mt-1">You can invite your care circle from the dashboard later.</p>
@@ -42,7 +42,7 @@ export default async function OnboardingCirclePage({ searchParams }: Props) {
 
   return (
     <OnboardingLayout
-      step={4}
+      step={5}
       title="Invite your care circle"
       description="Add a family member or caregiver so you're not doing this alone."
       primaryLabel="Send invite & finish →"
@@ -53,7 +53,7 @@ export default async function OnboardingCirclePage({ searchParams }: Props) {
       skipHref={completeHref}
       skipLabel="Skip for now"
     >
-      <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Step 3 of 3</p>
+      <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Step 5 of 5</p>
       <OnboardingCircleStepForm
         profileId={profileId}
         profileState={profileState}

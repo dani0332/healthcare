@@ -6,6 +6,7 @@ import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 import { CareFeedHubClient } from "@/components/care-feed/care-feed-hub-client";
+import { getLabels } from "@/lib/mode-labels";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -40,13 +41,18 @@ export default async function CareFeedPage({ searchParams }: Props) {
 
   const { data: profile, error: pErr } = await supabase
     .from("care_profiles")
-    .select("id, full_name, owner_id")
+    .select("id, full_name, owner_id, is_self")
     .eq("id", profileId)
     .single();
 
   if (pErr || !profile || profile.owner_id !== user.id) redirect("/dashboard");
 
   const elderName = ((profile.full_name as string) ?? "").trim() || "This profile";
+  const firstName = elderName.split(/\s+/)[0] ?? "Profile";
+  const labels = getLabels({
+    firstName,
+    isSelf: Boolean((profile as { is_self?: boolean | null }).is_self),
+  });
   const profileOwnerId = profile.owner_id as string;
 
   const { data: notesRows } = await supabase
@@ -122,7 +128,7 @@ export default async function CareFeedPage({ searchParams }: Props) {
           KinCare
         </p>
         <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
-          {elderName}&apos;s Care Feed
+          {labels.careFeed}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
           Share updates and observations so everyone supporting this profile stays in sync.
@@ -145,6 +151,11 @@ export default async function CareFeedPage({ searchParams }: Props) {
           initialNotes={notesWithRole}
           initialWellWishesEnabled={Boolean(visibility?.well_wishes_enabled)}
           initialPublicSlug={(visibility?.public_slug as string | null) ?? null}
+          emptyMessage={
+            (profile as { is_self?: boolean | null }).is_self
+              ? "No posts in your care feed yet"
+              : `No posts in ${firstName}'s care feed yet`
+          }
           initialPendingWishes={(pendingWishes ?? []) as {
             id: string
             sender_name: string

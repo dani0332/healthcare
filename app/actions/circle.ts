@@ -55,16 +55,25 @@ export async function inviteCircleMember(
     redirect('/login')
   }
 
-  const { error } = await supabase.from('care_circle_members').insert({
-    profile_id: profileId,
-    email,
-    full_name: fullName,
-    role,
-    status: 'pending',
-  })
+  const inviteExpiresAt = new Date()
+  inviteExpiresAt.setHours(inviteExpiresAt.getHours() + 48)
 
-  if (error) {
-    console.error('Supabase care_circle_members insert error:', error.message)
+  const { data: inviteRow, error } = await supabase
+    .from('care_circle_members')
+    .insert({
+      profile_id: profileId,
+      email,
+      full_name: fullName,
+      role,
+      status: 'pending',
+      invite_expires_at: inviteExpiresAt.toISOString(),
+      invite_accepted: false,
+    })
+    .select('id')
+    .single()
+
+  if (error || !inviteRow) {
+    console.error('Supabase care_circle_members insert error:', error?.message)
     return {
       error:
         'We could not send that invitation. Please try again. If the problem continues, contact support.',
@@ -94,6 +103,7 @@ export async function inviteCircleMember(
     elderName,
     role,
     profileId,
+    inviteToken: inviteRow.id as string,
   })
 
   if (emailResult?.error) {
@@ -161,4 +171,79 @@ export async function updateCircleMemberStatus(
   revalidatePath('/circle')
   revalidatePath('/dashboard')
   return {}
+}
+
+export async function acceptCircleInvite(
+  token: string,
+): Promise<{ error: string } | { success: true }> {
+  const id = token.trim()
+  if (!id) {
+    return { error: 'This invite link is invalid.' }
+  }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { error: 'Please sign in to accept this invitation.' }
+  }
+
+  const userEmail = (user.email ?? '').trim().toLowerCase()
+  if (!userEmail) {
+    return { error: 'We could not verify your sign-in. Please try again.' }
+  }
+
+  const { data: member, error: fetchErr } = await supabase
+    .from('care_circle_members')
+    .select('id, email, status, user_id, invite_expires_at, invite_accepted, profile_id')
+    .eq('id', id)
+    .single()
+
+  if (fetchErr || !member) {
+    return { error: 'This invite link is invalid.' }
+  }
+  if (
+    !member.invite_expires_at ||
+    new Date(member.invite_expires_at as string).getTime() <= Date.now()
+  ) {
+    return { error: 'This invite link has expired. Please request a new invitation.' }
+  }
+  if (member.invite_accepted) {
+    return { error: 'This invite link has already been used.' }
+  }
+  if (member.user_id) {
+    return { error: 'This invite link has already been used.' }
+  }
+  const rowEmail = (member.email as string).trim().toLowerCase()
+  if (rowEmail !== userEmail) {
+    return {
+      error:
+        'This invitation was sent to a different email address. Please sign in with the invited email.',
+    }
+  }
+  if (member.status !== 'pending') {
+    return { error: 'This invite link is invalid.' }
+  }
+
+  const { error: updateErr } = await supabase
+    .from('care_circle_members')
+    .update({
+      user_id: user.id,
+      status: 'active',
+      invite_accepted: true,
+    })
+    .eq('id', id)
+
+  if (updateErr) {
+    console.error('acceptCircleInvite update error:', updateErr.message)
+    return { error: 'We could not accept this invitation. Please try again or contact support.' }
+  }
+
+  revalidatePath('/circle')
+  revalidatePath('/dashboard')
+  revalidatePath('/accept-invite')
+  revalidatePath(`/profile/${(member as { profile_id: string }).profile_id}`)
+  return { success: true }
 }

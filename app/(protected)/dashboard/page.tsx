@@ -16,10 +16,12 @@ import { formatLocalYmd, parseLocalDate, startOfDay } from "@/lib/parse-local-da
 import { formatRelativeTime } from "@/lib/relative-time";
 import { EmptyDashboard } from "@/components/empty-states/EmptyDashboard";
 import { getProfilePhotoUrl } from "@/app/actions/profile-photo";
+import { getLabels } from "@/lib/mode-labels";
 
 type CareProfileRow = {
   id: string;
   full_name: string;
+  is_self: boolean | null;
   date_of_birth: string | null;
   blood_type: string | null;
   medical_conditions: string[] | null;
@@ -157,13 +159,19 @@ export default async function DashboardPage() {
 
   const { data: profiles, error: profilesError } = await supabase
     .from("care_profiles")
-    .select("id, full_name, date_of_birth, blood_type, medical_conditions, allergies, created_at, photo_url")
+    .select("id, full_name, is_self, date_of_birth, blood_type, medical_conditions, allergies, created_at, photo_url")
     .order("created_at", { ascending: false });
 
   const list = (profiles ?? []) as CareProfileRow[];
   const hasProfiles = list.length > 0;
   const profileIds = list.map((p) => p.id);
   const defaultProfileId = profileIds[0] ?? "";
+  const firstProfile = list[0] ?? null;
+  const firstName = firstProfile?.full_name?.trim().split(/\s+/)[0] || "Profile";
+  const labels = getLabels({
+    firstName,
+    isSelf: Boolean(firstProfile?.is_self),
+  });
   const nameByProfile = Object.fromEntries(list.map((p) => [p.id, p.full_name]));
 
   const medsByProfile: Record<string, MedicationRow[]> = {};
@@ -402,7 +410,7 @@ export default async function DashboardPage() {
               })()}
             </h2>
             <p className="mt-1 text-[17px] leading-[1.75] text-[#5C6D5F]">
-              Everything your family needs in one calm place.
+              {labels.dashboardGreeting}
             </p>
           </div>
           {hasProfiles && (

@@ -7,7 +7,7 @@ import { redirect } from 'next/navigation'
 
 const BUCKET = 'symptom-photos'
 const MAX_BYTES = 10 * 1024 * 1024
-const SIGNED_TTL = 3600
+const SIGNED_TTL = 300
 
 const ALLOWED_MIME = new Set([
   'image/jpeg',

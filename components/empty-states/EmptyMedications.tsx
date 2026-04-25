@@ -1,8 +1,8 @@
 import Link from "next/link";
 
-type Props = { profileId: string; elderName: string; };
+type Props = { profileId: string; elderName: string; emptyMessage?: string };
 
-export function EmptyMedications({ profileId, elderName }: Props) {
+export function EmptyMedications({ profileId, elderName, emptyMessage }: Props) {
   const encoded = encodeURIComponent(profileId);
   return (
     <div className="mt-10 rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center shadow-sm">
@@ -13,7 +13,9 @@ export function EmptyMedications({ profileId, elderName }: Props) {
           <path d="M12 11v3M10.5 12.5h3" strokeLinecap="round" />
         </svg>
       </div>
-      <h3 className="font-display text-xl font-medium tracking-[-0.02em] text-[#1A2E22]">No medications yet</h3>
+      <h3 className="font-display text-xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+        {emptyMessage ?? "No medications yet"}
+      </h3>
       <p className="mx-auto mt-2 max-w-xs text-[15px] leading-relaxed text-[#5C6D5F]">
         Add {elderName}&apos;s medications to track doses, refills, and interactions.
       </p>

@@ -1,3 +1,6 @@
+// SECURITY: ANTHROPIC_API_KEY must never be used in client components.
+// This route is the only permitted access point for AI features.
+
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";

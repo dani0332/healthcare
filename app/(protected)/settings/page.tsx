@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getAccountInfo, getUserPreferences } from '@/app/actions/settings'
 import { AccountForm } from '@/components/settings/account-form'
+import { CareProfilesSection } from '@/components/settings/care-profiles-section'
 import { PasswordForm } from '@/components/settings/password-form'
 import { NotificationsForm } from '@/components/settings/notifications-form'
 import { DeleteAccountSection } from '@/components/settings/delete-account-section'
@@ -17,6 +18,23 @@ export default async function SettingsPage() {
     getAccountInfo(),
     getUserPreferences(),
   ])
+  const [{ data: preference }, { data: profileRows }] = await Promise.all([
+    supabase
+      .from('user_preferences')
+      .select('mode')
+      .eq('user_id', user.id)
+      .single(),
+    supabase
+      .from('care_profiles')
+      .select('is_self')
+      .eq('owner_id', user.id),
+  ])
+  const mode =
+    preference?.mode === 'self' || preference?.mode === 'caregiver'
+      ? preference.mode
+      : null
+  const hasSelfProfile = (profileRows ?? []).some((p) => Boolean((p as { is_self: boolean | null }).is_self))
+  const hasLovedOneProfile = (profileRows ?? []).some((p) => !(p as { is_self: boolean | null }).is_self)
   const { isScheduled, deletionDueAt } = await getDeletionStatus()
 
   return (
@@ -46,6 +64,11 @@ export default async function SettingsPage() {
                 email={account.email}
                 provider={account.provider}
                 initials={account.initials}
+              />
+              <CareProfilesSection
+                mode={mode}
+                hasSelfProfile={hasSelfProfile}
+                hasLovedOneProfile={hasLovedOneProfile}
               />
             </div>
           </section>

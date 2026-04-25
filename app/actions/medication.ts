@@ -28,6 +28,56 @@ export type ImportMedicationInput = {
   needsReview: boolean
 }
 
+export type ImportMedicationsOptions = {
+  /** When the import originated from a CSV file, pass its byte size for server validation. */
+  csvSizeBytes?: number
+}
+
+const MAX_CSV_IMPORT_ROWS = 500
+const MAX_IMPORT_NAME_LEN = 200
+const MAX_IMPORT_DOSAGE_LEN = 100
+const MAX_IMPORT_NOTES_LEN = 1000
+const MAX_CSV_FILE_BYTES = 1024 * 1024
+
+function sanitizeCsvField(value: string): string {
+  return value.replace(/^[=+\-@\t\r]/, '')
+}
+
+function validateImportDosageNumeric(
+  dosage: string,
+  rowNum1: number,
+): { error?: string } {
+  const t = dosage.trim()
+  if (!t) {
+    return {}
+  }
+  const noCommas = t.replace(/,/g, '')
+  if (/^-?\d+(\.\d+)?$/.test(noCommas)) {
+    const n = parseFloat(noCommas)
+    if (!Number.isFinite(n)) {
+      return { error: `Row ${rowNum1}: dosage is not a valid number.` }
+    }
+    return {}
+  }
+  const withUnit = t.match(/^(-?[\d,]+(?:\.[\d,]+)?)([a-zA-Z%µ/].*)$/)
+  if (withUnit) {
+    const n = parseFloat(withUnit[1].replace(/,/g, ''))
+    if (!Number.isFinite(n)) {
+      return { error: `Row ${rowNum1}: dosage is not a valid number.` }
+    }
+    return {}
+  }
+  const withSpace = t.match(/^(-?[\d,]+(?:\.[\d,]+)?)\s+\S/)
+  if (withSpace) {
+    const n = parseFloat(withSpace[1].replace(/,/g, ''))
+    if (!Number.isFinite(n)) {
+      return { error: `Row ${rowNum1}: dosage is not a valid number.` }
+    }
+    return {}
+  }
+  return {}
+}
+
 export type UpdateMedicationInput = {
   medicationId: string
   name: string
@@ -550,6 +600,7 @@ export async function undoDose(
 export async function importMedications(
   profileId: string,
   medications: ImportMedicationInput[],
+  options?: ImportMedicationsOptions,
 ): Promise<{ imported: number; errors: string[]; firstNeedsReviewMedicationId?: string }> {
   const pid = profileId.trim()
   if (!pid) {
@@ -558,8 +609,11 @@ export async function importMedications(
   if (!Array.isArray(medications) || medications.length === 0) {
     return { imported: 0, errors: ['No medications to import.'] }
   }
-  if (medications.length > 50) {
-    return { imported: 0, errors: ['You can import up to 50 medications at once.'] }
+  if (medications.length > MAX_CSV_IMPORT_ROWS) {
+    return { imported: 0, errors: ['CSV import is limited to 500 rows maximum.'] }
+  }
+  if (options?.csvSizeBytes != null && options.csvSizeBytes > MAX_CSV_FILE_BYTES) {
+    return { imported: 0, errors: ['CSV file exceeds 1MB maximum.'] }
   }
 
   const supabase = await createClient()
@@ -596,30 +650,52 @@ export async function importMedications(
   }> = []
   let firstNeedsReviewIndex = -1
 
-  for (const m of medications) {
-      const name = m.name?.trim() ?? ''
-      if (!name) continue
-      const rawNotes = m.notes?.trim() || null
-      const notes = m.needsReview
-        ? `[Needs review] ${rawNotes ?? ''}`.trim()
-        : rawNotes
-      if (m.needsReview && firstNeedsReviewIndex === -1) {
-        firstNeedsReviewIndex = rows.length
-      }
-      rows.push({
-        profile_id: pid,
-        name,
-        dosage: m.dosage?.trim() || null,
-        frequency: m.frequency?.trim() || null,
-        prescribing_doctor: m.prescribingDoctor?.trim() || null,
-        pharmacy: m.pharmacy?.trim() || null,
-        refill_date: m.refillDate?.trim() || null,
-        uses: null,
-        side_effects: null,
-        notes: notes || null,
-        is_active: true as const,
-      })
+  for (let i = 0; i < medications.length; i += 1) {
+    const m = medications[i]
+    const rowNum = i + 1
+    const name = sanitizeCsvField(m.name ?? '').trim()
+    const dosage = sanitizeCsvField(m.dosage ?? '').trim()
+    const frequency = sanitizeCsvField(m.frequency ?? '').trim()
+    const prescribingDoctor = sanitizeCsvField(m.prescribingDoctor ?? '').trim()
+    const pharmacy = sanitizeCsvField(m.pharmacy ?? '').trim()
+    const refillDate = sanitizeCsvField(m.refillDate ?? '').trim()
+    const rawNotes = sanitizeCsvField(m.notes ?? '').trim()
+
+    if (name.length > MAX_IMPORT_NAME_LEN) {
+      return { imported: 0, errors: [`Row ${rowNum}: field exceeds maximum length.`] }
     }
+    if (dosage.length > MAX_IMPORT_DOSAGE_LEN) {
+      return { imported: 0, errors: [`Row ${rowNum}: field exceeds maximum length.`] }
+    }
+    if (rawNotes.length > MAX_IMPORT_NOTES_LEN) {
+      return { imported: 0, errors: [`Row ${rowNum}: field exceeds maximum length.`] }
+    }
+    const doseCheck = validateImportDosageNumeric(dosage, rowNum)
+    if (doseCheck.error) {
+      return { imported: 0, errors: [doseCheck.error] }
+    }
+
+    if (!name) continue
+    const notes = m.needsReview
+      ? `[Needs review] ${rawNotes}`.trim()
+      : rawNotes
+    if (m.needsReview && firstNeedsReviewIndex === -1) {
+      firstNeedsReviewIndex = rows.length
+    }
+    rows.push({
+      profile_id: pid,
+      name,
+      dosage: dosage || null,
+      frequency: frequency || null,
+      prescribing_doctor: prescribingDoctor || null,
+      pharmacy: pharmacy || null,
+      refill_date: refillDate || null,
+      uses: null,
+      side_effects: null,
+      notes: notes || null,
+      is_active: true as const,
+    })
+  }
 
   if (rows.length === 0) {
     return { imported: 0, errors: ['No valid medication names were found.'] }

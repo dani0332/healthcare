@@ -4,16 +4,21 @@ import { useCallback, useEffect, useMemo, useState, useTransition } from "react"
 import { updateCareProfile } from "@/app/actions/profile";
 
 const BLOOD_TYPES = [
-  "",
-  "Unknown",
-  "A+",
-  "A-",
-  "B+",
-  "B-",
-  "AB+",
-  "AB-",
-  "O+",
-  "O-",
+  { value: "", label: "Unknown" },
+  { value: "A+", label: "A+" },
+  { value: "A-", label: "A-" },
+  { value: "B+", label: "B+" },
+  { value: "B-", label: "B-" },
+  { value: "AB+", label: "AB+" },
+  { value: "AB-", label: "AB-" },
+  { value: "O+", label: "O+" },
+  { value: "O-", label: "O-" },
+] as const;
+const GENDER_OPTIONS = [
+  { value: "male", label: "Male" },
+  { value: "female", label: "Female" },
+  { value: "non-binary", label: "Non-binary" },
+  { value: "prefer_not_to_say", label: "Prefer not to say" },
 ] as const;
 
 function TagField({
@@ -97,6 +102,8 @@ type Props = {
   profileId: string;
   initialValues: {
     fullName: string;
+    isSelf: boolean;
+    gender: string;
     dateOfBirth: string;
     bloodType: string;
     medicalConditions: string[];
@@ -115,6 +122,7 @@ type Props = {
 
 export function EditProfileForm({ profileId, initialValues }: Props) {
   const [fullName, setFullName] = useState(initialValues.fullName);
+  const [gender, setGender] = useState(initialValues.gender);
   const [dateOfBirth, setDateOfBirth] = useState(initialValues.dateOfBirth);
   const [bloodType, setBloodType] = useState(initialValues.bloodType);
   const [medicalConditions, setMedicalConditions] = useState<string[]>(initialValues.medicalConditions);
@@ -135,6 +143,7 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
     () =>
       JSON.stringify({
         fullName,
+        gender,
         dateOfBirth,
         bloodType,
         medicalConditions,
@@ -149,7 +158,7 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
         insurancePolicyNumber,
         pinnedNotes,
       }),
-    [fullName, dateOfBirth, bloodType, medicalConditions, allergies, notes, emergencyContactName, emergencyContactPhone, emergencyContactRelationship, primaryCareDoctor, primaryCareDoctorPhone, insuranceProvider, insurancePolicyNumber, pinnedNotes],
+    [fullName, gender, dateOfBirth, bloodType, medicalConditions, allergies, notes, emergencyContactName, emergencyContactPhone, emergencyContactRelationship, primaryCareDoctor, primaryCareDoctorPhone, insuranceProvider, insurancePolicyNumber, pinnedNotes],
   );
   const hasUnsavedChanges = initialSnapshot !== currentSnapshot;
 
@@ -168,6 +177,7 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
       const result = await updateCareProfile({
         profileId,
         fullName,
+        gender,
         dateOfBirth,
         bloodType,
         medicalConditions,
@@ -244,44 +254,67 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
         />
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="dob">
-            Date of birth
-          </label>
-          <input
-            id="dob"
-            name="dateOfBirth"
-            type="date"
-            required
-            value={dateOfBirth}
-            onChange={(e) => setDateOfBirth(e.target.value)}
-            className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-          />
+      <div className="border-t border-[#7BAE8A]/20 pt-6">
+        <h3 className="font-display mb-4 text-lg text-[#1A2E22]">Health Information</h3>
+
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="dob">
+              {initialValues.isSelf ? "Your date of birth" : "Date of birth"}
+            </label>
+            <input
+              id="dob"
+              name="dateOfBirth"
+              type="date"
+              max={new Date().toISOString().slice(0, 10)}
+              value={dateOfBirth}
+              onChange={(e) => setDateOfBirth(e.target.value)}
+              className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="blood">
+              Blood type
+            </label>
+            <select
+              id="blood"
+              name="bloodType"
+              value={bloodType}
+              onChange={(e) => setBloodType(e.target.value)}
+              className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+            >
+              {BLOOD_TYPES.map((opt) => (
+                <option key={opt.label} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+
         <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="blood">
-            Blood type
+          <label className="mb-2 mt-4 block text-sm font-medium text-[#2d4a38]">
+            {initialValues.isSelf ? "Your biological sex" : "Biological sex"}
           </label>
-          <select
-            id="blood"
-            name="bloodType"
-            value={bloodType}
-            onChange={(e) => setBloodType(e.target.value)}
-            className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-          >
-            {BLOOD_TYPES.map((opt) =>
-              opt === "" ? (
-                <option key="empty" value="">
-                  Select…
-                </option>
-              ) : (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ),
-            )}
-          </select>
+          <div className="flex flex-wrap gap-2">
+            {GENDER_OPTIONS.map((option) => {
+              const selected = gender === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setGender((prev) => (prev === option.value ? "" : option.value))}
+                  className={`rounded-full px-4 py-2 text-sm transition ${
+                    selected
+                      ? "bg-[#7BAE8A] text-white"
+                      : "border border-[#E8E0D8] bg-white text-[#5C6D5F]"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

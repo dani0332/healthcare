@@ -6,6 +6,7 @@ import { VitalsPageClient } from "@/components/vitals/vitals-page-client";
 import { createClient } from "@/lib/supabase/server";
 import type { VitalRow } from "@/lib/health/vitals-stats";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
+import { getLabels } from "@/lib/mode-labels";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -41,13 +42,20 @@ export default async function VitalsPage({ searchParams }: Props) {
 
   const { data: profile, error: pErr } = await supabase
     .from("care_profiles")
-    .select("id, full_name, owner_id")
+    .select("id, full_name, owner_id, is_self")
     .eq("id", profileId)
     .single();
 
   if (pErr || !profile || profile.owner_id !== user.id) {
     redirect("/dashboard");
   }
+  const safeProfile = profile as { full_name: string; is_self?: boolean | null };
+  const profileName = safeProfile.full_name ?? "Profile";
+  const firstName = profileName.trim().split(/\s+/)[0] ?? "Profile";
+  const labels = getLabels({
+    firstName,
+    isSelf: Boolean(safeProfile.is_self),
+  });
 
   const since = new Date();
   since.setDate(since.getDate() - 45);
@@ -79,7 +87,7 @@ export default async function VitalsPage({ searchParams }: Props) {
         <header className="mt-4">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Health</p>
           <h1 className="font-display text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">
-            Vitals for {profile.full_name as string}
+            {labels.vitals}
           </h1>
         </header>
 
@@ -94,9 +102,10 @@ export default async function VitalsPage({ searchParams }: Props) {
         <div className="mt-8">
           <VitalsPageClient
             profileId={profileId}
-            profileName={(profile.full_name as string) ?? "Profile"}
+            profileName={profileName}
             vitals={vitals}
             currentUserId={user.id}
+            emptyMessage={labels.vitalsEmpty}
           />
         </div>
       </div>

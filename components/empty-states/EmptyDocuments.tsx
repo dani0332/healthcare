@@ -1,6 +1,6 @@
-type Props = { scrollToUpload: string };
+type Props = { scrollToUpload: string; emptyMessage?: string };
 
-export function EmptyDocuments({ scrollToUpload }: Props) {
+export function EmptyDocuments({ scrollToUpload, emptyMessage }: Props) {
   return (
     <div className="mt-4 rounded-xl border border-[#7BAE8A]/25 bg-white px-6 py-10 text-center shadow-sm">
       <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EBF4EE]" aria-hidden>
@@ -10,7 +10,7 @@ export function EmptyDocuments({ scrollToUpload }: Props) {
         </svg>
       </div>
       <h3 className="font-display text-lg font-medium tracking-[-0.02em] text-[#1a2e22]">
-        No documents yet
+        {emptyMessage ?? "No documents yet"}
       </h3>
       <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#5c6d5f]">
         Upload insurance cards, prescriptions, or medical records using the form above. Files are stored securely.

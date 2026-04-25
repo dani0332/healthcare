@@ -29,6 +29,7 @@ export default async function LoginPage({ searchParams }: Props) {
   const params = await searchParams;
   const error = readParam(params.error);
   const timedOut = readParam(params.timeout) === "1";
+  const nextPath = readParam(params.next) ?? undefined;
 
   return (
     <main
@@ -98,7 +99,12 @@ export default async function LoginPage({ searchParams }: Props) {
             </p>
 
             <div className="mt-6">
-              <LoginForm action={signIn} error={error} timedOut={timedOut} />
+              <LoginForm
+                action={signIn}
+                error={error}
+                timedOut={timedOut}
+                nextPath={nextPath}
+              />
             </div>
           </div>
         </section>

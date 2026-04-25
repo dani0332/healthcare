@@ -10,6 +10,7 @@ import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 import { EmptyAppointments } from "@/components/empty-states/EmptyAppointments";
+import { getLabels } from "@/lib/mode-labels";
 
 export const dynamic = 'force-dynamic';
 
@@ -62,13 +63,18 @@ export default async function AppointmentsPage({ searchParams }: Props) {
 
   const { data: profile, error: pErr } = await supabase
     .from("care_profiles")
-    .select("id, full_name, owner_id")
+    .select("id, full_name, owner_id, is_self")
     .eq("id", profileId)
     .single();
 
   if (pErr || !profile || profile.owner_id !== user.id) redirect("/dashboard");
 
   const elderName = ((profile.full_name as string) ?? "").trim() || "This profile";
+  const firstName = elderName.split(/\s+/)[0] ?? "Profile";
+  const labels = getLabels({
+    firstName,
+    isSelf: Boolean((profile as { is_self?: boolean | null }).is_self),
+  });
 
   let appointments: AppointmentRow[] = [];
   let appointmentsError = false;
@@ -112,7 +118,7 @@ export default async function AppointmentsPage({ searchParams }: Props) {
       <div className="mx-auto w-full max-w-3xl px-6 py-10">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
         <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
-          {elderName}&apos;s Appointments
+          {labels.appointments}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
           Keep upcoming visits visible so everyone in the care circle can plan ahead.
@@ -179,7 +185,7 @@ export default async function AppointmentsPage({ searchParams }: Props) {
                   We could not load appointments right now. Please refresh and try again.
                 </p>
               ) : appointments.length === 0 ? (
-                <EmptyAppointments profileId={profileId} />
+                <EmptyAppointments profileId={profileId} emptyMessage={labels.appointmentsEmpty} />
               ) : (
                 <AppointmentsCalendar profileId={profileId} appointments={appointments as AppointmentCalendarRow[]} />
               )}

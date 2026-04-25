@@ -7,6 +7,7 @@ type Props = {
   action: (formData: FormData) => void | Promise<void>;
   error?: string;
   timedOut?: boolean;
+  nextPath?: string;
 };
 
 function EyeIcon({ open }: { open: boolean }) {
@@ -28,7 +29,7 @@ function EyeIcon({ open }: { open: boolean }) {
   );
 }
 
-export function LoginForm({ action, error, timedOut }: Props) {
+export function LoginForm({ action, error, timedOut, nextPath }: Props) {
   const [showPassword, setShowPassword] = useState(false);
 
   return (
@@ -46,6 +47,7 @@ export function LoginForm({ action, error, timedOut }: Props) {
       )}
 
       <form action={action} className="space-y-4">
+        {nextPath ? <input type="hidden" name="next" value={nextPath} readOnly /> : null}
         <div>
           <label className="mb-1.5 block text-sm font-medium text-[#1A2E22]" htmlFor="email">
             Email

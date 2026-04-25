@@ -176,7 +176,7 @@ export async function getDocumentSignedUrl(
 
   const { data: signed, error: signError } = await supabase.storage
     .from(BUCKET)
-    .createSignedUrl(row.file_path as string, 60)
+    .createSignedUrl(row.file_path as string, 300)
 
   if (signError || !signed?.signedUrl) {
     console.error('Signed URL error:', signError?.message)
