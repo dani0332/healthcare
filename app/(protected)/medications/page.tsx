@@ -46,6 +46,10 @@ function formatDisplayDate(value: string | null) {
 }
 
 type RefillTone = "past" | "soon" | "ok" | "none";
+type RefillUrgency = {
+  barClass: string;
+  label: string;
+};
 
 function refillTone(refillDate: string | null, now: Date): RefillTone {
   if (!refillDate?.trim()) return "none";
@@ -82,6 +86,38 @@ function RefillBadge({ refillDate, now }: { refillDate: string | null; now: Date
   );
 }
 
+function refillUrgency(refillDate: string | null, now: Date): RefillUrgency | null {
+  if (!refillDate?.trim()) return null;
+  const d = parseLocalDate(refillDate.trim());
+  if (Number.isNaN(d.getTime())) return null;
+  const today = startOfDay(now);
+  const daysUntilRefill = Math.ceil((d.getTime() - today.getTime()) / 86400000);
+
+  if (daysUntilRefill > 14) return null;
+  if (daysUntilRefill >= 8) {
+    return {
+      barClass: "bg-[#7BAE8A]",
+      label: `Refill in ${daysUntilRefill} days`,
+    };
+  }
+  if (daysUntilRefill >= 4) {
+    return {
+      barClass: "bg-[#F2A97E]",
+      label: `Refill soon — ${daysUntilRefill} days left`,
+    };
+  }
+  if (daysUntilRefill >= 1) {
+    return {
+      barClass: "bg-red-400",
+      label: `Refill urgent — ${daysUntilRefill} days left`,
+    };
+  }
+  return {
+    barClass: "bg-red-500",
+    label: "Refill overdue",
+  };
+}
+
 function MedicationCard({
   med,
   now,
@@ -92,10 +128,11 @@ function MedicationCard({
   active: boolean;
 }) {
   const dosageLine = [med.dosage?.trim(), med.frequency?.trim()].filter(Boolean).join(" · ") || "—";
+  const urgency = refillUrgency(med.refill_date, now);
 
   return (
     <article
-      className={`relative rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px ${
+      className={`group relative rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-px ${
         active ? "" : "opacity-80"
       }`}
     >
@@ -134,7 +171,7 @@ function MedicationCard({
             <form action={markMedicationInactive.bind(null, med.id)}>
               <button
                 type="submit"
-                className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition-all duration-200 hover:bg-[#EBF4EE] sm:text-sm"
+                className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-sm font-semibold text-[#45785A] transition-all duration-200 hover:bg-[#EBF4EE]"
               >
                 Mark as inactive
               </button>
@@ -143,13 +180,24 @@ function MedicationCard({
           <form action={deleteMedication.bind(null, med.id)}>
             <button
               type="submit"
-              className="rounded-full border border-[#c45c4a]/35 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] transition-all duration-200 hover:bg-[#fdf4f2] sm:text-sm"
+              className="rounded-full border border-[#c45c4a]/35 bg-white px-3 py-1.5 text-sm font-semibold text-[#9b4336] transition-all duration-200 hover:bg-[#fdf4f2]"
             >
               Delete
             </button>
           </form>
         </div>
       </div>
+      {urgency ? (
+        <div
+          className={`absolute bottom-0 left-0 right-0 h-1 rounded-b-2xl ${urgency.barClass}`}
+          title={urgency.label}
+          aria-label={urgency.label}
+        >
+          <span className="pointer-events-none absolute bottom-2 right-3 whitespace-nowrap rounded bg-[#1A2E22]/80 px-2 py-0.5 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
+            {urgency.label}
+          </span>
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -289,8 +337,8 @@ export default async function MedicationsListPage({ searchParams }: Props) {
         {!medError && !hasAny && (
           <EmptyMedications
             profileId={profileId}
-            elderName={elderName}
-            emptyMessage={labels.medicationsEmpty}
+            isSelf={Boolean((profile as { is_self?: boolean | null }).is_self)}
+            firstName={firstName}
           />
         )}
 

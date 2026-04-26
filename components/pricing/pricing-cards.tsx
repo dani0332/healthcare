@@ -48,7 +48,7 @@ const plans: PlanCard[] = [
       { label: "Care circle (2 members)", included: true },
       { label: "Appointments calendar", included: true },
       { label: "500 MB document vault", included: true },
-      { label: "AI Ask feature", included: false },
+      { label: "AI Ask (5 messages/month)", included: true },
       { label: "Health vitals tracking", included: false },
       { label: "Printable health report", included: false },
     ],

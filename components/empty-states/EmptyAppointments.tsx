@@ -1,8 +1,8 @@
 import Link from "next/link";
 
-type Props = { profileId: string; emptyMessage?: string };
+type Props = { profileId: string; emptyMessage?: string; isSelf?: boolean; firstName?: string };
 
-export function EmptyAppointments({ profileId, emptyMessage }: Props) {
+export function EmptyAppointments({ profileId, emptyMessage, isSelf = true, firstName = "your loved one" }: Props) {
   const encoded = encodeURIComponent(profileId);
   return (
     <div className="rounded-xl border border-[#7BAE8A]/25 bg-white px-6 py-10 text-center shadow-sm">
@@ -14,10 +14,13 @@ export function EmptyAppointments({ profileId, emptyMessage }: Props) {
         </svg>
       </div>
       <h3 className="font-display text-lg font-medium tracking-[-0.02em] text-[#1a2e22]">
-        {emptyMessage ?? "No appointments yet"}
+        No upcoming appointments
       </h3>
       <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#5c6d5f]">
-        Add upcoming visits so everyone in the care circle can plan ahead.
+        {emptyMessage ??
+          (isSelf
+            ? "Add your next appointment and your care circle will always know where you need to be."
+            : `Track ${firstName}'s appointments so the whole circle stays in the loop.`)}
       </p>
       <Link
         href={`/appointments/new?profileId=${encoded}`}
@@ -26,7 +29,7 @@ export function EmptyAppointments({ profileId, emptyMessage }: Props) {
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden>
           <path d="M12 5v14M5 12h14" strokeLinecap="round" />
         </svg>
-        Add first appointment
+        Schedule first appointment
       </Link>
     </div>
   );

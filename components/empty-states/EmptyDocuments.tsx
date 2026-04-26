@@ -1,6 +1,16 @@
-type Props = { scrollToUpload: string; emptyMessage?: string };
+type Props = {
+  scrollToUpload: string;
+  emptyMessage?: string;
+  isSelf?: boolean;
+  firstName?: string;
+};
 
-export function EmptyDocuments({ scrollToUpload, emptyMessage }: Props) {
+export function EmptyDocuments({
+  scrollToUpload,
+  emptyMessage,
+  isSelf = true,
+  firstName = "your loved one",
+}: Props) {
   return (
     <div className="mt-4 rounded-xl border border-[#7BAE8A]/25 bg-white px-6 py-10 text-center shadow-sm">
       <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EBF4EE]" aria-hidden>
@@ -10,10 +20,13 @@ export function EmptyDocuments({ scrollToUpload, emptyMessage }: Props) {
         </svg>
       </div>
       <h3 className="font-display text-lg font-medium tracking-[-0.02em] text-[#1a2e22]">
-        {emptyMessage ?? "No documents yet"}
+        Your vault is empty
       </h3>
       <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#5c6d5f]">
-        Upload insurance cards, prescriptions, or medical records using the form above. Files are stored securely.
+        {emptyMessage ??
+          (isSelf
+            ? "Upload insurance cards, prescriptions, and legal documents — accessible to your circle in seconds."
+            : `Store ${firstName}'s important documents here — accessible to your circle in seconds.`)}
       </p>
       <a
         href={scrollToUpload}
@@ -22,7 +35,7 @@ export function EmptyDocuments({ scrollToUpload, emptyMessage }: Props) {
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden>
           <path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        Upload a document
+        Upload first document
       </a>
       <div className="mt-8 flex flex-wrap justify-center gap-2">
         {[

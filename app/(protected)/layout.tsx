@@ -98,6 +98,7 @@ export default async function ProtectedLayout({
 
   let overdueBills = 0;
   let refillsDueWeek = 0;
+  let unreadFeedCount = 0;
   const now = new Date();
 
   if (profileIds.length > 0) {
@@ -123,6 +124,18 @@ export default async function ProtectedLayout({
         refillsDueWeek += 1;
       }
     }
+
+    if (firstProfileId) {
+      const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      const { count } = await supabase
+        .from("notes")
+        .select("*", { count: "exact", head: true })
+        .eq("profile_id", firstProfileId)
+        .eq("is_deleted", false)
+        .neq("author_id", user.id)
+        .gte("created_at", sevenDaysAgoIso);
+      unreadFeedCount = count ?? 0;
+    }
   }
 
   const overdueTodos = await getOverdueTodoCount();
@@ -143,6 +156,7 @@ export default async function ProtectedLayout({
         userInitials={initials}
         greetingLine={greetingLine(first)}
         navBadges={{ overdueBills, refillsDueWeek, overdueTodos }}
+        unreadFeedCount={unreadFeedCount}
         isAdmin={admin}
         deletionScheduled={deletionScheduled}
         deletionDueAt={deletionDueAt ?? null}

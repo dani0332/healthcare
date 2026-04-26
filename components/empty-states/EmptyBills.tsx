@@ -9,9 +9,9 @@ export function EmptyBills({ scrollToForm }: Props) {
           <path d="M9 9h6M9 13h4M9 17h2" strokeLinecap="round" />
         </svg>
       </div>
-      <p className="font-display text-base font-medium text-[#1a2e22]">No bills tracked yet</p>
+      <p className="font-display text-base font-medium text-[#1a2e22]">No bills tracked</p>
       <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#5c6d5f]">
-        Add insurance premiums, utilities, or care expenses. You&apos;ll get alerts before due dates.
+        Add medical bills and insurance claims to stay on top of healthcare costs.
       </p>
       <a
         href={scrollToForm}

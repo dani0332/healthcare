@@ -106,6 +106,8 @@ export default async function VitalsPage({ searchParams }: Props) {
             vitals={vitals}
             currentUserId={user.id}
             emptyMessage={labels.vitalsEmpty}
+            isSelf={Boolean(safeProfile.is_self)}
+            firstName={firstName}
           />
         </div>
       </div>

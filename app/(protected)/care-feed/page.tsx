@@ -151,11 +151,8 @@ export default async function CareFeedPage({ searchParams }: Props) {
           initialNotes={notesWithRole}
           initialWellWishesEnabled={Boolean(visibility?.well_wishes_enabled)}
           initialPublicSlug={(visibility?.public_slug as string | null) ?? null}
-          emptyMessage={
-            (profile as { is_self?: boolean | null }).is_self
-              ? "No posts in your care feed yet"
-              : `No posts in ${firstName}'s care feed yet`
-          }
+          isSelf={Boolean((profile as { is_self?: boolean | null }).is_self)}
+          firstName={firstName}
           initialPendingWishes={(pendingWishes ?? []) as {
             id: string
             sender_name: string

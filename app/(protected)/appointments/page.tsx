@@ -185,7 +185,11 @@ export default async function AppointmentsPage({ searchParams }: Props) {
                   We could not load appointments right now. Please refresh and try again.
                 </p>
               ) : appointments.length === 0 ? (
-                <EmptyAppointments profileId={profileId} emptyMessage={labels.appointmentsEmpty} />
+                <EmptyAppointments
+                  profileId={profileId}
+                  isSelf={Boolean((profile as { is_self?: boolean | null }).is_self)}
+                  firstName={firstName}
+                />
               ) : (
                 <AppointmentsCalendar profileId={profileId} appointments={appointments as AppointmentCalendarRow[]} />
               )}

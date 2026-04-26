@@ -21,6 +21,7 @@ type Props = {
   userInitials: string;
   greetingLine: string;
   navBadges: NavBadge;
+  unreadFeedCount: number;
   isAdmin?: boolean;
   deletionScheduled?: boolean;
   deletionDueAt?: string | null;
@@ -44,6 +45,11 @@ function navActive(pathname: string, href: string, profileLess: boolean) {
     return path === "/vitals" || path.startsWith("/vitals/");
   }
   return path === base || path.startsWith(`${base}/`);
+}
+
+function emergencyCardHref(profileId: string) {
+  if (!profileId) return "/dashboard";
+  return `/profile/${encodeURIComponent(profileId)}#qr-card`;
 }
 
 function pageTitleFromPath(pathname: string) {
@@ -229,6 +235,7 @@ export function ProtectedShell({
   userInitials,
   greetingLine,
   navBadges,
+  unreadFeedCount,
   isAdmin,
   deletionScheduled,
   deletionDueAt,
@@ -306,6 +313,7 @@ export function ProtectedShell({
           label: "Care Feed",
           icon: NavIconNote,
           profile: true,
+          badge: unreadFeedCount,
         },
         {
           href: withProfile("/ask", defaultProfileId),
@@ -366,6 +374,22 @@ export function ProtectedShell({
 
   const renderNav = (onNavigate?: () => void) => (
     <nav className="flex flex-1 flex-col px-3 py-2" aria-label="Main">
+      <Link
+        href={emergencyCardHref(defaultProfileId)}
+        aria-label="View emergency card"
+        onClick={onNavigate}
+        className="flex w-full items-center gap-3 rounded-xl border border-[#F2A97E]/40 bg-[#FDF3EC] px-3 py-2.5 text-[#C47A3A] transition-colors hover:bg-[#F2A97E]/20"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <path d="M8 8h3v3H8zM13 8h3M13 12h3M8 16h8" />
+        </svg>
+        <span className="text-sm font-medium text-[#C47A3A]">Emergency Card</span>
+        <span className="ml-auto rounded-full bg-[#F2A97E]/20 px-1.5 py-0.5 text-[10px] text-[#C47A3A]">
+          QR
+        </span>
+      </Link>
+      <div className="my-2 border-t border-[#E8E0D8]" />
       {sections.map((section) => (
         <div key={section.label}>
           <p className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">
@@ -388,9 +412,15 @@ export function ProtectedShell({
                   </span>
                   <span className="flex-1">{item.label}</span>
                   {typeof badge === "number" && badge > 0 ? (
-                    <span className="min-w-[1.25rem] rounded-full bg-[#F2A97E] px-1.5 py-0.5 text-center text-[11px] font-bold text-[#1A2E22]">
-                      {badge > 99 ? "99+" : badge}
-                    </span>
+                    item.label === "Care Feed" ? (
+                      <span className="ml-auto flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#7BAE8A] px-1 text-[10px] font-semibold text-white">
+                        {badge > 9 ? "9+" : badge}
+                      </span>
+                    ) : (
+                      <span className="min-w-[1.25rem] rounded-full bg-[#F2A97E] px-1.5 py-0.5 text-center text-[11px] font-bold text-[#1A2E22]">
+                        {badge > 99 ? "99+" : badge}
+                      </span>
+                    )
                   ) : null}
                 </Link>
               );
@@ -458,13 +488,7 @@ export function ProtectedShell({
       <div className="flex min-h-screen flex-col md:pl-[220px] print:pl-0">
         <header className="sticky top-0 z-20 border-b border-[#E8E0D8] bg-white print:hidden">
           <div className="flex items-center justify-between bg-[#1A2E22] px-3 py-2 md:hidden">
-            <MobileNav
-              profileId={defaultProfileId || null}
-              userEmail={userEmail || null}
-              userInitials={userInitials}
-              isAdmin={isAdmin}
-              overdueTodoCount={navBadges.overdueTodos ?? 0}
-            />
+            <span className="inline-block h-8 w-8" aria-hidden />
             <Link href="/dashboard" className="font-display text-lg tracking-[-0.02em] text-white">
               <span className="font-semibold text-[#7BAE8A]">Kin</span>
               <span className="font-normal text-white">Care</span>
@@ -517,8 +541,9 @@ export function ProtectedShell({
             </a>
           </div>
         ) : null}
-        <div className="flex-1">{children}</div>
+        <div className="flex-1 pb-20 md:pb-0">{children}</div>
       </div>
+      <MobileNav profileId={defaultProfileId || null} isAdmin={isAdmin} unreadFeedCount={unreadFeedCount} />
     </div>
   );
 }

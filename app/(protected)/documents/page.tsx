@@ -232,11 +232,8 @@ export default async function DocumentsPage({ searchParams }: Props) {
                 ) : documents.length === 0 ? (
                   <EmptyDocuments
                     scrollToUpload={`/documents?profileId=${encodeURIComponent(profileId)}#upload`}
-                    emptyMessage={
-                      (profile as { is_self?: boolean | null }).is_self
-                        ? "No documents yet for your profile"
-                        : `No documents yet for ${firstName}`
-                    }
+                    isSelf={Boolean((profile as { is_self?: boolean | null }).is_self)}
+                    firstName={firstName}
                   />
                 ) : (
                   <div className="mt-6 space-y-10">

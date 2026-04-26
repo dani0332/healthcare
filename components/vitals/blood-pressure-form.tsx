@@ -3,7 +3,7 @@
 import { logVital } from "@/app/actions/vitals";
 import { BP_COLORS, classifyBloodPressure } from "@/lib/health/vitals-classify";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 type Props = {
   profileId: string;
@@ -22,7 +22,15 @@ export function BloodPressureForm({ profileId, onLogged }: Props) {
   });
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    };
+  }, []);
 
   const parsed = useMemo(() => {
     const s = Number(sys);
@@ -41,6 +49,7 @@ export function BloodPressureForm({ profileId, onLogged }: Props) {
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSuccessMessage(null);
     if (!parsed) {
       setError("Enter valid numbers for systolic and diastolic.");
       return;
@@ -60,11 +69,22 @@ export function BloodPressureForm({ profileId, onLogged }: Props) {
         heartRate: hr.trim() ? Number(hr) : null,
         notes,
       });
-      if (res.error) setError(res.error);
-      else {
+      if (res.error) {
+        setError(res.error);
+        return;
+      } else {
+        setError(null);
+        setSuccessMessage(`✓ Reading logged — ${parsed.s}/${parsed.di} recorded`);
+        if (successTimerRef.current) clearTimeout(successTimerRef.current);
+        successTimerRef.current = setTimeout(() => {
+          setSuccessMessage(null);
+          setSys("");
+          setDia("");
+          setHr("");
+          setNotes("");
+        }, 3000);
         onLogged?.();
         router.refresh();
-        setNotes("");
       }
     });
   }
@@ -160,6 +180,12 @@ export function BloodPressureForm({ profileId, onLogged }: Props) {
             For reference only. Consult your doctor for medical advice.
           </p>
         </div>
+      ) : null}
+
+      {successMessage ? (
+        <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#4A7A5C]">
+          {successMessage}
+        </p>
       ) : null}
 
       <button

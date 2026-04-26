@@ -42,13 +42,13 @@ export function CheckinReminder({ items, todayYmd }: { items: Item[]; todayYmd: 
           <li key={i.profileId} className="flex items-center gap-2">
             <Link
               href={`/checkin?profileId=${encodeURIComponent(i.profileId)}`}
-              className="inline-flex rounded-full bg-[#F2A97E] px-4 py-2 text-xs font-semibold text-white hover:opacity-95"
+              className="inline-flex rounded-full bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white hover:opacity-95"
             >
               Check in · {i.elderName}
             </Link>
             <button
               type="button"
-              className="text-xs font-medium text-[#8A9A8D] underline"
+              className="text-sm font-medium text-[#8A9A8D] underline"
               onClick={() => {
                 sessionStorage.setItem(storageKey(i.profileId, todayYmd), "1");
                 setDismissed((d) => ({ ...d, [i.profileId]: true }));

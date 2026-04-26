@@ -133,6 +133,20 @@ export default async function PublicCareCirclePage({ params }: Props) {
         <section className="mt-6">
           <WellWishForm profileId={data.profileId} />
         </section>
+
+        <section className="mt-12 border-t border-[#E8E0D8] py-8 text-center">
+          <p className="font-display text-sm font-semibold text-[#1A2E22]">KinCare</p>
+          <p className="mt-1 text-xs text-[#5C6D5F]">Care, coordinated. Family, connected.</p>
+          <p className="mt-1 text-xs text-[#5C6D5F]">
+            Coordinating care for a loved one? KinCare is free to get started.
+          </p>
+          <a
+            href="https://kincare.app/signup"
+            className="mt-3 inline-block rounded-lg bg-[#7BAE8A] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#4A7A5C]"
+          >
+            Create your free care page →
+          </a>
+        </section>
       </div>
     </main>
   )

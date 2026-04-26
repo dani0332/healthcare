@@ -1,8 +1,13 @@
 import Link from "next/link";
 
-type Props = { profileId: string; elderName: string; emptyMessage?: string };
+type Props = {
+  profileId: string;
+  emptyMessage?: string;
+  isSelf?: boolean;
+  firstName?: string;
+};
 
-export function EmptyMedications({ profileId, elderName, emptyMessage }: Props) {
+export function EmptyMedications({ profileId, emptyMessage, isSelf = true, firstName = "your loved one" }: Props) {
   const encoded = encodeURIComponent(profileId);
   return (
     <div className="mt-10 rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center shadow-sm">
@@ -14,10 +19,13 @@ export function EmptyMedications({ profileId, elderName, emptyMessage }: Props) 
         </svg>
       </div>
       <h3 className="font-display text-xl font-medium tracking-[-0.02em] text-[#1A2E22]">
-        {emptyMessage ?? "No medications yet"}
+        No medications tracked yet
       </h3>
       <p className="mx-auto mt-2 max-w-xs text-[15px] leading-relaxed text-[#5C6D5F]">
-        Add {elderName}&apos;s medications to track doses, refills, and interactions.
+        {emptyMessage ??
+          (isSelf
+            ? "Adding medications takes 30 seconds — and you'll never miss a dose again."
+            : `Add ${firstName}'s medications to get refill reminders and interaction alerts.`)}
       </p>
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
         <Link
@@ -25,7 +33,7 @@ export function EmptyMedications({ profileId, elderName, emptyMessage }: Props) 
           className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#6a9e7a]"
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden><path d="M12 5v14M5 12h14" strokeLinecap="round" /></svg>
-          Add medication
+          Add first medication
         </Link>
         <Link
           href={`/medications/import?profileId=${encoded}`}

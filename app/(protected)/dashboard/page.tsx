@@ -17,6 +17,7 @@ import { formatRelativeTime } from "@/lib/relative-time";
 import { EmptyDashboard } from "@/components/empty-states/EmptyDashboard";
 import { getProfilePhotoUrl } from "@/app/actions/profile-photo";
 import { getLabels } from "@/lib/mode-labels";
+import { GettingStartedChecklist } from "@/components/dashboard/getting-started-checklist";
 
 type CareProfileRow = {
   id: string;
@@ -48,6 +49,14 @@ type AppointmentRow = {
   profile_id: string;
   title: string;
   appointment_date: string;
+};
+
+type TodayAppointmentRow = {
+  id: string;
+  profile_id: string;
+  title: string;
+  appointment_date: string;
+  doctor_name: string | null;
 };
 
 type DocumentCountRow = {
@@ -156,6 +165,13 @@ export default async function DashboardPage() {
   if (onboardingCompleted === false) {
     redirect("/onboarding");
   }
+
+  const { data: userPref } = await supabase
+    .from("user_preferences")
+    .select("onboarding_checklist_dismissed")
+    .eq("user_id", user.id)
+    .single();
+  const checklistDismissed = Boolean(userPref?.onboarding_checklist_dismissed);
 
   const { data: profiles, error: profilesError } = await supabase
     .from("care_profiles")
@@ -394,6 +410,177 @@ export default async function DashboardPage() {
     }),
   );
 
+  let hasQrVisibilityForActiveProfile = false;
+  if (defaultProfileId) {
+    const { data: qrRow } = await supabase
+      .from("qr_visibility")
+      .select("profile_id")
+      .eq("profile_id", defaultProfileId)
+      .maybeSingle();
+    hasQrVisibilityForActiveProfile = Boolean(qrRow?.profile_id);
+  }
+
+  const activeProfileMedicationCount = defaultProfileId
+    ? (medsByProfile[defaultProfileId] ?? []).length
+    : 0;
+  const activeProfileCircleCount = defaultProfileId ? (circleCountByProfile[defaultProfileId] ?? 0) : 0;
+  const checklistItems = [
+    {
+      key: "profile" as const,
+      label: "Add a care profile",
+      complete: list.length > 0,
+      actionLabel: "Add profile",
+      href: "/onboarding/profile",
+    },
+    {
+      key: "medication" as const,
+      label: "Add a medication",
+      complete: activeProfileMedicationCount > 0,
+      actionLabel: "Add medication",
+      href: "/medications",
+    },
+    {
+      key: "card" as const,
+      label: "Set up your emergency card",
+      complete: hasQrVisibilityForActiveProfile,
+      actionLabel: "Set up card",
+      href: defaultProfileId ? `/profile/${encodeURIComponent(defaultProfileId)}` : "/onboarding/profile",
+    },
+    {
+      key: "invite" as const,
+      label: "Invite a circle member",
+      complete: activeProfileCircleCount > 1,
+      actionLabel: "Invite member",
+      href: "/circle",
+    },
+  ];
+
+  // Today briefing section (only for active/default profile)
+  const todayStart = startOfDay(now);
+  const tomorrowStart = new Date(todayStart);
+  tomorrowStart.setDate(tomorrowStart.getDate() + 1);
+  const dayLabel = now.toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+  const greetingPrefix =
+    now.getHours() < 12 ? "Good morning" : now.getHours() < 17 ? "Good afternoon" : "Good evening";
+  const todayGreeting = firstProfile?.is_self
+    ? `${greetingPrefix}.`
+    : `${greetingPrefix}, ${firstName}.`;
+
+  let dueMedicationCount = 0;
+  let dueMedicationNames: string[] = [];
+  let todayAppointments: TodayAppointmentRow[] = [];
+  let unreadFeedCount = 0;
+  let hasRecentVitals = false;
+
+  if (defaultProfileId) {
+    const { data: dueDoses } = await supabase
+      .from("medication_doses")
+      .select("medication_id, taken")
+      .eq("profile_id", defaultProfileId)
+      .eq("scheduled_date", todayYmd)
+      .neq("taken", true);
+
+    const dueRows = (dueDoses ?? []) as { medication_id: string; taken: boolean | null }[];
+    dueMedicationCount = dueRows.length;
+    if (dueRows.length > 0) {
+      const medsForProfile = medsByProfile[defaultProfileId] ?? [];
+      const medNameById = new Map(medsForProfile.map((m) => [m.id, m.name]));
+      dueMedicationNames = Array.from(
+        new Set(
+          dueRows
+            .map((d) => medNameById.get(d.medication_id))
+            .filter((name): name is string => Boolean(name)),
+        ),
+      ).slice(0, 3);
+    }
+
+    const { data: apptRows } = await supabase
+      .from("appointments")
+      .select("id, profile_id, title, appointment_date, doctor_name")
+      .eq("profile_id", defaultProfileId)
+      .gte("appointment_date", todayStart.toISOString())
+      .lt("appointment_date", tomorrowStart.toISOString())
+      .order("appointment_date", { ascending: true })
+      .limit(2);
+    todayAppointments = (apptRows ?? []) as TodayAppointmentRow[];
+
+    const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { count: unreadCount } = await supabase
+      .from("notes")
+      .select("*", { count: "exact", head: true })
+      .eq("profile_id", defaultProfileId)
+      .eq("is_deleted", false)
+      .neq("author_id", user.id)
+      .gte("created_at", sevenDaysAgoIso);
+    unreadFeedCount = unreadCount ?? 0;
+
+    const threeDaysAgoIso = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+    const { count: recentVitalsCount } = await supabase
+      .from("health_vitals")
+      .select("*", { count: "exact", head: true })
+      .eq("profile_id", defaultProfileId)
+      .gte("measured_at", threeDaysAgoIso);
+    hasRecentVitals = (recentVitalsCount ?? 0) > 0;
+  }
+
+  const todayBriefingRows = [
+    dueMedicationCount > 0
+      ? {
+          key: "meds",
+          icon: "💊",
+          title: `${dueMedicationCount} medication${dueMedicationCount === 1 ? "" : "s"} due today`,
+          linkHref: "/medications",
+          linkLabel: "View medications →",
+          pills: dueMedicationNames,
+          details: null as string[] | null,
+        }
+      : null,
+    todayAppointments.length > 0
+      ? {
+          key: "appts",
+          icon: "📅",
+          title: `${todayAppointments.length} appointment${todayAppointments.length === 1 ? "" : "s"} today`,
+          linkHref: "/appointments",
+          linkLabel: "View calendar →",
+          pills: [] as string[],
+          details: todayAppointments.map((appt) => {
+            const d = new Date(appt.appointment_date);
+            const time = Number.isNaN(d.getTime())
+              ? "Time TBD"
+              : d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+            const provider = appt.doctor_name?.trim() ? ` · ${appt.doctor_name.trim()}` : "";
+            return `${appt.title} — ${time}${provider}`;
+          }),
+        }
+      : null,
+    unreadFeedCount > 0
+      ? {
+          key: "feed",
+          icon: "💬",
+          title: `${unreadFeedCount} new update${unreadFeedCount === 1 ? "" : "s"} in your Care Feed`,
+          linkHref: "/care-feed",
+          linkLabel: "View Care Feed →",
+          pills: [] as string[],
+          details: null as string[] | null,
+        }
+      : null,
+    !hasRecentVitals && defaultProfileId
+      ? {
+          key: "vitals",
+          icon: "📊",
+          title: "No vitals logged in the last 3 days",
+          linkHref: "/vitals",
+          linkLabel: "Log a reading →",
+          pills: [] as string[],
+          details: null as string[] | null,
+        }
+      : null,
+  ].filter((row): row is NonNullable<typeof row> => Boolean(row));
+
   return (
     <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -427,6 +614,64 @@ export default async function DashboardPage() {
           <p className="mb-6 rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">
             We could not load care profiles right now. Refresh the page or try again shortly.
           </p>
+        )}
+
+        {todayBriefingRows.length > 0 ? (
+          <section className="mb-4 rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <h3 className="font-display text-lg font-semibold text-[#1A2E22]">{todayGreeting}</h3>
+              <p className="text-sm text-[#5C6D5F]">{dayLabel}</p>
+            </div>
+            <div className="mt-3">
+              {todayBriefingRows.map((row) => (
+                <div
+                  key={row.key}
+                  className="flex items-start gap-3 border-b border-[#E8E0D8] py-2 last:border-0"
+                >
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F3EEE8] text-base"
+                    aria-hidden
+                  >
+                    {row.icon}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-[#1A2E22]">{row.title}</p>
+                    {row.pills.length > 0 ? (
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {row.pills.map((pill) => (
+                          <span
+                            key={pill}
+                            className="rounded-full bg-[#EBF4EE] px-2 py-0.5 text-xs text-[#4A7A5C]"
+                          >
+                            {pill}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                    {row.details ? (
+                      <ul className="mt-1 space-y-0.5">
+                        {row.details.map((line) => (
+                          <li key={line} className="text-sm text-[#5C6D5F]">
+                            {line}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    <Link href={row.linkHref} className="mt-0.5 block text-xs text-[#4A7A5C] hover:underline">
+                      {row.linkLabel}
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {!checklistDismissed && (
+          <GettingStartedChecklist
+            items={checklistItems}
+            dismissed={checklistDismissed}
+          />
         )}
 
         {!profilesError && !hasProfiles && <EmptyDashboard />}

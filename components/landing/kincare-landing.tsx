@@ -89,24 +89,30 @@ const steps = [
 const testimonials = [
   {
     quote:
-      "For the first time, all three of us siblings are actually on the same page about Mom's care. KinCare changed everything for our family.",
-    name: "Margaret R.",
-    role: "Primary Caregiver",
-    initials: "MR",
-  },
-  {
-    quote:
-      "When the paramedics arrived, they scanned the QR card and immediately knew Dad's medications. That card is on the fridge now.",
-    name: "Thomas M.",
-    role: "Son and Caregiver",
-    initials: "TM",
-  },
-  {
-    quote:
-      "I was drowning in sticky notes and phone calls. Now everything is in one place and I actually feel calm about Mom's care.",
-    name: "Sarah K.",
-    role: "Long-Distance Caregiver",
+      "For the first time, all three of us siblings are actually on the same page about Mom's care. No more 'I didn't know about that appointment' phone calls.",
+    attribution: "Sarah K., managing care for her mother, 71",
     initials: "SK",
+    avatarClass: "bg-[#EBF4EE] text-[#4A7A5C]",
+    roleTag: "Long-distance caregiver",
+    roleTagClass: "bg-[#EBF4EE] text-[#4A7A5C]",
+  },
+  {
+    quote:
+      "When the paramedics arrived, they scanned the QR card and immediately knew Dad's medications and allergies. That card is printed and on the fridge now.",
+    attribution: "Thomas M., son and primary caregiver",
+    initials: "TM",
+    avatarClass: "bg-[#FDF3EC] text-[#C47A3A]",
+    roleTag: "Emergency preparedness",
+    roleTagClass: "bg-[#FDF3EC] text-[#C47A3A]",
+  },
+  {
+    quote:
+      "I was drowning in sticky notes and missed appointments. Now I open KinCare and everything is just there. I actually feel calm about Mom's care now.",
+    attribution: "Margaret R., primary caregiver for her mother",
+    initials: "MR",
+    avatarClass: "bg-[#F3EEE8] text-[#5C6D5F]",
+    roleTag: "Solo caregiver",
+    roleTagClass: "bg-[#F3EEE8] text-[#5C6D5F]",
   },
 ] as const;
 
@@ -141,9 +147,7 @@ export function KinCareLanding({ fontClassName }: Props) {
               </p>
 
               <h1 className="font-display max-w-xl text-[40px] font-medium leading-[1.08] tracking-[-0.02em] text-[var(--text-primary)] lg:text-[64px]">
-                Care, coordinated.
-                <br />
-                Family, connected.
+                Care, coordinated. Family, connected.
               </h1>
 
               <p className="mt-6 max-w-lg text-[20px] leading-[1.75] text-[var(--text-secondary)]">
@@ -160,7 +164,7 @@ export function KinCareLanding({ fontClassName }: Props) {
                 </Link>
                 <a
                   href="#how-it-works"
-                  className="inline-flex items-center justify-center rounded-full border-2 border-[var(--green)] bg-transparent px-8 py-3.5 text-base font-medium text-[var(--green-dark)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--green-light)]"
+                  className="text-sm text-[#5C6D5F] hover:text-[#1A2E22] underline underline-offset-2 transition-colors"
                 >
                   See how it works
                 </a>
@@ -360,24 +364,20 @@ export function KinCareLanding({ fontClassName }: Props) {
                   key={t.initials}
                   className="relative overflow-hidden rounded-2xl border border-[var(--green)]/15 bg-[var(--white)] p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-8"
                 >
-                  <span
-                    className="font-display pointer-events-none absolute left-3 top-2 text-[96px] leading-none text-[var(--green)]/[0.2]"
-                    aria-hidden
-                  >
-                    &ldquo;
-                  </span>
-                  <p className="relative z-[1] pt-10 font-display text-lg italic leading-[1.75] text-[var(--text-primary)]">
+                  <p className="relative z-[1] border-l-2 border-[#7BAE8A] pl-4 font-display text-lg italic leading-[1.75] text-[var(--text-primary)]">
                     {t.quote}
                   </p>
                   <footer className="relative z-[1] mt-6 flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--cream-dark)] text-xs font-bold text-[var(--green-dark)]">
+                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${t.avatarClass}`}>
                       {t.initials}
                     </div>
                     <div>
-                      <cite className="not-italic text-base font-semibold text-[var(--text-primary)]">
-                        {t.name}
+                      <cite className="not-italic text-sm font-semibold text-[var(--text-primary)]">
+                        {t.attribution}
                       </cite>
-                      <p className="text-sm text-[var(--text-muted)]">{t.role}</p>
+                      <p className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-xs ${t.roleTagClass}`}>
+                        {t.roleTag}
+                      </p>
                     </div>
                   </footer>
                 </blockquote>

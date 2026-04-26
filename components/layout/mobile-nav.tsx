@@ -2,16 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 type Props = {
   profileId: string | null
-  userEmail: string | null
-  userInitials: string
   isAdmin?: boolean
-  preventiveOverdueCount?: number
-  overdueTodoCount?: number
+  unreadFeedCount?: number
 }
 
 function withProfile(path: string, profileId: string | null) {
@@ -23,23 +20,18 @@ function isActive(pathname: string, href: string) {
   const base = href.split('?')[0]
   if (base === '/dashboard') return pathname === '/dashboard' || pathname === '/'
   if (base === '/medications') return pathname.startsWith('/medications')
-  if (base === '/vitals') return pathname === '/vitals' || pathname.startsWith('/vitals/')
+  if (base === '/appointments') return pathname.startsWith('/appointments')
   return pathname === base || pathname.startsWith(`${base}/`)
 }
 
 export function MobileNav({
   profileId,
-  userEmail,
-  userInitials,
   isAdmin,
-  preventiveOverdueCount = 0,
-  overdueTodoCount = 0,
+  unreadFeedCount = 0,
 }: Props) {
   const [mounted, setMounted] = useState(false)
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [isVisible, setIsVisible] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const pathname = usePathname()
-  const closeTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setMounted(true), 0)
@@ -47,209 +39,175 @@ export function MobileNav({
   }, [])
 
   useEffect(() => {
-    return () => {
-      if (closeTimerRef.current != null) {
-        window.clearTimeout(closeTimerRef.current)
-      }
-    }
-  }, [])
-
-  const openMenu = useCallback(() => {
-    if (closeTimerRef.current != null) {
-      window.clearTimeout(closeTimerRef.current)
-      closeTimerRef.current = null
-    }
-    setIsMenuOpen(true)
-    window.requestAnimationFrame(() => setIsVisible(true))
-  }, [])
-
-  const closeMenu = useCallback(() => {
-    setIsVisible(false)
-    if (closeTimerRef.current != null) {
-      window.clearTimeout(closeTimerRef.current)
-    }
-    closeTimerRef.current = window.setTimeout(() => {
-      setIsMenuOpen(false)
-      closeTimerRef.current = null
-    }, 200)
-  }, [])
-
-  const isFirstRender = useRef(true)
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false
-      return
-    }
-    closeMenu()
-  }, [pathname, closeMenu])
+    setMoreOpen(false)
+  }, [pathname])
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        closeMenu()
+        setMoreOpen(false)
       }
     }
 
     document.addEventListener('keydown', handleKey)
     return () => document.removeEventListener('keydown', handleKey)
-  }, [closeMenu])
+  }, [])
 
-  const sections = [
-    {
-      label: 'Care',
-      items: [
-        { label: 'Dashboard', href: '/dashboard', badge: 0 },
-        { label: 'Medications', href: withProfile('/medications', profileId), badge: 0 },
-        { label: 'Appointments', href: withProfile('/appointments', profileId), badge: 0 },
-        { label: 'To-Dos', href: '/todos', badge: overdueTodoCount },
-        { label: 'Health Vitals', href: withProfile('/vitals', profileId), badge: 0 },
-        { label: 'Documents', href: withProfile('/documents', profileId), badge: 0 },
-      ],
-    },
-    {
-      label: 'Wellness',
-      items: [
-        { label: 'Daily Check-in', href: withProfile('/checkin', profileId), badge: 0 },
-        {
-          label: 'Preventive Care',
-          href: profileId
-            ? `/appointments?profileId=${encodeURIComponent(profileId)}&tab=preventive`
-            : '/appointments?tab=preventive',
-          badge: preventiveOverdueCount,
-        },
-        { label: 'Symptoms', href: withProfile('/symptoms', profileId), badge: 0 },
-        { label: 'Care Feed', href: withProfile('/care-feed', profileId), badge: 0 },
-        { label: 'Ask AI', href: withProfile('/ask', profileId), badge: 0 },
-      ],
-    },
-    {
-      label: 'Admin',
-      items: [
-        ...(isAdmin ? [{ label: 'Admin', href: '/admin', badge: 0 }] : []),
-        { label: 'Care Circle', href: withProfile('/circle', profileId), badge: 0 },
-        { label: 'Contacts', href: '/contacts', badge: 0 },
-        { label: 'Bills', href: withProfile('/bills', profileId), badge: 0 },
-        { label: 'Settings', href: '/settings', badge: 0 },
-      ],
-    },
+  const tabs = [
+    { label: 'Home', href: '/dashboard', icon: 'home' as const },
+    { label: 'Medications', href: '/medications', icon: 'pill' as const },
+    { label: 'Calendar', href: '/appointments', icon: 'calendar' as const },
   ]
+
+  const emergencyHref = profileId ? `/profile/${encodeURIComponent(profileId)}#qr-card` : '/dashboard'
+  const drawerItems = useMemo(
+    () => [
+      { label: 'Vitals', href: withProfile('/vitals', profileId), icon: '🫀' },
+      { label: 'Documents', href: withProfile('/documents', profileId), icon: '📄' },
+      { label: 'Care Feed', href: withProfile('/care-feed', profileId), icon: '🗒️' },
+      { label: 'Bills', href: withProfile('/bills', profileId), icon: '🧾' },
+      { label: 'Contacts', href: '/contacts', icon: '👤' },
+      { label: 'Settings', href: '/settings', icon: '⚙️' },
+      { label: 'AI Ask', href: withProfile('/ask', profileId), icon: '✨' },
+      { label: 'Emergency Card', href: emergencyHref, icon: '🚨', emergency: true },
+      ...(isAdmin ? [{ label: 'Admin', href: '/admin', icon: '🛡️' }] : []),
+    ],
+    [profileId, emergencyHref, isAdmin],
+  )
+
+  const isMoreActive = drawerItems.some((item) => {
+    const base = item.href.split('?')[0].split('#')[0]
+    if (base === '/dashboard') return pathname === '/dashboard' || pathname === '/'
+    return pathname === base || pathname.startsWith(`${base}/`)
+  })
+
+  function renderTabIcon(kind: 'home' | 'pill' | 'calendar' | 'more') {
+    if (kind === 'home') {
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+          <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-5v-7H10v7H5a1 1 0 0 1-1-1v-8.5z" strokeLinejoin="round" />
+        </svg>
+      )
+    }
+    if (kind === 'pill') {
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+          <rect x="3" y="8" width="18" height="8" rx="4" />
+          <path d="M8 8l8 8" />
+        </svg>
+      )
+    }
+    if (kind === 'calendar') {
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+          <rect x="4" y="5" width="16" height="15" rx="2" />
+          <path d="M8 3v4M16 3v4M4 11h16" />
+        </svg>
+      )
+    }
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+        <circle cx="6" cy="6" r="1.5" />
+        <circle cx="12" cy="6" r="1.5" />
+        <circle cx="18" cy="6" r="1.5" />
+        <circle cx="6" cy="12" r="1.5" />
+        <circle cx="12" cy="12" r="1.5" />
+        <circle cx="18" cy="12" r="1.5" />
+        <circle cx="6" cy="18" r="1.5" />
+        <circle cx="12" cy="18" r="1.5" />
+        <circle cx="18" cy="18" r="1.5" />
+      </svg>
+    )
+  }
 
   return (
     <>
-      <button
-        type="button"
-        className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg text-white transition-all duration-200 hover:bg-white/10 z-50"
-        aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-        aria-expanded={isMenuOpen}
-        onClick={() => {
-          if (isMenuOpen) {
-            closeMenu()
-          } else {
-            openMenu()
-          }
-        }}
+      <nav
+        className="fixed bottom-0 left-0 right-0 z-50 block h-16 border-t border-[#E8E0D8] bg-white shadow-[0_-1px_0_0_#E8E0D8] md:hidden"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        aria-label="Mobile primary navigation"
       >
-        <span className="relative h-5 w-6" aria-hidden>
-          <span
-            className="absolute left-0 top-0.5 block h-0.5 w-6 bg-white transition-all duration-200"
-            style={{ transform: isMenuOpen ? 'translateY(8px) rotate(45deg)' : 'none' }}
-          />
-          <span
-            className="absolute left-0 top-2.5 block h-0.5 w-6 bg-white transition-all duration-200"
-            style={{ opacity: isMenuOpen ? 0 : 1 }}
-          />
-          <span
-            className="absolute left-0 top-4.5 block h-0.5 w-6 bg-white transition-all duration-200"
-            style={{ transform: isMenuOpen ? 'translateY(-8px) rotate(-45deg)' : 'none' }}
-          />
-        </span>
-      </button>
+        <div className="flex h-full items-stretch">
+          {tabs.map((tab) => {
+            const active = isActive(pathname ?? '', tab.href)
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 py-2 ${
+                  active ? 'text-[#4A7A5C]' : 'text-[#5C6D5F]/60'
+                }`}
+              >
+                {renderTabIcon(tab.icon)}
+                <span className="text-[10px] font-medium">{tab.label}</span>
+                <span className={`h-1 w-1 rounded-full ${active ? 'bg-[#7BAE8A]' : 'bg-transparent'}`} aria-hidden />
+              </Link>
+            )
+          })}
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 py-2 ${
+              isMoreActive ? 'text-[#4A7A5C]' : 'text-[#5C6D5F]/60'
+            }`}
+            aria-expanded={moreOpen}
+            aria-label="Open more navigation"
+          >
+            <span className="relative">
+              {renderTabIcon('more')}
+              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#F2A97E]" aria-hidden />
+            </span>
+            <span className="text-[10px] font-medium">More</span>
+            <span className={`h-1 w-1 rounded-full ${isMoreActive ? 'bg-[#7BAE8A]' : 'bg-transparent'}`} aria-hidden />
+          </button>
+        </div>
+      </nav>
 
-      {mounted && isMenuOpen
+      {mounted && moreOpen
         ? createPortal(
             <>
               <div
-                onClick={closeMenu}
-                style={{
-                  position: 'fixed',
-                  inset: 0,
-                  zIndex: 9998,
-                  backgroundColor: 'rgba(0,0,0,0.5)',
-                }}
+                onClick={() => setMoreOpen(false)}
+                className="fixed inset-0 z-40 bg-black/40 md:hidden"
                 aria-hidden
               />
               <aside
-                style={{
-                  position: 'fixed',
-                  top: 0,
-                  left: 0,
-                  bottom: 0,
-                  width: 'min(280px, 85vw)',
-                  zIndex: 9999,
-                  backgroundColor: '#1A2E22',
-                  transform: isVisible ? 'translateX(0)' : 'translateX(-100%)',
-                  transition: 'transform 200ms ease',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  color: 'white',
-                }}
+                className="fixed bottom-0 left-0 right-0 z-50 rounded-t-2xl bg-white shadow-xl md:hidden"
+                style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
               >
-                <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
-                  <Link href="/dashboard" className="font-display text-xl tracking-[-0.02em]" onClick={closeMenu}>
-                    <span className="font-semibold text-[#7BAE8A]">Kin</span>
-                    <span className="font-normal text-white">Care</span>
-                  </Link>
+                <div className="mx-auto mt-3 mb-4 h-1 w-10 rounded-full bg-[#E8E0D8]" />
+                <div className="grid grid-cols-2 gap-3 px-4">
+                  {drawerItems.map((item) => (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      onClick={() => setMoreOpen(false)}
+                      className={`relative flex flex-col items-center gap-2 rounded-xl border p-4 text-center ${
+                        item.emergency
+                          ? 'border-[#F2A97E]/40 bg-[#FDF3EC]'
+                          : 'border-[#E8E0D8] bg-white'
+                      }`}
+                    >
+                      {item.label === 'Care Feed' && unreadFeedCount > 0 ? (
+                        <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#7BAE8A] px-1 text-[10px] font-semibold text-white">
+                          {unreadFeedCount > 9 ? '9+' : unreadFeedCount}
+                        </span>
+                      ) : null}
+                      <span aria-hidden>{item.icon}</span>
+                      <span className={`text-xs ${item.emergency ? 'text-[#C47A3A]' : 'text-[#1A2E22]'}`}>
+                        {item.label}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+                <div className="px-4 pb-2">
                   <button
                     type="button"
-                    onClick={closeMenu}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white transition-all duration-200 hover:bg-white/10"
-                    aria-label="Close navigation menu"
+                    onClick={() => setMoreOpen(false)}
+                    className="mt-4 mb-2 block w-full text-center text-xs text-[#5C6D5F]"
                   >
-                    <span className="text-2xl leading-none">×</span>
+                    ✕ Close
                   </button>
-                </div>
-
-                <nav className="flex-1 px-3 py-2 overflow-y-auto">
-                  {sections.map((section) => (
-                    <div key={section.label}>
-                      <p className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">
-                        {section.label}
-                      </p>
-                      <div className="space-y-0.5">
-                        {section.items.map((link) => {
-                          const active = isActive(pathname ?? '', link.href)
-                          return (
-                            <Link
-                              key={link.label}
-                              href={link.href}
-                              onClick={closeMenu}
-                              className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
-                                active
-                                  ? 'bg-[#7BAE8A]/20 text-[#7BAE8A]'
-                                  : 'text-white/70 hover:bg-white/10 hover:text-white'
-                              }`}
-                            >
-                              <span>{link.label}</span>
-                              {link.badge > 0 ? (
-                                <span className="min-w-[1.25rem] rounded-full bg-[#F2A97E] px-1.5 py-0.5 text-center text-[11px] font-bold text-[#1A2E22]">
-                                  {link.badge > 99 ? '99+' : link.badge}
-                                </span>
-                              ) : null}
-                            </Link>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </nav>
-
-                <div className="mt-auto border-t border-white/10 p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-xs font-semibold text-white">
-                      {userInitials}
-                    </div>
-                    <p className="truncate text-xs text-white/70">{userEmail ?? 'Signed in'}</p>
-                  </div>
                 </div>
               </aside>
             </>,

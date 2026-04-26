@@ -33,6 +33,8 @@ type Props = {
   initialPublicSlug: string | null
   initialPendingWishes: PendingWish[]
   emptyMessage?: string
+  isSelf?: boolean
+  firstName?: string
 }
 
 type ThreadNode = FeedNote & { children: ThreadNode[]; parentName?: string | null }
@@ -167,7 +169,7 @@ function ThreadedPost({
               {node.content}
             </p>
             {!node.is_deleted ? (
-              <div className="mt-3 flex items-center gap-3 text-xs text-[#5C6D5F]">
+              <div className="mt-3 flex items-center gap-3 text-sm text-[#5C6D5F]">
                 <button type="button" onClick={() => onReply(node.id)} className="hover:text-[#1A2E22]">Reply</button>
                 {isAdmin ? (
                   node.is_pinned ? (
@@ -208,14 +210,14 @@ function ThreadedPost({
                   setReplyText('')
                   setReplyingTo(null)
                 }}
-                className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4A7A5C]"
+                className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#4A7A5C]"
               >
                 Post
               </button>
               <button
                 type="button"
                 onClick={() => setReplyingTo(null)}
-                className="rounded-lg border border-[#E8E0D8] px-3 py-1.5 text-xs text-[#5C6D5F] hover:text-[#1A2E22]"
+                className="rounded-lg border border-[#E8E0D8] px-3 py-1.5 text-sm text-[#5C6D5F] hover:text-[#1A2E22]"
               >
                 Cancel
               </button>
@@ -229,7 +231,7 @@ function ThreadedPost({
           <button
             type="button"
             onClick={() => setShowReplies((v) => !v)}
-            className="text-xs text-[#5C6D5F] hover:text-[#1A2E22]"
+            className="text-sm text-[#5C6D5F] hover:text-[#1A2E22]"
           >
             {showReplies ? 'Hide replies' : `Show ${node.children.length} repl${node.children.length === 1 ? 'y' : 'ies'}`}
           </button>
@@ -270,6 +272,8 @@ export function CareFeedHubClient({
   initialPublicSlug,
   initialPendingWishes,
   emptyMessage,
+  isSelf = true,
+  firstName = "your loved one",
 }: Props) {
   const [notes, setNotes] = useState<FeedNote[]>(initialNotes)
   const [composer, setComposer] = useState('')
@@ -280,8 +284,11 @@ export function CareFeedHubClient({
   const [pendingWishes, setPendingWishes] = useState<PendingWish[]>(initialPendingWishes)
   const [lastVisit, setLastVisit] = useState<number>(0)
   const [composerError, setComposerError] = useState<string | null>(null)
+  const [composerSuccess, setComposerSuccess] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const profileLoadIdRef = useRef(0)
+  const composerRef = useRef<HTMLTextAreaElement | null>(null)
+  const composerSuccessTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     const prev = Number(window.localStorage.getItem('kincare_care_feed_last_visit') ?? '0')
@@ -305,6 +312,12 @@ export function CareFeedHubClient({
     void loadNotes()
   }, [profileId])
 
+  useEffect(() => {
+    return () => {
+      if (composerSuccessTimerRef.current) clearTimeout(composerSuccessTimerRef.current)
+    }
+  }, [])
+
   const roots = sortTree(threadify(notes))
   const pinned = notes.filter((n) => n.is_pinned)
   const nonPinnedRoots = roots.filter((r) => !r.is_pinned)
@@ -322,9 +335,13 @@ export function CareFeedHubClient({
   ) {
     if (res.error) {
       setComposerError(res.error)
+      setComposerSuccess(null)
       return
     }
     setComposerError(null)
+    setComposerSuccess('✓ Posted to your Care Feed')
+    if (composerSuccessTimerRef.current) clearTimeout(composerSuccessTimerRef.current)
+    composerSuccessTimerRef.current = setTimeout(() => setComposerSuccess(null), 3000)
     if (res.data) {
       setNotes((prev) => [res.data as FeedNote, ...prev])
     } else {
@@ -461,6 +478,7 @@ export function CareFeedHubClient({
           </div>
           <div className="min-w-0 flex-1">
             <textarea
+              ref={composerRef}
               value={composer}
               onChange={(e) => setComposer(e.target.value)}
               placeholder="Share an update with your care circle..."
@@ -476,16 +494,34 @@ export function CareFeedHubClient({
                 Post
               </button>
             </div>
-            {composerError ? <p className="mt-2 text-sm text-red-500">{composerError}</p> : null}
+            {composerSuccess ? (
+              <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#4A7A5C]">
+                {composerSuccess}
+              </p>
+            ) : null}
+            {!composerSuccess && composerError ? <p className="mt-2 text-sm text-red-500">{composerError}</p> : null}
           </div>
         </div>
       </section>
 
       <section className="space-y-3">
         {pinned.length === 0 && nonPinnedRoots.length === 0 ? (
-          <p className="rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm text-[#5C6D5F]">
-            {emptyMessage ?? 'No posts yet.'}
-          </p>
+          <div className="rounded-xl border border-[#E8E0D8] bg-white px-4 py-4 text-center">
+            <p className="font-display text-lg font-medium text-[#1A2E22]">No posts yet</p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#5C6D5F]">
+              {emptyMessage ??
+                (isSelf
+                  ? "This is where your care circle shares updates. Post your first update to get the conversation started."
+                  : `This is where your circle shares updates about ${firstName}'s care. Be the first to post.`)}
+            </p>
+            <button
+              type="button"
+              onClick={() => composerRef.current?.focus()}
+              className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C]"
+            >
+              Post first update
+            </button>
+          </div>
         ) : null}
         {nonPinnedRoots.map((node) => (
           <ThreadedPost
@@ -518,7 +554,7 @@ export function CareFeedHubClient({
                 <button
                   type="button"
                   onClick={toggleWishes}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${wellEnabled ? 'bg-[#7BAE8A] text-white' : 'bg-white text-[#5C6D5F] border border-[#E8E0D8]'}`}
+                  className={`rounded-full px-3 py-1 text-sm font-semibold ${wellEnabled ? 'bg-[#7BAE8A] text-white' : 'bg-white text-[#5C6D5F] border border-[#E8E0D8]'}`}
                 >
                   {wellEnabled ? 'Enabled' : 'Disabled'}
                 </button>
@@ -530,7 +566,7 @@ export function CareFeedHubClient({
                   <button
                     type="button"
                     onClick={() => navigator.clipboard.writeText(shareUrl)}
-                    className="mt-2 rounded-lg border border-[#E8E0D8] px-3 py-1 text-xs text-[#5C6D5F] hover:text-[#1A2E22]"
+                    className="mt-2 rounded-lg border border-[#E8E0D8] px-3 py-1 text-sm text-[#5C6D5F] hover:text-[#1A2E22]"
                   >
                     Copy
                   </button>
@@ -553,14 +589,14 @@ export function CareFeedHubClient({
                       <button
                         type="button"
                         onClick={() => moderateWish(wish.id, 'approved')}
-                        className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4A7A5C]"
+                        className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#4A7A5C]"
                       >
                         Approve
                       </button>
                       <button
                         type="button"
                         onClick={() => moderateWish(wish.id, 'rejected')}
-                        className="rounded-lg border border-[#E8E0D8] px-3 py-1.5 text-xs text-[#5C6D5F] hover:text-[#1A2E22]"
+                        className="rounded-lg border border-[#E8E0D8] px-3 py-1.5 text-sm text-[#5C6D5F] hover:text-[#1A2E22]"
                       >
                         Reject
                       </button>

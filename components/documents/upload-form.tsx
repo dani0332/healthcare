@@ -28,9 +28,11 @@ export function UploadForm({ profileId }: Props) {
   const [category, setCategory] = useState('general')
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [progress, setProgress] = useState(0)
   const [isPending, startTransition] = useTransition()
   const progressTimer = useRef<ReturnType<typeof setInterval> | null>(null)
+  const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const fieldClass =
     'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2'
@@ -46,12 +48,14 @@ export function UploadForm({ profileId }: Props) {
   useEffect(() => {
     return () => {
       clearProgressTimer()
+      if (successTimer.current) clearTimeout(successTimer.current)
     }
   }, [])
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
+    setSuccessMessage(null)
 
     if (!file) {
       setError('Please choose a file to upload.')
@@ -81,14 +85,19 @@ export function UploadForm({ profileId }: Props) {
       if (result?.error) {
         setProgress(0)
         setError(result.error)
+        setSuccessMessage(null)
         return
       }
       setProgress(100)
+      setError(null)
+      setSuccessMessage(`✓ ${file.name} uploaded to your vault`)
       setName('')
       setDescription('')
       setCategory('general')
       setFile(null)
       setTimeout(() => setProgress(0), 400)
+      if (successTimer.current) clearTimeout(successTimer.current)
+      successTimer.current = setTimeout(() => setSuccessMessage(null), 3000)
       router.refresh()
     })
   }
@@ -186,6 +195,12 @@ export function UploadForm({ profileId }: Props) {
           </div>
         </div>
       )}
+
+      {successMessage ? (
+        <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#4A7A5C]">
+          {successMessage}
+        </p>
+      ) : null}
 
       <div className="border-t border-[#7BAE8A]/20 pt-6">
         <button

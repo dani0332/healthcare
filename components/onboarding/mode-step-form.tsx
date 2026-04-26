@@ -67,7 +67,7 @@ export function OnboardingModeStepForm() {
               setError(result.error)
               return
             }
-            router.push('/onboarding/profile')
+            router.push('/onboarding/preview')
             router.refresh()
           })
         }}

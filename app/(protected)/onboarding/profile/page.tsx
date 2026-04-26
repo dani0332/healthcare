@@ -39,7 +39,7 @@ export default async function OnboardingProfilePage() {
       description="You can always add more profiles later."
       primaryLabel="Save & Continue →"
       primaryFormId="onboarding-profile-form"
-      backHref="/onboarding/mode"
+      backHref="/onboarding/preview"
       skipHref="/onboarding/health-info?profile=skipped"
       skipLabel="Skip for now"
     >

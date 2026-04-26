@@ -45,10 +45,12 @@ export function SymptomForm({ profileId, onDone }: Props) {
   });
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
   const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const sevLabel = severity <= 3 ? "Mild" : severity <= 7 ? "Moderate" : "Severe";
   const hue = severityHue(severity);
@@ -56,6 +58,7 @@ export function SymptomForm({ profileId, onDone }: Props) {
   useEffect(() => {
     return () => {
       if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
     };
   }, [photoPreviewUrl]);
 
@@ -86,6 +89,7 @@ export function SymptomForm({ profileId, onDone }: Props) {
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSuccessMessage(null);
     setPhotoUploadError(null);
     const file = photoFile;
     startTransition(async () => {
@@ -99,6 +103,7 @@ export function SymptomForm({ profileId, onDone }: Props) {
       });
       if (res.error) {
         setError(res.error);
+        setSuccessMessage(null);
         return;
       }
       if (file && res.id) {
@@ -116,6 +121,10 @@ export function SymptomForm({ profileId, onDone }: Props) {
       setPhotoPreviewUrl(null);
       setPhotoFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
+      setError(null);
+      setSuccessMessage("✓ Symptom entry recorded");
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+      successTimerRef.current = setTimeout(() => setSuccessMessage(null), 3000);
       onDone?.();
       router.refresh();
     });
@@ -246,6 +255,12 @@ export function SymptomForm({ profileId, onDone }: Props) {
 
       {photoUploadError ? (
         <p role="alert" className="text-sm text-[#7a3d32]">{photoUploadError}</p>
+      ) : null}
+
+      {successMessage ? (
+        <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#4A7A5C]">
+          {successMessage}
+        </p>
       ) : null}
 
       <p className="text-xs text-[#8A9A8D]">For reference only. Consult your doctor for medical advice.</p>

@@ -1,8 +1,20 @@
 "use client";
 
-type Props = { tab: "bp" | "bs"; onLogClick: () => void; emptyMessage?: string };
+type Props = {
+  tab: "bp" | "bs";
+  onLogClick: () => void;
+  emptyMessage?: string;
+  isSelf?: boolean;
+  firstName?: string;
+};
 
-export function EmptyVitals({ tab, onLogClick, emptyMessage }: Props) {
+export function EmptyVitals({
+  tab,
+  onLogClick,
+  emptyMessage,
+  isSelf = true,
+  firstName = "your loved one",
+}: Props) {
   const isBp = tab === "bp";
   const ranges = isBp
     ? [
@@ -26,10 +38,13 @@ export function EmptyVitals({ tab, onLogClick, emptyMessage }: Props) {
           )}
         </div>
         <h3 className="font-display text-xl font-medium tracking-[-0.02em] text-[#1A2E22]">
-          {emptyMessage ?? `No ${isBp ? "blood pressure" : "blood sugar"} readings yet`}
+          No vitals recorded yet
         </h3>
         <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-[#5C6D5F]">
-          Log your first reading below. Patterns become visible after just a few entries.
+          {emptyMessage ??
+            (isSelf
+              ? "Start tracking your blood pressure and blood sugar to spot trends over time."
+              : `Log ${firstName}'s vitals to build a health picture your doctor will thank you for.`)}
         </p>
         <button
           type="button"

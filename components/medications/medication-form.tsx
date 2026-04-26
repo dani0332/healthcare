@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { createMedication } from "@/app/actions/medication";
 import { MedicationNameInput } from "@/components/medications/medication-name-input";
 import { fetchMedicationDetails } from "@/lib/fda";
@@ -20,7 +20,15 @@ export function MedicationForm({ profileId }: Props) {
   const [sideEffects, setSideEffects] = useState("");
   const [isFetchingDetails, setIsFetchingDetails] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    };
+  }, []);
 
   async function handleMedicationSelected(selectedName: string) {
     if (!selectedName.trim()) return;
@@ -42,7 +50,9 @@ export function MedicationForm({ profileId }: Props) {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSuccessMessage(null);
     startTransition(async () => {
+      const medicationName = name.trim();
       const result = await createMedication({
         profileId,
         name,
@@ -56,7 +66,23 @@ export function MedicationForm({ profileId }: Props) {
       });
       if (result?.error) {
         setError(result.error);
+        setSuccessMessage(null);
+        return;
       }
+      setError(null);
+      setSuccessMessage(`✓ ${medicationName} added successfully`);
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+      successTimerRef.current = setTimeout(() => {
+        setSuccessMessage(null);
+        setName("");
+        setDosage("");
+        setFrequency("");
+        setPrescribingDoctor("");
+        setPharmacy("");
+        setRefillDate("");
+        setUses("");
+        setSideEffects("");
+      }, 3000);
     });
   }
 
@@ -172,7 +198,7 @@ export function MedicationForm({ profileId }: Props) {
         <label className={labelClass} htmlFor="med-uses">
           Uses
           {isFetchingDetails ? (
-            <span className="ml-2 text-xs font-normal text-[#7BAE8A]">
+            <span className="ml-2 text-sm font-normal text-[#7BAE8A]">
               Loading from FDA…
             </span>
           ) : null}
@@ -204,7 +230,7 @@ export function MedicationForm({ profileId }: Props) {
       </div>
 
       <div className="flex flex-col gap-3 border-t border-[#7BAE8A]/20 pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-[#5c6d5f]">
+        <p className="text-sm text-[#5c6d5f]">
           Fields marked with <span className="text-[#b85a2c]">*</span> are required. You can edit
           or add a photo later from your records.
         </p>
@@ -226,6 +252,11 @@ export function MedicationForm({ profileId }: Props) {
           )}
         </button>
       </div>
+      {successMessage ? (
+        <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#4A7A5C]">
+          {successMessage}
+        </p>
+      ) : null}
     </form>
   );
 }

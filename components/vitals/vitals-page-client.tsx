@@ -28,6 +28,8 @@ type Props = {
   vitals: VitalRow[];
   currentUserId: string;
   emptyMessage: string;
+  isSelf?: boolean;
+  firstName?: string;
 };
 
 function formatWhen(iso: string) {
@@ -57,7 +59,15 @@ function openPrintableHtml(title: string, innerHtml: string) {
   w.print();
 }
 
-export function VitalsPageClient({ profileId, profileName, vitals, currentUserId, emptyMessage }: Props) {
+export function VitalsPageClient({
+  profileId,
+  profileName,
+  vitals,
+  currentUserId,
+  emptyMessage,
+  isSelf = true,
+  firstName = "your loved one",
+}: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("bp");
   const [moreOpen, setMoreOpen] = useState(false);
@@ -341,6 +351,8 @@ export function VitalsPageClient({ profileId, profileName, vitals, currentUserId
         <EmptyVitals
           tab={tab}
           emptyMessage={emptyMessage}
+          isSelf={isSelf}
+          firstName={firstName}
           onLogClick={() => formAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
         />
       ) : null}

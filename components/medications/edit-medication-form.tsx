@@ -189,9 +189,9 @@ export function EditMedicationForm({ medicationId, initialValues }: Props) {
 
       <div className="flex flex-col gap-3 border-t border-[#7BAE8A]/20 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs text-[#5c6d5f]">Changes are saved securely and reflected across KinCare.</p>
+          <p className="text-sm text-[#5c6d5f]">Changes are saved securely and reflected across KinCare.</p>
           {hasUnsavedChanges && !isPending ? (
-            <p className="mt-1 text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
+            <p className="mt-1 text-sm font-medium text-[#8b4a24]">You have unsaved changes.</p>
           ) : null}
         </div>
         <button

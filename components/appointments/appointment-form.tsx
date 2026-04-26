@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createAppointment } from "@/app/actions/appointment";
 
@@ -18,11 +18,20 @@ export function AppointmentForm({ profileId }: Props) {
   const [appointmentTime, setAppointmentTime] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    };
+  }, []);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSuccessMessage(null);
     startTransition(async () => {
       const result = await createAppointment({
         profileId,
@@ -37,10 +46,23 @@ export function AppointmentForm({ profileId }: Props) {
 
       if (result?.error) {
         setError(result.error);
+        setSuccessMessage(null);
         return;
       }
 
-      router.push(`/appointments?profileId=${encodeURIComponent(profileId)}`);
+      setError(null);
+      setSuccessMessage("✓ Appointment saved to your calendar");
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+      successTimerRef.current = setTimeout(() => {
+        setSuccessMessage(null);
+        setTitle("");
+        setDoctorName("");
+        setSpecialty("");
+        setLocation("");
+        setAppointmentDate("");
+        setAppointmentTime("");
+        setNotes("");
+      }, 3000);
       router.refresh();
     });
   }
@@ -178,6 +200,11 @@ export function AppointmentForm({ profileId }: Props) {
           )}
         </button>
       </div>
+      {successMessage ? (
+        <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#4A7A5C]">
+          {successMessage}
+        </p>
+      ) : null}
     </form>
   );
 }

@@ -44,13 +44,13 @@ export function TodaysMedicationsSummary({ profileId, elderName, scheduledDate, 
                 router.refresh();
               });
             }}
-            className="rounded-full bg-[#7BAE8A] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-full bg-[#7BAE8A] px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Mark all taken
           </button>
           <Link
             href={`/medications/today?profileId=${encodeURIComponent(profileId)}`}
-            className="rounded-full border border-[#7BAE8A] bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] hover:bg-[#EBF4EE]"
+            className="rounded-full border border-[#7BAE8A] bg-white px-3 py-1.5 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]"
           >
             Open checklist
           </Link>

@@ -65,14 +65,14 @@ export function BillRowActions({ billId, status }: Props) {
 
   return (
     <div className="flex flex-col items-end gap-2">
-      {error && <p className="max-w-[200px] text-right text-xs text-[#9b4336]">{error}</p>}
+      {error && <p className="max-w-[200px] text-right text-sm text-[#9b4336]">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         {canMarkPaid && (
           <button
             type="button"
             onClick={handleMarkPaid}
             disabled={isPending}
-            className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#6a9e7a] disabled:opacity-60"
+            className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#6a9e7a] disabled:opacity-60"
           >
             Mark as Paid
           </button>
@@ -82,7 +82,7 @@ export function BillRowActions({ billId, status }: Props) {
             type="button"
             onClick={handleMarkDue}
             disabled={isPending}
-            className="rounded-lg border border-[#7BAE8A] bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] hover:bg-[#7BAE8A]/10 disabled:opacity-60"
+            className="rounded-lg border border-[#7BAE8A] bg-white px-3 py-1.5 text-sm font-semibold text-[#45785A] hover:bg-[#7BAE8A]/10 disabled:opacity-60"
           >
             Mark as Due
           </button>
@@ -91,7 +91,7 @@ export function BillRowActions({ billId, status }: Props) {
           type="button"
           onClick={handleDelete}
           disabled={isPending}
-          className="rounded-lg border border-[#c45c4a]/35 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] hover:bg-[#fdf4f2] disabled:opacity-60"
+          className="rounded-lg border border-[#c45c4a]/35 bg-white px-3 py-1.5 text-sm font-semibold text-[#9b4336] hover:bg-[#fdf4f2] disabled:opacity-60"
         >
           Delete
         </button>

@@ -59,7 +59,7 @@ const comparison: ComparisonSection[] = [
       { feature: "Appointments calendar", free: "Yes", premium: "Yes", family: "Yes" },
       { feature: "Notes feed", free: "Yes", premium: "Yes", family: "Yes" },
       { feature: "Bill tracker", free: "Basic", premium: "With alerts", family: "With alerts" },
-      { feature: "AI Ask", free: "No", premium: "50 / month", family: "100 / month" },
+      { feature: "AI Ask", free: "5 / month", premium: "50 / month", family: "100 / month" },
     ],
   },
   {
@@ -224,7 +224,7 @@ export default function PricingPage() {
               },
               {
                 q: "Is KinCare HIPAA compliant?",
-                a: "Yes. KinCare uses AES-256 encryption at rest and TLS 1.3 in transit. We have Business Associate Agreements with all vendors who handle health data. Your family's information is treated with the highest level of care.",
+                a: "KinCare is built with HIPAA compliance in mind. We use AES-256 encryption at rest and TLS in transit to protect your family's health data. Our full HIPAA certification and Business Associate Agreement process is currently in progress — we will update this page when complete.",
               },
               {
                 q: "Do you offer discounts for caregiving organizations?",

@@ -75,6 +75,36 @@ export async function setUserMode(
   return { success: true }
 }
 
+export async function dismissChecklist(): Promise<{ error: string } | { success: true }> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { error: 'Please sign in again.' }
+  }
+
+  const { error } = await supabase
+    .from('user_preferences')
+    .upsert(
+      {
+        user_id: user.id,
+        onboarding_checklist_dismissed: true,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' },
+    )
+
+  if (error) {
+    console.error('dismissChecklist upsert error:', error.message)
+    return { error: 'We could not dismiss the checklist. Please try again.' }
+  }
+
+  revalidatePath('/dashboard')
+  return { success: true }
+}
+
 export async function createCareProfileOnboarding(
   input: CreateOnboardingProfileInput,
 ): Promise<{ error: string } | undefined> {
