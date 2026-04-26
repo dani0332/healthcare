@@ -187,7 +187,7 @@ export function DashboardBriefingShell(props: Props) {
         <ProfileSwitcherBar profiles={props.profiles} activeProfileId={activeProfileId} onSwitch={handleProfileSwitch} />
 
         <section className="overflow-hidden rounded-b-2xl border border-t-0 border-[#E2DAD2] bg-white">
-          <div className="flex items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px]">
+          <Link href="/medications" className="flex cursor-pointer items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
             <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#EBF4EE]">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth="1.9" aria-hidden>
                 <rect x="3" y="8" width="18" height="8" rx="4" />
@@ -223,13 +223,10 @@ export function DashboardBriefingShell(props: Props) {
                   ) : null}
                 </div>
               ) : null}
-              <a href="/medications" className="mt-0.5 block text-[11px] text-[#4A7A5C] hover:underline">
-                View medication tracker →
-              </a>
             </div>
-          </div>
+          </Link>
 
-        <div className="flex items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px]">
+        <Link href="/appointments" className="flex cursor-pointer items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
           <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#FDF3EC]">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C47A3A" strokeWidth="1.9" aria-hidden>
               <rect x="4" y="5" width="16" height="15" rx="2" />
@@ -248,9 +245,6 @@ export function DashboardBriefingShell(props: Props) {
                 <p className="mt-1 text-sm text-[#5C6D5F]">
                   {[props.appointmentToday.provider, props.appointmentToday.location].filter(Boolean).join(" · ")}
                 </p>
-                <a href="/appointments" className="mt-0.5 block text-[11px] text-[#4A7A5C] hover:underline">
-                  View appointment details →
-                </a>
               </>
             ) : (
               <>
@@ -264,9 +258,9 @@ export function DashboardBriefingShell(props: Props) {
               </>
             )}
           </div>
-        </div>
+        </Link>
 
-        <div className="flex items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px]">
+        <Link href="/care-feed" className="flex cursor-pointer items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
           <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#EBF1FB]">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563A0" strokeWidth="1.9" aria-hidden>
               <path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-4 3v-3H7a3 3 0 0 1-3-3V7Z" />
@@ -284,9 +278,6 @@ export function DashboardBriefingShell(props: Props) {
                 {props.unreadFeedPostedBy ? (
                   <p className="mt-1 text-sm text-[#5C6D5F]">Latest post by {props.unreadFeedPostedBy}</p>
                 ) : null}
-                <a href="/care-feed" className="mt-0.5 block text-[11px] text-[#4A7A5C] hover:underline">
-                  Read updates →
-                </a>
               </>
             ) : (
               <>
@@ -295,9 +286,9 @@ export function DashboardBriefingShell(props: Props) {
               </>
             )}
           </div>
-        </div>
+        </Link>
 
-        <div className="flex items-start gap-[14px] px-[18px] py-[13px]">
+        <Link href="/vitals" className="flex cursor-pointer items-start gap-[14px] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
           <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#F3EEE8]">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#888780" strokeWidth="1.9" aria-hidden>
               <path d="M4 16l5-5 4 3 7-8" />
@@ -316,9 +307,6 @@ export function DashboardBriefingShell(props: Props) {
                   Last reading {formatRecordedAt(props.latestBP?.recordedAt ?? props.latestBS?.recordedAt ?? null)}
                   {vitalsSummary ? ` · ${vitalsSummary}` : ""}
                 </p>
-                <a href="/vitals" className="mt-0.5 block text-[11px] text-[#4A7A5C] hover:underline">
-                  Log a reading →
-                </a>
               </>
             ) : (
               <>
@@ -328,12 +316,12 @@ export function DashboardBriefingShell(props: Props) {
               </>
             )}
           </div>
-        </div>
+        </Link>
         </section>
       </div>
 
       <section className="mt-[14px] grid grid-cols-3 gap-[12px]">
-        <article className="rounded-[14px] border border-[#E2DAD2] bg-white p-[15px_17px]">
+        <Link href="/medications" className="block rounded-[14px] border border-[#E2DAD2] bg-white p-[15px_17px] cursor-pointer hover:shadow-sm transition-all hover:border-[#7BAE8A]">
           <div className="flex items-start justify-between gap-2">
             <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-[#EBF4EE]">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth="1.9" aria-hidden>
@@ -350,9 +338,9 @@ export function DashboardBriefingShell(props: Props) {
           <div className="mt-3 h-[3px] rounded bg-[#E8E0D8]">
             <div className="h-[3px] rounded bg-[#7BAE8A]" style={{ width: `${Math.max(0, Math.min(100, medicationAdherence))}%` }} />
           </div>
-        </article>
+        </Link>
 
-        <article className="rounded-[14px] border border-[#E2DAD2] bg-white p-[15px_17px]">
+        <Link href="/appointments" className="block rounded-[14px] border border-[#E2DAD2] bg-white p-[15px_17px] cursor-pointer hover:shadow-sm transition-all hover:border-[#F2A97E]">
           <div className="flex items-start justify-between gap-2">
             <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-[#FDF3EC]">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C47A3A" strokeWidth="1.9" aria-hidden>
@@ -369,9 +357,9 @@ export function DashboardBriefingShell(props: Props) {
           <div className="mt-3 h-[3px] rounded bg-[#E8E0D8]">
             <div className="h-[3px] rounded bg-[#F2A97E]" style={{ width: `${Math.max(6, appointmentBarWidth)}%` }} />
           </div>
-        </article>
+        </Link>
 
-        <article className="rounded-[14px] border border-[#E2DAD2] bg-white p-[15px_17px]">
+        <Link href="/circle" className="block rounded-[14px] border border-[#E2DAD2] bg-white p-[15px_17px] cursor-pointer hover:shadow-sm transition-all hover:border-[#7BAE8A]">
           <div className="flex items-start justify-between gap-2">
             <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-[#EBF1FB]">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563A0" strokeWidth="1.9" aria-hidden>
@@ -387,7 +375,7 @@ export function DashboardBriefingShell(props: Props) {
           <div className="mt-3 h-[3px] rounded bg-[#E8E0D8]">
             <div className="h-[3px] w-full rounded bg-[#7BAE8A]" />
           </div>
-        </article>
+        </Link>
       </section>
 
       {props.checklistSlot ? <div className="mt-[14px]">{props.checklistSlot}</div> : null}
