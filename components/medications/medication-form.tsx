@@ -16,6 +16,7 @@ export function MedicationForm({ profileId }: Props) {
   const [prescribingDoctor, setPrescribingDoctor] = useState("");
   const [pharmacy, setPharmacy] = useState("");
   const [refillDate, setRefillDate] = useState("");
+  const [refillsRemaining, setRefillsRemaining] = useState("");
   const [uses, setUses] = useState("");
   const [sideEffects, setSideEffects] = useState("");
   const [isFetchingDetails, setIsFetchingDetails] = useState(false);
@@ -61,6 +62,7 @@ export function MedicationForm({ profileId }: Props) {
         prescribingDoctor,
         pharmacy,
         refillDate,
+        refillsRemaining: refillsRemaining.trim() ? Number(refillsRemaining) : null,
         uses,
         sideEffects,
       });
@@ -80,6 +82,7 @@ export function MedicationForm({ profileId }: Props) {
         setPrescribingDoctor("");
         setPharmacy("");
         setRefillDate("");
+        setRefillsRemaining("");
         setUses("");
         setSideEffects("");
       }, 3000);
@@ -192,6 +195,25 @@ export function MedicationForm({ profileId }: Props) {
           onChange={(e) => setRefillDate(e.target.value)}
           className={fieldClass}
         />
+      </div>
+
+      <div>
+        <label className={labelClass} htmlFor="med-refills-remaining">
+          Refills remaining
+        </label>
+        <input
+          id="med-refills-remaining"
+          name="refillsRemaining"
+          type="number"
+          min={0}
+          max={99}
+          step={1}
+          value={refillsRemaining}
+          onChange={(e) => setRefillsRemaining(e.target.value)}
+          className={fieldClass}
+          placeholder="e.g. 3"
+        />
+        <p className="mt-1 text-xs text-[#5C6D5F]">How many refills are left on this prescription</p>
       </div>
 
       <div>

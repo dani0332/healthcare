@@ -10,6 +10,7 @@ type MedicationDueTodayItem = {
   name: string;
   dosage: string | null;
   scheduledTime?: string;
+  refillsRemaining?: number | null;
 };
 
 type AllProfileItem = {
@@ -159,72 +160,74 @@ export function DashboardBriefingShell(props: Props) {
 
   return (
     <>
-      <section className="flex items-end justify-between bg-[#1A2E22] px-6 pb-5 pt-5">
-        <div>
-          <p className="mb-[7px] text-[10px] uppercase tracking-[0.07em] text-white/32">{props.dayDateLabel}</p>
-          <h2 className="font-display whitespace-pre-line text-[22px] font-medium leading-[1.15] tracking-[-0.4px] text-white">
-            {props.greeting}
-          </h2>
-          <div className="mt-[10px] flex items-center gap-[10px]">
-            <span className="text-[11px] text-white/35">HIPAA secure · Encrypted</span>
-            {!props.isSelfProfile ? (
-              <>
-                <span className="h-[3px] w-[3px] rounded-full bg-white/20" aria-hidden />
-                <span className="inline-flex items-center gap-1.5 text-[11px] text-white/35">
-                  <span className="flex h-[16px] w-[16px] items-center justify-center rounded-full bg-[#4A7A5C] text-[9px] text-white">
-                    {props.caregiverInitials}
+      <div className="overflow-hidden rounded-2xl bg-[#1A2E22]">
+        <section className="flex items-end justify-between px-6 pb-5 pt-5">
+          <div>
+            <p className="mb-[7px] text-[10px] uppercase tracking-[0.07em] text-white/32">{props.dayDateLabel}</p>
+            <h2 className="font-display whitespace-pre-line text-[22px] font-medium leading-[1.15] tracking-[-0.4px] text-white">
+              {props.greeting}
+            </h2>
+            <div className="mt-[10px] flex items-center gap-[10px]">
+              <span className="text-[11px] text-white/35">HIPAA secure · Encrypted</span>
+              {!props.isSelfProfile ? (
+                <>
+                  <span className="h-[3px] w-[3px] rounded-full bg-white/20" aria-hidden />
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-white/35">
+                    <span className="flex h-[16px] w-[16px] items-center justify-center rounded-full bg-[#4A7A5C] text-[9px] text-white">
+                      {props.caregiverInitials}
+                    </span>
+                    Managed by {props.caregiverName}
                   </span>
-                  Managed by {props.caregiverName}
-                </span>
-              </>
-            ) : null}
+                </>
+              ) : null}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <ProfileSwitcherBar profiles={props.profiles} activeProfileId={activeProfileId} onSwitch={handleProfileSwitch} />
+        <ProfileSwitcherBar profiles={props.profiles} activeProfileId={activeProfileId} onSwitch={handleProfileSwitch} />
 
-      <section className="overflow-hidden rounded-b-2xl border border-t-0 border-[#E2DAD2] bg-white">
-        <div className="flex items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px]">
-          <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#EBF4EE]">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth="1.9" aria-hidden>
-              <rect x="3" y="8" width="18" height="8" rx="4" />
-              <path d="M8 8l8 8" />
-            </svg>
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-[#1A2E22]">
-              {props.medicationsDueTodayCount > 0
-                ? `${props.medicationsDueTodayCount} medication${props.medicationsDueTodayCount === 1 ? "" : "s"} due today`
-                : "No medications due today"}
-            </p>
-            <p
-              className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] ${
-                props.hasOverdueMeds ? "bg-[#FCEBEB] text-[#A32D2D]" : "bg-[#EBF4EE] text-[#3B6B4E]"
-              }`}
-            >
-              {props.hasOverdueMeds ? "Overdue" : "On schedule"}
-            </p>
-            {medicationsPills.length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {medicationsPills.map((m, idx) => (
-                  <span key={`${m.name}-${idx}`} className="rounded-full bg-[#EBF4EE] px-[9px] py-[3px] text-[10px] font-medium text-[#3B6B4E]">
-                    {m.name}
-                    {m.scheduledTime ? ` · ${m.scheduledTime}` : ""}
-                  </span>
-                ))}
-                {moreMedsCount > 0 ? (
-                  <span className="rounded-full bg-[#EBF4EE] px-[9px] py-[3px] text-[10px] font-medium text-[#3B6B4E]">
-                    + {moreMedsCount} more this week
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
-            <a href="/medications" className="mt-0.5 block text-[11px] text-[#4A7A5C] hover:underline">
-              View medication tracker →
-            </a>
+        <section className="overflow-hidden rounded-b-2xl border border-t-0 border-[#E2DAD2] bg-white">
+          <div className="flex items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px]">
+            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#EBF4EE]">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth="1.9" aria-hidden>
+                <rect x="3" y="8" width="18" height="8" rx="4" />
+                <path d="M8 8l8 8" />
+              </svg>
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-[#1A2E22]">
+                {props.medicationsDueTodayCount > 0
+                  ? `${props.medicationsDueTodayCount} medication${props.medicationsDueTodayCount === 1 ? "" : "s"} due today`
+                  : "No medications due today"}
+              </p>
+              <p
+                className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] ${
+                  props.hasOverdueMeds ? "bg-[#FCEBEB] text-[#A32D2D]" : "bg-[#EBF4EE] text-[#3B6B4E]"
+                }`}
+              >
+                {props.hasOverdueMeds ? "Overdue" : "On schedule"}
+              </p>
+              {medicationsPills.length > 0 ? (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {medicationsPills.map((m, idx) => (
+                    <span key={`${m.name}-${idx}`} className="rounded-full bg-[#EBF4EE] px-[9px] py-[3px] text-[10px] font-medium text-[#3B6B4E]">
+                      {m.name}
+                      {m.scheduledTime ? ` · ${m.scheduledTime}` : ""}
+                      {m.refillsRemaining != null && m.refillsRemaining <= 1 ? " ⚠" : ""}
+                    </span>
+                  ))}
+                  {moreMedsCount > 0 ? (
+                    <span className="rounded-full bg-[#EBF4EE] px-[9px] py-[3px] text-[10px] font-medium text-[#3B6B4E]">
+                      + {moreMedsCount} more this week
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+              <a href="/medications" className="mt-0.5 block text-[11px] text-[#4A7A5C] hover:underline">
+                View medication tracker →
+              </a>
+            </div>
           </div>
-        </div>
 
         <div className="flex items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px]">
           <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#FDF3EC]">
@@ -326,7 +329,8 @@ export function DashboardBriefingShell(props: Props) {
             )}
           </div>
         </div>
-      </section>
+        </section>
+      </div>
 
       <section className="mt-[14px] grid grid-cols-3 gap-[12px]">
         <article className="rounded-[14px] border border-[#E2DAD2] bg-white p-[15px_17px]">

@@ -16,6 +16,7 @@ type MedicationRow = {
   prescribing_doctor: string | null;
   pharmacy: string | null;
   refill_date: string | null;
+  refills_remaining: number | null;
   uses: string | null;
   side_effects: string | null;
   is_active: boolean | null;
@@ -35,7 +36,7 @@ export default async function EditMedicationPage({ params }: Props) {
 
   const { data: medication, error: medError } = await supabase
     .from("medications")
-    .select("id, profile_id, name, dosage, frequency, prescribing_doctor, pharmacy, refill_date, uses, side_effects, is_active")
+    .select("id, profile_id, name, dosage, frequency, prescribing_doctor, pharmacy, refill_date, refills_remaining, uses, side_effects, is_active")
     .eq("id", medicationId)
     .single();
 
@@ -84,6 +85,7 @@ export default async function EditMedicationPage({ params }: Props) {
               prescribingDoctor: med.prescribing_doctor ?? "",
               pharmacy: med.pharmacy ?? "",
               refillDate: med.refill_date ?? "",
+              refillsRemaining: med.refills_remaining ?? null,
               uses: med.uses ?? "",
               sideEffects: med.side_effects ?? "",
               isActive: med.is_active !== false,

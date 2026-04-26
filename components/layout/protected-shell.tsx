@@ -242,6 +242,7 @@ export function ProtectedShell({
 }: Props) {
   const pathname = usePathname();
   const isOnboarding = (pathname ?? "").startsWith("/onboarding");
+  const isDashboardRoute = pathname === "/dashboard" || pathname === "/";
 
   const pageTitle = pageTitleFromPath(pathname ?? "");
 
@@ -500,15 +501,21 @@ export function ProtectedShell({
           </div>
 
           <div className="hidden flex-wrap items-center gap-3 px-4 py-3 sm:px-6 md:flex">
-            <h1 className="font-display min-w-0 flex-1 text-lg font-medium tracking-[-0.02em] text-[#1A2E22] sm:text-xl md:max-w-[200px]">
-            {pageTitle}
-            </h1>
+            {!isDashboardRoute ? (
+              <>
+                <h1 className="font-display min-w-0 flex-1 text-lg font-medium tracking-[-0.02em] text-[#1A2E22] sm:text-xl md:max-w-[200px]">
+                  {pageTitle}
+                </h1>
 
-            <p className="order-last w-full text-center text-sm text-[#5C6D5F] sm:order-none sm:flex-1 sm:whitespace-nowrap md:text-[15px]">
-            {greetingLine}
-            </p>
+                <p className="order-last w-full text-center text-sm text-[#5C6D5F] sm:order-none sm:flex-1 sm:whitespace-nowrap md:text-[15px]">
+                  {greetingLine}
+                </p>
+              </>
+            ) : (
+              <div className="min-w-0 flex-1" />
+            )}
 
-            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+            <div className={`flex shrink-0 items-center gap-2 sm:gap-3 ${isDashboardRoute ? "" : "ml-auto"}`}>
               <span className="hidden items-center gap-1.5 rounded-full border border-[#7BAE8A]/30 bg-[#EBF4EE] px-2.5 py-1 text-xs font-medium text-[#4A7A5C] sm:inline-flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#7BAE8A]" aria-hidden />
                 HIPAA Secure

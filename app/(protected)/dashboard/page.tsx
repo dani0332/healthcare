@@ -90,6 +90,7 @@ type MedicationDueTodayItem = {
   name: string;
   dosage: string | null;
   scheduledTime?: string;
+  refillsRemaining?: number | null;
 };
 
 type AllProfileItem = {
@@ -553,7 +554,7 @@ export default async function DashboardPage({ searchParams }: Props) {
   if (activeProfileId) {
     const { data: dueDoses } = await supabase
       .from("medication_doses")
-      .select("medication_id, taken, scheduled_time, medications(name, dosage)")
+      .select("medication_id, taken, scheduled_time, medications(name, dosage, refills_remaining)")
       .eq("profile_id", activeProfileId)
       .eq("scheduled_date", todayYmd)
       .neq("taken", true);
@@ -562,7 +563,7 @@ export default async function DashboardPage({ searchParams }: Props) {
       medication_id: string;
       taken: boolean | null;
       scheduled_time: string | null;
-      medications?: { name?: string | null; dosage?: string | null } | null;
+      medications?: { name?: string | null; dosage?: string | null; refills_remaining?: number | null } | null;
     }[];
     dueMedicationCount = dueRows.length;
     hasOverdueMeds = dueRows.some((row) => {
@@ -582,17 +583,19 @@ export default async function DashboardPage({ searchParams }: Props) {
           name: row.medications?.name?.trim() || "Medication",
           dosage: row.medications?.dosage?.trim() || null,
           scheduledTime: row.scheduled_time ?? undefined,
+          refillsRemaining: row.medications?.refills_remaining ?? null,
         }));
     } else {
       const { data: fallbackMeds } = await supabase
         .from("medications")
-        .select("name, dosage")
+        .select("name, dosage, refills_remaining")
         .eq("profile_id", activeProfileId)
         .eq("is_active", true)
         .limit(5);
-      medicationsDueToday = ((fallbackMeds ?? []) as { name: string; dosage: string | null }[]).map((m) => ({
+      medicationsDueToday = ((fallbackMeds ?? []) as { name: string; dosage: string | null; refills_remaining: number | null }[]).map((m) => ({
         name: m.name,
         dosage: m.dosage,
+        refillsRemaining: m.refills_remaining ?? null,
       }));
     }
 

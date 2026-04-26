@@ -26,6 +26,7 @@ type MedicationRow = {
   prescribing_doctor: string | null;
   pharmacy: string | null;
   refill_date: string | null;
+  refills_remaining: number | null;
   uses: string | null;
   side_effects: string | null;
   is_active: boolean | null;
@@ -79,6 +80,31 @@ function relativeTime(iso: string) {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+function refillsRemainingMeta(value: number | null): {
+  text: string;
+  className: string;
+} {
+  if (value == null) {
+    return { text: "Not specified", className: "text-[#5C6D5F]" };
+  }
+  if (value === 0) {
+    return {
+      text: "✕ No refills remaining — contact prescriber",
+      className: "text-[#A32D2D]",
+    };
+  }
+  if (value === 1) {
+    return {
+      text: "⚠ 1 refill left — contact prescriber soon",
+      className: "text-[#B06A2A]",
+    };
+  }
+  return {
+    text: `${value} refills left`,
+    className: "text-[#3B6B4E]",
+  };
+}
+
 export default async function MedicationDetailPage({ params, searchParams }: Props) {
   const { id } = await params;
   const query = await searchParams;
@@ -116,6 +142,7 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
       ? med.generic_name.trim()
       : null;
   const medDays = daysUntil(med.refill_date);
+  const refillsMeta = refillsRemainingMeta(med.refills_remaining);
 
   const { data: matchingNotes } = await supabase
     .from("notes")
@@ -211,6 +238,7 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
             <dl className="mt-3 space-y-2 text-sm text-[#5C6D5F]">
               <div className="flex justify-between gap-2"><dt>Prescriber</dt><dd className="font-medium text-[#1A2E22]">{med.prescribing_doctor || "Not set"}</dd></div>
               <div className="flex justify-between gap-2"><dt>Pharmacy</dt><dd className="font-medium text-[#1A2E22]">{med.pharmacy || "Not set"}</dd></div>
+              <div className="flex justify-between gap-2"><dt>Refills remaining</dt><dd className={`font-medium text-right ${refillsMeta.className}`}>{refillsMeta.text}</dd></div>
               <div className="flex items-center justify-between gap-2"><dt>Refill</dt><dd>{refillBadge(medDays)}</dd></div>
             </dl>
           </article>
@@ -270,6 +298,7 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
             medicationId={med.id}
             refillDate={med.refill_date}
             daysToRefill={medDays}
+            refillsRemaining={med.refills_remaining}
           />
         </div>
 

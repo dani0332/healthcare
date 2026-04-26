@@ -30,6 +30,7 @@ type MedicationRow = {
   prescribing_doctor: string | null;
   pharmacy: string | null;
   refill_date: string | null;
+  refills_remaining: number | null;
   side_effects: string | null;
   is_active: boolean | null;
 };
@@ -129,6 +130,15 @@ function MedicationCard({
 }) {
   const dosageLine = [med.dosage?.trim(), med.frequency?.trim()].filter(Boolean).join(" · ") || "—";
   const urgency = refillUrgency(med.refill_date, now);
+  const refillsRemaining = med.refills_remaining;
+  const refillState =
+    refillsRemaining == null
+      ? null
+      : refillsRemaining === 0
+        ? "none"
+        : refillsRemaining === 1
+          ? "low"
+          : "ok";
 
   return (
     <article
@@ -161,6 +171,44 @@ function MedicationCard({
             <p className="mt-1 text-sm text-[#5C6D5F]">
               <span className="font-medium text-[#1A2E22]">Pharmacy:</span> {med.pharmacy.trim()}
             </p>
+          ) : null}
+          {refillState ? (
+            <div className="mt-2 border-t border-[#F0EAE4] pt-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    className="h-3.5 w-3.5 text-[#5C6D5F]"
+                    aria-hidden
+                  >
+                    <path d="M21 12a9 9 0 0 1-15.5 6.36M3 12a9 9 0 0 1 15.5-6.36" />
+                    <path d="M3 17v1h1M20 6h1v1" />
+                  </svg>
+                  <span className="text-xs text-[#5C6D5F]">Refills remaining</span>
+                </div>
+                {refillState === "ok" ? (
+                  <span className="rounded-full bg-[#EBF4EE] px-2 py-0.5 text-xs font-medium text-[#3B6B4E]">
+                    {refillsRemaining} refills left
+                  </span>
+                ) : refillState === "low" ? (
+                  <span className="rounded-full bg-[#FDF3EC] px-2 py-0.5 text-xs font-medium text-[#B06A2A]">
+                    ⚠ 1 refill left — contact prescriber soon
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-[#FCEBEB] px-2 py-0.5 text-xs font-medium text-[#A32D2D]">
+                    ✕ No refills remaining
+                  </span>
+                )}
+              </div>
+              {refillState === "none" ? (
+                <p className="mt-1 text-xs text-[#A32D2D]">Contact your prescriber for a new prescription</p>
+              ) : null}
+            </div>
           ) : null}
           <div className="mt-3">
             <RefillBadge refillDate={med.refill_date} now={now} />
@@ -258,7 +306,7 @@ export default async function MedicationsListPage({ searchParams }: Props) {
   const { data: activeRows, error: medError } = await supabase
     .from("medications")
     .select(
-      "id, name, dosage, frequency, prescribing_doctor, pharmacy, refill_date, side_effects, is_active",
+      "id, name, dosage, frequency, prescribing_doctor, pharmacy, refill_date, refills_remaining, side_effects, is_active",
     )
     .eq("profile_id", profileId)
     .eq("is_active", true)
@@ -267,7 +315,7 @@ export default async function MedicationsListPage({ searchParams }: Props) {
   const { data: inactiveRows } = await supabase
     .from("medications")
     .select(
-      "id, name, dosage, frequency, prescribing_doctor, pharmacy, refill_date, side_effects, is_active",
+      "id, name, dosage, frequency, prescribing_doctor, pharmacy, refill_date, refills_remaining, side_effects, is_active",
     )
     .eq("profile_id", profileId)
     .eq("is_active", false)

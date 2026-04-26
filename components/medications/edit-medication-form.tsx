@@ -12,6 +12,7 @@ type Props = {
     prescribingDoctor: string;
     pharmacy: string;
     refillDate: string;
+    refillsRemaining: number | null;
     uses: string;
     sideEffects: string;
     isActive: boolean;
@@ -25,6 +26,9 @@ export function EditMedicationForm({ medicationId, initialValues }: Props) {
   const [prescribingDoctor, setPrescribingDoctor] = useState(initialValues.prescribingDoctor);
   const [pharmacy, setPharmacy] = useState(initialValues.pharmacy);
   const [refillDate, setRefillDate] = useState(initialValues.refillDate);
+  const [refillsRemaining, setRefillsRemaining] = useState(
+    initialValues.refillsRemaining != null ? String(initialValues.refillsRemaining) : "",
+  );
   const [uses, setUses] = useState(initialValues.uses);
   const [sideEffects, setSideEffects] = useState(initialValues.sideEffects);
   const [isActive, setIsActive] = useState(initialValues.isActive);
@@ -41,11 +45,12 @@ export function EditMedicationForm({ medicationId, initialValues }: Props) {
         prescribingDoctor,
         pharmacy,
         refillDate,
+        refillsRemaining,
         uses,
         sideEffects,
         isActive,
       }),
-    [name, dosage, frequency, prescribingDoctor, pharmacy, refillDate, uses, sideEffects, isActive],
+    [name, dosage, frequency, prescribingDoctor, pharmacy, refillDate, refillsRemaining, uses, sideEffects, isActive],
   );
   const hasUnsavedChanges = initialSnapshot !== currentSnapshot;
 
@@ -94,6 +99,7 @@ export function EditMedicationForm({ medicationId, initialValues }: Props) {
         prescribingDoctor,
         pharmacy,
         refillDate,
+        refillsRemaining: refillsRemaining.trim() ? Number(refillsRemaining) : null,
         uses,
         sideEffects,
         isActive,
@@ -168,6 +174,24 @@ export function EditMedicationForm({ medicationId, initialValues }: Props) {
           <label className={labelClass} htmlFor="med-refill">Refill date</label>
           <input id="med-refill" type="date" value={refillDate} onChange={(e) => setRefillDate(e.target.value)} className={inputClass} />
         </div>
+        <div>
+          <label className={labelClass} htmlFor="med-refills-remaining">Refills remaining</label>
+          <input
+            id="med-refills-remaining"
+            type="number"
+            min={0}
+            max={99}
+            step={1}
+            value={refillsRemaining}
+            onChange={(e) => setRefillsRemaining(e.target.value)}
+            className={inputClass}
+            placeholder="e.g. 3"
+          />
+          <p className="mt-1 text-xs text-[#5C6D5F]">How many refills are left on this prescription</p>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={labelClass} htmlFor="med-active">Status</label>
           <select id="med-active" value={isActive ? "active" : "inactive"} onChange={(e) => setIsActive(e.target.value === "active")} className={inputClass}>

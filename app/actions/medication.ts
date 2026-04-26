@@ -13,6 +13,7 @@ export type CreateMedicationInput = {
   prescribingDoctor: string
   pharmacy: string
   refillDate: string
+  refillsRemaining?: number | null
   uses: string
   sideEffects: string
 }
@@ -86,6 +87,7 @@ export type UpdateMedicationInput = {
   prescribingDoctor: string
   pharmacy: string
   refillDate: string
+  refillsRemaining?: number | null
   uses: string
   sideEffects: string
   isActive: boolean
@@ -120,6 +122,7 @@ export async function createMedication(
     prescribing_doctor: input.prescribingDoctor.trim() || null,
     pharmacy: input.pharmacy.trim() || null,
     refill_date: input.refillDate.trim() || null,
+    refills_remaining: input.refillsRemaining ?? null,
     uses: input.uses.trim() || null,
     side_effects: input.sideEffects.trim() || null,
     is_active: true,
@@ -298,6 +301,7 @@ export async function updateMedication(
       prescribing_doctor: input.prescribingDoctor.trim() || null,
       pharmacy: input.pharmacy.trim() || null,
       refill_date: input.refillDate.trim() || null,
+      refills_remaining: input.refillsRemaining ?? null,
       uses: input.uses.trim() || null,
       side_effects: input.sideEffects.trim() || null,
       is_active: input.isActive,
@@ -382,7 +386,8 @@ export async function setMedicationActiveState(
 export async function markAsRefilled(
   medicationId: string,
   newRefillDate: string,
-): Promise<{ error?: string }> {
+  refillsRemaining?: number | null,
+): Promise<{ error?: string; refillsRemaining?: number | null }> {
   const id = medicationId.trim()
   const refillDate = newRefillDate.trim()
   if (!id || !refillDate) {
@@ -400,7 +405,7 @@ export async function markAsRefilled(
 
   const { data: med, error: medErr } = await supabase
     .from('medications')
-    .select('id, profile_id')
+    .select('id, profile_id, refills_remaining')
     .eq('id', id)
     .single()
 
@@ -418,9 +423,16 @@ export async function markAsRefilled(
     return { error: 'You do not have access to this medication.' }
   }
 
+  const currentRefills =
+    typeof refillsRemaining === 'number'
+      ? refillsRemaining
+      : (med as { refills_remaining?: number | null }).refills_remaining ?? null
+  const nextRefills =
+    currentRefills == null ? null : currentRefills > 0 ? Math.max(0, currentRefills - 1) : 0
+
   const { error } = await supabase
     .from('medications')
-    .update({ refill_date: refillDate })
+    .update({ refill_date: refillDate, refills_remaining: nextRefills })
     .eq('id', id)
 
   if (error) {
@@ -431,7 +443,7 @@ export async function markAsRefilled(
   revalidatePath('/medications')
   revalidatePath(`/medications/${id}`)
   revalidatePath('/dashboard')
-  return {}
+  return { refillsRemaining: nextRefills }
 }
 
 export async function recordDose(

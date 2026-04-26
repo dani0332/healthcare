@@ -8,11 +8,13 @@ type Props = {
   medicationId: string;
   refillDate: string | null;
   daysToRefill: number | null;
+  refillsRemaining: number | null;
 };
 
-export function RefillTracker({ medicationId, refillDate, daysToRefill }: Props) {
+export function RefillTracker({ medicationId, refillDate, daysToRefill, refillsRemaining }: Props) {
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(refillDate ?? "");
+  const [currentRefillsRemaining, setCurrentRefillsRemaining] = useState<number | null>(refillsRemaining);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [toastNonce, setToastNonce] = useState(0);
@@ -42,12 +44,17 @@ export function RefillTracker({ medicationId, refillDate, daysToRefill }: Props)
     setSuccess(null);
 
     startTransition(async () => {
-      const res = await markAsRefilled(medicationId, date);
+      const res = await markAsRefilled(medicationId, date, currentRefillsRemaining);
       if (res.error) {
         setError(res.error);
         return;
       }
-      setSuccess("Refill date updated.");
+      setCurrentRefillsRemaining(res.refillsRemaining ?? null);
+      setSuccess(
+        res.refillsRemaining === 0
+          ? "✓ Marked as refilled · No refills remaining — contact your prescriber for a new prescription"
+          : `✓ Marked as refilled · ${res.refillsRemaining ?? "Unknown"} refills remaining`,
+      );
       setToastNonce((value) => value + 1);
       setOpen(false);
     });
@@ -68,17 +75,42 @@ export function RefillTracker({ medicationId, refillDate, daysToRefill }: Props)
         <p className="mt-3 rounded-lg border border-[#7BAE8A]/35 bg-[#EBF4EE] px-3 py-2 text-sm text-[#2d5c3d]">{success}</p>
       ) : null}
 
-      <div className="mt-4">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] transition-all duration-200 hover:bg-[#EBF4EE]"
-        >
-          Mark as refilled
-        </button>
-      </div>
+      {currentRefillsRemaining != null ? (
+        <div className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-3 py-2">
+          <p className="text-sm text-[#5C6D5F]">Refills remaining</p>
+          {currentRefillsRemaining >= 2 ? (
+            <span className="rounded-full bg-[#EBF4EE] px-2 py-0.5 text-xs font-medium text-[#3B6B4E]">
+              {currentRefillsRemaining} refills left
+            </span>
+          ) : currentRefillsRemaining === 1 ? (
+            <span className="rounded-full bg-[#FDF3EC] px-2 py-0.5 text-xs font-medium text-[#B06A2A]">
+              ⚠ 1 left — contact prescriber soon
+            </span>
+          ) : (
+            <span className="rounded-full bg-[#FCEBEB] px-2 py-0.5 text-xs font-medium text-[#A32D2D]">
+              ✕ No refills remaining
+            </span>
+          )}
+        </div>
+      ) : null}
 
-      {open ? (
+      {currentRefillsRemaining === 0 ? (
+        <p className="mt-3 text-sm text-[#A32D2D]">
+          Contact your prescriber for a new prescription before refilling.
+        </p>
+      ) : (
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] transition-all duration-200 hover:bg-[#EBF4EE]"
+          >
+            Mark as refilled
+          </button>
+        </div>
+      )}
+
+      {open && currentRefillsRemaining !== 0 ? (
         <form onSubmit={onSubmit} className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3">
           <div>
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#5C6D5F]" htmlFor="new-refill-date">

@@ -21,6 +21,7 @@ export type CreateOnboardingMedicationInput = {
   dosage: string
   frequency: string
   refillDate: string
+  refillsRemaining?: number | null
 }
 
 export type InviteOnboardingCircleInput = {
@@ -271,6 +272,7 @@ export async function createMedicationOnboarding(
     dosage: input.dosage.trim() || null,
     frequency: input.frequency.trim() || null,
     refill_date: input.refillDate.trim() || null,
+    refills_remaining: input.refillsRemaining ?? null,
     is_active: true,
   })
 
