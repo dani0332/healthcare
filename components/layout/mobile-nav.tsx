@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { signOut } from "@/app/actions/auth";
 
 type Props = {
   profileId: string | null
@@ -199,6 +200,16 @@ export function MobileNav({
                       </span>
                     </Link>
                   ))}
+                </div>
+                <div className="mt-4 px-4 pb-2">
+                  <form action={signOut}>
+                    <button
+                      type="submit"
+                      className="w-full rounded-xl border border-[#E8E0D8] bg-white py-3 text-sm font-semibold text-[#A32D2D] hover:bg-[#FDF0F0] transition-colors"
+                    >
+                      Sign out
+                    </button>
+                  </form>
                 </div>
                 <div className="px-4 pb-2">
                   <button

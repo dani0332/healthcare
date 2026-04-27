@@ -86,7 +86,7 @@ export async function logVital(input: LogVitalInput): Promise<{ error?: string }
     payload.blood_sugar_context = input.bloodSugarContext?.trim() || null;
   } else if (vitalType === "weight") {
     payload.weight_value = parseNullableNumber(input.genericValue);
-    payload.weight_unit = "lb";
+    payload.weight_unit = "lbs";
   } else if (vitalType === "temperature") {
     payload.temperature_value = parseNullableNumber(input.genericValue);
     payload.temperature_unit = "F";

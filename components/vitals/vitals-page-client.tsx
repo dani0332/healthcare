@@ -4,6 +4,9 @@ import { deleteVital, logVital } from "@/app/actions/vitals";
 import { EmptyVitals } from "@/components/empty-states/EmptyVitals";
 import { BloodPressureForm } from "@/components/vitals/blood-pressure-form";
 import { BloodSugarForm } from "@/components/vitals/blood-sugar-form";
+import { ReadingListSpo2 } from "@/components/vitals/reading-list-spo2";
+import { ReadingListTemp } from "@/components/vitals/reading-list-temp";
+import { ReadingListWeight } from "@/components/vitals/reading-list-weight";
 import { VitalsLineChart, type ChartPoint } from "@/components/vitals/vitals-line-chart";
 import { BP_COLORS, BS_COLORS } from "@/lib/health/vitals-classify";
 import {
@@ -14,13 +17,21 @@ import {
   decorateBp,
   decorateBs,
   filterSince,
-  type VitalRow,
+  type VitalRow as BaseVitalRow,
 } from "@/lib/health/vitals-stats";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
-type Tab = "bp" | "bs";
+type Tab = "bp" | "bs" | "weight" | "temperature" | "spo2";
+
+type VitalRow = BaseVitalRow & {
+  weight_value?: number | null;
+  weight_unit?: string | null;
+  temperature_value?: number | null;
+  temperature_unit?: string | null;
+  oxygen_saturation?: number | null;
+};
 
 type Props = {
   profileId: string;
@@ -70,12 +81,12 @@ export function VitalsPageClient({
 }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("bp");
-  const [moreOpen, setMoreOpen] = useState(false);
   const [moreModalOpen, setMoreModalOpen] = useState(false);
   const formAnchorRef = useRef<HTMLDivElement | null>(null);
   const [moreType, setMoreType] = useState<"weight" | "temperature" | "spo2">("weight");
   const [moreValue, setMoreValue] = useState("");
   const [moreNotes, setMoreNotes] = useState("");
+  const [moreError, setMoreError] = useState<string | null>(null);
   const [moreWhen, setMoreWhen] = useState(() => {
     const d = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
@@ -91,6 +102,39 @@ export function VitalsPageClient({
   );
   const bsRows = useMemo(
     () => vitals.filter((v) => v.vital_type === "blood_sugar").sort((a, b) => new Date(b.measured_at).getTime() - new Date(a.measured_at).getTime()),
+    [vitals],
+  );
+  const weightRows = useMemo(
+    () =>
+      vitals
+        .filter((v) => v.vital_type === "weight")
+        .sort(
+          (a, b) =>
+            new Date(b.measured_at).getTime() -
+            new Date(a.measured_at).getTime(),
+        ),
+    [vitals],
+  );
+  const tempRows = useMemo(
+    () =>
+      vitals
+        .filter((v) => v.vital_type === "temperature")
+        .sort(
+          (a, b) =>
+            new Date(b.measured_at).getTime() -
+            new Date(a.measured_at).getTime(),
+        ),
+    [vitals],
+  );
+  const spo2Rows = useMemo(
+    () =>
+      vitals
+        .filter((v) => v.vital_type === "spo2")
+        .sort(
+          (a, b) =>
+            new Date(b.measured_at).getTime() -
+            new Date(a.measured_at).getTime(),
+        ),
     [vitals],
   );
 
@@ -183,24 +227,38 @@ export function VitalsPageClient({
 
   function submitMore(e: React.FormEvent) {
     e.preventDefault();
+    setMoreError(null);
     startTransition(async () => {
-      const res = await logVital({
-        profileId,
-        vitalType: moreType,
-        measuredAt: new Date(moreWhen).toISOString(),
-        notes: moreNotes,
-        genericValue: moreValue,
-      });
-      if (!res.error) {
+      try {
+        const measuredAt = new Date(moreWhen).toISOString();
+        const res = await logVital({
+          profileId,
+          vitalType: moreType,
+          measuredAt,
+          notes: moreNotes,
+          genericValue: moreValue,
+        });
+        if (res.error) {
+          setMoreError(res.error);
+          return;
+        }
         setMoreModalOpen(false);
         setMoreValue("");
         setMoreNotes("");
+        setMoreError(null);
         router.refresh();
+      } catch {
+        setMoreError("Something went wrong. Please try again.");
       }
     });
   }
 
-  const empty = tab === "bp" ? bpRows.length === 0 : bsRows.length === 0;
+  const empty =
+    tab === "bp" ? bpRows.length === 0
+    : tab === "bs" ? bsRows.length === 0
+    : tab === "weight" ? weightRows.length === 0
+    : tab === "temperature" ? tempRows.length === 0
+    : spo2Rows.length === 0;
 
   useEffect(() => {
     if (!moreModalOpen) {
@@ -218,6 +276,7 @@ export function VitalsPageClient({
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setMoreModalOpen(false);
+        setMoreError(null);
         return;
       }
       if (e.key !== "Tab") return;
@@ -242,49 +301,31 @@ export function VitalsPageClient({
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-full border border-[#E8E0D8] bg-white p-1 shadow-sm">
-          <button
-            type="button"
-            onClick={() => setTab("bp")}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              tab === "bp" ? "bg-[#7BAE8A] text-white" : "text-[#5C6D5F]"
-            }`}
-          >
-            Blood pressure
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("bs")}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              tab === "bs" ? "bg-[#7BAE8A] text-white" : "text-[#5C6D5F]"
-            }`}
-          >
-            Blood sugar
-          </button>
+        <div className="scrollbar-hide -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {(
+            [
+              { value: "bp", label: "Blood Pressure" },
+              { value: "bs", label: "Blood Sugar" },
+              { value: "weight", label: "Weight" },
+              { value: "temperature", label: "Temperature" },
+              { value: "spo2", label: "Oxygen (SpO₂)" },
+            ] as { value: Tab; label: string }[]
+          ).map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setTab(value)}
+              className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                tab === value
+                  ? "bg-[#7BAE8A] text-white"
+                  : "bg-white border border-[#E8E0D8] text-[#5C6D5F] hover:border-[#7BAE8A] hover:text-[#1A2E22]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setMoreOpen((v) => !v)}
-            className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#45785A]"
-          >
-            More vitals ▾
-          </button>
-          {moreOpen ? (
-            <div className="absolute right-0 z-20 mt-2 min-w-[200px] rounded-xl border border-[#E8E0D8] bg-white py-1 shadow-lg">
-              <button type="button" className="block w-full px-4 py-2 text-left text-sm text-[#1A2E22] hover:bg-[#F3EEE8]" onClick={() => { setMoreType("weight"); setMoreOpen(false); setMoreModalOpen(true); }}>
-                Weight
-              </button>
-              <button type="button" className="block w-full px-4 py-2 text-left text-sm text-[#1A2E22] hover:bg-[#F3EEE8]" onClick={() => { setMoreType("temperature"); setMoreOpen(false); setMoreModalOpen(true); }}>
-                Temperature
-              </button>
-              <button type="button" className="block w-full px-4 py-2 text-left text-sm text-[#1A2E22] hover:bg-[#F3EEE8]" onClick={() => { setMoreType("spo2"); setMoreOpen(false); setMoreModalOpen(true); }}>
-                Oxygen (SpO₂)
-              </button>
-            </div>
-          ) : null}
-        </div>
       </div>
 
       {moreModalOpen ? (
@@ -317,8 +358,13 @@ export function VitalsPageClient({
                 <label className="text-sm font-medium text-[#2d4a38]" htmlFor="more-vital-notes">Notes</label>
                 <textarea id="more-vital-notes" value={moreNotes} onChange={(e) => setMoreNotes(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm" />
               </div>
+              {moreError ? (
+                <p className="rounded-lg bg-[#FDF0F0] px-3 py-2 text-sm text-[#A32D2D]">
+                  {moreError}
+                </p>
+              ) : null}
               <div className="flex gap-2 pt-2">
-                <button type="button" className="flex-1 rounded-full border py-2 text-sm font-semibold" onClick={() => setMoreModalOpen(false)}>
+                <button type="button" className="flex-1 rounded-full border py-2 text-sm font-semibold" onClick={() => { setMoreModalOpen(false); setMoreError(null); }}>
                   Cancel
                 </button>
                 <button type="submit" disabled={pending} className="flex-1 rounded-full bg-[#7BAE8A] py-2 text-sm font-semibold text-white disabled:opacity-60">
@@ -333,13 +379,6 @@ export function VitalsPageClient({
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
-          onClick={() => formAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-          className="rounded-2xl bg-[#F2A97E] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:opacity-95"
-        >
-          Log new reading
-        </button>
-        <button
-          type="button"
           onClick={sharePrint}
           className="rounded-2xl border-2 border-[#7BAE8A] bg-white px-6 py-3 text-sm font-semibold text-[#45785A]"
         >
@@ -347,9 +386,13 @@ export function VitalsPageClient({
         </button>
       </div>
 
-      {empty ? (
+      {tab === "weight" && weightRows.length === 0 ? (
+        <p className="py-8 text-center text-sm text-[#5C6D5F]">
+          No weight readings logged yet.
+        </p>
+      ) : empty ? (
         <EmptyVitals
-          tab={tab}
+          tab={tab === "bp" || tab === "bs" ? tab : "bp"}
           emptyMessage={emptyMessage}
           isSelf={isSelf}
           firstName={firstName}
@@ -401,10 +444,117 @@ export function VitalsPageClient({
           <ReadingListBs rows={bsRows.slice(0, 30)} who={who} onDelete={handleDelete} pending={pending} />
         </>
       ) : null}
+      {tab === "weight" ? (
+        <div className="mb-3 flex items-center justify-between">
+          <p className="text-sm font-medium text-[#1A2E22]">
+            Weight readings
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setMoreType("weight");
+              setMoreModalOpen(true);
+              setMoreError(null);
+            }}
+            className="rounded-2xl bg-[#F2A97E] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:opacity-95"
+          >
+            Log new reading
+          </button>
+        </div>
+      ) : null}
+      {!empty && tab === "weight" ? (
+        <ReadingListWeight
+          rows={weightRows.slice(0, 30).map((row) => ({
+            ...row,
+            weight_value: row.weight_value ?? null,
+            weight_unit: row.weight_unit ?? null,
+            logged_by: row.logged_by ?? null,
+          }))}
+          profileId={profileId}
+          currentUserId={currentUserId}
+        />
+      ) : null}
+      {tab === "temperature" ? (
+        <div className="mb-3 flex items-center justify-between">
+          <p className="text-sm font-medium text-[#1A2E22]">
+            Temperature readings
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setMoreType("temperature");
+              setMoreModalOpen(true);
+              setMoreError(null);
+            }}
+            className="rounded-2xl bg-[#F2A97E] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:opacity-95"
+          >
+            Log new reading
+          </button>
+        </div>
+      ) : null}
+      {!empty && tab === "temperature" ? (
+        <ReadingListTemp
+          rows={tempRows.slice(0, 30).map((row) => ({
+            id: row.id,
+            measured_at: row.measured_at,
+            temperature_value: row.temperature_value ?? null,
+            temperature_unit: row.temperature_unit ?? null,
+            notes: row.notes ?? null,
+            logged_by: row.logged_by ?? null,
+            logged_by_name: row.logged_by_name ?? null,
+          }))}
+          profileId={profileId}
+          currentUserId={currentUserId}
+        />
+      ) : null}
+
+      {tab === "temperature" && tempRows.length === 0 ? (
+        <p className="py-8 text-center text-sm text-[#5C6D5F]">
+          No temperature readings logged yet.
+        </p>
+      ) : null}
+      {tab === "spo2" ? (
+        <div className="mb-3 flex items-center justify-between">
+          <p className="text-sm font-medium text-[#1A2E22]">
+            Oxygen saturation readings
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setMoreType("spo2");
+              setMoreModalOpen(true);
+              setMoreError(null);
+            }}
+            className="rounded-2xl bg-[#F2A97E] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:opacity-95"
+          >
+            Log new reading
+          </button>
+        </div>
+      ) : null}
+      {!empty && tab === "spo2" ? (
+        <ReadingListSpo2
+          rows={spo2Rows.slice(0, 30).map((row) => ({
+            id: row.id,
+            measured_at: row.measured_at,
+            oxygen_saturation: row.oxygen_saturation ?? null,
+            notes: row.notes ?? null,
+            logged_by: row.logged_by ?? null,
+            logged_by_name: row.logged_by_name ?? null,
+          }))}
+          profileId={profileId}
+          currentUserId={currentUserId}
+        />
+      ) : null}
+
+      {tab === "spo2" && spo2Rows.length === 0 ? (
+        <p className="py-8 text-center text-sm text-[#5C6D5F]">
+          No oxygen saturation readings logged yet.
+        </p>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div ref={formAnchorRef} id="vitals-log-form" />
-        {tab === "bp" ? <BloodPressureForm profileId={profileId} /> : <BloodSugarForm profileId={profileId} />}
+        {tab === "bp" ? <BloodPressureForm profileId={profileId} /> : tab === "bs" ? <BloodSugarForm profileId={profileId} /> : null}
       </div>
     </div>
   );

@@ -62,7 +62,7 @@ export default async function VitalsPage({ searchParams }: Props) {
   const { data: vitalRows } = await supabase
     .from("health_vitals")
     .select(
-      "id, vital_type, measured_at, systolic, diastolic, heart_rate, blood_sugar_value, blood_sugar_unit, blood_sugar_context, notes, logged_by, logged_by_name",
+      "id, vital_type, measured_at, systolic, diastolic, heart_rate, blood_sugar_value, blood_sugar_unit, blood_sugar_context, weight_value, weight_unit, temperature_value, temperature_unit, oxygen_saturation, notes, logged_by, logged_by_name",
     )
     .eq("profile_id", profileId)
     .gte("measured_at", since.toISOString())
