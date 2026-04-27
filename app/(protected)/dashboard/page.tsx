@@ -24,6 +24,8 @@ type CareProfileRow = {
   is_self: boolean | null;
   date_of_birth: string | null;
   blood_type: string | null;
+  zip_code: string | null;
+  care_situation: 'independent' | 'family' | 'professional' | 'facility' | null;
   medical_conditions: string[] | null;
   allergies: string[] | null;
   created_at: string;

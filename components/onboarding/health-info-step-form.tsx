@@ -9,6 +9,8 @@ type Props = {
   nextHref: string
   dobLabel: string
   genderLabel: string
+  mode: 'self' | 'caregiver'
+  profileFirstName?: string
 }
 
 const GENDER_OPTIONS = [
@@ -20,11 +22,23 @@ const GENDER_OPTIONS = [
 
 const BLOOD_TYPES = ['unknown', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const
 
-export function HealthInfoStepForm({ profileId, nextHref, dobLabel, genderLabel }: Props) {
+export function HealthInfoStepForm({
+  profileId,
+  nextHref,
+  dobLabel,
+  genderLabel,
+  mode,
+  profileFirstName,
+}: Props) {
   const router = useRouter()
   const [dateOfBirth, setDateOfBirth] = useState('')
   const [gender, setGender] = useState<(typeof GENDER_OPTIONS)[number]['value'] | ''>('')
   const [bloodType, setBloodType] = useState<(typeof BLOOD_TYPES)[number]>('unknown')
+  const [zipCode, setZipCode] = useState('')
+  const [careSituation, setCareSituation] = useState<
+    'independent' | 'family' | 'professional' | 'facility' | ''
+  >('')
+  const [zipError, setZipError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -33,6 +47,12 @@ export function HealthInfoStepForm({ profileId, nextHref, dobLabel, genderLabel 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
+    setZipError(null)
+    const zip = zipCode.trim()
+    if (zip && !/^\d{5}$/.test(zip)) {
+      setZipError('Please enter a valid 5-digit ZIP code.')
+      return
+    }
     startTransition(async () => {
       const res = await saveHealthInfo(profileId, {
         dateOfBirth: dateOfBirth || undefined,
@@ -43,6 +63,14 @@ export function HealthInfoStepForm({ profileId, nextHref, dobLabel, genderLabel 
           | 'prefer_not_to_say'
           | undefined,
         bloodType,
+        zipCode: zip || undefined,
+        careSituation:
+          (careSituation || undefined) as
+            | 'independent'
+            | 'family'
+            | 'professional'
+            | 'facility'
+            | undefined,
       })
       if ('error' in res) {
         setError(res.error)
@@ -119,6 +147,87 @@ export function HealthInfoStepForm({ profileId, nextHref, dobLabel, genderLabel 
           <option value="O-">O-</option>
         </select>
       </div>
+
+      <div>
+        <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ob-health-zip">
+          ZIP code
+        </label>
+        <p className="mb-2 text-xs text-[#5C6D5F]">
+          Used to find local resources and providers near you. Optional.
+        </p>
+        <input
+          id="ob-health-zip"
+          type="text"
+          inputMode="numeric"
+          maxLength={5}
+          pattern="\d{5}"
+          value={zipCode}
+          onChange={(e) => {
+            setZipCode(e.target.value)
+            if (zipError) setZipError(null)
+          }}
+          placeholder="e.g. 90210"
+          className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+        />
+        {zipError ? <p className="mt-1 text-xs text-[#A32D2D]">{zipError}</p> : null}
+      </div>
+
+      {mode === 'caregiver' ? (
+        <div>
+          <p className="mb-1 block text-sm font-medium text-[#2d4a38]">
+            How is {profileFirstName?.trim() || 'your loved one'} currently being cared for?
+          </p>
+          <p className="mb-2 text-xs text-[#5C6D5F]">
+            Helps us tailor features and suggestions for your situation.
+          </p>
+          <div className="space-y-2">
+            {[
+              {
+                value: 'independent',
+                label: 'Manages daily health independently with some support',
+              },
+              {
+                value: 'family',
+                label: 'Primarily cared for by a family member or friend',
+              },
+              {
+                value: 'professional',
+                label: 'Has a professional caregiver or home health aide',
+              },
+              {
+                value: 'facility',
+                label: 'Lives in an assisted living or care facility',
+              },
+            ].map((opt) => {
+              const checked = careSituation === opt.value
+              return (
+                <label
+                  key={opt.value}
+                  className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-sm transition ${
+                    checked
+                      ? 'border-[#7BAE8A] bg-[#F3EEE8] text-[#1A2E22]'
+                      : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="careSituation"
+                    value={opt.value}
+                    checked={checked}
+                    onChange={(e) =>
+                      setCareSituation(
+                        e.target.value as 'independent' | 'family' | 'professional' | 'facility',
+                      )
+                    }
+                    className="mt-0.5 h-4 w-4 accent-[#7BAE8A]"
+                  />
+                  <span>{opt.label}</span>
+                </label>
+              )
+            })}
+          </div>
+        </div>
+      ) : null}
 
       {isPending ? <p className="text-sm text-[#8A9A8D]">Saving health info...</p> : null}
     </form>

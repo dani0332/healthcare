@@ -17,6 +17,8 @@ type ProfileRow = {
   gender: string | null;
   date_of_birth: string | null;
   blood_type: string | null;
+  zip_code: string | null;
+  care_situation: 'independent' | 'family' | 'professional' | 'facility' | null;
   medical_conditions: string[] | null;
   allergies: string[] | null;
   notes: string | null;
@@ -45,7 +47,7 @@ export default async function EditProfileStubPage({ params }: Props) {
 
   const { data: profile, error } = await supabase
     .from("care_profiles")
-    .select("id, owner_id, full_name, is_self, gender, date_of_birth, blood_type, medical_conditions, allergies, notes, emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, primary_care_doctor, primary_care_doctor_phone, insurance_provider, insurance_policy_number, pinned_notes, photo_url")
+    .select("id, owner_id, full_name, is_self, gender, date_of_birth, blood_type, zip_code, care_situation, medical_conditions, allergies, notes, emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, primary_care_doctor, primary_care_doctor_phone, insurance_provider, insurance_policy_number, pinned_notes, photo_url")
     .eq("id", profileId)
     .single();
 
@@ -98,6 +100,8 @@ export default async function EditProfileStubPage({ params }: Props) {
               gender: p.gender ?? "",
               dateOfBirth: p.date_of_birth ?? "",
               bloodType: p.blood_type ?? "",
+              zipCode: p.zip_code ?? "",
+              careSituation: p.care_situation ?? "",
               medicalConditions: p.medical_conditions ?? [],
               allergies: p.allergies ?? [],
               notes: p.notes ?? "",

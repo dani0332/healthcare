@@ -20,6 +20,8 @@ type UpdateCareProfileInput = {
   gender: string
   dateOfBirth: string
   bloodType: string
+  zipCode?: string
+  careSituation?: 'independent' | 'family' | 'professional' | 'facility'
   medicalConditions: string[]
   allergies: string[]
   notes: string
@@ -84,6 +86,19 @@ export async function updateCareProfile(input: UpdateCareProfileInput) {
     return { error: 'Please enter a full name.' }
   }
 
+  const zip = input.zipCode?.trim() ?? ''
+  if (zip && !/^\d{5}$/.test(zip)) {
+    return { error: 'Zip code must be a valid 5-digit US ZIP code.' }
+  }
+
+  const careSituation = input.careSituation?.trim() ?? ''
+  if (
+    careSituation &&
+    !['independent', 'family', 'professional', 'facility'].includes(careSituation)
+  ) {
+    return { error: 'Care situation must be independent, family, professional, or facility.' }
+  }
+
   const { data: profile, error: profileError } = await supabase
     .from('care_profiles')
     .select('id, owner_id')
@@ -101,6 +116,8 @@ export async function updateCareProfile(input: UpdateCareProfileInput) {
       gender: input.gender.trim() || null,
       date_of_birth: input.dateOfBirth.trim() || null,
       blood_type: input.bloodType.trim() || null,
+      zip_code: zip || null,
+      care_situation: careSituation || null,
       medical_conditions: input.medicalConditions,
       allergies: input.allergies,
       notes: input.notes.trim() || null,

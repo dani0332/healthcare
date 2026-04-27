@@ -94,6 +94,8 @@ export default async function OnboardingHealthInfoPage({ searchParams }: Props) 
         nextHref={medicationHref}
         dobLabel={dobLabel}
         genderLabel={genderLabel}
+        mode={mode}
+        profileFirstName={firstName}
       />
     </OnboardingLayout>
   )

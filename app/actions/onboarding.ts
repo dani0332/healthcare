@@ -37,6 +37,8 @@ export type SaveHealthInfoInput = {
   gender?: 'male' | 'female' | 'non-binary' | 'prefer_not_to_say'
   dateOfBirth?: string
   bloodType?: 'unknown' | 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-'
+  zipCode?: string
+  careSituation?: 'independent' | 'family' | 'professional' | 'facility'
 }
 
 export async function setUserMode(
@@ -203,7 +205,22 @@ export async function saveHealthInfo(
     gender?: string
     date_of_birth?: string
     blood_type?: string
+    zip_code?: string
+    care_situation?: 'independent' | 'family' | 'professional' | 'facility'
   } = {}
+
+  const zip = data.zipCode?.trim() ?? ''
+  if (zip && !/^\d{5}$/.test(zip)) {
+    return { error: 'Zip code must be a valid 5-digit US ZIP code.' }
+  }
+
+  const careSituation = data.careSituation?.trim() ?? ''
+  if (
+    careSituation &&
+    !['independent', 'family', 'professional', 'facility'].includes(careSituation)
+  ) {
+    return { error: 'Care situation must be independent, family, professional, or facility.' }
+  }
 
   if (data.gender) {
     updates.gender = data.gender
@@ -213,6 +230,12 @@ export async function saveHealthInfo(
   }
   if (data.bloodType) {
     updates.blood_type = data.bloodType
+  }
+  if (zip) {
+    updates.zip_code = zip
+  }
+  if (careSituation) {
+    updates.care_situation = careSituation as 'independent' | 'family' | 'professional' | 'facility'
   }
 
   if (Object.keys(updates).length === 0) {

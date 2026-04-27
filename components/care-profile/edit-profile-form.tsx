@@ -106,6 +106,8 @@ type Props = {
     gender: string;
     dateOfBirth: string;
     bloodType: string;
+    zipCode?: string;
+    careSituation?: "independent" | "family" | "professional" | "facility" | "";
     medicalConditions: string[];
     allergies: string[];
     notes: string;
@@ -125,6 +127,11 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
   const [gender, setGender] = useState(initialValues.gender);
   const [dateOfBirth, setDateOfBirth] = useState(initialValues.dateOfBirth);
   const [bloodType, setBloodType] = useState(initialValues.bloodType);
+  const [zipCode, setZipCode] = useState(initialValues.zipCode ?? "");
+  const [careSituation, setCareSituation] = useState<
+    "independent" | "family" | "professional" | "facility" | ""
+  >(initialValues.careSituation ?? "");
+  const [zipError, setZipError] = useState<string | null>(null);
   const [medicalConditions, setMedicalConditions] = useState<string[]>(initialValues.medicalConditions);
   const [allergies, setAllergies] = useState<string[]>(initialValues.allergies);
   const [notes, setNotes] = useState(initialValues.notes);
@@ -146,6 +153,8 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
         gender,
         dateOfBirth,
         bloodType,
+        zipCode,
+        careSituation,
         medicalConditions,
         allergies,
         notes,
@@ -158,7 +167,7 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
         insurancePolicyNumber,
         pinnedNotes,
       }),
-    [fullName, gender, dateOfBirth, bloodType, medicalConditions, allergies, notes, emergencyContactName, emergencyContactPhone, emergencyContactRelationship, primaryCareDoctor, primaryCareDoctorPhone, insuranceProvider, insurancePolicyNumber, pinnedNotes],
+    [fullName, gender, dateOfBirth, bloodType, zipCode, careSituation, medicalConditions, allergies, notes, emergencyContactName, emergencyContactPhone, emergencyContactRelationship, primaryCareDoctor, primaryCareDoctorPhone, insuranceProvider, insurancePolicyNumber, pinnedNotes],
   );
   const hasUnsavedChanges = initialSnapshot !== currentSnapshot;
 
@@ -173,6 +182,12 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setZipError(null);
+    const zip = zipCode.trim();
+    if (zip && !/^\d{5}$/.test(zip)) {
+      setZipError("Please enter a valid 5-digit ZIP code.");
+      return;
+    }
     startTransition(async () => {
       const result = await updateCareProfile({
         profileId,
@@ -180,6 +195,8 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
         gender,
         dateOfBirth,
         bloodType,
+        zipCode: zip || undefined,
+        careSituation: careSituation || undefined,
         medicalConditions,
         allergies,
         notes,
@@ -316,6 +333,90 @@ export function EditProfileForm({ profileId, initialValues }: Props) {
             })}
           </div>
         </div>
+
+        <div className="mt-4 grid gap-6 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="zipCode">
+              ZIP code
+            </label>
+            <p className="mb-2 text-xs text-[#5C6D5F]">
+              Used to find local resources and providers near you. Optional.
+            </p>
+            <input
+              id="zipCode"
+              name="zipCode"
+              type="text"
+              maxLength={5}
+              inputMode="numeric"
+              pattern="\d{5}"
+              value={zipCode}
+              onChange={(e) => {
+                setZipCode(e.target.value);
+                if (zipError) setZipError(null);
+              }}
+              className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2"
+              placeholder="e.g. 90210"
+            />
+            {zipError ? <p className="mt-1 text-xs text-[#A32D2D]">{zipError}</p> : null}
+          </div>
+        </div>
+
+        {!initialValues.isSelf ? (
+          <div className="mt-4">
+            <p className="mb-1 block text-sm font-medium text-[#2d4a38]">
+              How is {fullName.trim() || "your loved one"} currently being cared for?
+            </p>
+            <p className="mb-2 text-xs text-[#5C6D5F]">
+              Helps us tailor features and suggestions for your situation.
+            </p>
+            <div className="space-y-2">
+              {[
+                {
+                  value: "independent" as const,
+                  label: "Manages daily health independently with some support",
+                },
+                {
+                  value: "family" as const,
+                  label: "Primarily cared for by a family member or friend",
+                },
+                {
+                  value: "professional" as const,
+                  label: "Has a professional caregiver or home health aide",
+                },
+                {
+                  value: "facility" as const,
+                  label: "Lives in an assisted living or care facility",
+                },
+              ].map((opt) => {
+                const checked = careSituation === opt.value;
+                return (
+                  <label
+                    key={opt.value}
+                    className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-sm transition ${
+                      checked
+                        ? "border-[#7BAE8A] bg-[#F3EEE8] text-[#1A2E22]"
+                        : "border-[#E8E0D8] bg-white text-[#5C6D5F]"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="careSituation"
+                      value={opt.value}
+                      checked={checked}
+                      onChange={(e) =>
+                        setCareSituation(
+                          e.target.value as "independent" | "family" | "professional" | "facility",
+                        )
+                      }
+                      className="mt-0.5 h-4 w-4 accent-[#7BAE8A]"
+                    />
+                    <span>{opt.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <TagField
