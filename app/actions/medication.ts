@@ -187,6 +187,12 @@ export async function markMedicationInactive(medicationId: string) {
     console.error('Supabase medication update error:', error.message)
     redirect('/dashboard')
   }
+  await logAuditEvent({
+    action: 'deactivate_medication',
+    resourceType: 'medication',
+    resourceId: medicationId,
+    profileId: med.profile_id,
+  })
 
   revalidatePath('/medications')
   revalidatePath('/dashboard')
@@ -376,6 +382,13 @@ export async function setMedicationActiveState(
     console.error('Supabase medication active-state error:', error.message)
     redirect('/dashboard')
   }
+  await logAuditEvent({
+    action: isActive ? 'activate_medication' : 'deactivate_medication',
+    resourceType: 'medication',
+    resourceId: medicationId,
+    profileId: med.profile_id,
+    metadata: { isActive },
+  })
 
   revalidatePath('/medications')
   revalidatePath(`/medications/${id}`)
@@ -439,6 +452,13 @@ export async function markAsRefilled(
     console.error('Supabase medication refill update error:', error.message)
     return { error: 'We could not update the refill date. Please try again.' }
   }
+  await logAuditEvent({
+    action: 'refill_medication',
+    resourceType: 'medication',
+    resourceId: medicationId,
+    profileId: med.profile_id,
+    metadata: { refillsRemaining },
+  })
 
   revalidatePath('/medications')
   revalidatePath(`/medications/${id}`)
@@ -721,6 +741,12 @@ export async function importMedications(
     console.error('Supabase medication batch import error:', error.message)
     return { imported: 0, errors: ['Could not import medications. Please try again.'] }
   }
+  await logAuditEvent({
+    action: 'import_medications',
+    resourceType: 'medication',
+    profileId: profileId,
+    metadata: { count: rows.length },
+  })
 
   const firstNeedsReviewMedicationId =
     firstNeedsReviewIndex >= 0

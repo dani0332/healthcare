@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { logAuditEvent } from "@/lib/audit-log";
 
 function normalizeEmail(value: FormDataEntryValue | null) {
   return String(value ?? "")
@@ -77,6 +78,12 @@ export async function signIn(formData: FormData) {
     redirect(`/login${q}`);
   }
 
+  await logAuditEvent({
+    action: "login",
+    resourceType: "auth",
+    metadata: { email },
+  });
+
   if (nextFromForm) {
     redirect(nextFromForm);
   }
@@ -86,6 +93,10 @@ export async function signIn(formData: FormData) {
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  await logAuditEvent({
+    action: "logout",
+    resourceType: "auth",
+  });
   redirect("/login");
 }
 

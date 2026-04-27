@@ -213,12 +213,20 @@ export async function pinNote(
   if (noteError || !note || (note.profile_id as string) !== safeProfileId) {
     return { error: 'Note not found.' }
   }
+  const pinned = !(note.is_pinned as boolean)
 
   const { error: updateError } = await supabase
     .from('notes')
-    .update({ is_pinned: !(note.is_pinned as boolean) })
+    .update({ is_pinned: pinned })
     .eq('id', id)
   if (updateError) return { error: updateError.message }
+  await logAuditEvent({
+    action: 'pin_care_feed',
+    resourceType: 'care_feed',
+    resourceId: id,
+    profileId: note.profile_id as string,
+    metadata: { isPinned: pinned },
+  })
 
   return {}
 }

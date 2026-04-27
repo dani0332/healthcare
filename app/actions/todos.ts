@@ -9,6 +9,20 @@ import {
   type TodoRow,
 } from '@/lib/todos-utils'
 
+async function assertProfileOwner(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  profileId: string,
+  userId: string
+) {
+  const { data: profile, error } = await supabase
+    .from('care_profiles')
+    .select('id, owner_id')
+    .eq('id', profileId)
+    .single()
+  if (error || !profile || profile.owner_id !== userId) return false
+  return true
+}
+
 export type { TodoPriority, TodoStatus, TodoRow } from '@/lib/todos-utils'
 
 export type UpsertTodoInput = {
@@ -72,6 +86,9 @@ export async function upsertTodo(
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Please sign in again.' }
+  if (!(await assertProfileOwner(supabase, input.profileId, user.id))) {
+    return { error: 'Access denied.' }
+  }
 
   const loggedByName =
     (user.user_metadata?.full_name as string | undefined)?.trim() ||
@@ -134,6 +151,15 @@ export async function updateTodoStatus(
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Please sign in again.' }
+  const { data: todo } = await supabase
+    .from('todos')
+    .select('id, profile_id')
+    .eq('id', id)
+    .single()
+  if (!todo) return { error: 'Todo not found.' }
+  if (!(await assertProfileOwner(supabase, todo.profile_id, user.id))) {
+    return { error: 'Access denied.' }
+  }
 
   const completedAt = status === 'completed' ? new Date().toISOString() : null
 
@@ -166,6 +192,15 @@ export async function assignTodo(
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Please sign in again.' }
+  const { data: todo } = await supabase
+    .from('todos')
+    .select('id, profile_id')
+    .eq('id', id)
+    .single()
+  if (!todo) return { error: 'Todo not found.' }
+  if (!(await assertProfileOwner(supabase, todo.profile_id, user.id))) {
+    return { error: 'Access denied.' }
+  }
 
   const { error } = await supabase
     .from('todos')
@@ -180,7 +215,7 @@ export async function assignTodo(
   revalidatePath('/todos')
   revalidatePath('/circle')
   await logAuditEvent({
-    action: 'delete_todo',
+    action: 'assign_todo',
     resourceType: 'todo',
     resourceId: id,
   })
@@ -193,6 +228,15 @@ export async function deleteTodo(
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Please sign in again.' }
+  const { data: todo } = await supabase
+    .from('todos')
+    .select('id, profile_id')
+    .eq('id', id)
+    .single()
+  if (!todo) return { error: 'Todo not found.' }
+  if (!(await assertProfileOwner(supabase, todo.profile_id, user.id))) {
+    return { error: 'Access denied.' }
+  }
 
   const { error } = await supabase
     .from('todos')
@@ -200,6 +244,12 @@ export async function deleteTodo(
     .eq('id', id)
 
   if (error) return { error: error.message }
+  await logAuditEvent({
+    action: 'delete_todo',
+    resourceType: 'todo',
+    resourceId: id,
+    profileId: todo.profile_id,
+  })
   revalidatePath('/todos')
   revalidatePath('/circle')
   return {}

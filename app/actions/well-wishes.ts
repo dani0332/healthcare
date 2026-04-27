@@ -208,6 +208,12 @@ export async function toggleWellWishesPage(
       { onConflict: 'profile_id' },
     )
   if (error) return { error: error.message }
+  await logAuditEvent({
+    action: 'update_well_wishes_settings',
+    resourceType: 'well_wish',
+    profileId: safeProfileId,
+    metadata: { enabled },
+  })
 
   revalidatePath('/qr-card')
   return { slug: slug ?? undefined }

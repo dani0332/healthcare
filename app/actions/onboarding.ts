@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { logAuditEvent } from '@/lib/audit-log'
 import { inviteCircleMember } from '@/app/actions/circle'
 
 export type CreateOnboardingProfileInput = {
@@ -167,6 +168,12 @@ export async function createCareProfileOnboarding(
     console.error('Onboarding care profile insert error:', error?.message)
     return { error: 'We could not save this profile. Please try again.' }
   }
+  await logAuditEvent({
+    action: 'create_profile',
+    resourceType: 'profile',
+    resourceId: data.id as string,
+    metadata: { fullName, isSelf: mode === 'self' },
+  })
 
   revalidatePath('/dashboard')
   revalidatePath('/profile/new')
@@ -251,6 +258,17 @@ export async function saveHealthInfo(
     console.error('saveHealthInfo update error:', error.message)
     return { error: 'We could not save health info. Please try again.' }
   }
+  await logAuditEvent({
+    action: 'update_profile_health',
+    resourceType: 'profile',
+    profileId: id,
+    metadata: {
+      gender: data.gender,
+      hasDateOfBirth: !!data.dateOfBirth,
+      hasBloodType: !!data.bloodType,
+      hasZipCode: !!data.zipCode,
+    },
+  })
 
   revalidatePath('/dashboard')
   revalidatePath(`/profile/${id}`)
@@ -303,6 +321,12 @@ export async function createMedicationOnboarding(
     console.error('Onboarding medication insert error:', error.message)
     return { error: 'We could not save this medication. Please try again.' }
   }
+  await logAuditEvent({
+    action: 'create_medication',
+    resourceType: 'medication',
+    profileId: input.profileId,
+    metadata: { medicationName: input.name },
+  })
 
   revalidatePath('/dashboard')
   revalidatePath('/medications')

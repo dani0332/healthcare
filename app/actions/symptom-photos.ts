@@ -169,6 +169,12 @@ export async function uploadSymptomPhoto(
     await supabase.storage.from(BUCKET).remove([objectPath])
     return { error: 'Could not save the photo. Please try again.' }
   }
+  await logAuditEvent({
+    action: 'upload_symptom_photo',
+    resourceType: 'symptom_photo',
+    profileId: safeProfileId,
+    metadata: { journalEntryId: safeEntryId },
+  })
 
   revalidatePath('/symptoms')
   revalidatePath('/dashboard')

@@ -3,6 +3,21 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { logAuditEvent } from '@/lib/audit-log'
+
+async function assertProfileOwner(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  profileId: string,
+  userId: string
+) {
+  const { data: profile, error } = await supabase
+    .from('care_profiles')
+    .select('id, owner_id')
+    .eq('id', profileId)
+    .single()
+  if (error || !profile || profile.owner_id !== userId) return false
+  return true
+}
 
 const CATEGORIES = [
   'insurance',
@@ -92,6 +107,9 @@ export async function createBill(input: CreateBillInput): Promise<{ error: strin
   if (!user) {
     redirect('/login')
   }
+  if (!(await assertProfileOwner(supabase, input.profileId, user.id))) {
+    return { error: 'Access denied.' }
+  }
 
   const { error } = await supabase.from('bills').insert({
     profile_id: profileId,
@@ -113,6 +131,12 @@ export async function createBill(input: CreateBillInput): Promise<{ error: strin
         'We could not save this bill. Please check the details and try again.',
     }
   }
+  await logAuditEvent({
+    action: 'create_bill',
+    resourceType: 'bill',
+    profileId: input.profileId,
+    metadata: { name: input.name, amount: input.amount },
+  })
 
   revalidatePath('/bills')
   revalidatePath('/dashboard')
@@ -147,6 +171,15 @@ export async function updateBillStatus(
   if (!user) {
     redirect('/login')
   }
+  const { data: bill } = await supabase
+    .from('bills')
+    .select('id, profile_id')
+    .eq('id', billId)
+    .single()
+  if (!bill) return { error: 'Bill not found.' }
+  if (!(await assertProfileOwner(supabase, bill.profile_id, user.id))) {
+    return { error: 'Access denied.' }
+  }
 
   const paid_date =
     status === 'paid' ? (paidDateRaw || new Date().toISOString().slice(0, 10)) : null
@@ -163,6 +196,13 @@ export async function updateBillStatus(
     console.error('Supabase bills update error:', error.message)
     return { error: 'We could not update this bill. Please try again.' }
   }
+  await logAuditEvent({
+    action: 'update_bill',
+    resourceType: 'bill',
+    resourceId: billId,
+    profileId: bill.profile_id,
+    metadata: { status: input.status },
+  })
 
   revalidatePath('/bills')
   revalidatePath('/dashboard')
@@ -183,12 +223,27 @@ export async function deleteBill(billId: string): Promise<{ error: string } | un
   if (!user) {
     redirect('/login')
   }
+  const { data: bill } = await supabase
+    .from('bills')
+    .select('id, profile_id')
+    .eq('id', id)
+    .single()
+  if (!bill) return { error: 'Bill not found.' }
+  if (!(await assertProfileOwner(supabase, bill.profile_id, user.id))) {
+    return { error: 'Access denied.' }
+  }
 
   const { error } = await supabase.from('bills').delete().eq('id', id)
   if (error) {
     console.error('Supabase bills delete error:', error.message)
     return { error: 'We could not delete this bill. Please try again.' }
   }
+  await logAuditEvent({
+    action: 'delete_bill',
+    resourceType: 'bill',
+    resourceId: id,
+    profileId: bill.profile_id,
+  })
 
   revalidatePath('/bills')
   revalidatePath('/dashboard')

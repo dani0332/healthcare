@@ -2,9 +2,20 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { sendInviteEmail } from '@/lib/email'
+import { logAuditEvent } from '@/lib/audit-log'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
+
+async function assertProfileOwner(supabase: Awaited<ReturnType<typeof createClient>>, profileId: string, userId: string) {
+  const { data: profile, error } = await supabase
+    .from('care_profiles')
+    .select('id, owner_id')
+    .eq('id', profileId)
+    .single()
+  if (error || !profile || profile.owner_id !== userId) return false
+  return true
+}
 
 const ROLES = ['admin', 'editor', 'caregiver', 'viewer'] as const
 export type CircleRole = (typeof ROLES)[number]
@@ -54,6 +65,9 @@ export async function inviteCircleMember(
   if (!user) {
     redirect('/login')
   }
+  if (!(await assertProfileOwner(supabase, profileId, user.id))) {
+    return { error: 'Access denied.' }
+  }
 
   const inviteExpiresAt = new Date()
   inviteExpiresAt.setHours(inviteExpiresAt.getHours() + 48)
@@ -79,6 +93,12 @@ export async function inviteCircleMember(
         'We could not send that invitation. Please try again. If the problem continues, contact support.',
     }
   }
+  await logAuditEvent({
+    action: 'invite_circle_member',
+    resourceType: 'circle_member',
+    profileId,
+    metadata: { email: input.email, role: input.role },
+  })
 
   const { data: profileData, error: profileError } = await supabase
     .from('care_profiles')
@@ -152,6 +172,12 @@ export async function updateCircleMemberStatus(
     console.error('updateCircleMemberStatus error:', updateErr.message)
     return { error: 'Could not update member status. Please try again.' }
   }
+  await logAuditEvent({
+    action: 'update_circle_member',
+    resourceType: 'circle_member',
+    profileId: member.profile_id as string,
+    metadata: { memberId: id, status },
+  })
 
   if (status === 'inactive' && member.user_id) {
     try {
@@ -240,6 +266,11 @@ export async function acceptCircleInvite(
     console.error('acceptCircleInvite update error:', updateErr.message)
     return { error: 'We could not accept this invitation. Please try again or contact support.' }
   }
+  await logAuditEvent({
+    action: 'accept_circle_invite',
+    resourceType: 'circle_member',
+    metadata: { memberId: id },
+  })
 
   revalidatePath('/circle')
   revalidatePath('/dashboard')
