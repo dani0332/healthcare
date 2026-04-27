@@ -6,7 +6,6 @@ type ProfileRow = {
   full_name: string | null;
   blood_type: string | null;
   allergies: unknown;
-  emergency_contacts: unknown;
   emergency_contact_name?: string | null;
   emergency_contact_phone?: string | null;
   created_at?: string | null;
@@ -21,7 +20,6 @@ type MedicationRow = {
   prescribing_doctor?: string | null;
   pharmacy?: string | null;
   is_active: boolean | null;
-  created_at?: string | null;
 };
 
 function htmlEscape(value: string) {
@@ -49,9 +47,6 @@ function toStringList(value: unknown): string[] {
 }
 
 function emergencyContactsFromProfile(profile: ProfileRow): string[] {
-  const fromArray = toStringList(profile.emergency_contacts);
-  if (fromArray.length > 0) return fromArray;
-
   const fromPair = [profile.emergency_contact_name, profile.emergency_contact_phone]
     .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     .map((value) => value.trim());
@@ -60,12 +55,15 @@ function emergencyContactsFromProfile(profile: ProfileRow): string[] {
   return [];
 }
 
+function notFoundHtml() {
+  return "<html><body style='font-family:Arial,sans-serif;padding:24px;'>Profile not found.</body></html>";
+}
+
 export async function GET(
   _request: Request,
-  context: { params: Promise<{ profileId: string }> },
+  context: { params: Promise<{ token: string }> },
 ) {
-  const { profileId } = await context.params;
-  const visibility = await getQrVisibilityPublic(profileId)
+  const { token } = await context.params;
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -74,23 +72,54 @@ export async function GET(
   }
 
   const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+  const { data: qrRow } = await supabase
+    .from("qr_visibility")
+    .select("profile_id, emergency_token")
+    .eq("emergency_token", token)
+    .single();
+
+  if (!qrRow) {
+    return new Response(notFoundHtml(), {
+      status: 404,
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  }
+
+  const profileId = qrRow.profile_id as string;
+  const visibility = await getQrVisibilityPublic(profileId);
+
+  const hasAnyVisibleSection =
+    visibility.show_blood_type ||
+    visibility.show_allergies ||
+    visibility.show_emergency_contact_name ||
+    visibility.show_emergency_contact_phone ||
+    visibility.show_medications;
+
+  if (!hasAnyVisibleSection) {
+    return new Response(notFoundHtml(), {
+      status: 404,
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  }
+
   const { data: profileData, error: profileError } = await supabase
     .from("care_profiles")
-    .select("*")
+    .select("id, full_name, blood_type, allergies, emergency_contact_name, emergency_contact_phone")
     .eq("id", profileId)
     .single();
 
   if (profileError || !profileData) {
-    return new Response(
-      "<html><body style='font-family:Arial,sans-serif;padding:24px;'>Profile not found.</body></html>",
-      { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } },
-    );
+    return new Response(notFoundHtml(), {
+      status: 404,
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
   }
 
   const profile = profileData as ProfileRow;
   const { data: medicationRows } = await supabase
     .from("medications")
-    .select("id, name, dosage, frequency, prescribing_doctor, pharmacy, is_active, created_at")
+    .select("id, name, dosage, frequency, prescribing_doctor, pharmacy, is_active")
     .eq("profile_id", profileId)
     .eq("is_active", true)
     .order("name", { ascending: true });
@@ -194,7 +223,8 @@ export async function GET(
   return new Response(html, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "public, max-age=60",
+      "Cache-Control": "no-store, private",
+      "X-Robots-Tag": "noindex, nofollow",
     },
   });
 }

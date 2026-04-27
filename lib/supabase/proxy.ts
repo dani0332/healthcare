@@ -41,6 +41,9 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith('/accessibility') ||
     pathname.startsWith('/circle/') ||
     pathname.startsWith('/auth/callback') ||
+    // Emergency card: public endpoint secured by high-entropy
+    // token stored in qr_visibility.emergency_token.
+    // Raw profileId is never exposed in the URL.
     pathname.startsWith('/api/emergency')
 
   if (!user && !isPublicRoute) {

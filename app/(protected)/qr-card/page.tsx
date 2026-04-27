@@ -51,6 +51,24 @@ export default async function QrCardPage({ searchParams }: Props) {
 
   const elderName = ((profile.full_name as string) ?? "").trim() || "Care profile";
   const visibility = await getQrVisibility(profileId)
+  const { data: qrMeta } = await supabase
+    .from('qr_visibility')
+    .select('emergency_token')
+    .eq('profile_id', profileId)
+    .maybeSingle()
+  let emergencyToken = (qrMeta?.emergency_token as string | null) ?? null
+
+  if (!emergencyToken) {
+    const { nanoid } = await import('nanoid')
+    const newToken = nanoid(32)
+    await supabase
+      .from('qr_visibility')
+      .upsert(
+        { profile_id: profileId, emergency_token: newToken },
+        { onConflict: 'profile_id' }
+      )
+    emergencyToken = newToken
+  }
 
   const { data: fullProfile } = await supabase
     .from('care_profiles')
@@ -77,7 +95,9 @@ export default async function QrCardPage({ searchParams }: Props) {
   const host = headersList.get("host") || "localhost:3000";
   const protocol = host.includes("localhost") ? "http" : "https";
   const baseUrl = `${protocol}://${host}`;
-  const qrUrl = `${baseUrl}/api/emergency/${profileId}`;
+  const qrUrl = emergencyToken
+    ? `${baseUrl}/api/emergency/${emergencyToken}`
+    : null;
 
   return (
     <main className="min-h-screen bg-white">
@@ -101,7 +121,13 @@ export default async function QrCardPage({ searchParams }: Props) {
         ) : null}
 
         <div className="mt-8">
-          <QrCardContent elderName={elderName} qrUrl={qrUrl} />
+          {qrUrl ? (
+            <QrCardContent elderName={elderName} qrUrl={qrUrl} />
+          ) : (
+            <p className="text-sm text-[#5C6D5F]">
+              Save your emergency card settings to generate a QR code.
+            </p>
+          )}
         </div>
 
         {fullProfile ? (

@@ -1,11 +1,30 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { nanoid } from 'nanoid'
 import { revalidatePath } from 'next/cache'
 import { type QrVisibility, QR_VISIBILITY_DEFAULTS } from '@/lib/qr-visibility-utils'
 import { logAuditEvent } from '@/lib/audit-log'
 
 export type { QrVisibility } from '@/lib/qr-visibility-utils'
+
+type QrVisibilityRow = QrVisibility & {
+  emergency_token: string | null
+}
+
+async function assertProfileOwner(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  profileId: string,
+  userId: string
+) {
+  const { data: profile, error } = await supabase
+    .from('care_profiles')
+    .select('id, owner_id')
+    .eq('id', profileId)
+    .single()
+  if (error || !profile || profile.owner_id !== userId) return false
+  return true
+}
 
 export async function getQrVisibility(
   profileId: string,
@@ -84,11 +103,20 @@ export async function updateQrVisibility(
   if (profileErr || !profile || profile.owner_id !== user.id)
     return { error: 'You do not have access to this profile.' }
 
+  const { data: existing } = await supabase
+    .from('qr_visibility')
+    .select('emergency_token')
+    .eq('profile_id', profileId)
+    .maybeSingle()
+  const existingRow = existing as Pick<QrVisibilityRow, 'emergency_token'> | null
+  const emergencyToken = existingRow?.emergency_token ?? nanoid(32)
+
   const { error } = await supabase
     .from('qr_visibility')
     .upsert(
       {
         profile_id: profileId,
+        emergency_token: emergencyToken,
         ...visibility,
         updated_at: new Date().toISOString(),
       },
@@ -105,4 +133,33 @@ export async function updateQrVisibility(
     profileId,
   })
   return {}
+}
+
+export async function regenerateEmergencyToken(
+  profileId: string
+): Promise<{ token?: string; error?: string }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Unauthorized' }
+
+  if (!(await assertProfileOwner(supabase, profileId, user.id))) {
+    return { error: 'Access denied.' }
+  }
+
+  const token = nanoid(32)
+  const { error } = await supabase
+    .from('qr_visibility')
+    .update({ emergency_token: token })
+    .eq('profile_id', profileId)
+
+  if (error) return { error: 'Could not regenerate token.' }
+
+  await logAuditEvent({
+    action: 'update_profile',
+    resourceType: 'profile',
+    profileId,
+    metadata: { event: 'emergency_token_regenerated' },
+  })
+
+  return { token }
 }
