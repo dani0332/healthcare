@@ -1,17 +1,10 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { nanoid } from 'nanoid'
 import { logAuditEvent } from '@/lib/audit-log'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-
-function getAdminClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
-  return createAdminClient(supabaseUrl, serviceRoleKey)
-}
 
 async function requireUser() {
   const supabase = await createClient()
@@ -55,33 +48,49 @@ export async function submitWellWish(
   senderName: string,
   senderEmail: string | undefined,
   message: string,
+  website?: string,
 ): Promise<{ success?: true; error?: string }> {
   const safeProfileId = profileId.trim()
   const safeSender = senderName.trim()
   const safeEmail = senderEmail?.trim() || null
   const safeMessage = message.trim()
+  if (website && website.trim() !== '') {
+    return { success: true }
+  }
+
+  const supabase = await createClient()
+  const oneHourAgo = new Date(
+    Date.now() - 60 * 60 * 1000
+  ).toISOString()
+  const { count } = await supabase
+    .from('well_wishes')
+    .select('id', { count: 'exact', head: true })
+    .eq('profile_id', safeProfileId)
+    .gte('created_at', oneHourAgo)
+  if ((count ?? 0) >= 10) {
+    return { error: 'Too many submissions. Please try again later.' }
+  }
 
   if (!safeProfileId) return { error: 'Profile is required.' }
   if (!safeSender) return { error: 'Sender name is required.' }
   if (!safeMessage) return { error: 'Message is required.' }
   if (safeMessage.length > 500) return { error: 'Message must be 500 characters or fewer.' }
 
-  const admin = getAdminClient()
-  const { data: profile } = await admin
+  const { data: profile } = await supabase
     .from('care_profiles')
     .select('id')
     .eq('id', safeProfileId)
     .single()
   if (!profile) return { error: 'Profile not found.' }
 
-  const { data: visibility } = await admin
+  const { data: visibility } = await supabase
     .from('qr_visibility')
     .select('well_wishes_enabled')
     .eq('profile_id', safeProfileId)
     .single()
   if (!visibility?.well_wishes_enabled) return { error: 'Well-wishes page is not enabled.' }
 
-  const { error } = await admin.from('well_wishes').insert({
+  const { error } = await supabase.from('well_wishes').insert({
     profile_id: safeProfileId,
     sender_name: safeSender,
     sender_email: safeEmail,

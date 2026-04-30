@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { EmptySidebarProfile } from "@/components/empty-states/EmptySidebarProfile";
+import { SearchBar } from '@/components/search/search-bar'
 
 type NavBadge = {
   overdueBills: number;
@@ -47,9 +48,8 @@ function navActive(pathname: string, href: string, profileLess: boolean) {
   return path === base || path.startsWith(`${base}/`);
 }
 
-function emergencyCardHref(profileId: string) {
-  if (!profileId) return "/dashboard";
-  return `/profile/${encodeURIComponent(profileId)}#qr-card`;
+function emergencyCardHref() {
+  return "/qr-card";
 }
 
 function pageTitleFromPath(pathname: string) {
@@ -376,7 +376,7 @@ export function ProtectedShell({
   const renderNav = (onNavigate?: () => void) => (
     <nav className="flex flex-1 flex-col px-3 py-2" aria-label="Main">
       <Link
-        href={emergencyCardHref(defaultProfileId)}
+        href={emergencyCardHref()}
         aria-label="View emergency card"
         onClick={onNavigate}
         className="flex w-full items-center gap-3 rounded-xl border border-[#F2A97E]/40 bg-[#FDF3EC] px-3 py-2.5 text-[#C47A3A] transition-colors hover:bg-[#F2A97E]/20"
@@ -456,6 +456,9 @@ export function ProtectedShell({
             <span className="font-semibold text-[#7BAE8A]">Kin</span>
             <span className="font-normal text-white">Care</span>
           </Link>
+        </div>
+        <div className="px-3 py-2">
+          <SearchBar />
         </div>
         {renderNav()}
         {!defaultProfileId && <EmptySidebarProfile />}

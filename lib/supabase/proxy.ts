@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { CURRENT_TERMS_VERSION } from '@/lib/terms-version'
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -50,6 +51,31 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)
+  }
+
+  if (user) {
+    const isTermsExempt =
+      pathname === '/terms/accept' ||
+      pathname === '/terms' ||
+      pathname.startsWith('/api/') ||
+      pathname === '/login' ||
+      pathname === '/signup' ||
+      isPublicRoute
+
+    if (!isTermsExempt) {
+      const { data: acceptance } = await supabase
+        .from('terms_acceptances')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('terms_version', CURRENT_TERMS_VERSION)
+        .maybeSingle()
+
+      if (!acceptance) {
+        return NextResponse.redirect(
+          new URL('/terms/accept', request.url)
+        )
+      }
+    }
   }
 
   return supabaseResponse

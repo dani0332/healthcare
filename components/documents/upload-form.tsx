@@ -166,7 +166,7 @@ export function UploadForm({ profileId }: Props) {
           id="doc-file"
           type="file"
           required
-          accept=".pdf,.jpg,.jpeg,.png,.heic,application/pdf,image/jpeg,image/png,image/heic"
+          accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.txt,.csv,.doc,.docx"
           onChange={(e) => {
             const f = e.target.files?.[0] ?? null
             setFile(f)

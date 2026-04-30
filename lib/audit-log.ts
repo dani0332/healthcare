@@ -65,6 +65,8 @@ export type AuditAction =
   | 'export_report'
   | 'login'
   | 'logout'
+  | 'search'
+  | 'accept_terms'
 
 export type AuditResourceType =
   | 'profile'

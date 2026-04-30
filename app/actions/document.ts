@@ -88,6 +88,21 @@ export async function uploadDocument(
     return { error: 'File type could not be verified. Please upload a valid PDF, image, Word document, or text file.' }
   }
 
+  if (file.type === 'text/plain' || file.type === 'text/csv') {
+    const textContent = await file.text()
+    const lower = textContent.slice(0, 1024).toLowerCase()
+    const suspiciousPatterns = [
+      '<script', '<html', '<iframe', '<?php',
+      'javascript:', 'data:text/html'
+    ]
+    const hasSuspicious = suspiciousPatterns.some(
+      (p) => lower.includes(p)
+    )
+    if (hasSuspicious) {
+      return { error: 'File content is not allowed.' }
+    }
+  }
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -176,7 +191,9 @@ export async function getDocumentSignedUrl(
 
   const { data: signed, error: signError } = await supabase.storage
     .from(BUCKET)
-    .createSignedUrl(row.file_path as string, 300)
+    .createSignedUrl(row.file_path as string, 300, {
+      download: true,
+    })
 
   if (signError || !signed?.signedUrl) {
     console.error('Signed URL error:', signError?.message)

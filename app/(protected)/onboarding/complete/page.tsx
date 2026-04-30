@@ -1,6 +1,9 @@
 import { redirect } from 'next/navigation'
 import { completeOnboarding } from '@/app/actions/auth'
 import { createClient } from '@/lib/supabase/server'
+import { acceptTerms, hasAcceptedCurrentTerms } from '@/app/actions/terms'
+import { CURRENT_TERMS_VERSION } from '@/lib/terms-version'
+import { TermsAcceptanceGate } from '@/components/onboarding/terms-acceptance-gate'
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
@@ -19,6 +22,8 @@ function statusBadge(done: boolean) {
 }
 
 export default async function OnboardingCompletePage({ searchParams }: Props) {
+  void acceptTerms
+  void CURRENT_TERMS_VERSION
   const params = await searchParams
   const profileState = readParam(params.profile) === 'created'
   const medicationState = readParam(params.medication) === 'created'
@@ -72,6 +77,7 @@ export default async function OnboardingCompletePage({ searchParams }: Props) {
     mode === 'self'
       ? 'KinCare is ready. Everything for your health profile is set up and ready to go.'
       : `KinCare is ready. Everything for ${profileFirstName}'s care profile is set up and ready to go.`
+  const alreadyAccepted = await hasAcceptedCurrentTerms()
 
   return (
     <main className="min-h-screen bg-[#F3EEE8] px-4 py-8 sm:py-12">
@@ -103,14 +109,18 @@ export default async function OnboardingCompletePage({ searchParams }: Props) {
             </div>
           </div>
 
-          <form action={completeOnboarding} className="mt-8">
-            <button
-              type="submit"
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#4A7A5C]"
-            >
-              Go to my dashboard →
-            </button>
-          </form>
+          {alreadyAccepted ? (
+            <form action={completeOnboarding} className="mt-8">
+              <button
+                type="submit"
+                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#4A7A5C]"
+              >
+                Go to my dashboard →
+              </button>
+            </form>
+          ) : (
+            <TermsAcceptanceGate />
+          )}
         </section>
       </div>
     </main>

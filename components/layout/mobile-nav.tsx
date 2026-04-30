@@ -60,9 +60,10 @@ export function MobileNav({
     { label: 'Calendar', href: '/appointments', icon: 'calendar' as const },
   ]
 
-  const emergencyHref = profileId ? `/profile/${encodeURIComponent(profileId)}#qr-card` : '/dashboard'
+  const emergencyHref = '/qr-card'
   const drawerItems = useMemo(
     () => [
+      { label: 'Search', href: '/search', icon: '🔍' },
       { label: 'Vitals', href: withProfile('/vitals', profileId), icon: '🫀' },
       { label: 'Documents', href: withProfile('/documents', profileId), icon: '📄' },
       { label: 'Care Feed', href: withProfile('/care-feed', profileId), icon: '🗒️' },
