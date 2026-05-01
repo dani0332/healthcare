@@ -26,7 +26,7 @@ export default async function SettingsPage() {
       .single(),
     supabase
       .from('care_profiles')
-      .select('is_self')
+      .select('id, full_name, is_self')
       .eq('owner_id', user.id),
   ])
   const mode =
@@ -35,6 +35,10 @@ export default async function SettingsPage() {
       : null
   const hasSelfProfile = (profileRows ?? []).some((p) => Boolean((p as { is_self: boolean | null }).is_self))
   const hasLovedOneProfile = (profileRows ?? []).some((p) => !(p as { is_self: boolean | null }).is_self)
+  const profiles = (profileRows ?? []).map((p) => ({
+    id: (p as { id: string }).id,
+    fullName: ((p as { full_name: string | null }).full_name ?? '').trim() || 'Unnamed profile',
+  }))
   const { isScheduled, deletionDueAt } = await getDeletionStatus()
 
   return (
@@ -69,6 +73,7 @@ export default async function SettingsPage() {
                 mode={mode}
                 hasSelfProfile={hasSelfProfile}
                 hasLovedOneProfile={hasLovedOneProfile}
+                profiles={profiles}
               />
             </div>
           </section>

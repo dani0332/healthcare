@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 type ProfileItem = {
@@ -58,51 +59,73 @@ export function ProfileSwitcherBar({ profiles, activeProfileId, onSwitch }: Prop
         const subLabel = age != null ? `${relationshipLabel(profile)} · ${age} yrs` : relationshipLabel(profile);
 
         return (
-          <button
-            key={profile.id}
-            type="button"
-            onClick={() => onSwitch(profile.id)}
-            className={`relative flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[10px] border px-3 py-2 text-left ${
-              isActive
-                ? "bg-[rgba(123,174,138,0.16)] border-[rgba(123,174,138,0.32)]"
-                : "bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.09)]"
-            }`}
-          >
-            <div
-              className={`h-[30px] w-[30px] shrink-0 overflow-hidden rounded-full ${avatarColorClassByIndex(index)}`}
+          <div key={profile.id} className="relative flex min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => onSwitch(profile.id)}
+              className={`relative flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[10px] border px-3 py-2 text-left ${
+                isActive
+                  ? "bg-[rgba(123,174,138,0.16)] border-[rgba(123,174,138,0.32)]"
+                  : "bg-[rgba(255,255,255,0.05)] border-[rgba(255,255,255,0.09)]"
+              }`}
             >
-              {profile.photoUrl ? (
-                <>
-                  <img
-                    src={profile.photoUrl}
-                    alt={profile.fullName}
-                    className="w-full h-full object-cover rounded-full"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                      e.currentTarget.nextElementSibling?.removeAttribute("style");
-                    }}
-                  />
-                  <span
-                    className="flex h-[30px] w-[30px] items-center justify-center text-[10px] font-semibold"
-                    style={{ display: "none" }}
-                  >
+              <div
+                className={`h-[30px] w-[30px] shrink-0 overflow-hidden rounded-full ${avatarColorClassByIndex(index)}`}
+              >
+                {profile.photoUrl ? (
+                  <>
+                    <img
+                      src={profile.photoUrl}
+                      alt={profile.fullName}
+                      className="w-full h-full object-cover rounded-full"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                        e.currentTarget.nextElementSibling?.removeAttribute("style");
+                      }}
+                    />
+                    <span
+                      className="flex h-[30px] w-[30px] items-center justify-center text-[10px] font-semibold"
+                      style={{ display: "none" }}
+                    >
+                      {initialsFromName(profile.fullName)}
+                    </span>
+                  </>
+                ) : (
+                  <div className="flex h-[30px] w-[30px] items-center justify-center text-[10px] font-semibold">
                     {initialsFromName(profile.fullName)}
-                  </span>
-                </>
-              ) : (
-                <div className="flex h-[30px] w-[30px] items-center justify-center text-[10px] font-semibold">
-                  {initialsFromName(profile.fullName)}
-                </div>
-              )}
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-[11px] font-medium text-white">{profile.fullName}</p>
-              <p className="truncate text-[9px] text-white/40">{subLabel}</p>
-            </div>
-            {isActive ? (
-              <span className="absolute right-[8px] top-[7px] h-[5px] w-[5px] rounded-full bg-[#7BAE8A]" aria-hidden />
-            ) : null}
-          </button>
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-[11px] font-medium text-white">{profile.fullName}</p>
+                <p className="truncate text-[9px] text-white/40">{subLabel}</p>
+              </div>
+              {isActive ? (
+                <span className="absolute right-[8px] top-[7px] h-[5px] w-[5px] rounded-full bg-[#7BAE8A]" aria-hidden />
+              ) : null}
+            </button>
+            <Link
+              href={`/profile/${encodeURIComponent(profile.id)}/edit`}
+              className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full border border-[#E8E0D8] bg-white shadow-sm transition-colors hover:border-[#7BAE8A]"
+              aria-label={`Edit ${profile.fullName}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <svg
+                className="h-3 w-3 text-[#5C6D5F]"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                />
+              </svg>
+            </Link>
+          </div>
         );
       })}
 

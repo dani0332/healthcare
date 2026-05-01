@@ -6,13 +6,19 @@ import { setUserMode } from '@/app/actions/onboarding'
 
 type Mode = 'self' | 'caregiver' | null
 
+type CareProfileListItem = {
+  id: string
+  fullName: string
+}
+
 type Props = {
   mode: Mode
   hasSelfProfile: boolean
   hasLovedOneProfile: boolean
+  profiles: CareProfileListItem[]
 }
 
-export function CareProfilesSection({ mode, hasSelfProfile, hasLovedOneProfile }: Props) {
+export function CareProfilesSection({ mode, hasSelfProfile, hasLovedOneProfile, profiles }: Props) {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -65,6 +71,27 @@ export function CareProfilesSection({ mode, hasSelfProfile, hasLovedOneProfile }
           </Link>
         ) : null}
       </div>
+
+      {profiles.length > 0 ? (
+        <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-white p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">
+            Your profiles
+          </p>
+          <ul className="mt-3 space-y-2">
+            {profiles.map((profile) => (
+              <li key={profile.id} className="flex items-center justify-between gap-3">
+                <span className="truncate text-sm text-[#1A2E22]">{profile.fullName}</span>
+                <Link
+                  href={`/profile/${encodeURIComponent(profile.id)}/edit`}
+                  className="shrink-0 text-xs font-medium text-[#7BAE8A] underline underline-offset-2 hover:text-[#4A7A5C]"
+                >
+                  Edit profile
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <button
         type="button"

@@ -123,10 +123,12 @@ function MedicationCard({
   med,
   now,
   active,
+  zipCode,
 }: {
   med: MedicationRow;
   now: Date;
   active: boolean;
+  zipCode: string | null;
 }) {
   const dosageLine = [med.dosage?.trim(), med.frequency?.trim()].filter(Boolean).join(" · ") || "—";
   const urgency = refillUrgency(med.refill_date, now);
@@ -215,6 +217,35 @@ function MedicationCard({
           </div>
         </div>
         <div className="relative z-20 flex shrink-0 flex-wrap gap-2">
+          {zipCode && (
+            <a
+              href={`https://www.goodrx.com/${med.name
+                .toLowerCase()
+                .trim()
+                .replace(/[^a-z0-9\s-]/g, '')
+                .trim()
+                .replace(/\s+/g, '-')
+              }?location=${zipCode}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-medium text-[#5C6D5F] hover:border-[#7BAE8A] hover:text-[#1A2E22] transition-colors"
+            >
+              <svg
+                className="h-3 w-3"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+              Check local prices
+            </a>
+          )}
           {active ? (
             <form action={markMedicationInactive.bind(null, med.id)}>
               <button
@@ -288,7 +319,7 @@ export default async function MedicationsListPage({ searchParams }: Props) {
 
   const { data: profile, error: profileError } = await supabase
     .from("care_profiles")
-    .select("full_name, owner_id, is_self")
+    .select("full_name, owner_id, is_self, zip_code")
     .eq("id", profileId)
     .single();
 
@@ -302,6 +333,7 @@ export default async function MedicationsListPage({ searchParams }: Props) {
     firstName,
     isSelf: Boolean((profile as { is_self?: boolean | null }).is_self),
   });
+  const zipCode = (profile?.zip_code as string | null) ?? null
 
   const { data: activeRows, error: medError } = await supabase
     .from("medications")
@@ -397,7 +429,15 @@ export default async function MedicationsListPage({ searchParams }: Props) {
                 No active medications. See inactive below or add a new one.
               </p>
             ) : (
-              activeMeds.map((med) => <MedicationCard key={med.id} med={med} now={now} active />)
+              activeMeds.map((med) => (
+                <MedicationCard
+                  key={med.id}
+                  med={med}
+                  now={now}
+                  active
+                  zipCode={zipCode}
+                />
+              ))
             )}
 
             {!medError && activeMeds.length >= 2 ? (
@@ -428,7 +468,13 @@ export default async function MedicationsListPage({ searchParams }: Props) {
                 </summary>
                 <div className="space-y-3 border-t border-[#E8E0D8] px-3 pt-4 opacity-90">
                   {inactiveMeds.map((med) => (
-                    <MedicationCard key={med.id} med={med} now={now} active={false} />
+                    <MedicationCard
+                      key={med.id}
+                      med={med}
+                      now={now}
+                      active={false}
+                      zipCode={zipCode}
+                    />
                   ))}
                 </div>
               </details>
