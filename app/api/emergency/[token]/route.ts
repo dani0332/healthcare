@@ -1,5 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
-import { getQrVisibilityPublic } from "@/app/actions/qr-visibility";
+import { createClient, createClient as createAdminClient } from "@supabase/supabase-js";
+import { QR_VISIBILITY_DEFAULTS } from "@/lib/qr-visibility-utils";
 
 type ProfileRow = {
   id: string;
@@ -67,8 +67,14 @@ export async function GET(
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return new Response("Missing Supabase environment variables.", { status: 500 });
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey) {
+    console.error("Missing environment variables:", {
+      hasUrl: !!supabaseUrl,
+      hasAnonKey: !!supabaseAnonKey,
+      hasServiceKey: !!serviceRoleKey,
+    });
+    return new Response("Configuration error.", { status: 500 });
   }
 
   const supabase = createClient(supabaseUrl, supabaseAnonKey);
@@ -87,7 +93,15 @@ export async function GET(
   }
 
   const profileId = qrRow.profile_id as string;
-  const visibility = await getQrVisibilityPublic(profileId);
+  const adminSupabase = createAdminClient(supabaseUrl, serviceRoleKey);
+  const { data: visibilityRow } = await adminSupabase
+    .from("qr_visibility")
+    .select(
+      "show_blood_type, show_allergies, show_medications, show_emergency_contact_name, show_emergency_contact_phone, show_age, show_date_of_birth, show_medical_conditions, show_prescribing_doctors, show_pharmacy, show_primary_care_doctor, show_insurance, show_pinned_notes",
+    )
+    .eq("profile_id", profileId)
+    .maybeSingle();
+  const visibility = visibilityRow ?? QR_VISIBILITY_DEFAULTS;
 
   const hasAnyVisibleSection =
     visibility.show_blood_type ||
@@ -103,13 +117,14 @@ export async function GET(
     });
   }
 
-  const { data: profileData, error: profileError } = await supabase
+  const { data: profileData, error: profileError } = await adminSupabase
     .from("care_profiles")
     .select("id, full_name, blood_type, allergies, emergency_contact_name, emergency_contact_phone")
     .eq("id", profileId)
-    .single();
+    .maybeSingle();
 
   if (profileError || !profileData) {
+    console.error("Profile fetch failed:", { profileId, error: profileError, data: profileData });
     return new Response(notFoundHtml("Profile not found."), {
       status: 404,
       headers: { "Content-Type": "text/html; charset=utf-8" },
@@ -117,7 +132,7 @@ export async function GET(
   }
 
   const profile = profileData as ProfileRow;
-  const { data: medicationRows } = await supabase
+  const { data: medicationRows } = await adminSupabase
     .from("medications")
     .select("id, name, dosage, frequency, prescribing_doctor, pharmacy, is_active")
     .eq("profile_id", profileId)
