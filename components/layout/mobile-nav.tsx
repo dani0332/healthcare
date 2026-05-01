@@ -64,6 +64,7 @@ export function MobileNav({
   const drawerItems = useMemo(
     () => [
       { label: 'Search', href: '/search', icon: '🔍' },
+      { label: 'Guide', href: '/resources', icon: '📚' },
       { label: 'Vitals', href: withProfile('/vitals', profileId), icon: '🫀' },
       { label: 'Documents', href: withProfile('/documents', profileId), icon: '📄' },
       { label: 'Care Feed', href: withProfile('/care-feed', profileId), icon: '🗒️' },
