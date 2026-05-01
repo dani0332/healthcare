@@ -85,6 +85,14 @@ export function LoginForm({ action, error, timedOut, nextPath }: Props) {
             </button>
           </div>
         </div>
+        <div className="flex justify-end">
+          <a
+            href="/forgot-password"
+            className="text-xs text-[#5C6D5F] hover:text-[#1A2E22] underline underline-offset-2"
+          >
+            Forgot password?
+          </a>
+        </div>
 
         <button
           type="submit"

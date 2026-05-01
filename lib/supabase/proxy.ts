@@ -33,6 +33,8 @@ export async function updateSession(request: NextRequest) {
     pathname === '/' ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/signup') ||
+    pathname === '/forgot-password' ||
+    pathname === '/reset-password' ||
     pathname.startsWith('/pricing') ||
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/hipaa') ||
@@ -57,6 +59,8 @@ export async function updateSession(request: NextRequest) {
     const isTermsExempt =
       pathname === '/terms/accept' ||
       pathname === '/terms' ||
+      pathname === '/forgot-password' ||
+      pathname === '/reset-password' ||
       pathname.startsWith('/api/') ||
       pathname === '/login' ||
       pathname === '/signup' ||
