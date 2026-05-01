@@ -227,6 +227,24 @@ function NavIconAuditLog() {
   )
 }
 
+function NavIconGuide() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+    </svg>
+  )
+}
+
 export function ProtectedShell({
   children,
   fontClassName,
@@ -282,6 +300,12 @@ export function ProtectedShell({
           label: "Documents",
           icon: NavIconFolder,
           profile: true,
+        },
+        {
+          label: 'Caregiver Guide',
+          href: '/resources',
+          icon: NavIconGuide,
+          profile: false,
         },
       ],
     },
@@ -429,19 +453,6 @@ export function ProtectedShell({
           </div>
         </div>
       ))}
-      <div className="mt-4">
-        <Link
-          href="/resources"
-          className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
-            pathname === '/resources'
-              ? 'bg-[#EBF4EE] text-[#1A2E22]'
-              : 'text-[#5C6D5F] hover:bg-[#F3EEE8] hover:text-[#1A2E22]'
-          }`}
-        >
-          <span className="text-base">📚</span>
-          <span>Caregiver Guide</span>
-        </Link>
-      </div>
     </nav>
   );
 
