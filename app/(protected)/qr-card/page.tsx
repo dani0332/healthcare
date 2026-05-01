@@ -72,9 +72,16 @@ export default async function QrCardPage({ searchParams }: Props) {
 
   const { data: fullProfile } = await supabase
     .from('care_profiles')
-    .select('full_name, date_of_birth, blood_type, medical_conditions, allergies, emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, primary_care_doctor, primary_care_doctor_phone, insurance_provider, insurance_policy_number, pinned_notes')
+    .select('full_name, date_of_birth, blood_type, medical_conditions, allergies, emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, primary_care_doctor, primary_care_doctor_phone, insurance_provider, insurance_policy_number, pinned_notes, updated_at')
     .eq('id', profileId)
     .single()
+
+  const lastUpdated = fullProfile?.updated_at
+    ? new Date(fullProfile.updated_at).toLocaleDateString(
+        'en-US',
+        { month: 'long', day: 'numeric', year: 'numeric' }
+      )
+    : null
 
   const { data: medicationRows } = await supabase
     .from('medications')
@@ -122,7 +129,11 @@ export default async function QrCardPage({ searchParams }: Props) {
 
         <div className="mt-8">
           {qrUrl ? (
-            <QrCardContent elderName={elderName} qrUrl={qrUrl} />
+            <QrCardContent
+              elderName={elderName}
+              qrUrl={qrUrl}
+              lastUpdated={lastUpdated}
+            />
           ) : (
             <p className="text-sm text-[#5C6D5F]">
               Save your emergency card settings to generate a QR code.

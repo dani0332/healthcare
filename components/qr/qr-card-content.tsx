@@ -6,9 +6,10 @@ import { QRCodeSVG } from "qrcode.react";
 type Props = {
   elderName: string;
   qrUrl: string;
+  lastUpdated: string | null;
 };
 
-export function QrCardContent({ elderName, qrUrl }: Props) {
+export function QrCardContent({ elderName, qrUrl, lastUpdated }: Props) {
   return (
     <div className="rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-8 shadow-sm">
       <style jsx global>{`
@@ -41,6 +42,11 @@ export function QrCardContent({ elderName, qrUrl }: Props) {
         </div>
         <h2 className="mt-5 text-2xl font-semibold text-[#1a2e22]">{elderName}</h2>
         <p className="mt-2 text-sm text-[#5c6d5f]">Scan for emergency medical information</p>
+        {lastUpdated && (
+          <p className="mt-3 text-center text-xs text-[#5C6D5F]">
+            Last updated: {lastUpdated}
+          </p>
+        )}
       </div>
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3 no-print">

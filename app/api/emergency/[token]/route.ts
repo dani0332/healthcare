@@ -55,8 +55,8 @@ function emergencyContactsFromProfile(profile: ProfileRow): string[] {
   return [];
 }
 
-function notFoundHtml() {
-  return "<html><body style='font-family:Arial,sans-serif;padding:24px;'>Profile not found.</body></html>";
+function notFoundHtml(message = "Profile not found.") {
+  return `<html><body style='font-family:Arial,sans-serif;padding:24px;'>${message}</body></html>`;
 }
 
 export async function GET(
@@ -77,10 +77,10 @@ export async function GET(
     .from("qr_visibility")
     .select("profile_id, emergency_token")
     .eq("emergency_token", token)
-    .single();
+    .maybeSingle();
 
   if (!qrRow) {
-    return new Response(notFoundHtml(), {
+    return new Response(notFoundHtml("Emergency card not found."), {
       status: 404,
       headers: { "Content-Type": "text/html; charset=utf-8" },
     });
@@ -97,7 +97,7 @@ export async function GET(
     visibility.show_medications;
 
   if (!hasAnyVisibleSection) {
-    return new Response(notFoundHtml(), {
+    return new Response(notFoundHtml("No information available."), {
       status: 404,
       headers: { "Content-Type": "text/html; charset=utf-8" },
     });
@@ -110,7 +110,7 @@ export async function GET(
     .single();
 
   if (profileError || !profileData) {
-    return new Response(notFoundHtml(), {
+    return new Response(notFoundHtml("Profile not found."), {
       status: 404,
       headers: { "Content-Type": "text/html; charset=utf-8" },
     });
