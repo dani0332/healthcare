@@ -325,28 +325,38 @@ export default async function CareProfileDetailPage({ params, searchParams }: Pr
               </div>
 
               {(profile.medical_conditions?.length ?? 0) > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {(profile.medical_conditions ?? []).map((condition) => (
-                    <span
-                      key={condition}
-                      className="rounded-full border border-[#7BAE8A]/25 bg-[#EBF4EE] px-3 py-1 text-xs font-medium text-[#2d5c3d]"
-                    >
-                      {condition}
-                    </span>
-                  ))}
+                <div className="mt-4">
+                  <p className="mb-2 text-xs font-medium text-[#5C6D5F]">
+                    Medical conditions
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {(profile.medical_conditions ?? []).map((condition) => (
+                      <span
+                        key={condition}
+                        className="rounded-full border border-[#7BAE8A]/25 bg-[#EBF4EE] px-3 py-1 text-xs font-medium text-[#2d5c3d]"
+                      >
+                        {condition}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
 
               {(profile.allergies?.length ?? 0) > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {(profile.allergies ?? []).map((allergy) => (
-                    <span
-                      key={allergy}
-                      className="rounded-full border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-1 text-xs font-medium text-[#9b4336]"
-                    >
-                      {allergy}
-                    </span>
-                  ))}
+                <div className="mt-3">
+                  <p className="mb-2 text-xs font-medium text-[#5C6D5F]">
+                    Allergies
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {(profile.allergies ?? []).map((allergy) => (
+                      <span
+                        key={allergy}
+                        className="rounded-full border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-1 text-xs font-medium text-[#9b4336]"
+                      >
+                        {allergy}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
 
