@@ -42,6 +42,15 @@ export type SaveHealthInfoInput = {
   careSituation?: 'independent' | 'family' | 'professional' | 'facility'
 }
 
+export type UserPreferencesPrimaryConcernFields = {
+  primary_concern?:
+    | 'medications'
+    | 'appointments'
+    | 'emergency'
+    | 'coordination'
+    | null
+}
+
 export async function setUserMode(
   mode: 'self' | 'caregiver',
 ): Promise<{ error: string } | { success: true }> {
@@ -177,7 +186,7 @@ export async function createCareProfileOnboarding(
 
   revalidatePath('/dashboard')
   revalidatePath('/profile/new')
-  redirect(`/onboarding/health-info?profileId=${encodeURIComponent(data.id as string)}&profile=created`)
+  redirect(`/onboarding/concern?profileId=${encodeURIComponent(data.id as string)}&profile=created`)
 }
 
 export async function saveHealthInfo(
@@ -361,4 +370,32 @@ export async function inviteCircleMemberOnboarding(
       profileState,
     )}&medication=${encodeURIComponent(medicationState)}&circle=invited`,
   )
+}
+
+export async function savePrimaryConcern(
+  concern: 'medications' | 'appointments' | 'emergency' | 'coordination'
+): Promise<{ error?: string }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Unauthorized' }
+
+  const { error } = await supabase
+    .from('user_preferences')
+    .upsert(
+      { user_id: user.id, primary_concern: concern },
+      { onConflict: 'user_id' }
+    )
+
+  if (error) {
+    console.error('savePrimaryConcern:', error.message)
+    return { error: 'Could not save your preference. Please try again.' }
+  }
+
+  await logAuditEvent({
+    action: 'update_profile',
+    resourceType: 'profile',
+    metadata: { event: 'primary_concern_set', concern },
+  })
+
+  return {}
 }

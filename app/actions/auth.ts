@@ -100,7 +100,7 @@ export async function signOut() {
   redirect("/login");
 }
 
-export async function completeOnboarding() {
+export async function completeOnboarding(formData?: FormData) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -123,5 +123,9 @@ export async function completeOnboarding() {
     redirect("/onboarding/complete");
   }
 
-  redirect("/dashboard");
+  const requested = formData
+    ? String(formData.get("destination") ?? "").trim()
+    : "";
+  const safeDest = safeInternalPath(requested);
+  redirect(safeDest ?? "/dashboard");
 }

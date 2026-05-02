@@ -48,7 +48,7 @@ export default async function TermsAcceptPage() {
             {' '}before agreeing.
           </p>
 
-          <TermsAcceptanceGate />
+          <TermsAcceptanceGate destination="/dashboard" />
         </div>
 
         {/* Footer */}

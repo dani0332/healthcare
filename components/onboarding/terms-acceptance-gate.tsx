@@ -4,7 +4,11 @@ import { useState, useTransition } from 'react'
 import { acceptTerms } from '@/app/actions/terms'
 import { useRouter } from 'next/navigation'
 
-export function TermsAcceptanceGate() {
+type Props = {
+  destination: string
+}
+
+export function TermsAcceptanceGate({ destination }: Props) {
   const [checked, setChecked] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -20,7 +24,7 @@ export function TermsAcceptanceGate() {
         setError(result.error)
         return
       }
-      router.push('/dashboard')
+      router.push(destination)
     })
   }
 

@@ -33,13 +33,13 @@ export default async function OnboardingPreviewPage() {
 
         <h1 className="text-center font-display text-2xl text-[#1A2E22]">
           {mode === 'self'
-            ? "Here's what your KinCare will look like"
-            : "Here's what you're building for your loved one"}
+            ? 'Never lose track of the things that matter most'
+            : 'Give your loved one the care they deserve — without dropping the ball'}
         </h1>
         <p className="mt-2 text-center text-sm text-[#5C6D5F]">
           {mode === 'self'
-            ? 'Once you finish setup, your personal dashboard will have everything in one place.'
-            : 'Once you finish setup, your care dashboard will have everything your circle needs.'}
+            ? "Everything in one place — medications, appointments, and emergency info — so you're always prepared."
+            : 'Coordinate care across your whole family — no more missed doses, forgotten appointments, or frantic phone calls.'}
         </p>
 
         <section className="mt-6 rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
@@ -76,19 +76,19 @@ export default async function OnboardingPreviewPage() {
         </section>
 
         <div className="mt-6 grid gap-3 text-sm text-[#1A2E22] sm:grid-cols-3">
-          <p className="rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-center">✓ Set up in under 5 minutes</p>
-          <p className="rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-center">✓ Your whole circle, on the same page</p>
-          <p className="rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-center">✓ Emergency info always ready</p>
+          <p className="rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-center">✓ Never miss a medication or refill</p>
+          <p className="rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-center">✓ Walk into every appointment prepared</p>
+          <p className="rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-center">✓ First responders get the right info instantly</p>
         </div>
 
         <Link
           href="/onboarding/profile"
           className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
         >
-          Let&apos;s get started →
+          Build my care plan →
         </Link>
 
-        <p className="mt-3 text-center text-xs text-[#5C6D5F]">All fields can be updated later.</p>
+        <p className="mt-3 text-center text-xs text-[#5C6D5F]">Takes less than 5 minutes. No credit card required.</p>
       </div>
     </main>
   )

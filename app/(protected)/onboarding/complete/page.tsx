@@ -79,6 +79,26 @@ export default async function OnboardingCompletePage({ searchParams }: Props) {
       : `KinCare is ready. Everything for ${profileFirstName}'s care profile is set up and ready to go.`
   const alreadyAccepted = await hasAcceptedCurrentTerms()
 
+  const { data: prefs } = await supabase
+    .from('user_preferences')
+    .select('primary_concern')
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  const primaryConcern = prefs?.primary_concern ?? null
+
+  const CONCERN_ROUTES: Record<string, string> = {
+    medications: `/medications?profileId=${encodeURIComponent(profileId)}&onboarding=true`,
+    appointments: `/appointments?profileId=${encodeURIComponent(profileId)}&onboarding=true`,
+    emergency: `/qr-card?profileId=${encodeURIComponent(profileId)}&onboarding=true`,
+    coordination: `/circle?profileId=${encodeURIComponent(profileId)}&onboarding=true`,
+  }
+
+  const destination =
+    primaryConcern && profileId
+      ? CONCERN_ROUTES[primaryConcern] ?? '/dashboard'
+      : '/dashboard'
+
   return (
     <main className="min-h-screen bg-[#F3EEE8] px-4 py-8 sm:py-12">
       <div className="mx-auto w-full max-w-[640px]">
@@ -111,15 +131,16 @@ export default async function OnboardingCompletePage({ searchParams }: Props) {
 
           {alreadyAccepted ? (
             <form action={completeOnboarding} className="mt-8">
+              <input type="hidden" name="destination" value={destination} />
               <button
                 type="submit"
                 className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#4A7A5C]"
               >
-                Go to my dashboard →
+                {primaryConcern ? 'Go to your setup →' : 'Go to dashboard →'}
               </button>
             </form>
           ) : (
-            <TermsAcceptanceGate />
+            <TermsAcceptanceGate destination={destination} />
           )}
         </section>
       </div>
