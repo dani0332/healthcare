@@ -66,6 +66,7 @@ export async function updateSession(request: NextRequest) {
       pathname === '/login' ||
       pathname === '/signup' ||
       pathname === '/welcome' ||
+      pathname === '/mfa' ||
       pathname.startsWith('/onboarding') ||
       isPublicRoute
 
