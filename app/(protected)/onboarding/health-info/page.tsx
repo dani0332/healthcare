@@ -54,21 +54,19 @@ export default async function OnboardingHealthInfoPage({ searchParams }: Props) 
       : `Tell us about ${firstName}'s health`
 
   const dobLabel = mode === 'self' ? 'Your date of birth' : 'Their date of birth'
-  const genderLabel = mode === 'self' ? 'Your biological sex' : 'Their biological sex'
 
   if (!profileId) {
     return (
       <OnboardingLayout
         step={3}
         title={title}
-        description="This helps personalize care tracking. All fields are optional."
+        description="Just two things — these help us prepare your emergency card."
         primaryLabel="Continue →"
         primaryHref={medicationHref}
         backHref="/onboarding/profile"
         skipHref={medicationHref}
         skipLabel="Skip for now"
       >
-        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Step 3 of 5</p>
         <div className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-4 text-sm text-[#5C6D5F]">
           <p className="font-medium text-[#1A2E22]">Profile is required to save health info.</p>
           <p className="mt-1">You can continue and add this from profile settings later.</p>
@@ -81,22 +79,14 @@ export default async function OnboardingHealthInfoPage({ searchParams }: Props) 
     <OnboardingLayout
       step={3}
       title={title}
-      description="This helps personalize care tracking. All fields are optional."
+      description="Just two things — these help us prepare your emergency card."
       primaryLabel="Continue"
       primaryFormId="onboarding-health-info-form"
       backHref="/onboarding/profile"
       skipHref={medicationHref}
       skipLabel="Skip for now"
     >
-      <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Step 3 of 5</p>
-      <HealthInfoStepForm
-        profileId={profileId}
-        nextHref={medicationHref}
-        dobLabel={dobLabel}
-        genderLabel={genderLabel}
-        mode={mode}
-        profileFirstName={firstName}
-      />
+      <HealthInfoStepForm profileId={profileId} nextHref={medicationHref} dobLabel={dobLabel} />
     </OnboardingLayout>
   )
 }

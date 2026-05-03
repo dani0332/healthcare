@@ -1,4 +1,5 @@
 import { hasAcceptedCurrentTerms } from '@/app/actions/terms'
+import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { TermsAcceptanceGate } from '@/components/onboarding/terms-acceptance-gate'
 
@@ -6,6 +7,13 @@ export default async function TermsAcceptPage() {
   // If already accepted, redirect to dashboard
   const alreadyAccepted = await hasAcceptedCurrentTerms()
   if (alreadyAccepted) redirect('/dashboard')
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  const onboardingCompleted = user?.user_metadata?.onboarding_completed ?? false
+  const termsDestination = onboardingCompleted ? '/dashboard' : '/onboarding/concern'
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-[#F3EEE8] px-4 py-12">
@@ -48,7 +56,7 @@ export default async function TermsAcceptPage() {
             {' '}before agreeing.
           </p>
 
-          <TermsAcceptanceGate destination="/dashboard" />
+          <TermsAcceptanceGate destination={termsDestination} />
         </div>
 
         {/* Footer */}

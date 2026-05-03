@@ -293,6 +293,8 @@ export default async function MedicationsListPage({ searchParams }: Props) {
       ? medActionParam
       : null;
 
+  const isOnboarding = readParam(params.onboarding) === "true";
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -399,6 +401,16 @@ export default async function MedicationsListPage({ searchParams }: Props) {
             </Link>
           </div>
         </div>
+
+        {isOnboarding && (
+          <div className="mb-6 rounded-2xl border border-[#7BAE8A]/30 bg-[#EBF4EE] px-5 py-4">
+            <p className="text-sm font-semibold text-[#1A2E22]">Let&apos;s add your first medication</p>
+            <p className="mt-1 text-sm text-[#5C6D5F]">
+              You said medications were your biggest concern. Add them here so nothing gets missed — refills, doses,
+              and interactions all tracked in one place.
+            </p>
+          </div>
+        )}
 
         {profiles.length > 1 ? (
           <div className="mt-6">

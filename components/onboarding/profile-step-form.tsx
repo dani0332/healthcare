@@ -3,8 +3,6 @@
 import { type FormEvent, useCallback, useState, useTransition } from 'react'
 import { createCareProfileOnboarding } from '@/app/actions/onboarding'
 
-const BLOOD_TYPES = ['', 'Unknown', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const
-
 type TagFieldProps = {
   label: string
   tags: string[]
@@ -86,8 +84,6 @@ export function OnboardingProfileStepForm({
 }: Props) {
   const [firstName, setFirstName] = useState(initialFirstName)
   const [lastName, setLastName] = useState(initialLastName)
-  const [dateOfBirth, setDateOfBirth] = useState('')
-  const [bloodType, setBloodType] = useState('')
   const [medicalConditions, setMedicalConditions] = useState<string[]>([])
   const [allergies, setAllergies] = useState<string[]>([])
   const [relationship, setRelationship] = useState('')
@@ -106,8 +102,6 @@ export function OnboardingProfileStepForm({
       const result = await createCareProfileOnboarding({
         firstName,
         lastName,
-        dateOfBirth,
-        bloodType,
         medicalConditions,
         allergies,
         relationship:
@@ -181,34 +175,6 @@ export function OnboardingProfileStepForm({
           </select>
         </div>
       ) : null}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ob-dob">Date of birth</label>
-          <input
-            id="ob-dob"
-            type="date"
-            value={dateOfBirth}
-            onChange={(e) => setDateOfBirth(e.target.value)}
-            className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ob-blood">Blood type</label>
-          <select
-            id="ob-blood"
-            value={bloodType}
-            onChange={(e) => setBloodType(e.target.value)}
-            className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-          >
-            {BLOOD_TYPES.map((type) => (
-              <option key={type || 'empty'} value={type}>
-                {type || 'Select...'}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
 
       <TagField
         label="Medical conditions"

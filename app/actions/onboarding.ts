@@ -9,8 +9,8 @@ import { inviteCircleMember } from '@/app/actions/circle'
 export type CreateOnboardingProfileInput = {
   firstName: string
   lastName: string
-  dateOfBirth: string
-  bloodType: string
+  dateOfBirth?: string
+  bloodType?: string
   medicalConditions: string[]
   allergies: string[]
   relationship?: 'parent' | 'spouse' | 'sibling' | 'child' | 'friend' | 'other'
@@ -163,8 +163,8 @@ export async function createCareProfileOnboarding(
     .insert({
       owner_id: user.id,
       full_name: fullName,
-      date_of_birth: input.dateOfBirth.trim() || null,
-      blood_type: input.bloodType.trim() || null,
+      date_of_birth: (input.dateOfBirth ?? '').trim() || null,
+      blood_type: (input.bloodType ?? '').trim() || null,
       medical_conditions: input.medicalConditions,
       allergies: input.allergies,
       is_self: mode === 'self',
@@ -186,7 +186,7 @@ export async function createCareProfileOnboarding(
 
   revalidatePath('/dashboard')
   revalidatePath('/profile/new')
-  redirect(`/onboarding/concern?profileId=${encodeURIComponent(data.id as string)}&profile=created`)
+  redirect(`/onboarding/health-info?profileId=${encodeURIComponent(data.id as string)}&profile=created`)
 }
 
 export async function saveHealthInfo(

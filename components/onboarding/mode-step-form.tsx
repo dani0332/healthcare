@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { type FormEvent, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { setUserMode } from '@/app/actions/onboarding'
 
@@ -21,8 +21,27 @@ export function OnboardingModeStepForm() {
     ].join(' ')
   }
 
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (isPending) return
+    if (!mode) {
+      setError('Please choose who you are setting up KinCare for.')
+      return
+    }
+    setError(null)
+    startTransition(async () => {
+      const result = await setUserMode(mode)
+      if ('error' in result) {
+        setError(result.error)
+        return
+      }
+      router.push('/onboarding/preview')
+      router.refresh()
+    })
+  }
+
   return (
-    <div className="mt-6 space-y-5">
+    <form id="onboarding-mode-form" className="mt-6 space-y-5" onSubmit={onSubmit}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <button type="button" className={cardClass(mode === 'self')} onClick={() => setMode('self')}>
           <div className="text-2xl" aria-hidden>
@@ -50,31 +69,12 @@ export function OnboardingModeStepForm() {
       </div>
 
       {error ? (
-        <p className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">
+        <p className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]" role="alert">
           {error}
         </p>
       ) : null}
 
-      <button
-        type="button"
-        disabled={isPending || !mode}
-        onClick={() => {
-          if (!mode) return
-          setError(null)
-          startTransition(async () => {
-            const result = await setUserMode(mode)
-            if ('error' in result) {
-              setError(result.error)
-              return
-            }
-            router.push('/onboarding/preview')
-            router.refresh()
-          })
-        }}
-        className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isPending ? 'Saving…' : 'Continue'}
-      </button>
-    </div>
+      {isPending ? <p className="text-sm text-[#8A9A8D]">Saving…</p> : null}
+    </form>
   )
 }

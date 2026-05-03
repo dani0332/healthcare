@@ -70,7 +70,13 @@ export function MfaSetup() {
       return;
     }
 
-    window.location.href = "/dashboard";
+    const { data: { user } } = await supabase.auth.getUser();
+    const meta = user?.user_metadata ?? {};
+    if (meta.onboarding_completed) {
+      window.location.href = "/dashboard";
+    } else {
+      window.location.href = "/onboarding/concern";
+    }
   };
 
   return (

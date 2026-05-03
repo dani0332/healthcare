@@ -2,6 +2,8 @@ import Link from 'next/link'
 
 type Props = {
   step: 1 | 2 | 3 | 4 | 5
+  /** Progress segments and “Step X of Y”. Defaults to 5 for legacy screens (e.g. circle). */
+  totalSteps?: 4 | 5
   title: string
   description: string
   children: React.ReactNode
@@ -16,6 +18,7 @@ type Props = {
 
 export function OnboardingLayout({
   step,
+  totalSteps = 5,
   title,
   description,
   children,
@@ -38,8 +41,13 @@ export function OnboardingLayout({
         <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-8">
           {!hideProgress ? (
             <div className="mb-6">
-              <div className="grid grid-cols-5 gap-2">
-                {[1, 2, 3, 4, 5].map((segment) => (
+              <div
+                className="grid gap-2"
+                style={{
+                  gridTemplateColumns: `repeat(${totalSteps}, minmax(0, 1fr))`,
+                }}
+              >
+                {Array.from({ length: totalSteps }, (_, i) => i + 1).map((segment) => (
                   <span
                     key={segment}
                     className={`h-2 rounded-full transition-all duration-300 ${
@@ -50,7 +58,11 @@ export function OnboardingLayout({
                 ))}
               </div>
               <p className="mt-2 text-center text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">
-                Step {step} of 5
+                {step === totalSteps
+                  ? 'Almost done — one last thing'
+                  : step === 1
+                    ? 'Just getting started'
+                    : `${totalSteps - step} step${totalSteps - step === 1 ? '' : 's'} to go`}
               </p>
             </div>
           ) : null}

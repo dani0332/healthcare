@@ -31,6 +31,7 @@ export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname
   const isPublicRoute =
     pathname === '/' ||
+    pathname === '/welcome' ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/signup') ||
     pathname === '/forgot-password' ||
@@ -64,6 +65,8 @@ export async function updateSession(request: NextRequest) {
       pathname.startsWith('/api/') ||
       pathname === '/login' ||
       pathname === '/signup' ||
+      pathname === '/welcome' ||
+      pathname.startsWith('/onboarding') ||
       isPublicRoute
 
     if (!isTermsExempt) {

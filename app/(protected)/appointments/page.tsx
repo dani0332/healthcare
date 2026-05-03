@@ -61,6 +61,8 @@ export default async function AppointmentsPage({ searchParams }: Props) {
     ? "todos"
     : "upcoming";
 
+  const isOnboarding = readParam(q.onboarding) === "true";
+
   const { data: profile, error: pErr } = await supabase
     .from("care_profiles")
     .select("id, full_name, owner_id, is_self")
@@ -123,6 +125,16 @@ export default async function AppointmentsPage({ searchParams }: Props) {
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
           Keep upcoming visits visible so everyone in the care circle can plan ahead.
         </p>
+
+        {isOnboarding && (
+          <div className="mb-6 rounded-2xl border border-[#F2A97E]/40 bg-[#FDF3EC] px-5 py-4">
+            <p className="text-sm font-semibold text-[#1A2E22]">Let&apos;s add your first appointment</p>
+            <p className="mt-1 text-sm text-[#5C6D5F]">
+              You said appointments were your biggest concern. Add upcoming visits here so nothing gets missed —
+              dates, doctors, and reminders all in one place.
+            </p>
+          </div>
+        )}
 
         {profiles.length > 1 ? (
           <div className="mt-6">

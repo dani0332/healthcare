@@ -113,7 +113,7 @@ export function SignupForm({ action, error }: Props) {
           type="submit"
           className="h-12 w-full rounded-full bg-[#7BAE8A] px-4 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#4A7A5C]"
         >
-          Create account
+          Save my care plan
         </button>
       </form>
 

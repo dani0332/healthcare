@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition, type FC } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { savePrimaryConcern } from '@/app/actions/onboarding'
 
 type Concern = 'medications' | 'appointments' | 'emergency' | 'coordination'
@@ -106,14 +106,10 @@ const OPTIONS: {
 
 export default function ConcernPage() {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const profileId = searchParams.get('profileId') ?? ''
   const [selected, setSelected] = useState<Concern | null>(null)
   const [pending, startTransition] = useTransition()
 
-  const nextHref = profileId
-    ? `/onboarding/health-info?profileId=${profileId}`
-    : '/onboarding/health-info'
+  const nextHref = '/onboarding/mode'
 
   function handleContinue() {
     if (!selected) {

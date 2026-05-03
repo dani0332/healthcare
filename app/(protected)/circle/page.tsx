@@ -68,6 +68,7 @@ export default async function CirclePage({ searchParams }: Props) {
 
   const active = resolveActiveProfileOrRedirect(profiles, readParam(q.profileId), "/circle");
   const profileId = active.id;
+  const isOnboarding = readParam(q.onboarding) === "true";
 
   const { data: profile, error: pErr } = await supabase
     .from("care_profiles")
@@ -106,6 +107,16 @@ export default async function CirclePage({ searchParams }: Props) {
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
           Invite family or helpers, assign roles, and keep everyone on the same page.
         </p>
+
+        {isOnboarding && (
+          <div className="mb-6 rounded-2xl border border-[#EBF1FB] bg-[#EBF1FB] px-5 py-4">
+            <p className="text-sm font-semibold text-[#1A2E22]">Let&apos;s build your care circle</p>
+            <p className="mt-1 text-sm text-[#5C6D5F]">
+              You said family coordination was your biggest concern. Invite the people helping with care — everyone
+              stays on the same page without the constant group texts.
+            </p>
+          </div>
+        )}
 
         {profiles.length > 1 ? (
           <div className="mt-6">

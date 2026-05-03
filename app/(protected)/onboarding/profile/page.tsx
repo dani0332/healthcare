@@ -43,7 +43,6 @@ export default async function OnboardingProfilePage() {
       skipHref="/onboarding/health-info?profile=skipped"
       skipLabel="Skip for now"
     >
-      <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Step 2 of 5</p>
       <OnboardingProfileStepForm
         mode={mode}
         initialFirstName={initialFirstName}

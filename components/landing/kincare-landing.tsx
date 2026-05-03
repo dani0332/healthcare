@@ -157,7 +157,7 @@ export function KinCareLanding({ fontClassName }: Props) {
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <Link
-                  href="/signup"
+                  href="/welcome"
                   className="inline-flex items-center justify-center rounded-full bg-[var(--green)] px-8 py-3.5 text-base font-medium text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--green-dark)]"
                 >
                   Start for free

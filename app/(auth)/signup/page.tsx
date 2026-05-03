@@ -47,19 +47,19 @@ export default async function SignupPage({ searchParams }: Props) {
 
             <div className="mt-20 max-w-xl">
               <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-5xl font-medium leading-[1.08] tracking-[-0.02em] text-[#1A2E22]">
-                Care starts here.
+                Nothing falls through
                 <br />
-                Set up in minutes.
+                the cracks.
               </h1>
               <p className="mt-5 text-lg leading-relaxed text-[#5C6D5F]">
-                Join thousands of families who have found a better way to care.
+                Medications, appointments, and emergency info — all in one place for the people you love.
               </p>
 
               <ul className="mt-10 space-y-4 text-[17px] text-[#1A2E22]">
                 {[
-                  "Free forever for families",
-                  "HIPAA-compliant & encrypted",
-                  "Invite your whole care circle",
+                  "Free to get started — no credit card needed",
+                  "Built with healthcare-grade security",
+                  "Coordinate care across your whole family",
                 ].map((item) => (
                   <li key={item} className="flex items-center gap-3">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#7BAE8A]" aria-hidden />
@@ -97,7 +97,7 @@ export default async function SignupPage({ searchParams }: Props) {
             </Link>
 
             <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
-              Create your account
+              Save your care plan
             </h2>
             <p className="mt-2 text-sm text-[#5C6D5F]">
               Already have an account?{" "}

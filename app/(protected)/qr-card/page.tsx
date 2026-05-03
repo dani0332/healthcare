@@ -40,6 +40,7 @@ export default async function QrCardPage({ searchParams }: Props) {
 
   const active = resolveActiveProfileOrRedirect(profiles, readParam(q.profileId), "/qr-card");
   const profileId = active.id;
+  const isOnboarding = readParam(q.onboarding) === "true";
 
   const { data: profile, error: pErr } = await supabase
     .from("care_profiles")
@@ -118,6 +119,16 @@ export default async function QrCardPage({ searchParams }: Props) {
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
           Print this card and keep it accessible for first responders.
         </p>
+
+        {isOnboarding && (
+          <div className="mb-6 rounded-2xl border border-[#E8E0D8] bg-white px-5 py-4 shadow-sm">
+            <p className="text-sm font-semibold text-[#1A2E22]">Let&apos;s set up your emergency card</p>
+            <p className="mt-1 text-sm text-[#5C6D5F]">
+              You said emergency information was your biggest concern. Configure what first responders can see when
+              they scan your QR code — it could save a life.
+            </p>
+          </div>
+        )}
 
         {profiles.length > 1 ? (
           <div className="mt-6">
