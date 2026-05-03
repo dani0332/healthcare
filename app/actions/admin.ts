@@ -242,3 +242,133 @@ export async function adminGetStats(): Promise<{
     pendingDeletions: deletionCount ?? 0,
   }
 }
+
+export async function adminDeleteUser(userId: string): Promise<{ error?: string }> {
+  const adminCheck = await isAdmin()
+  if (!adminCheck) return { error: 'Unauthorized' }
+  if (!userId?.trim()) return { error: 'User ID required' }
+
+  const admin = getAdminClient()
+  const { error } = await admin.auth.admin.deleteUser(userId)
+
+  if (error) {
+    console.error('adminDeleteUser:', error.message)
+    return { error: 'Could not delete user. Please try again.' }
+  }
+
+  await logAuditEvent({
+    action: 'delete_profile',
+    resourceType: 'profile',
+    metadata: { event: 'admin_user_deleted', deletedUserId: userId },
+  })
+
+  return {}
+}
+
+export async function adminCancelUserDeletion(userId: string): Promise<{ error?: string }> {
+  const adminCheck = await isAdmin()
+  if (!adminCheck) return { error: 'Unauthorized' }
+  if (!userId?.trim()) return { error: 'User ID required' }
+
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('user_deletions')
+    .update({ cancelled_at: new Date().toISOString() })
+    .eq('user_id', userId)
+    .is('cancelled_at', null)
+
+  if (error) {
+    console.error('adminCancelUserDeletion:', error.message)
+    return { error: 'Could not cancel deletion. Please try again.' }
+  }
+
+  await logAuditEvent({
+    action: 'update_profile',
+    resourceType: 'profile',
+    metadata: {
+      event: 'admin_deletion_cancelled',
+      targetUserId: userId,
+    },
+  })
+
+  return {}
+}
+
+export type AdminAuditLogEntry = {
+  id: string
+  user_id: string | null
+  action: string
+  resource_type: string | null
+  resource_id: string | null
+  profile_id: string | null
+  metadata: Record<string, unknown> | null
+  created_at: string
+  user_email?: string
+}
+
+export async function adminGetAuditLog(
+  page: number = 1,
+  limit: number = 50,
+  filterUserId?: string,
+  filterAction?: string
+): Promise<{ 
+  logs?: AdminAuditLogEntry[]
+  total?: number
+  error?: string 
+}> {
+  const adminCheck = await isAdmin()
+  if (!adminCheck) return { error: 'Unauthorized' }
+
+  const supabase = await createClient()
+  const offset = (page - 1) * limit
+
+  let query = supabase
+    .from('audit_logs')
+    .select('*', { count: 'exact' })
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1)
+
+  if (filterUserId) {
+    query = query.eq('user_id', filterUserId)
+  }
+  if (filterAction) {
+    query = query.eq('action', filterAction)
+  }
+
+  const { data, error, count } = await query
+
+  if (error) {
+    console.error('adminGetAuditLog:', error.message)
+    return { error: 'Could not load audit log.' }
+  }
+
+  // Enrich with user emails via admin client
+  const admin = getAdminClient()
+  const userIds = [
+    ...new Set(
+      (data ?? [])
+        .map(r => r.user_id)
+        .filter(Boolean) as string[]
+    )
+  ]
+
+  const emailMap: Record<string, string> = {}
+  await Promise.all(
+    userIds.map(async (uid) => {
+      try {
+        const { data: u } = await admin.auth.admin.getUserById(uid)
+        if (u?.user?.email) emailMap[uid] = u.user.email
+      } catch {
+        // skip if user not found
+      }
+    })
+  )
+
+  const logs = (data ?? []).map(r => ({
+    ...r,
+    metadata: r.metadata as Record<string, unknown> | null,
+    user_email: r.user_id ? emailMap[r.user_id] : undefined,
+  })) as AdminAuditLogEntry[]
+
+  return { logs, total: count ?? 0 }
+}

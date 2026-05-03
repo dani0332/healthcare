@@ -58,7 +58,7 @@ export default async function AdminPage() {
         </div>
 
         {/* Quick actions */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4">
           <Link
             href="/admin/users"
             className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm transition hover:-translate-y-px hover:shadow-md"
@@ -94,6 +94,27 @@ export default async function AdminPage() {
             </div>
             <p className="text-sm text-[#5C6D5F]">
               Review accounts scheduled for deletion. {stats.pendingDeletions > 0 ? `${stats.pendingDeletions} pending.` : 'None pending.'}
+            </p>
+          </Link>
+
+          <Link
+            href="/admin/audit"
+            className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm transition hover:-translate-y-px hover:shadow-md"
+          >
+            <div className="flex items-center gap-3 mb-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EBF1FB]">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A5FA0" strokeWidth="1.75">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+              </div>
+              <h2 className="font-display text-lg text-[#1A2E22]">Platform Audit Log</h2>
+            </div>
+            <p className="text-sm text-[#5C6D5F]">
+              View all actions across all users. Filter by user, action type, or date. Full event history with metadata.
             </p>
           </Link>
 

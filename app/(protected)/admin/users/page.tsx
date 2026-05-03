@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { isAdmin } from '@/lib/admin'
+import { createClient } from '@/lib/supabase/server'
 import { adminGetUsers } from '@/app/actions/admin'
 import { UserTable } from '@/components/admin/user-table'
 
@@ -17,6 +18,12 @@ export default async function AdminUsersPage({ searchParams }: Props) {
   const filter = typeof q.filter === 'string' ? q.filter : ''
 
   const { users, total, error } = await adminGetUsers('', 1, 100)
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  const currentUserId = user?.id ?? ''
 
   return (
     <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
@@ -45,7 +52,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
           </div>
         ) : null}
 
-        <UserTable initialUsers={users} initialFilter={filter} />
+        <UserTable initialUsers={users} initialFilter={filter} currentUserId={currentUserId} />
       </div>
     </main>
   )

@@ -1,16 +1,20 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { type AdminUserDetails } from '@/app/actions/admin'
+import { useRouter } from 'next/navigation'
 import {
   adminSendPasswordReset,
   adminForceSignOut,
   adminGetUserAuditLog,
+  adminDeleteUser,
+  adminCancelUserDeletion,
+  type AdminUserDetails,
 } from '@/app/actions/admin'
 
 type Props = {
   initialUsers: AdminUserDetails[]
   initialFilter?: string
+  currentUserId: string
 }
 
 function formatDate(iso: string | null) {
@@ -42,7 +46,100 @@ type AuditEntry = {
   metadata: Record<string, unknown> | null
 }
 
-function UserRow({ user }: { user: AdminUserDetails }) {
+function CancelDeletionButton({ userId }: { userId: string }) {
+  const router = useRouter()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+
+  if (done)
+    return <p className="text-xs font-medium text-[#2D6A4F]">✓ Deletion cancelled successfully</p>
+
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-medium text-[#5C6D5F]">This account is scheduled for deletion</p>
+      {error ? <p className="text-xs text-[#A32D2D]">{error}</p> : null}
+      <button
+        type="button"
+        disabled={pending}
+        onClick={async () => {
+          setPending(true)
+          const result = await adminCancelUserDeletion(userId)
+          if (result.error) {
+            setError(result.error)
+            setPending(false)
+          } else {
+            setDone(true)
+            router.refresh()
+          }
+        }}
+        className="rounded-lg border border-[#7BAE8A] bg-[#EBF4EE] px-3 py-2 text-sm font-medium text-[#2D6A4F] transition-colors hover:bg-[#D4EDDA]"
+      >
+        {pending ? 'Cancelling...' : 'Cancel scheduled deletion'}
+      </button>
+    </div>
+  )
+}
+
+function DeleteUserButton({ userId }: { userId: string }) {
+  const [confirm, setConfirm] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (!confirm)
+    return (
+      <button
+        type="button"
+        onClick={() => setConfirm(true)}
+        className="w-full rounded-lg border border-[#A32D2D]/30 bg-[#FDF0F0] px-3 py-2 text-left text-sm font-medium text-[#A32D2D] transition-colors hover:bg-[#FEE2E2]"
+      >
+        Delete user account
+      </button>
+    )
+
+  return (
+    <div className="space-y-2 rounded-lg border border-[#A32D2D]/30 bg-[#FDF0F0] p-3">
+      <p className="text-sm font-medium text-[#A32D2D]">Permanently delete this account?</p>
+      <p className="text-xs text-[#5C6D5F]">
+        This cannot be undone. All data associated with this user will be permanently removed.
+      </p>
+      {error ? <p className="text-xs text-[#A32D2D]">{error}</p> : null}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={async () => {
+            setPending(true)
+            setError(null)
+            const result = await adminDeleteUser(userId)
+            if (result.error) {
+              setError(result.error)
+              setPending(false)
+            } else {
+              window.location.reload()
+            }
+          }}
+          className="flex-1 rounded-lg bg-[#A32D2D] px-3 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+        >
+          {pending ? 'Deleting...' : 'Yes, delete'}
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            setConfirm(false)
+            setError(null)
+          }}
+          className="flex-1 rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm font-medium text-[#5C6D5F] transition-colors hover:bg-[#F3EEE8]"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function UserRow({ user, currentUserId }: { user: AdminUserDetails; currentUserId: string }) {
   const [expanded, setExpanded] = useState(false)
   const [auditLog, setAuditLog] = useState<AuditEntry[] | null>(null)
   const [loadingAudit, setLoadingAudit] = useState(false)
@@ -169,6 +266,18 @@ function UserRow({ user }: { user: AdminUserDetails }) {
             </button>
           </div>
 
+          {user.deletionScheduled ? (
+            <div className="mt-1 border-t border-[#E8E0D8] pt-3">
+              <CancelDeletionButton userId={user.id} />
+            </div>
+          ) : null}
+
+          {user.id !== currentUserId ? (
+            <div className="mt-1 border-t border-[#E8E0D8] pt-3">
+              <DeleteUserButton userId={user.id} />
+            </div>
+          ) : null}
+
           {/* Audit log */}
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#8A9A8D]">
@@ -202,7 +311,7 @@ function UserRow({ user }: { user: AdminUserDetails }) {
   )
 }
 
-export function UserTable({ initialUsers, initialFilter = '' }: Props) {
+export function UserTable({ initialUsers, initialFilter = '', currentUserId }: Props) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState(initialFilter)
 
@@ -255,7 +364,7 @@ export function UserTable({ initialUsers, initialFilter = '' }: Props) {
             Showing {filtered.length} user{filtered.length !== 1 ? 's' : ''}
           </p>
           {filtered.map((user) => (
-            <UserRow key={user.id} user={user} />
+            <UserRow key={user.id} user={user} currentUserId={currentUserId} />
           ))}
         </div>
       )}
