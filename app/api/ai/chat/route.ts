@@ -12,6 +12,7 @@ type HistoryItem = { role: "user" | "assistant"; content: string };
 const MODEL = "claude-sonnet-4-20250514" as const;
 const MAX_HISTORY_MESSAGES = 40;
 const MAX_MESSAGE_CHARS = 12_000;
+const DEFAULT_MONTHLY_AI_CAP = 50;
 
 function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
@@ -174,21 +175,25 @@ export async function POST(request: Request) {
       return jsonError("You do not have access to this care profile.", 403);
     }
 
-    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    // TODO: Replace with plan-based caps (Essential/Solo/Duo/Family) when Stripe is integrated.
+    const monthStart = new Date();
+    monthStart.setUTCDate(1);
+    monthStart.setUTCHours(0, 0, 0, 0);
+    const monthStartIso = monthStart.toISOString();
     const { count: recentUserCount, error: rateError } = await supabase
       .from("ai_conversations")
       .select("id", { count: "exact", head: true })
       .eq("user_id", user.id)
       .eq("role", "user")
-      .gte("created_at", oneHourAgo);
+      .gte("created_at", monthStartIso);
 
     if (rateError) {
       console.error("ai_conversations rate count error:", rateError.message);
       return jsonError("We could not verify your usage limit. Please try again.", 500);
     }
-    if ((recentUserCount ?? 0) >= 20) {
+    if ((recentUserCount ?? 0) >= DEFAULT_MONTHLY_AI_CAP) {
       return jsonError(
-        "You have reached the limit of 20 messages per hour. Please try again later.",
+        `You have reached your monthly AI message limit (${DEFAULT_MONTHLY_AI_CAP}). Please try again next month.`,
         429,
       );
     }

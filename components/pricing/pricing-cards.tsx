@@ -61,7 +61,7 @@ const plans: Plan[] = [
       'Preventive care tracking',
       '2GB storage + PDF export',
       'Full emergency QR card',
-      'AI assistant (100 msg/month)',
+      'AI assistant (50 msg/month)',
     ],
   },
   {
@@ -84,7 +84,7 @@ const plans: Plan[] = [
       'Contacts management',
       '5GB shared storage',
       'Emergency QR for both profiles',
-      'Unlimited AI assistant',
+      'AI assistant (100 msg/month)',
     ],
   },
   {
@@ -105,7 +105,7 @@ const plans: Plan[] = [
       'Printable care reports',
       'Audit logs',
       '10GB shared storage',
-      'Unlimited AI assistant',
+      'AI assistant (200 msg/month)',
       'Priority support + early access',
     ],
   },

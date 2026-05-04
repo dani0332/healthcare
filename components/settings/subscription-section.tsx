@@ -27,7 +27,7 @@ const PLANS: Plan[] = [
     name: 'Solo',
     monthlyPrice: 9.99,
     annualPrice: 7.99,
-    description: '1 profile · Unlimited meds · AI assistant',
+    description: '1 profile · Unlimited meds · AI (50 msg/mo)',
     color: '#1A5FA0',
   },
   {
@@ -35,7 +35,7 @@ const PLANS: Plan[] = [
     name: 'Duo',
     monthlyPrice: 16.99,
     annualPrice: 11.99,
-    description: '2 profiles · Shared calendar · Unlimited AI',
+    description: '2 profiles · Shared calendar · AI (100 msg/mo)',
     color: '#7BAE8A',
   },
   {
@@ -43,7 +43,7 @@ const PLANS: Plan[] = [
     name: 'Family',
     monthlyPrice: 29.99,
     annualPrice: 19.99,
-    description: 'Up to 6 profiles · Audit logs · Priority support',
+    description: 'Up to 6 profiles · Audit logs · AI (200 msg/mo)',
     color: '#C47A3A',
   },
 ]

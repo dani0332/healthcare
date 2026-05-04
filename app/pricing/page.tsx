@@ -47,7 +47,7 @@ const faqs = [
   },
   {
     q: "Can I add more profiles or storage?",
-    a: "Yes. All paid plans support add-ons: extra care profiles at $4/month each, extra storage at $2/month per 10GB, and an unlimited AI boost pack for $5/month on Solo.",
+    a: "Yes. All paid plans support add-ons: extra care profiles at $4/month each, extra storage at $2/month per 10GB, and an AI boost pack for $5/month on Solo.",
   },
   {
     q: "What payment methods do you accept?",
@@ -93,7 +93,7 @@ const comparison: {
   { feature: "Emergency QR card", essential: "Basic", solo: "Full", duo: "Full", family: "Full" },
   { feature: "Audit logs", essential: false, solo: false, duo: false, family: true },
   // AI
-  { feature: "AI assistant", essential: false, solo: "100 msg/mo", duo: "Unlimited", family: "Unlimited" },
+  { feature: "AI assistant", essential: false, solo: "50 msg/mo", duo: "100 msg/mo", family: "200 msg/mo" },
   // Analytics
   { feature: "Advanced analytics & trends", essential: false, solo: false, duo: false, family: true },
   { feature: "Priority support", essential: false, solo: false, duo: false, family: true },
