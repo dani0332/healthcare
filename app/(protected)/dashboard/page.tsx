@@ -635,17 +635,64 @@ export default async function DashboardPage({ searchParams }: Props) {
       .lte("appointment_date", in30Iso);
     upcomingAppointments30Days = upcomingCount ?? 0;
 
-    const sevenDaysAgoForAdherence = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const sevenDaysAgoForAdherence = new Date(
+      Date.now() - 7 * 24 * 60 * 60 * 1000
+    );
+
+    // Fetch taken doses in last 7 days
     const { data: weekDoseRows } = await supabase
       .from("medication_doses")
-      .select("taken, scheduled_date")
+      .select("taken, scheduled_date, medication_id")
       .eq("profile_id", activeProfileId)
       .gte("scheduled_date", formatLocalYmd(sevenDaysAgoForAdherence))
       .lte("scheduled_date", todayYmd);
-    const weekRows = (weekDoseRows ?? []) as { taken: boolean | null; scheduled_date: string }[];
-    if (weekRows.length > 0) {
-      const takenCount = weekRows.filter((r) => r.taken === true).length;
-      adherencePercent = Math.round((takenCount / weekRows.length) * 100);
+
+    // Fetch active medications with frequency for expected dose calculation
+    const { data: activeMedRows } = await supabase
+      .from("medications")
+      .select("id, frequency")
+      .eq("profile_id", activeProfileId)
+      .eq("is_active", true);
+
+    // Map frequency to doses per day
+    const DOSES_PER_DAY: Record<string, number> = {
+      "Once daily": 1,
+      "Twice daily": 2,
+      "Three times daily": 3,
+      "Four times daily": 4,
+      "Every 8 hours": 3,
+      "Every 6 hours": 4,
+      "As needed": 0,
+      Weekly: 0,
+      Monthly: 0,
+    };
+
+    // Calculate expected doses over 7 days
+    const expectedDoses = (activeMedRows ?? []).reduce(
+      (sum, med) => {
+        const dosesPerDay = med.frequency
+          ? (DOSES_PER_DAY[med.frequency] ?? 1)
+          : 1;
+        return sum + dosesPerDay * 7;
+      },
+      0
+    );
+
+    // Calculate taken doses
+    const weekRows = (weekDoseRows ?? []) as {
+      taken: boolean | null;
+      scheduled_date: string;
+      medication_id: string;
+    }[];
+    const takenCount = weekRows.filter(
+      (r) => r.taken === true
+    ).length;
+
+    if (expectedDoses > 0) {
+      adherencePercent = Math.min(
+        100,
+        Math.round((takenCount / expectedDoses) * 100)
+      );
     }
 
     const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();

@@ -22,9 +22,12 @@ const FREQUENCY_OPTIONS = [
   'Once daily',
   'Twice daily',
   'Three times daily',
-  'Every morning',
-  'Every evening',
+  'Four times daily',
+  'Every 8 hours',
+  'Every 6 hours',
   'As needed',
+  'Weekly',
+  'Monthly',
 ] as const
 
 const MAX_MEDICATIONS = 5

@@ -153,7 +153,11 @@ export function EditMedicationForm({ medicationId, initialValues }: Props) {
             <option value="Twice daily">Twice daily</option>
             <option value="Three times daily">Three times daily</option>
             <option value="Four times daily">Four times daily</option>
-            <option value="As needed">As needed (PRN)</option>
+            <option value="Every 8 hours">Every 8 hours</option>
+            <option value="Every 6 hours">Every 6 hours</option>
+            <option value="As needed">As needed</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Monthly">Monthly</option>
           </select>
         </div>
       </div>

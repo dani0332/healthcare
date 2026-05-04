@@ -151,7 +151,7 @@ export function DashboardBriefingShell(props: Props) {
   ]
     .filter(Boolean)
     .join(" · ");
-  const medicationAdherence = props.adherencePercent ?? 100;
+  const medicationAdherence = props.adherencePercent ?? 0;
   const appointmentBarWidth = Math.min(100, (props.upcomingAppointments30Days / 8) * 100);
   const bpStatus = props.latestBP ? statusFromBP(props.latestBP.systolic) : null;
   const bsStatus = props.latestBS ? statusFromBS(props.latestBS.value) : null;
@@ -485,13 +485,25 @@ export function DashboardBriefingShell(props: Props) {
                   </svg>
                   Med adherence
                 </p>
-                <span className="rounded-full bg-[#EBF4EE] px-2 py-0.5 text-[10px] text-[#3B6B4E]">{props.adherencePercent ?? 0}%</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] ${
+                    props.adherencePercent == null
+                      ? "bg-[#F3EEE8] text-[#9CA89E]"
+                      : "bg-[#EBF4EE] text-[#3B6B4E]"
+                  }`}
+                >
+                  {props.adherencePercent == null ? "No data" : `${props.adherencePercent}%`}
+                </span>
               </div>
               <div className="mt-2 h-[5px] rounded bg-[#EBF4EE]">
                 <div className="h-[5px] rounded bg-[#7BAE8A]" style={{ width: `${Math.max(0, Math.min(100, props.adherencePercent ?? 0))}%` }} />
               </div>
               <p className="mt-1 text-[10px] text-[#B0BAB4]">
-                {adherenceDays} of 7 days · {missedDays === 0 ? "no missed doses" : `${missedDays} day${missedDays === 1 ? "" : "s"} missed`}
+                {props.adherencePercent == null
+                  ? "No doses logged in the last 7 days"
+                  : `${adherenceDays} of 7 days · ${
+                      missedDays === 0 ? "no missed doses" : `${missedDays} day${missedDays === 1 ? "" : "s"} missed`
+                    }`}
               </p>
             </div>
           </div>
