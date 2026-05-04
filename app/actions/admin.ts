@@ -48,7 +48,7 @@ export async function adminGetUsers(
     return { users: [], total: 0, error: authError?.message ?? 'Failed to load users' }
   }
 
-  const supabase = await createClient()
+  const supabase = getAdminClient()
 
   const userIds = authData.users.map((u) => u.id)
 
@@ -183,7 +183,7 @@ export async function adminGetUserAuditLog(
 ): Promise<{ data: unknown[]; error?: string }> {
   if (!(await isAdmin())) return { data: [], error: 'Unauthorized' }
 
-  const supabase = await createClient()
+  const supabase = getAdminClient()
   const { data, error } = await supabase
     .from('audit_logs')
     .select('*')
@@ -215,7 +215,7 @@ export async function adminGetStats(): Promise<{
   }
 
   const adminClient = getAdminClient()
-  const supabase = await createClient()
+  const supabase = getAdminClient()
 
   const [
     { data: authData },
@@ -309,7 +309,7 @@ export type AdminAuditLogEntry = {
 export async function adminGetAuditLog(
   page: number = 1,
   limit: number = 50,
-  filterUserId?: string,
+  filterEmail?: string,
   filterAction?: string
 ): Promise<{ 
   logs?: AdminAuditLogEntry[]
@@ -319,7 +319,7 @@ export async function adminGetAuditLog(
   const adminCheck = await isAdmin()
   if (!adminCheck) return { error: 'Unauthorized' }
 
-  const supabase = await createClient()
+  const supabase = getAdminClient()
   const offset = (page - 1) * limit
 
   let query = supabase
@@ -328,8 +328,22 @@ export async function adminGetAuditLog(
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 
-  if (filterUserId) {
-    query = query.eq('user_id', filterUserId)
+  if (filterEmail) {
+    // Look up user IDs matching the email via admin client
+    const admin = getAdminClient()
+    const {
+      data: { users },
+    } = await admin.auth.admin.listUsers({ perPage: 1000 })
+
+    const matchingIds = users
+      .filter((u) => u.email?.toLowerCase().includes(filterEmail.toLowerCase()))
+      .map((u) => u.id)
+
+    if (matchingIds.length === 0) {
+      return { logs: [], total: 0 }
+    }
+
+    query = query.in('user_id', matchingIds)
   }
   if (filterAction) {
     query = query.eq('action', filterAction)

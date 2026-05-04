@@ -10,7 +10,7 @@ export default async function AdminAuditPage({
 }: {
   searchParams: Promise<{
     page?: string
-    userId?: string
+    filterEmail?: string
     action?: string
   }>
 }) {
@@ -20,16 +20,16 @@ export default async function AdminAuditPage({
   const params = await searchParams
   const parsed = Number.parseInt(params.page ?? '1', 10)
   const page = Math.max(1, Number.isNaN(parsed) ? 1 : parsed)
-  const filterUserId = params.userId ?? undefined
+  const filterEmail = params.filterEmail ?? undefined
   const filterAction = params.action ?? undefined
 
-  const { logs, total, error } = await adminGetAuditLog(page, 50, filterUserId, filterAction)
+  const { logs, total, error } = await adminGetAuditLog(page, 50, filterEmail, filterAction)
 
   const totalPages = Math.ceil((total ?? 0) / 50)
 
-  const qUser = filterUserId ? `&userId=${encodeURIComponent(filterUserId)}` : ''
+  const qEmail = filterEmail ? `&filterEmail=${encodeURIComponent(filterEmail)}` : ''
   const qAction = filterAction ? `&action=${encodeURIComponent(filterAction)}` : ''
-  const qs = `${qUser}${qAction}`
+  const qs = `${qEmail}${qAction}`
 
   return (
     <main className="min-h-screen bg-[#F3EEE8] px-4 py-8">
@@ -51,9 +51,9 @@ export default async function AdminAuditPage({
         <form method="GET" className="flex flex-wrap gap-3">
           <input
             type="text"
-            name="userId"
-            defaultValue={filterUserId ?? ''}
-            placeholder="Filter by user ID..."
+            name="filterEmail"
+            defaultValue={filterEmail ?? ''}
+            placeholder="Filter by email or partial email..."
             className="w-64 rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] placeholder:text-[#5C6D5F] focus:border-[#7BAE8A] focus:outline-none"
           />
           <input
@@ -69,7 +69,7 @@ export default async function AdminAuditPage({
           >
             Filter
           </button>
-          {filterUserId || filterAction ? (
+          {filterEmail || filterAction ? (
             <Link
               href="/admin/audit"
               className="rounded-xl border border-[#E8E0D8] bg-white px-4 py-2 text-sm text-[#5C6D5F] transition-colors hover:bg-[#F3EEE8]"
