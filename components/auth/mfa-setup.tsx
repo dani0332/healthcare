@@ -14,7 +14,11 @@ function decodeSvgData(svgData: string) {
   return decodeURIComponent(svgData.slice(prefix.length));
 }
 
-export function MfaSetup() {
+type Props = {
+  returnTo?: string;
+};
+
+export function MfaSetup({ returnTo }: Props) {
   const [status, setStatus] = useState<string>("");
   const [enrollData, setEnrollData] = useState<EnrollData | null>(null);
   const [code, setCode] = useState("");
@@ -70,12 +74,16 @@ export function MfaSetup() {
       return;
     }
 
-    const { data: { user } } = await supabase.auth.getUser();
-    const meta = user?.user_metadata ?? {};
-    if (meta.onboarding_completed) {
-      window.location.href = "/dashboard";
+    if (returnTo) {
+      window.location.href = returnTo;
     } else {
-      window.location.href = "/onboarding/concern";
+      const { data: { user } } = await supabase.auth.getUser();
+      const meta = user?.user_metadata ?? {};
+      if (meta.onboarding_completed) {
+        window.location.href = "/dashboard";
+      } else {
+        window.location.href = "/onboarding/concern";
+      }
     }
   };
 

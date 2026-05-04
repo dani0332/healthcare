@@ -24,86 +24,89 @@ const dmSans = DM_Sans({
   display: "swap",
 });
 
-type ComparisonRow = {
-  feature: string;
-  free: string;
-  premium: string;
-  family: string;
-};
-
-type ComparisonSection = {
-  title: string;
-  rows: ComparisonRow[];
-};
-
-const comparison: ComparisonSection[] = [
+const faqs = [
   {
-    title: "Care profiles",
-    rows: [
-      { feature: "Elder profiles", free: "1", premium: "2", family: "4" },
-      { feature: "Care circle members", free: "2 max", premium: "10 max", family: "10 max" },
-    ],
+    q: "Is there really a free plan?",
+    a: "Yes. The Essential plan is free forever with no credit card required. It covers one care profile, basic medication tracking, and the emergency QR card — enough to get started.",
   },
   {
-    title: "Medications",
-    rows: [
-      { feature: "Medication limit", free: "Up to 5", premium: "Unlimited", family: "Unlimited" },
-      { feature: "Medication dose tracking", free: "No", premium: "Yes", family: "Yes" },
-      { feature: "Medication import (CSV)", free: "No", premium: "Yes", family: "Yes" },
-      { feature: "Drug interaction checker", free: "No", premium: "Yes", family: "Yes" },
-    ],
+    q: "What happens when I hit a plan limit?",
+    a: "We'll let you know clearly when you're approaching a limit and make it easy to upgrade. We never cut off access to existing data — you can always read what you've entered.",
   },
   {
-    title: "Care coordination",
-    rows: [
-      { feature: "Appointments calendar", free: "Yes", premium: "Yes", family: "Yes" },
-      { feature: "Notes feed", free: "Yes", premium: "Yes", family: "Yes" },
-      { feature: "Bill tracker", free: "Basic", premium: "With alerts", family: "With alerts" },
-      { feature: "AI Ask", free: "5 / month", premium: "50 / month", family: "100 / month" },
-    ],
+    q: "Can I switch plans anytime?",
+    a: "Yes. Upgrade or downgrade at any time from your account settings. Upgrades take effect immediately. Downgrades take effect at the end of your billing period.",
   },
   {
-    title: "Health tracking",
-    rows: [
-      { feature: "Health vitals (BP + blood sugar)", free: "No", premium: "Yes", family: "Yes" },
-      { feature: "Daily check-in", free: "No", premium: "Yes", family: "Yes" },
-      { feature: "Symptom journal", free: "No", premium: "Yes", family: "Yes" },
-    ],
+    q: "What is the 14-day free trial?",
+    a: "New accounts get a 14-day free trial of the Family plan — our most complete tier. No credit card required to start. At the end of the trial you choose which plan fits best.",
   },
   {
-    title: "Documents & reports",
-    rows: [
-      { feature: "Document vault", free: "500 MB", premium: "10 GB", family: "25 GB" },
-      { feature: "Printable health report", free: "No", premium: "Yes", family: "Yes" },
-      { feature: "Emergency QR card", free: "Yes", premium: "Wallet enabled", family: "Wallet enabled" },
-    ],
+    q: "Is KinCare HIPAA compliant?",
+    a: "KinCare is built with HIPAA-aligned architecture including encrypted storage, audit logging, role-based access controls, and session security. We are actively pursuing BAAs with our infrastructure partners.",
   },
   {
-    title: "Support",
-    rows: [
-      { feature: "Priority support", free: "No", premium: "No", family: "Yes" },
-      { feature: "Early access to features", free: "No", premium: "No", family: "Yes" },
-      { feature: "Referral reward", free: "No", premium: "No", family: "1 free month" },
-    ],
+    q: "Can I add more profiles or storage?",
+    a: "Yes. All paid plans support add-ons: extra care profiles at $4/month each, extra storage at $2/month per 10GB, and an unlimited AI boost pack for $5/month on Solo.",
+  },
+  {
+    q: "What payment methods do you accept?",
+    a: "We accept all major credit and debit cards via Stripe. Annual plans can be paid by invoice — contact us at support@getkincare.com.",
+  },
+  {
+    q: "Can I cancel anytime?",
+    a: "Yes. Cancel anytime from your account settings with no cancellation fees. Your access continues through the end of your paid period.",
   },
 ];
 
-function BoolCell({ value }: { value: string }) {
-  if (value === "Yes") {
-    return (
-      <span className="inline-flex items-center justify-center rounded-full bg-[#EBF4EE] px-2 py-0.5 text-xs font-semibold text-[#2d5c3d]">
-        ✓
-      </span>
-    );
+const comparison: {
+  feature: string;
+  essential: string | boolean;
+  solo: string | boolean;
+  duo: string | boolean;
+  family: string | boolean;
+}[] = [
+  // Profiles & Circle
+  { feature: "Care profiles", essential: "1", solo: "1", duo: "2", family: "Up to 6" },
+  { feature: "Care circle members", essential: "2", solo: "5", duo: "10", family: "Unlimited" },
+  { feature: "Role-based access", essential: false, solo: false, duo: false, family: true },
+  // Medications
+  { feature: "Medications tracked", essential: "3", solo: "Unlimited", duo: "Unlimited", family: "Unlimited" },
+  { feature: "FDA autocomplete", essential: false, solo: true, duo: true, family: true },
+  { feature: "Drug interaction checker", essential: false, solo: true, duo: true, family: true },
+  { feature: "Adherence tracking", essential: false, solo: true, duo: true, family: true },
+  // Appointments & Care
+  { feature: "Upcoming appointments", essential: "5", solo: "Unlimited", duo: "Unlimited", family: "Unlimited" },
+  { feature: "Preventive care tracking", essential: false, solo: true, duo: true, family: true },
+  { feature: "Shared appointment calendar", essential: false, solo: false, duo: true, family: true },
+  { feature: "Tasks & care reminders", essential: false, solo: false, duo: true, family: true },
+  // Vitals & Health
+  { feature: "Vitals history", essential: "30 days", solo: "Full history", duo: "Full history", family: "Full history" },
+  { feature: "Daily check-ins", essential: true, solo: true, duo: true, family: true },
+  { feature: "Symptom journal", essential: true, solo: true, duo: true, family: true },
+  // Documents & Storage
+  { feature: "Storage", essential: "100MB", solo: "2GB", duo: "5GB", family: "10GB" },
+  { feature: "Document vault", essential: true, solo: true, duo: true, family: true },
+  { feature: "PDF data export", essential: false, solo: true, duo: true, family: true },
+  { feature: "Printable care reports", essential: false, solo: false, duo: false, family: true },
+  // Emergency & Security
+  { feature: "Emergency QR card", essential: "Basic", solo: "Full", duo: "Full", family: "Full" },
+  { feature: "Audit logs", essential: false, solo: false, duo: false, family: true },
+  // AI
+  { feature: "AI assistant", essential: false, solo: "100 msg/mo", duo: "Unlimited", family: "Unlimited" },
+  // Analytics
+  { feature: "Advanced analytics & trends", essential: false, solo: false, duo: false, family: true },
+  { feature: "Priority support", essential: false, solo: false, duo: false, family: true },
+];
+
+function BoolCell({ value }: { value: string | boolean }) {
+  if (value === true) {
+    return <span className="text-[#7BAE8A]">✓</span>;
   }
-  if (value === "No") {
-    return (
-      <span className="inline-flex items-center justify-center rounded-full bg-[#ECE9E4] px-2 py-0.5 text-xs font-semibold text-[#8A8A85]">
-        ✕
-      </span>
-    );
+  if (value === false) {
+    return <span className="text-[#C8D0CC]">—</span>;
   }
-  return <span>{value}</span>;
+  return <span className="text-xs text-[#5C6D5F]">{value}</span>;
 }
 
 export default function PricingPage() {
@@ -117,12 +120,10 @@ export default function PricingPage() {
             Simple, honest pricing
           </p>
           <h1 className="font-display mx-auto mt-4 max-w-3xl text-center text-[38px] font-medium leading-[1.08] tracking-[-0.02em] text-[#1A2E22] sm:text-[56px]">
-            Care, coordinated.
-            <br />
-            Family, connected.
+            Simple pricing for every family
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-center text-[18px] leading-[1.75] text-[#5C6D5F]">
-            Start free. Upgrade when you need more. Cancel any time.
+            Start free. Upgrade when you need more. No contracts, no surprises.
           </p>
 
           <PricingCards />
@@ -133,15 +134,15 @@ export default function PricingPage() {
             {[
               {
                 title: "HIPAA compliant",
-                body: "End-to-end encrypted. Your family's health data is protected.",
+                body: "14-day free trial on Family plan — no credit card required",
               },
               {
-                title: "Cancel any time",
-                body: "No contracts. No hidden fees. Cancel in one click.",
+                title: "Flexible plans",
+                body: "Cancel or change plans anytime from settings",
               },
               {
                 title: "No ads. Ever.",
-                body: "We never sell your data or show ads. Your trust is our business.",
+                body: "No ads. Your health data is never sold.",
               },
             ].map((item) => (
               <article
@@ -164,41 +165,43 @@ export default function PricingPage() {
           <div className="mt-6 overflow-x-auto rounded-2xl border border-[#E8E0D8] bg-white">
             <table className="w-full min-w-[600px] border-collapse">
               <colgroup>
-                <col style={{ width: "40%" }} />
-                <col style={{ width: "20%" }} />
-                <col style={{ width: "20%" }} />
-                <col style={{ width: "20%" }} />
+                <col style={{ width: "33%" }} />
+                <col style={{ width: "16.75%" }} />
+                <col style={{ width: "16.75%" }} />
+                <col style={{ width: "16.75%" }} />
+                <col style={{ width: "16.75%" }} />
               </colgroup>
               <thead className="bg-[#EBF4EE]">
-                <tr>
-                  <th className="px-4 py-3 text-left text-sm font-semibold text-[#1A2E22]">Feature</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-[#1A2E22]">Free</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-[#1A2E22]">Premium</th>
-                  <th className="px-4 py-3 text-center text-sm font-semibold text-[#1A2E22]">Family</th>
+                <tr className="border-b border-[#E8E0D8]">
+                  <th className="w-1/3 px-4 py-3 text-left text-sm font-medium text-[#5C6D5F]">
+                    Feature
+                  </th>
+                  <th className="px-4 py-3 text-center text-sm font-medium text-[#1A2E22]">Essential</th>
+                  <th className="px-4 py-3 text-center text-sm font-medium text-[#1A2E22]">Solo</th>
+                  <th className="px-4 py-3 text-center text-sm font-medium text-[#7BAE8A]">
+                    Duo ★
+                  </th>
+                  <th className="px-4 py-3 text-center text-sm font-medium text-[#1A2E22]">Family</th>
                 </tr>
               </thead>
               <tbody>
-                {comparison.flatMap((section) => [
-                  <tr key={`${section.title}-section`} className="border-t border-[#E8E0D8] bg-[#FAFAF9]">
-                    <td className="px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#45785A]" colSpan={4}>
-                      {section.title}
+                {comparison.map((row) => (
+                  <tr key={row.feature} className="border-b border-[#E8E0D8] hover:bg-[#F9F6F2]">
+                    <td className="px-4 py-3 text-sm text-[#1A2E22]">{row.feature}</td>
+                    <td className="px-4 py-3 text-center">
+                      <BoolCell value={row.essential} />
                     </td>
-                  </tr>,
-                  ...section.rows.map((row) => (
-                    <tr key={`${section.title}-${row.feature}`} className="border-t border-[#F1ECE6]">
-                      <td className="px-4 py-3 text-sm font-medium text-[#1A2E22]">{row.feature}</td>
-                      <td className="px-4 py-3 text-center text-sm text-[#34473A]">
-                        <BoolCell value={row.free} />
-                      </td>
-                      <td className="px-4 py-3 text-center text-sm text-[#34473A]">
-                        <BoolCell value={row.premium} />
-                      </td>
-                      <td className="px-4 py-3 text-center text-sm text-[#34473A]">
-                        <BoolCell value={row.family} />
-                      </td>
-                    </tr>
-                  )),
-                ])}
+                    <td className="px-4 py-3 text-center">
+                      <BoolCell value={row.solo} />
+                    </td>
+                    <td className="bg-[#F6FBF7] px-4 py-3 text-center">
+                      <BoolCell value={row.duo} />
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <BoolCell value={row.family} />
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -209,28 +212,7 @@ export default function PricingPage() {
             Frequently asked questions
           </h2>
           <div className="mt-6 grid gap-4">
-            {[
-              {
-                q: "Is KinCare really free?",
-                a: "Yes — the Free plan is free forever with no credit card required. We believe every family deserves basic care coordination tools. Premium features are available for families who need more.",
-              },
-              {
-                q: "Can I switch plans any time?",
-                a: "Absolutely. Upgrade or downgrade at any time. If you downgrade, your data is preserved — you just lose access to premium features until you upgrade again.",
-              },
-              {
-                q: "What happens to my data if I cancel?",
-                a: "Your data remains yours. You can export everything before canceling. We retain data for 30 days after cancellation in case you change your mind, then permanently delete it.",
-              },
-              {
-                q: "Is KinCare HIPAA compliant?",
-                a: "KinCare is built with HIPAA compliance in mind. We use AES-256 encryption at rest and TLS in transit to protect your family's health data. Our full HIPAA certification and Business Associate Agreement process is currently in progress — we will update this page when complete.",
-              },
-              {
-                q: "Do you offer discounts for caregiving organizations?",
-                a: "Yes — we offer special pricing for home care agencies, senior centers, and employer benefit programs. Contact us at hello@kincare.app to learn more.",
-              },
-            ].map((faq) => (
+            {faqs.map((faq) => (
               <article
                 key={faq.q}
                 className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5"
@@ -245,18 +227,16 @@ export default function PricingPage() {
         <section className="bg-[#1A2E22] py-16">
           <div className="mx-auto max-w-3xl px-5 text-center sm:px-6">
             <h2 className="font-display text-[32px] font-medium leading-tight tracking-[-0.02em] text-white sm:text-[42px]">
-              Your family deserves a better
-              <br />
-              way to care.
+              Start protecting your family today
             </h2>
             <p className="mt-4 text-[17px] leading-[1.75] text-white/85">
-              Free for families. Always. HIPAA-compliant. No credit card needed.
+              Join families who never miss a dose, an appointment, or an emergency detail.
             </p>
             <Link
               href="/signup"
               className="mt-8 inline-flex items-center justify-center rounded-full bg-white px-8 py-3 text-sm font-semibold text-[#1A2E22] transition-all duration-200 hover:-translate-y-0.5"
             >
-              Start for free today
+              Start free — no credit card required
             </Link>
             <p className="mt-4 text-sm text-white/60">Join thousands of caregiving families</p>
           </div>
