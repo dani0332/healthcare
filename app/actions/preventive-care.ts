@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { calcNextDueDate } from '@/lib/preventive-care-utils'
+import { getApplicableRules } from '@/lib/preventive-care/rules'
 
 export type PreventiveCareRow = {
   id: string
@@ -19,25 +20,6 @@ export type PreventiveCareRow = {
   is_active: boolean
 }
 
-const DEFAULT_SCREENINGS: {
-  care_type: string
-  recommended_interval_months: number
-  gender?: 'male' | 'female'
-  min_age?: number
-  max_age?: number
-}[] = [
-  { care_type: 'Eye exam', recommended_interval_months: 12 },
-  { care_type: 'Dental cleaning', recommended_interval_months: 6 },
-  { care_type: 'Annual physical', recommended_interval_months: 12 },
-  { care_type: 'Flu shot', recommended_interval_months: 12 },
-  { care_type: 'Skin check', recommended_interval_months: 24 },
-  { care_type: 'Mammogram', recommended_interval_months: 12, gender: 'female', min_age: 40 },
-  { care_type: 'Pap smear', recommended_interval_months: 36, gender: 'female', max_age: 65 },
-  { care_type: 'Prostate PSA', recommended_interval_months: 12, gender: 'male', min_age: 50 },
-  { care_type: 'Colonoscopy', recommended_interval_months: 120, min_age: 45 },
-  { care_type: 'Bone density scan', recommended_interval_months: 24, gender: 'female', min_age: 65 },
-]
-
 export async function getOrSeedPreventiveCare(
   profileId: string,
 ): Promise<{ data: PreventiveCareRow[]; error?: string }> {
@@ -50,7 +32,7 @@ export async function getOrSeedPreventiveCare(
 
   const { data: profile, error: profileErr } = await supabase
     .from('care_profiles')
-    .select('owner_id, date_of_birth')
+    .select('owner_id, date_of_birth, gender')
     .eq('id', pid)
     .single()
 
@@ -74,22 +56,21 @@ export async function getOrSeedPreventiveCare(
   )
   if (profileRecords.length > 0) return { data: profileRecords as PreventiveCareRow[] }
 
-  // Seed defaults based on age and gender
-  const dob = profile.date_of_birth ? new Date(profile.date_of_birth) : null
+  // Seed defaults using the 20-rule engine
+  const dob = profile.date_of_birth ? new Date(profile.date_of_birth + 'T12:00:00') : null
   const age = dob
     ? Math.floor((Date.now() - dob.getTime()) / (365.25 * 24 * 60 * 60 * 1000))
-    : null
-  const gender = null
+    : 40 // fallback age if DOB unknown — seeds universal screenings
+  const rawGender = (profile.gender as string | null)?.toLowerCase().trim()
+  const sex: 'male' | 'female' | null =
+    rawGender === 'male' ? 'male' : rawGender === 'female' ? 'female' : null
 
-  const rows = DEFAULT_SCREENINGS.filter((s) => {
-    if (s.gender && gender && s.gender !== gender) return false
-    if (s.min_age && age !== null && age < s.min_age) return false
-    if (s.max_age && age !== null && age >= s.max_age) return false
-    return true
-  }).map((s) => ({
+  const applicableRules = getApplicableRules(age, sex)
+
+  const rows = applicableRules.map((rule) => ({
     profile_id: pid,
-    care_type: s.care_type,
-    recommended_interval_months: s.recommended_interval_months,
+    care_type: rule.name,
+    recommended_interval_months: rule.frequencyMonths === 0 ? 999 : rule.frequencyMonths,
     last_completed_date: null,
     next_due_date: null,
     provider_name: null,

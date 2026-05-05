@@ -18,6 +18,8 @@ import { GettingStartedChecklist } from "@/components/dashboard/getting-started-
 import { DashboardBriefingShell } from "@/components/dashboard/dashboard-briefing-shell";
 import { FirstUseBanner } from "@/components/dashboard/FirstUseBanner";
 import { HealthTrendAlerts } from "@/components/dashboard/HealthTrendAlerts";
+import { PreventiveCareBanner } from "@/components/dashboard/PreventiveCareBanner";
+import { getPreventiveCareAlerts } from "@/app/actions/preventive-care";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 
 type CareProfileRow = {
@@ -483,6 +485,24 @@ export default async function DashboardPage({ searchParams }: Props) {
     hasQrVisibilityForActiveProfile = Boolean(qrRow?.profile_id);
   }
 
+  // Preventive care alerts
+  let preventiveCareOverdueCount = 0;
+  let preventiveCareDueSoonCount = 0;
+  if (activeProfileId) {
+    const { data: pcAlerts } = await getPreventiveCareAlerts(activeProfileId);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    for (const item of pcAlerts ?? []) {
+      if (!item.next_due_date) continue;
+      const due = new Date(item.next_due_date);
+      if (due < today) {
+        preventiveCareOverdueCount += 1;
+      } else {
+        preventiveCareDueSoonCount += 1;
+      }
+    }
+  }
+
   const activeProfileMedicationCount = defaultProfileId
     ? (medsByProfile[defaultProfileId] ?? []).length
     : 0;
@@ -912,6 +932,11 @@ export default async function DashboardPage({ searchParams }: Props) {
         {!profilesError && hasProfiles ? (
           <>
             {isFirstUse ? <FirstUseBanner firstName={firstName} /> : null}
+            <PreventiveCareBanner
+              overdueCount={preventiveCareOverdueCount}
+              dueSoonCount={preventiveCareDueSoonCount}
+              profileId={activeProfileId}
+            />
             <HealthTrendAlerts
               bpTrend={bpTrend}
               bsTrend={bsTrend}

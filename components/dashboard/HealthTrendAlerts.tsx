@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 type Alert = {
   id: string;
@@ -79,11 +81,13 @@ export function HealthTrendAlerts({ bpTrend, bsTrend, adherencePercent }: Props)
     });
   }
 
-  if (alerts.length === 0) return null;
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const visible = alerts.filter((a) => !dismissed.has(a.id));
+  if (visible.length === 0) return null;
 
   return (
     <div className="mb-[14px] space-y-2">
-      {alerts.map((alert) => (
+      {visible.map((alert) => (
         <div
           key={alert.id}
           className="flex items-start gap-4 rounded-2xl border border-[#E8E0D8] bg-white px-5 py-4 shadow-sm"
@@ -101,6 +105,16 @@ export function HealthTrendAlerts({ bpTrend, bsTrend, adherencePercent }: Props)
           >
             {alert.chipLabel}
           </Link>
+          <button
+            type="button"
+            onClick={() => setDismissed((prev) => new Set(prev).add(alert.id))}
+            aria-label={`Dismiss ${alert.label}`}
+            className="shrink-0 rounded-full p-1.5 text-[#B0BAB4] transition-colors hover:bg-[#F3EEE8] hover:text-[#5C6D5F]"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden>
+              <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
+            </svg>
+          </button>
         </div>
       ))}
     </div>

@@ -61,6 +61,8 @@ export function PreventiveCareTab({ profileId, initialData }: Props) {
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
+  const [showUpToDate, setShowUpToDate] = useState(false)
+  const [disclaimerDismissed, setDisclaimerDismissed] = useState(false)
 
   // Form state
   const [doneDate, setDoneDate] = useState('')
@@ -281,6 +283,34 @@ export function PreventiveCareTab({ profileId, initialData }: Props) {
         </div>
       ) : null}
 
+      {/* Medical disclaimer */}
+      {!disclaimerDismissed ? (
+        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-[#A89CC8]/40 bg-[#F3F0F9] px-5 py-4">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B5FA0" strokeWidth="1.9" className="mt-0.5 shrink-0" aria-hidden>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v4M12 16h.01" strokeLinecap="round" />
+          </svg>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-[#4A3D7A]">For guidance only</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-[#6B5FA0]">
+              These recommendations are general guidelines based on age and sex from USPSTF, CDC, and ACS sources. 
+              They are not a substitute for personalized medical advice. Always consult your doctor or care team 
+              before making health decisions.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDisclaimerDismissed(true)}
+            aria-label="Dismiss disclaimer"
+            className="shrink-0 rounded-full p-1 text-[#A89CC8] transition-colors hover:bg-[#E8E3F5] hover:text-[#6B5FA0]"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden>
+              <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+      ) : null}
+
       {/* Header row */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-[#5C6D5F]">
@@ -307,29 +337,93 @@ export function PreventiveCareTab({ profileId, initialData }: Props) {
             Add first screening
           </button>
         </div>
-      ) : (
-        <div className="space-y-4">
-          {items.map((item) => {
-            const status = getPreventiveCareStatus(item.next_due_date, item.snoozed_until)
-            return (
-              <article
-                key={item.id}
-                className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-lg text-[#1A2E22]">
-                        {item.care_type}
-                      </h3>
-                      <StatusBadge status={status} />
-                      {item.snoozed_until ? (
-                        <span className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-2.5 py-0.5 text-xs text-[#8A9A8D]">
-                          Snoozed until {formatDate(item.snoozed_until)}
-                        </span>
-                      ) : null}
-                    </div>
+      ) : (() => {
+        const needsAttention = items.filter((item) => {
+          const s = getPreventiveCareStatus(item.next_due_date, item.snoozed_until)
+          return s === 'overdue' || s === 'due-soon'
+        })
+        const upToDate = items.filter((item) => {
+          const s = getPreventiveCareStatus(item.next_due_date, item.snoozed_until)
+          return s !== 'overdue' && s !== 'due-soon'
+        })
 
+        function CardActions({ item }: { item: PreventiveCareRow }) {
+          const [menuOpen, setMenuOpen] = useState(false)
+          return (
+            <div className="relative flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openDone(item)}
+                className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
+              >
+                Mark as done
+              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((v) => !v)}
+                  aria-label="More options"
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E8E0D8] bg-white text-[#5C6D5F] transition hover:bg-[#F3EEE8]"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                    <circle cx="5" cy="12" r="1.5" />
+                    <circle cx="12" cy="12" r="1.5" />
+                    <circle cx="19" cy="12" r="1.5" />
+                  </svg>
+                </button>
+                {menuOpen ? (
+                  <>
+                    <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} aria-hidden />
+                    <div className="absolute right-0 z-20 mt-1 w-36 overflow-hidden rounded-xl border border-[#E8E0D8] bg-white shadow-lg">
+                      <button
+                        type="button"
+                        onClick={() => { setMenuOpen(false); openSnooze(item) }}
+                        className="w-full px-4 py-2.5 text-left text-sm text-[#5C6D5F] hover:bg-[#F3EEE8]"
+                      >
+                        Snooze
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setMenuOpen(false); openEdit(item) }}
+                        className="w-full px-4 py-2.5 text-left text-sm text-[#5C6D5F] hover:bg-[#F3EEE8]"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setMenuOpen(false); handleDelete(item) }}
+                        className="w-full px-4 py-2.5 text-left text-sm text-[#9b4336] hover:bg-[#fdf4f2]"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            </div>
+          )
+        }
+
+        function ScreeningCard({ item, compact = false }: { item: PreventiveCareRow; compact?: boolean }) {
+          const status = getPreventiveCareStatus(item.next_due_date, item.snoozed_until)
+          return (
+            <article className={`rounded-2xl border bg-white p-5 shadow-sm ${
+              status === 'overdue' ? 'border-[#c45c4a]/30' :
+              status === 'due-soon' ? 'border-[#F2A97E]/40' :
+              'border-[#E8E0D8]'
+            }`}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-display text-lg text-[#1A2E22]">{item.care_type}</h3>
+                    <StatusBadge status={status} />
+                    {item.snoozed_until ? (
+                      <span className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-2.5 py-0.5 text-xs text-[#8A9A8D]">
+                        Snoozed until {formatDate(item.snoozed_until)}
+                      </span>
+                    ) : null}
+                  </div>
+                  {!compact ? (
                     <dl className="mt-3 space-y-1 text-sm text-[#5C6D5F]">
                       <div className="flex gap-2">
                         <dt className="w-32 shrink-0">Last completed</dt>
@@ -340,12 +434,13 @@ export function PreventiveCareTab({ profileId, initialData }: Props) {
                       <div className="flex gap-2">
                         <dt className="w-32 shrink-0">Recommended</dt>
                         <dd className="font-medium text-[#1A2E22]">
-                          Every{' '}
-                          {item.recommended_interval_months < 12
-                            ? `${item.recommended_interval_months} months`
-                            : item.recommended_interval_months === 12
-                              ? 'year'
-                              : `${item.recommended_interval_months / 12} years`}
+                          {item.recommended_interval_months >= 999
+                            ? 'One time'
+                            : item.recommended_interval_months < 12
+                              ? `Every ${item.recommended_interval_months} months`
+                              : item.recommended_interval_months === 12
+                                ? 'Every year'
+                                : `Every ${item.recommended_interval_months / 12} years`}
                         </dd>
                       </div>
                       <div className="flex gap-2">
@@ -360,10 +455,7 @@ export function PreventiveCareTab({ profileId, initialData }: Props) {
                           <dd className="font-medium text-[#1A2E22]">
                             {item.provider_name}
                             {item.provider_phone ? (
-                              <a
-                                href={`tel:${item.provider_phone}`}
-                                className="ml-2 text-[#45785A] underline-offset-2 hover:underline"
-                              >
+                              <a href={`tel:${item.provider_phone}`} className="ml-2 text-[#45785A] underline-offset-2 hover:underline">
                                 {item.provider_phone}
                               </a>
                             ) : null}
@@ -382,77 +474,120 @@ export function PreventiveCareTab({ profileId, initialData }: Props) {
                           <dd className="text-[#5C6D5F]">{item.notes}</dd>
                         </div>
                       ) : null}
+                      <div className="flex gap-2 pt-1">
+                        <dt className="w-32 shrink-0 text-[#B0BAB4]">Guideline</dt>
+                        <dd className="text-xs text-[#B0BAB4]">
+                          {item.notes?.startsWith('Source:')
+                            ? item.notes.replace('Source: ', '')
+                            : 'USPSTF · CDC · ACS'}
+                        </dd>
+                      </div>
                     </dl>
-                  </div>
+                  ) : (
+                    <p className="mt-1 text-sm text-[#5C6D5F]">
+                      Next due: {formatDate(item.next_due_date) ?? '—'} ·{' '}
+                      {item.recommended_interval_months >= 999
+                        ? 'One time'
+                        : item.recommended_interval_months < 12
+                          ? `Every ${item.recommended_interval_months} months`
+                          : item.recommended_interval_months === 12
+                            ? 'Every year'
+                            : `Every ${item.recommended_interval_months / 12} years`}
+                    </p>
+                  )}
+                </div>
+                <CardActions item={item} />
+              </div>
 
-                  {/* Action buttons */}
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openDone(item)}
-                      className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
-                    >
-                      Mark as done
-                    </button>
+              {(status === 'overdue' || status === 'due-soon') && item.provider_name ? (
+                <div className="mt-4 rounded-xl border border-[#F2A97E]/40 bg-[#FDF0E8] px-4 py-3">
+                  <p className="text-sm text-[#8b4a24]">
+                    <span className="font-semibold">Time to schedule!</span>{' '}
+                    {item.provider_name} last saw this patient{' '}
+                    {item.last_completed_date ? `on ${formatDate(item.last_completed_date)}` : 'at an unrecorded date'}.
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {item.provider_phone ? (
+                      <a
+                        href={`tel:${item.provider_phone}`}
+                        className="inline-flex rounded-full bg-[#F2A97E] px-4 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
+                      >
+                        Call {item.provider_name}
+                      </a>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => openSnooze(item)}
-                      className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]"
+                      className="rounded-full border border-[#F2A97E]/50 bg-white px-4 py-1.5 text-xs font-semibold text-[#8b4a24] transition hover:bg-[#FDF0E8]"
                     >
-                      Snooze
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openEdit(item)}
-                      className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(item)}
-                      className="rounded-full border border-[#c45c4a]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] transition hover:bg-[#fdf4f2]"
-                    >
-                      Remove
+                      Remind me later
                     </button>
                   </div>
                 </div>
+              ) : null}
+            </article>
+          )
+        }
 
-                {/* Schedule prompt for overdue/due-soon */}
-                {(status === 'overdue' || status === 'due-soon') && item.provider_name ? (
-                  <div className="mt-4 rounded-xl border border-[#F2A97E]/40 bg-[#FDF0E8] px-4 py-3">
-                    <p className="text-sm text-[#8b4a24]">
-                      <span className="font-semibold">Time to schedule!</span>{' '}
-                      {item.provider_name} last saw this patient{' '}
-                      {item.last_completed_date
-                        ? `on ${formatDate(item.last_completed_date)}`
-                        : 'at an unrecorded date'}
-                      .
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {item.provider_phone ? (
-                        <a
-                          href={`tel:${item.provider_phone}`}
-                          className="inline-flex rounded-full bg-[#F2A97E] px-4 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
-                        >
-                          Call {item.provider_name}
-                        </a>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => openSnooze(item)}
-                        className="rounded-full border border-[#F2A97E]/50 bg-white px-4 py-1.5 text-xs font-semibold text-[#8b4a24] transition hover:bg-[#FDF0E8]"
-                      >
-                        Remind me later
-                      </button>
-                    </div>
+        return (
+          <div className="space-y-6">
+            {/* Needs attention section */}
+            {needsAttention.length > 0 ? (
+              <div>
+                <div className="mb-3 flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#c45c4a] text-[10px] font-bold text-white">
+                    {needsAttention.length}
+                  </span>
+                  <h2 className="text-sm font-semibold text-[#1A2E22]">Needs attention</h2>
+                </div>
+                <div className="space-y-3">
+                  {needsAttention.map((item) => (
+                    <ScreeningCard key={item.id} item={item} compact={false} />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-[#7BAE8A]/30 bg-[#EBF4EE] px-5 py-4">
+                <p className="text-sm font-semibold text-[#2d5c3d]">✓ All screenings are up to date</p>
+                <p className="mt-0.5 text-xs text-[#4A7A5C]">Nothing needs attention right now.</p>
+              </div>
+            )}
+
+            {/* Up to date section */}
+            {upToDate.length > 0 ? (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowUpToDate((v) => !v)}
+                  className="flex w-full items-center justify-between rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]"
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#EBF4EE] text-[10px] font-bold text-[#2d5c3d]">
+                      {upToDate.length}
+                    </span>
+                    Up to date
+                  </span>
+                  <svg
+                    width="14" height="14" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="2.25" strokeLinecap="round"
+                    className={`transition-transform ${showUpToDate ? 'rotate-180' : ''}`}
+                    aria-hidden
+                  >
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+                {showUpToDate ? (
+                  <div className="mt-3 space-y-3">
+                    {upToDate.map((item) => (
+                      <ScreeningCard key={item.id} item={item} compact={true} />
+                    ))}
                   </div>
                 ) : null}
-              </article>
-            )
-          })}
-        </div>
-      )}
+              </div>
+            ) : null}
+          </div>
+        )
+      })()}
 
       {/* Mark as done modal */}
       {activeModal === 'done' && selectedItem ? (
