@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CheckinForm } from "@/components/checkin/checkin-form";
+import { EmptyCheckin } from "@/components/empty-states/EmptyCheckin";
 import { ProfileSelectorNav } from "@/components/shared/profile-selector";
 import { createClient } from "@/lib/supabase/server";
 import { feelingEmoji, moodColor } from "@/lib/checkin/mood-color";
@@ -124,7 +125,9 @@ export default async function CheckinPage({ searchParams }: Props) {
           <h2 className="font-display text-lg text-[#1A2E22]">Last 7 days</h2>
           <ul className="mt-4 space-y-4">
             {history.length === 0 ? (
-              <li className="text-sm text-[#8A9A8D]">No check-ins yet this week.</li>
+              <li>
+                <EmptyCheckin />
+              </li>
             ) : (
               history.map((h) => (
                 <li key={h.checkin_date} className="flex gap-4 border-b border-[#F3EEE8] pb-4 last:border-0">

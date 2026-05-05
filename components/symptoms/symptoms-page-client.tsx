@@ -2,6 +2,7 @@
 
 import { deleteSymptom } from "@/app/actions/symptom";
 import { getSymptomPhotoUrl } from "@/app/actions/symptom-photos";
+import { EmptySymptoms } from "@/components/empty-states/EmptySymptoms";
 import { SymptomForm } from "@/components/symptoms/symptom-form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -176,12 +177,7 @@ export function SymptomsPageClient({ profileId, profileName, grouped, distinctSy
       </div>
 
       {empty ? (
-        <div className="rounded-2xl border border-[#E8E0D8] bg-white p-10 text-center shadow-sm">
-          <p className="font-display text-xl text-[#1A2E22]">Quiet days are okay too</p>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#5C6D5F]">
-            When something comes up — even small changes — jot it here. Patterns help doctors help your loved one.
-          </p>
-        </div>
+        <EmptySymptoms />
       ) : (
         <div className="space-y-8">
           {selectedPhotoUrl ? (
