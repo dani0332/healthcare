@@ -16,6 +16,8 @@ import { EmptyDashboard } from "@/components/empty-states/EmptyDashboard";
 import { getProfilePhotoUrl } from "@/app/actions/profile-photo";
 import { GettingStartedChecklist } from "@/components/dashboard/getting-started-checklist";
 import { DashboardBriefingShell } from "@/components/dashboard/dashboard-briefing-shell";
+import { FirstUseBanner } from "@/components/dashboard/FirstUseBanner";
+import { HealthTrendAlerts } from "@/components/dashboard/HealthTrendAlerts";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
 
 type CareProfileRow = {
@@ -539,6 +541,7 @@ export default async function DashboardPage({ searchParams }: Props) {
   let upcomingAppointments30Days = 0;
   let activeMedicationCount = 0;
   let activeCircleMemberCount = 0;
+  let isFirstUse = false;
   let recentCareFeedNotes: Array<{
     id: string;
     authorName: string;
@@ -725,6 +728,12 @@ export default async function DashboardPage({ searchParams }: Props) {
       .eq("profile_id", activeProfileId)
       .gte("measured_at", threeDaysAgoIso);
     hasRecentVitals = (recentVitalsCount ?? 0) > 0;
+    isFirstUse =
+      activeMedicationCount === 0 &&
+      upcomingAppointments30Days === 0 &&
+      !hasRecentVitals &&
+      firstProfile != null &&
+      new Date(firstProfile.created_at).getTime() > Date.now() - 7 * 24 * 60 * 60 * 1000;
 
     const { data: activeProfileNotesRaw } = await supabase
       .from("notes")
@@ -901,7 +910,14 @@ export default async function DashboardPage({ searchParams }: Props) {
         {!profilesError && !hasProfiles && <EmptyDashboard />}
 
         {!profilesError && hasProfiles ? (
-          <DashboardBriefingShell
+          <>
+            {isFirstUse ? <FirstUseBanner firstName={firstName} /> : null}
+            <HealthTrendAlerts
+              bpTrend={bpTrend}
+              bsTrend={bsTrend}
+              adherencePercent={adherencePercent}
+            />
+            <DashboardBriefingShell
             greeting={todayGreeting}
             dayDateLabel={`${now.toLocaleDateString(undefined, { weekday: "long" })} · ${now.toLocaleDateString(undefined, {
               month: "long",
@@ -935,7 +951,8 @@ export default async function DashboardPage({ searchParams }: Props) {
                 <GettingStartedChecklist items={checklistItems} dismissed={checklistDismissed} />
               ) : null
             }
-          />
+            />
+          </>
         ) : null}
       </div>
     </main>
