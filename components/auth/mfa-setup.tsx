@@ -88,8 +88,8 @@ export function MfaSetup({ returnTo }: Props) {
   };
 
   return (
-    <section className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
-      <p className="text-sm text-slate-700">
+    <div className="mt-6">
+      <p className="mb-4 text-sm text-[#1A2E22]">
         Multi-factor authentication is required before accessing protected care data.
       </p>
 
@@ -97,7 +97,7 @@ export function MfaSetup({ returnTo }: Props) {
         <button
           type="button"
           onClick={startEnrollment}
-          className="mt-4 rounded-md bg-[#89B8D4] px-4 py-2 text-sm font-medium text-white"
+          className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#6a9d79]"
         >
           Set Up Authenticator App
         </button>
@@ -106,11 +106,11 @@ export function MfaSetup({ returnTo }: Props) {
       {enrollData && (
         <form onSubmit={verifyEnrollment} className="mt-4 space-y-3">
           <div
-            className="mx-auto max-w-[220px] rounded-md border border-slate-200 p-2"
+            className="mx-auto max-w-[220px] rounded-lg border border-[#E8E0D8] bg-[#F9F6F2] p-2"
             dangerouslySetInnerHTML={{ __html: qrMarkup }}
           />
 
-          <label className="block text-sm font-medium text-slate-700" htmlFor="totp">
+          <label className="block text-sm font-medium text-[#1A2E22]" htmlFor="totp">
             6-digit code
           </label>
           <input
@@ -121,19 +121,19 @@ export function MfaSetup({ returnTo }: Props) {
             onChange={(event) => setCode(event.target.value)}
             inputMode="numeric"
             pattern="[0-9]{6}"
-            className="w-full rounded-md border border-slate-300 px-3 py-2"
+            className="w-full rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none transition-colors focus:border-[#7BAE8A]"
           />
 
           <button
             type="submit"
-            className="w-full rounded-md bg-[#7BAE8A] px-4 py-2 font-medium text-white"
+            className="w-full rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#6a9d79]"
           >
             Verify and Continue
           </button>
         </form>
       )}
 
-      {status && <p className="mt-3 text-sm text-slate-600">{status}</p>}
-    </section>
+      {status && <p className="mt-3 text-sm text-[#5C6D5F]">{status}</p>}
+    </div>
   );
 }
