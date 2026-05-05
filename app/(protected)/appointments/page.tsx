@@ -216,7 +216,11 @@ export default async function AppointmentsPage({ searchParams }: Props) {
               />
             </div>
           ) : (
-            <PreventiveCareTab profileId={profileId} initialData={preventiveCare} />
+            <PreventiveCareTab
+              key={profileId}
+              profileId={profileId}
+              initialData={preventiveCare}
+            />
           )}
         </div>
 

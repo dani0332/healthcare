@@ -18,6 +18,7 @@ export type PreventiveCareRow = {
   snoozed_until: string | null
   notes: string | null
   is_active: boolean
+  is_seeded: boolean
 }
 
 export async function getOrSeedPreventiveCare(
@@ -51,10 +52,16 @@ export async function getOrSeedPreventiveCare(
     return { data: [], error: fetchErr.message }
   }
 
-  const profileRecords = (existing ?? []).filter(
+  const allRecords = (existing ?? []).filter(
     (r) => r.profile_id === pid,
   )
-  if (profileRecords.length > 0) return { data: profileRecords as PreventiveCareRow[] }
+
+  // If seeded records already exist, return all active records (seeded + manual)
+  const seededRecords = allRecords.filter((r) => r.is_seeded)
+  if (seededRecords.length > 0) return { data: allRecords as PreventiveCareRow[] }
+
+  // No seeded records yet — run the engine and seed, then fetch all records
+  // (manual records added before seeding will be preserved)
 
   // Seed defaults using the 20-rule engine
   const dob = profile.date_of_birth ? new Date(profile.date_of_birth + 'T12:00:00') : null
@@ -79,6 +86,7 @@ export async function getOrSeedPreventiveCare(
     snoozed_until: null,
     notes: null,
     is_active: true,
+    is_seeded: true,
   }))
 
   if (rows.length === 0) return { data: [] }

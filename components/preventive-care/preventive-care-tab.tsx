@@ -56,6 +56,9 @@ type ModalType = 'done' | 'snooze' | 'edit' | 'add' | null
 
 export function PreventiveCareTab({ profileId, initialData }: Props) {
   const [items, setItems] = useState<PreventiveCareRow[]>(initialData)
+  useEffect(() => {
+    setItems(initialData)
+  }, [initialData])
   const [activeModal, setActiveModal] = useState<ModalType>(null)
   const [selectedItem, setSelectedItem] = useState<PreventiveCareRow | null>(null)
   const [isPending, startTransition] = useTransition()
