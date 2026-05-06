@@ -1,74 +1,21 @@
-import Link from 'next/link'
+import { getGuideProgress } from '@/app/actions/guide-progress'
+import { ChecklistItemCard } from '@/components/caregiver-guide/ChecklistItemCard'
 import {
   CHECKLIST_CATEGORIES,
   CHECKLIST_TOTAL_ITEMS,
   RESOURCES,
   RESOURCE_CATEGORY_LABELS,
   type ChecklistCategory,
-  type ChecklistItem,
   type Resource,
 } from '@/lib/caregiver-guide'
 
-// ── Checklist Item Card ──────────────────────────────────
-function ChecklistItemCard({ item }: { item: ChecklistItem }) {
-  const featureHrefs: Record<string, string> = {
-    medications: '/medications',
-    documents: '/documents',
-    'qr-card': '/qr-card',
-    circle: '/circle',
-  }
-
-  return (
-    <div className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 border-[#E8E0D8]" />
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-[#1A2E22]">
-            {item.title}
-          </p>
-          <p className="mt-1 text-sm text-[#5C6D5F]">
-            {item.explanation}
-          </p>
-          <details className="mt-2 group">
-            <summary className="cursor-pointer text-xs font-medium text-[#7BAE8A] hover:text-[#4A7A5C] list-none flex items-center gap-1">
-              <span className="group-open:hidden">
-                ▸ Why this matters
-              </span>
-              <span className="hidden group-open:inline">
-                ▾ Why this matters
-              </span>
-            </summary>
-            <p className="mt-2 text-xs text-[#5C6D5F] leading-relaxed">
-              {item.whyItMatters}
-            </p>
-          </details>
-          {item.proTip && (
-            <div className="mt-3 rounded-xl bg-[#EBF4EE] px-3 py-2">
-              <p className="text-xs text-[#2D6A4F]">
-                <span className="font-semibold">Pro tip: </span>
-                {item.proTip}
-              </p>
-            </div>
-          )}
-          {item.kinCareFeature && featureHrefs[item.kinCareFeature] && (
-            <Link
-              href={featureHrefs[item.kinCareFeature]}
-              className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#7BAE8A] hover:text-[#4A7A5C]"
-            >
-              Do this in KinCare →
-            </Link>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // ── Checklist Category Section ───────────────────────────
 function ChecklistCategorySection({
-  category
+  category,
+  completedSet,
 }: {
   category: ChecklistCategory
+  completedSet: Set<string>
 }) {
   return (
     <section>
@@ -85,7 +32,11 @@ function ChecklistCategorySection({
       </div>
       <div className="space-y-3">
         {category.items.map((item) => (
-          <ChecklistItemCard key={item.id} item={item} />
+          <ChecklistItemCard
+            key={item.id}
+            item={item}
+            initialChecked={completedSet.has(item.id)}
+          />
         ))}
       </div>
     </section>
@@ -125,11 +76,13 @@ function ResourceCard({ resource }: { resource: Resource }) {
 }
 
 // ── Page ─────────────────────────────────────────────────
-export default function ResourcesPage() {
+export default async function ResourcesPage() {
   const resourcesByCategory = Object.groupBy(
     RESOURCES,
     (r) => r.category
   )
+  const completedItems = await getGuideProgress()
+  const completedSet = new Set(completedItems)
 
   const categoryOrder = [
     'government',
@@ -181,6 +134,7 @@ export default function ResourcesPage() {
               <ChecklistCategorySection
                 key={category.id}
                 category={category}
+                completedSet={completedSet}
               />
             ))}
           </div>

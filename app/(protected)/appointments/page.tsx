@@ -209,6 +209,7 @@ export default async function AppointmentsPage({ searchParams }: Props) {
           ) : activeTab === "todos" ? (
             <div className="mt-5">
               <TodosClient
+                key={profileId}
                 initialTodos={todos ?? []}
                 profiles={profiles}
                 circleMembers={circleMembers}

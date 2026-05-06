@@ -93,6 +93,8 @@ type NoteFeedRow = {
 };
 
 type MedicationDueTodayItem = {
+  id: string;
+  profileId: string;
   name: string;
   dosage: string | null;
   scheduledTime?: string;
@@ -542,12 +544,6 @@ export default async function DashboardPage({ searchParams }: Props) {
   const todayStart = startOfDay(now);
   const tomorrowStart = new Date(todayStart);
   tomorrowStart.setDate(tomorrowStart.getDate() + 1);
-  const greetingPrefix =
-    now.getHours() < 12 ? "Good morning" : now.getHours() < 17 ? "Good afternoon" : "Good evening";
-  const todayGreeting = firstProfile?.is_self
-    ? `${greetingPrefix}.`
-    : `${greetingPrefix},\n${firstName}.`;
-
   let dueMedicationCount = 0;
   let hasOverdueMeds = false;
   let unreadFeedCount = 0;
@@ -605,6 +601,8 @@ export default async function DashboardPage({ searchParams }: Props) {
       medicationsDueToday = dueRows
         .slice(0, 5)
         .map((row) => ({
+          id: row.medication_id,
+          profileId: activeProfileId,
           name: row.medications?.name?.trim() || "Medication",
           dosage: row.medications?.dosage?.trim() || null,
           scheduledTime: row.scheduled_time ?? undefined,
@@ -613,11 +611,13 @@ export default async function DashboardPage({ searchParams }: Props) {
     } else {
       const { data: fallbackMeds } = await supabase
         .from("medications")
-        .select("name, dosage, refills_remaining")
+        .select("id, name, dosage, refills_remaining")
         .eq("profile_id", activeProfileId)
         .eq("is_active", true)
         .limit(5);
-      medicationsDueToday = ((fallbackMeds ?? []) as { name: string; dosage: string | null; refills_remaining: number | null }[]).map((m) => ({
+      medicationsDueToday = ((fallbackMeds ?? []) as { id: string; name: string; dosage: string | null; refills_remaining: number | null }[]).map((m) => ({
+        id: m.id,
+        profileId: activeProfileId,
         name: m.name,
         dosage: m.dosage,
         refillsRemaining: m.refills_remaining ?? null,
@@ -943,12 +943,6 @@ export default async function DashboardPage({ searchParams }: Props) {
               adherencePercent={adherencePercent}
             />
             <DashboardBriefingShell
-            greeting={todayGreeting}
-            dayDateLabel={`${now.toLocaleDateString(undefined, { weekday: "long" })} · ${now.toLocaleDateString(undefined, {
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })}`}
             isSelfProfile={Boolean(firstProfile?.is_self)}
             caregiverName={caregiverName}
             caregiverInitials={caregiverInitials}

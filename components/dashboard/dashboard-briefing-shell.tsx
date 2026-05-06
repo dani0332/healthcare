@@ -1,12 +1,15 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { EmptyNotes } from "@/components/empty-states/EmptyNotes";
 import { ProfileSwitcherBar } from "@/components/dashboard/profile-switcher-bar";
+import { logDose } from "@/app/actions/dose";
 
 type MedicationDueTodayItem = {
+  id: string;
+  profileId: string;
   name: string;
   dosage: string | null;
   scheduledTime?: string;
@@ -23,8 +26,6 @@ type AllProfileItem = {
 };
 
 type Props = {
-  greeting: string;
-  dayDateLabel: string;
   isSelfProfile: boolean;
   caregiverName: string;
   caregiverInitials: string;
@@ -120,11 +121,78 @@ function sparkPath(values: number[]) {
     .join(" ");
 }
 
+function MedicationPill({ med }: { med: MedicationDueTodayItem }) {
+  const [taken, setTaken] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const [showTooltip, setShowTooltip] = useState(false);
+
+  function handleTap(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (taken || isPending) return;
+    const scheduledDate = new Date().toISOString().slice(0, 10);
+    setTaken(true);
+    setShowTooltip(true);
+    setTimeout(() => setShowTooltip(false), 2000);
+
+    startTransition(async () => {
+      const result = await logDose({
+        medicationId: med.id,
+        profileId: med.profileId,
+        scheduledDate,
+        taken: true,
+        skippedReason: "",
+        notes: "",
+      });
+      if (result.error) {
+        setTaken(false);
+      }
+    });
+  }
+
+  return (
+    <div className="relative inline-flex">
+      <button
+        type="button"
+        onClick={handleTap}
+        disabled={isPending}
+        aria-label={taken ? `${med.name} marked as taken` : `Mark ${med.name} as taken`}
+        aria-pressed={taken}
+        className={[
+          "rounded-full px-[9px] py-[3px] text-[10px] font-medium transition-colors duration-300",
+          taken
+            ? "bg-[#EBF4EE] text-[#3B6B4E] cursor-default"
+            : "bg-[#FCEBEB] text-[#A32D2D] cursor-pointer hover:bg-[#f9d8d8]",
+          isPending ? "opacity-60" : "opacity-100",
+        ].join(" ")}
+      >
+        {taken ? "✓ " : ""}
+        {med.name}
+        {med.scheduledTime ? ` · ${med.scheduledTime}` : ""}
+        {med.refillsRemaining != null && med.refillsRemaining <= 1 ? " ⚠" : ""}
+      </button>
+      {showTooltip && (
+        <span
+          className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#1A2E22] px-2 py-1 text-[10px] text-white opacity-100 transition-opacity duration-500"
+          aria-hidden
+        >
+          ✓ Logged
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function DashboardBriefingShell(props: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [activeProfileId, setActiveProfileId] = useState(props.activeProfileId);
+  const now = new Date();
+  const hour = now.getHours();
+  const greetingPrefix =
+    hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const greeting = `${greetingPrefix},\n${props.caregiverName.trim().split(/\s+/)[0] ?? props.caregiverName}.`;
+  const dayDateLabel = `${now.toLocaleDateString(undefined, { weekday: "long" })} · ${now.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`;
 
   const medicationsPills = props.medicationsDueToday.slice(0, 3);
   const moreMedsCount = Math.max(0, props.medicationsDueTodayCount - medicationsPills.length);
@@ -163,9 +231,9 @@ export function DashboardBriefingShell(props: Props) {
       <div className="overflow-hidden rounded-2xl bg-[#1A2E22]">
         <section className="flex items-end justify-between px-6 pb-5 pt-5">
           <div>
-            <p className="mb-[7px] text-[10px] uppercase tracking-[0.07em] text-white/32">{props.dayDateLabel}</p>
+            <p className="mb-[7px] text-[10px] uppercase tracking-[0.07em] text-white/32">{dayDateLabel}</p>
             <h2 className="font-display whitespace-pre-line text-[22px] font-medium leading-[1.15] tracking-[-0.4px] text-white">
-              {props.greeting}
+              {greeting}
             </h2>
             <div className="mt-[10px] flex items-center gap-[10px]">
               <span className="text-[11px] text-white/35">HIPAA secure · Encrypted</span>
@@ -187,44 +255,42 @@ export function DashboardBriefingShell(props: Props) {
         <ProfileSwitcherBar profiles={props.profiles} activeProfileId={activeProfileId} onSwitch={handleProfileSwitch} />
 
         <section className="overflow-hidden rounded-b-2xl border border-t-0 border-[#E2DAD2] bg-white">
-          <Link href="/medications" className="flex cursor-pointer items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
-            <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#EBF4EE]">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth="1.9" aria-hidden>
-                <rect x="3" y="8" width="18" height="8" rx="4" />
-                <path d="M8 8l8 8" />
-              </svg>
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm text-[#1A2E22]">
-                {props.medicationsDueTodayCount > 0
-                  ? `${props.medicationsDueTodayCount} medication${props.medicationsDueTodayCount === 1 ? "" : "s"} due today`
-                  : "No medications due today"}
-              </p>
-              <p
-                className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] ${
-                  props.hasOverdueMeds ? "bg-[#FCEBEB] text-[#A32D2D]" : "bg-[#EBF4EE] text-[#3B6B4E]"
-                }`}
-              >
-                {props.hasOverdueMeds ? "Overdue" : "On schedule"}
-              </p>
-              {medicationsPills.length > 0 ? (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {medicationsPills.map((m, idx) => (
-                    <span key={`${m.name}-${idx}`} className="rounded-full bg-[#EBF4EE] px-[9px] py-[3px] text-[10px] font-medium text-[#3B6B4E]">
-                      {m.name}
-                      {m.scheduledTime ? ` · ${m.scheduledTime}` : ""}
-                      {m.refillsRemaining != null && m.refillsRemaining <= 1 ? " ⚠" : ""}
-                    </span>
-                  ))}
-                  {moreMedsCount > 0 ? (
-                    <span className="rounded-full bg-[#EBF4EE] px-[9px] py-[3px] text-[10px] font-medium text-[#3B6B4E]">
-                      + {moreMedsCount} more this week
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          </Link>
+          <div className="flex cursor-pointer items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
+            <Link href="/medications" className="flex cursor-pointer items-start gap-[14px] px-[18px] pt-[13px] pb-[6px] transition-colors hover:bg-[#F8F4EF]">
+              <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#EBF4EE]">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth="1.9" aria-hidden>
+                  <rect x="3" y="8" width="18" height="8" rx="4" />
+                  <path d="M8 8l8 8" />
+                </svg>
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm text-[#1A2E22]">
+                  {props.medicationsDueTodayCount > 0
+                    ? `${props.medicationsDueTodayCount} medication${props.medicationsDueTodayCount === 1 ? "" : "s"} due today`
+                    : "No medications due today"}
+                </p>
+                <p
+                  className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] ${
+                    props.hasOverdueMeds ? "bg-[#FCEBEB] text-[#A32D2D]" : "bg-[#EBF4EE] text-[#3B6B4E]"
+                  }`}
+                >
+                  {props.hasOverdueMeds ? "Overdue" : "On schedule"}
+                </p>
+              </div>
+            </Link>
+            {medicationsPills.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {medicationsPills.map((m) => (
+                  <MedicationPill key={m.id} med={m} />
+                ))}
+                {moreMedsCount > 0 ? (
+                  <span className="rounded-full bg-[#EBF4EE] px-[9px] py-[3px] text-[10px] font-medium text-[#3B6B4E]">
+                    + {moreMedsCount} more this week
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
 
         <Link href="/appointments" className="flex cursor-pointer items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
           <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#FDF3EC]">
@@ -428,7 +494,8 @@ export function DashboardBriefingShell(props: Props) {
           </header>
 
           <div className="mt-3 space-y-3">
-            <div className="rounded-[10px] border border-[#F0EAE4] p-3">
+            <Link href="/vitals" className="block hover:opacity-80 transition-opacity">
+              <div className="rounded-[10px] border border-[#F0EAE4] p-3">
               <div className="flex items-center justify-between">
                 <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#1A2E22]">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#B06A2A" strokeWidth="1.8" aria-hidden>
@@ -450,9 +517,11 @@ export function DashboardBriefingShell(props: Props) {
               <svg viewBox="0 0 112 20" className="mt-2 h-[20px] w-[112px]" fill="none">
                 <path d={sparkPath(props.bpTrend)} stroke={bpStatus?.stroke ?? "#7BAE8A"} strokeWidth="1.8" strokeLinecap="round" />
               </svg>
-            </div>
+              </div>
+            </Link>
 
-            <div className="rounded-[10px] border border-[#F0EAE4] p-3">
+            <Link href="/vitals" className="block hover:opacity-80 transition-opacity">
+              <div className="rounded-[10px] border border-[#F0EAE4] p-3">
               <div className="flex items-center justify-between">
                 <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#1A2E22]">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2563A0" strokeWidth="1.8" aria-hidden>
@@ -475,9 +544,11 @@ export function DashboardBriefingShell(props: Props) {
               <svg viewBox="0 0 112 20" className="mt-2 h-[20px] w-[112px]" fill="none">
                 <path d={sparkPath(props.bsTrend)} stroke={bsStatus?.stroke ?? "#7BAE8A"} strokeWidth="1.8" strokeLinecap="round" />
               </svg>
-            </div>
+              </div>
+            </Link>
 
-            <div className="rounded-[10px] border border-[#F0EAE4] p-3">
+            <Link href="/medications" className="block hover:opacity-80 transition-opacity">
+              <div className="rounded-[10px] border border-[#F0EAE4] p-3">
               <div className="flex items-center justify-between">
                 <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#1A2E22]">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#888780" strokeWidth="1.8" aria-hidden>
@@ -505,7 +576,8 @@ export function DashboardBriefingShell(props: Props) {
                       missedDays === 0 ? "no missed doses" : `${missedDays} day${missedDays === 1 ? "" : "s"} missed`
                     }`}
               </p>
-            </div>
+              </div>
+            </Link>
           </div>
         </article>
       </section>

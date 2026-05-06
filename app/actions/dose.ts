@@ -79,10 +79,6 @@ export async function logDose(input: LogDoseInput): Promise<{ error?: string }> 
     return { error: "Could not save dose. If this persists, verify the medication_doses table has a unique constraint on (medication_id, scheduled_date)." };
   }
 
-  revalidatePath("/medications");
-  revalidatePath("/medications/today");
-  revalidatePath("/dashboard");
-  revalidatePath("/report");
   return {};
 }
 
