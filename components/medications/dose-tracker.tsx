@@ -26,6 +26,32 @@ function getMaxDailyDoses(frequency: string | null): number {
   return 1;
 }
 
+function getScheduledTimes(frequency: string | null): string[] {
+  if (!frequency) return [];
+  const f = frequency.toLowerCase().trim();
+  if (f === "once daily") return ["09:00"];
+  if (f === "twice daily") return ["09:00", "21:00"];
+  if (f === "three times daily") return ["08:00", "14:00", "20:00"];
+  if (f === "four times daily") return ["08:00", "12:00", "16:00", "20:00"];
+  return [];
+}
+
+function matchDosesToSlots(
+  slots: string[],
+  doses: { id: string; taken_at: string }[],
+  todayDateStr: string,
+): Array<{
+  slotTime: string;
+  dose: { id: string; taken_at: string } | null;
+}> {
+  const remaining = [...doses];
+  return slots.map((slotTime) => {
+    if (remaining.length === 0) return { slotTime, dose: null };
+    const matched = remaining.shift()!;
+    return { slotTime, dose: matched };
+  });
+}
+
 function toLocalISOString(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return (
@@ -66,6 +92,8 @@ export function DoseTracker({ medicationId, medicationName, frequency }: Props) 
   const confirmModalRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const previousConfirmFocusRef = useRef<HTMLElement | null>(null);
+  const slots = getScheduledTimes(frequency);
+  const todayDateStr = new Date().toISOString().slice(0, 10);
   useEffect(() => {
     if (lastDose) {
       undoTimer.current = setTimeout(() => setLastDose(null), 10000);
@@ -297,42 +325,126 @@ export function DoseTracker({ medicationId, medicationName, frequency }: Props) 
           </p>
         ) : null}
 
-        {todayDoses.length > 0 ? (
+        {slots.length > 0 ? (
           <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] p-3">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">
-              Today&apos;s doses
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">
+              Today&apos;s Schedule
             </p>
-            <ul className="space-y-1.5">
-              {todayDoses.map((dose, index) => (
-                <li
-                  key={dose.id}
-                  className="flex items-center justify-between gap-2"
-                >
-                  <div className="flex items-center gap-2 text-sm text-[#1A2E22]">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7BAE8A] text-[10px] font-bold text-white">
-                      {index + 1}
-                    </span>
-                    <span className="font-medium">
-                      {new Date(dose.taken_at).toLocaleTimeString(undefined, {
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteDose(dose.id)}
-                    disabled={undoPending}
-                    className="rounded-full border border-[#c45c4a]/30 bg-white px-2.5 py-1 text-xs font-semibold text-[#9b4336] transition-all hover:bg-[#fdf4f2] disabled:opacity-50"
-                    aria-label={`Delete dose recorded at ${new Date(dose.taken_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`}
-                  >
-                    Delete
-                  </button>
-                </li>
-              ))}
+            <ul className="space-y-2">
+              {matchDosesToSlots(slots, todayDoses, todayDateStr).map(
+                ({ slotTime, dose }, index) => {
+                  const [hours, minutes] = slotTime.split(":").map(Number);
+                  const slotDate = new Date();
+                  slotDate.setHours(hours!, minutes!, 0, 0);
+                  const label = slotDate.toLocaleTimeString(undefined, {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  });
+                  const isPast = slotDate.getTime() < Date.now();
+
+                  return (
+                    <li
+                      key={slotTime}
+                      className="flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        {dose ? (
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7BAE8A] text-[10px] font-bold text-white">
+                            ✓
+                          </span>
+                        ) : (
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                              isPast
+                                ? "border-[#c45c4a] bg-[#fdf4f2]"
+                                : "border-[#E8E0D8] bg-white"
+                            }`}
+                          />
+                        )}
+                        <div>
+                          <p className="text-sm font-medium text-[#1A2E22]">
+                            {label}
+                          </p>
+                          {dose ? (
+                            <p className="text-xs text-[#5C6D5F]">
+                              Taken at{" "}
+                              {new Date(dose.taken_at).toLocaleTimeString(undefined, {
+                                hour: "numeric",
+                                minute: "2-digit",
+                              })}
+                            </p>
+                          ) : (
+                            <p
+                              className={`text-xs ${
+                                isPast ? "text-[#c45c4a]" : "text-[#8A9A8D]"
+                              }`}
+                            >
+                              {isPast ? "Missed" : "Pending"}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      {dose ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteDose(dose.id)}
+                          disabled={undoPending}
+                          className="rounded-full border border-[#c45c4a]/30 bg-white px-2.5 py-1 text-xs font-semibold text-[#9b4336] transition-all hover:bg-[#fdf4f2] disabled:opacity-50"
+                          aria-label={`Delete dose recorded at ${new Date(dose.taken_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`}
+                        >
+                          Delete
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={openModal}
+                          disabled={isPending}
+                          className="rounded-full border border-[#7BAE8A]/40 bg-white px-2.5 py-1 text-xs font-semibold text-[#45785A] transition-all hover:bg-[#EBF4EE] disabled:opacity-50"
+                        >
+                          Log
+                        </button>
+                      )}
+                    </li>
+                  );
+                },
+              )}
             </ul>
           </div>
-        ) : null}
+        ) : (
+          todayDoses.length > 0 ? (
+            <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] p-3">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">
+                Today&apos;s doses
+              </p>
+              <ul className="space-y-1.5">
+                {todayDoses.map((dose, index) => (
+                  <li key={dose.id} className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm text-[#1A2E22]">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7BAE8A] text-[10px] font-bold text-white">
+                        {index + 1}
+                      </span>
+                      <span className="font-medium">
+                        {new Date(dose.taken_at).toLocaleTimeString(undefined, {
+                          hour: "numeric",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDose(dose.id)}
+                      disabled={undoPending}
+                      className="rounded-full border border-[#c45c4a]/30 bg-white px-2.5 py-1 text-xs font-semibold text-[#9b4336] transition-all hover:bg-[#fdf4f2] disabled:opacity-50"
+                      aria-label={`Delete dose recorded at ${new Date(dose.taken_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`}
+                    >
+                      Delete
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null
+        )}
       </section>
 
       {/* Time prompt modal */}

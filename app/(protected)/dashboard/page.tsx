@@ -599,7 +599,6 @@ export default async function DashboardPage({ searchParams }: Props) {
     });
     if (dueRows.length > 0) {
       medicationsDueToday = dueRows
-        .slice(0, 5)
         .map((row) => ({
           id: row.medication_id,
           profileId: activeProfileId,
@@ -613,8 +612,7 @@ export default async function DashboardPage({ searchParams }: Props) {
         .from("medications")
         .select("id, name, dosage, refills_remaining")
         .eq("profile_id", activeProfileId)
-        .eq("is_active", true)
-        .limit(5);
+        .eq("is_active", true);
       medicationsDueToday = ((fallbackMeds ?? []) as { id: string; name: string; dosage: string | null; refills_remaining: number | null }[]).map((m) => ({
         id: m.id,
         profileId: activeProfileId,
@@ -622,6 +620,9 @@ export default async function DashboardPage({ searchParams }: Props) {
         dosage: m.dosage,
         refillsRemaining: m.refills_remaining ?? null,
       }));
+    }
+    if (dueMedicationCount === 0 && medicationsDueToday.length > 0) {
+      dueMedicationCount = medicationsDueToday.length;
     }
 
     const { data: apptRows } = await supabase

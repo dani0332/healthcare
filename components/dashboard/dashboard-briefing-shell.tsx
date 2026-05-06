@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { EmptyNotes } from "@/components/empty-states/EmptyNotes";
 import { ProfileSwitcherBar } from "@/components/dashboard/profile-switcher-bar";
-import { logDose } from "@/app/actions/dose";
 
 type MedicationDueTodayItem = {
   id: string;
@@ -135,15 +134,20 @@ function MedicationPill({ med }: { med: MedicationDueTodayItem }) {
     setTimeout(() => setShowTooltip(false), 2000);
 
     startTransition(async () => {
-      const result = await logDose({
-        medicationId: med.id,
-        profileId: med.profileId,
-        scheduledDate,
-        taken: true,
-        skippedReason: "",
-        notes: "",
-      });
-      if (result.error) {
+      try {
+        const res = await fetch("/api/log-dose", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            medicationId: med.id,
+            profileId: med.profileId,
+            scheduledDate,
+          }),
+        });
+        if (!res.ok) {
+          setTaken(false);
+        }
+      } catch {
         setTaken(false);
       }
     });
@@ -194,8 +198,8 @@ export function DashboardBriefingShell(props: Props) {
   const greeting = `${greetingPrefix},\n${props.caregiverName.trim().split(/\s+/)[0] ?? props.caregiverName}.`;
   const dayDateLabel = `${now.toLocaleDateString(undefined, { weekday: "long" })} · ${now.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`;
 
-  const medicationsPills = props.medicationsDueToday.slice(0, 3);
-  const moreMedsCount = Math.max(0, props.medicationsDueTodayCount - medicationsPills.length);
+  const medicationsPills = props.medicationsDueToday;
+  const moreMedsCount = 0;
   const appointmentBadge = useMemo(() => {
     if (!props.appointmentToday) return null;
     const date = new Date(`${new Date().toDateString()} ${props.appointmentToday.time}`);
@@ -283,11 +287,6 @@ export function DashboardBriefingShell(props: Props) {
                 {medicationsPills.map((m) => (
                   <MedicationPill key={m.id} med={m} />
                 ))}
-                {moreMedsCount > 0 ? (
-                  <span className="rounded-full bg-[#EBF4EE] px-[9px] py-[3px] text-[10px] font-medium text-[#3B6B4E]">
-                    + {moreMedsCount} more this week
-                  </span>
-                ) : null}
               </div>
             ) : null}
           </div>
