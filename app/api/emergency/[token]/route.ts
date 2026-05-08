@@ -6,6 +6,7 @@ type ProfileRow = {
   full_name: string | null;
   blood_type: string | null;
   allergies: unknown;
+  date_of_birth: string | null;
   emergency_contact_name?: string | null;
   emergency_contact_phone?: string | null;
   created_at?: string | null;
@@ -119,7 +120,7 @@ export async function GET(
 
   const { data: profileData, error: profileError } = await adminSupabase
     .from("care_profiles")
-    .select("id, full_name, blood_type, allergies, emergency_contact_name, emergency_contact_phone")
+    .select("id, full_name, blood_type, allergies, emergency_contact_name, emergency_contact_phone, date_of_birth")
     .eq("id", profileId)
     .maybeSingle();
 
@@ -148,39 +149,76 @@ export async function GET(
     profile.updated_at || profile.created_at || new Date().toISOString(),
   ).toLocaleString();
 
-  const medicationItems =
-    medications.length === 0
-      ? "<li style='padding:8px 0;'>No active medications listed.</li>"
-      : medications
-          .map((med) => {
-            const name = htmlEscape(med.name?.trim() || "Unnamed medication");
-            const dosage = htmlEscape(med.dosage?.trim() || "Dosage not listed");
-            const frequency = htmlEscape(med.frequency?.trim() || "Frequency not listed");
-            const prescriber = visibility.show_prescribing_doctors && med.prescribing_doctor?.trim()
-              ? `<div>Prescriber: ${htmlEscape(med.prescribing_doctor!.trim())}</div>`
-              : "";
-            const pharmacy = visibility.show_pharmacy && med.pharmacy?.trim()
-              ? `<div>Pharmacy: ${htmlEscape(med.pharmacy!.trim())}</div>`
-              : "";
-            return `<li style="padding:10px 0;border-bottom:1px solid #7BAE8A22;">
-              <div style="font-weight:700;">${name}</div>
-              <div>Dosage: ${dosage}</div>
-              <div>Frequency: ${frequency}</div>
-              ${prescriber}${pharmacy}
-            </li>`;
-          })
-          .join("");
+  function calculateAge(dob: string | null): number | null {
+    if (!dob) return null;
+    const birth = new Date(dob);
+    if (Number.isNaN(birth.getTime())) return null;
+    const today = new Date();
+    let age = today.getFullYear() - birth.getFullYear();
+    const m = today.getMonth() - birth.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+    return age;
+  }
 
-  const allergyItems =
-    allergies.length === 0
-      ? "<li style='padding:8px 0;'>No allergies listed.</li>"
-      : allergies.map((allergy) => `<li style="padding:8px 0;">${htmlEscape(allergy)}</li>`).join("");
+  const age = calculateAge(profile.date_of_birth ?? null);
+
+  function formatDob(dob: string | null): string | null {
+    if (!dob) return null;
+    const d = new Date(dob);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  }
+
+  const dobFormatted = formatDob(profile.date_of_birth ?? null);
 
   const showName = visibility.show_emergency_contact_name;
   const showPhone = visibility.show_emergency_contact_phone;
-  const contactItems =
-    emergencyContacts.length === 0 || (!showName && !showPhone)
-      ? "<li style='padding:8px 0;'>No emergency contacts listed.</li>"
+
+  const missingContacts = emergencyContacts.length === 0 || (!showName && !showPhone);
+
+  function toTitleCase(str: string): string {
+    return str
+      .toLowerCase()
+      .replace(/\b\w/g, (char) => char.toUpperCase());
+  }
+
+  const medicationCards =
+    medications.length === 0
+      ? `<div style="padding:14px;background:#F9F6F2;border-radius:10px;color:#5C6D5F;font-size:15px;">No active medications listed.</div>`
+      : medications
+          .map((med) => {
+            const name = htmlEscape(toTitleCase(med.name?.trim() || "Unnamed medication"));
+            const dosage = htmlEscape(med.dosage?.trim() || "Not listed");
+            const frequency = htmlEscape(med.frequency?.trim() || "Not listed");
+            const prescriber = "";
+            const pharmacy = "";
+            return `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;margin-bottom:10px;">
+              <div style="font-weight:700;font-size:16px;color:#1A2E22;">${name}</div>
+              <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;">
+                <span style="background:#EBF4EE;color:#2d5c3d;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600;">${dosage}</span>
+                <span style="background:#F3EEE8;color:#5C6D5F;padding:3px 10px;border-radius:20px;font-size:13px;">${frequency}</span>
+              </div>
+              ${prescriber}${pharmacy}
+            </div>`;
+          })
+          .join("");
+
+  const allergyChips =
+    allergies.length === 0
+      ? `<div style="padding:14px;background:#F9F6F2;border-radius:10px;color:#5C6D5F;font-size:15px;">No allergies listed.</div>`
+      : allergies
+          .map(
+            (allergy) =>
+              `<span style="display:inline-block;background:#FCEBEB;color:#A32D2D;border:1px solid #f0c0c0;padding:6px 14px;border-radius:20px;font-size:15px;font-weight:600;margin:0 6px 6px 0;">${htmlEscape(allergy)}</span>`,
+          )
+          .join("");
+
+  const contactList =
+    missingContacts
+      ? `<div style="background:#FDF3EC;border:1px solid #F2A97E;border-radius:10px;padding:14px;">
+          <p style="margin:0;font-size:15px;font-weight:700;color:#8b4a24;">⚠ No emergency contacts on file</p>
+          <p style="margin:6px 0 0 0;font-size:13px;color:#8b4a24;">If you know this person, please contact their family or care team.</p>
+        </div>`
       : emergencyContacts
           .map((contact) => {
             const parts = contact.split(" — ");
@@ -190,48 +228,82 @@ export async function GET(
             if (showName && name) displayParts.push(htmlEscape(name));
             if (showPhone && phone) displayParts.push(htmlEscape(phone));
             const display = displayParts.join(" — ");
-            return display ? `<li style="padding:8px 0;">${display}</li>` : "";
+            return display
+              ? `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;margin-bottom:10px;">
+                  <div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(name)}</div>
+                  ${showPhone && phone ? `<div style="margin-top:4px;font-size:20px;font-weight:700;color:#1A5FA0;"><a href="tel:${htmlEscape(phone)}" style="color:#1A5FA0;text-decoration:none;">${htmlEscape(phone)}</a></div>` : ""}
+                </div>`
+              : "";
           })
           .filter(Boolean)
-          .join("") || "<li style='padding:8px 0;'>No emergency contacts listed.</li>";
+          .join("");
 
   const html = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>KinCare Emergency Information</title>
+    <title>KinCare Emergency Card — ${htmlEscape(elderName)}</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #F3EEE8; color: #1A2E22; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
+      .card { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+      .section { background: #ffffff; border: 1px solid #E8E0D8; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+      .section-label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #7BAE8A; margin: 0 0 10px 0; }
+      .section-title { font-size: 18px; font-weight: 700; color: #1A2E22; margin: 0 0 14px 0; }
+      h1 { margin: 6px 0 0 0; font-size: 32px; line-height: 1.15; color: #1A2E22; }
+      .blood-type { display: inline-block; background: #FCEBEB; color: #A32D2D; border: 1.5px solid #f0c0c0; padding: 6px 18px; border-radius: 20px; font-size: 20px; font-weight: 700; margin-top: 12px; }
+      .emergency-banner { background: #A32D2D; color: #ffffff; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+      .emergency-banner a { color: #ffffff; font-weight: 700; font-size: 20px; text-decoration: none; }
+      .footer { margin-top: 20px; padding-top: 14px; border-top: 1px solid #E8E0D8; }
+    </style>
   </head>
-  <body style="margin:0;background:#ffffff;color:#102117;font-family:Arial,Helvetica,sans-serif;">
-    <main style="max-width:900px;margin:0 auto;padding:28px 22px 40px 22px;">
-      <header style="border:2px solid #7BAE8A55;border-radius:18px;padding:22px;background:linear-gradient(160deg,#ffffff,#7BAE8A0F);">
-        <p style="margin:0 0 6px 0;color:#4e7f5b;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:14px;">KinCare Emergency Card</p>
-        <h1 style="margin:0;font-size:42px;line-height:1.15;">${htmlEscape(elderName)}</h1>
-        ${visibility.show_blood_type ? `<p style="margin:14px 0 0 0;font-size:24px;line-height:1.35;"><strong>Blood Type:</strong> ${htmlEscape(bloodType)}</p>` : ""}
-      </header>
+  <body>
+    <div class="card">
 
-      ${visibility.show_medications ? `<section style="margin-top:28px;">
-        <h2 style="margin:0 0 10px 0;color:#3f7050;font-size:30px;">Active Medications</h2>
-        <ul style="margin:0;padding-left:22px;font-size:22px;line-height:1.5;">${medicationItems}</ul>
-      </section>` : ""}
+      <div class="emergency-banner">
+        <span style="font-size:22px;" aria-hidden>🚨</span>
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.85;">Emergency</div>
+          <a href="tel:911">Call 911</a>
+        </div>
+      </div>
 
-      ${visibility.show_allergies ? `<section style="margin-top:28px;">
-        <h2 style="margin:0 0 10px 0;color:#3f7050;font-size:30px;">Allergies</h2>
-        <ul style="margin:0;padding-left:22px;font-size:22px;line-height:1.5;">${allergyItems}</ul>
-      </section>` : ""}
+      <div class="section">
+        <p class="section-label">KinCare Emergency Card</p>
+        <h1>${htmlEscape(elderName)}</h1>
+        ${visibility.show_blood_type && bloodType !== "Not listed"
+          ? `<div class="blood-type">Blood Type: ${htmlEscape(bloodType)}</div>`
+          : ""}
+        ${visibility.show_age && age !== null
+          ? `<div style="margin-top:10px;font-size:15px;color:#1A2E22;"><strong>Age:</strong> ${age}</div>`
+          : ""}
+        ${visibility.show_date_of_birth && dobFormatted
+          ? `<div style="margin-top:6px;font-size:15px;color:#1A2E22;"><strong>Date of birth:</strong> ${htmlEscape(dobFormatted)}</div>`
+          : ""}
+      </div>
 
-      ${showName || showPhone ? `<section style="margin-top:28px;">
-        <h2 style="margin:0 0 10px 0;color:#3f7050;font-size:30px;">Emergency Contacts</h2>
-        <ul style="margin:0;padding-left:22px;font-size:22px;line-height:1.5;">${contactItems}</ul>
-      </section>` : ""}
+      ${showName || showPhone ? `<div class="section">
+        <p class="section-label">Emergency Contacts</p>
+        ${contactList}
+      </div>` : ""}
 
-      <footer style="margin-top:30px;border-top:1px solid #7BAE8A44;padding-top:16px;">
-        <p style="margin:0;color:#4c5f52;font-size:18px;">Last updated: ${htmlEscape(lastUpdated)}</p>
-        <p style="margin:8px 0 0 0;color:#2c4a37;font-size:19px;font-weight:700;">
-          This information is provided by KinCare. For emergencies call 911.
-        </p>
-      </footer>
-    </main>
+      ${visibility.show_allergies ? `<div class="section">
+        <p class="section-label">Allergies &amp; Reactions</p>
+        <div>${allergyChips}</div>
+      </div>` : ""}
+
+      ${visibility.show_medications ? `<div class="section">
+        <p class="section-label">Active Medications</p>
+        ${medicationCards}
+      </div>` : ""}
+
+      <div class="footer">
+        <p style="margin:0;color:#5C6D5F;font-size:13px;">Last updated: ${htmlEscape(lastUpdated)}</p>
+        <p style="margin:6px 0 0 0;color:#1A2E22;font-size:13px;font-weight:600;">Information provided by KinCare. For emergencies call 911.</p>
+      </div>
+
+    </div>
   </body>
 </html>`;
 

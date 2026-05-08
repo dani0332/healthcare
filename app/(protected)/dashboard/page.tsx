@@ -16,11 +16,13 @@ import { EmptyDashboard } from "@/components/empty-states/EmptyDashboard";
 import { getProfilePhotoUrl } from "@/app/actions/profile-photo";
 import { GettingStartedChecklist } from "@/components/dashboard/getting-started-checklist";
 import { DashboardBriefingShell } from "@/components/dashboard/dashboard-briefing-shell";
+import { BillAlerts } from "@/components/dashboard/BillAlerts";
 import { FirstUseBanner } from "@/components/dashboard/FirstUseBanner";
 import { HealthTrendAlerts } from "@/components/dashboard/HealthTrendAlerts";
 import { PreventiveCareBanner } from "@/components/dashboard/PreventiveCareBanner";
 import { getPreventiveCareAlerts } from "@/app/actions/preventive-care";
 import { resolveActiveProfileOrRedirect } from "@/lib/resolve-active-profile";
+import { getTodayDoses } from "@/app/actions/dose";
 
 type CareProfileRow = {
   id: string;
@@ -96,6 +98,7 @@ type MedicationDueTodayItem = {
   id: string;
   profileId: string;
   name: string;
+  frequency: string | null;
   dosage: string | null;
   scheduledTime?: string;
   refillsRemaining?: number | null;
@@ -372,10 +375,15 @@ export default async function DashboardPage({ searchParams }: Props) {
 
   const todayYmd = formatLocalYmd(now);
   const doseTodayByProfile: Record<string, { medication_id: string; taken: boolean | null }[]> = {};
-  const latestBpByProfile: Record<string, { systolic: number; diastolic: number } | null> = {};
+  const latestBpByProfile: Record<string, { systolic: number; diastolic: number; notes: string | null } | null> = {};
   const latestBsByProfile: Record<
     string,
-    { blood_sugar_value: number; blood_sugar_unit: string | null; blood_sugar_context: string | null } | null
+    {
+      blood_sugar_value: number;
+      blood_sugar_unit: string | null;
+      blood_sugar_context: string | null;
+      notes: string | null;
+    } | null
   > = {};
   const latestBpAtByProfile: Record<string, string | null> = {};
   const latestBsAtByProfile: Record<string, string | null> = {};
@@ -399,18 +407,21 @@ export default async function DashboardPage({ searchParams }: Props) {
 
     const { data: vitalDash } = await supabase
       .from("health_vitals")
-      .select("profile_id, vital_type, systolic, diastolic, blood_sugar_value, blood_sugar_unit, blood_sugar_context, measured_at")
+      .select(
+        "profile_id, vital_type, systolic, diastolic, blood_sugar_value, blood_sugar_unit, blood_sugar_context, measured_at, notes",
+      )
       .in("profile_id", profileIds)
       .order("measured_at", { ascending: false });
 
     for (const v of vitalDash ?? []) {
       const pid = (v as { profile_id: string }).profile_id;
       const vt = (v as { vital_type: string }).vital_type;
+      const notesVal = (v as { notes: string | null }).notes ?? null;
       if (vt === "blood_pressure" && latestBpByProfile[pid] == null) {
         const systolic = (v as { systolic: number | null }).systolic;
         const diastolic = (v as { diastolic: number | null }).diastolic;
         if (systolic != null && diastolic != null) {
-          latestBpByProfile[pid] = { systolic, diastolic };
+          latestBpByProfile[pid] = { systolic, diastolic, notes: notesVal };
           latestBpAtByProfile[pid] = (v as { measured_at: string | null }).measured_at ?? null;
         }
       }
@@ -421,6 +432,7 @@ export default async function DashboardPage({ searchParams }: Props) {
             blood_sugar_value: val,
             blood_sugar_unit: (v as { blood_sugar_unit: string | null }).blood_sugar_unit,
             blood_sugar_context: (v as { blood_sugar_context: string | null }).blood_sugar_context,
+            notes: notesVal,
           };
           latestBsAtByProfile[pid] = (v as { measured_at: string | null }).measured_at ?? null;
         }
@@ -571,11 +583,13 @@ export default async function DashboardPage({ searchParams }: Props) {
   let bsTrend: number[] = [];
 
   let unreadFeedPostedBy: string | null = null;
+  let takenMedicationIds: string[] = [];
 
   if (activeProfileId) {
+    const todayStr = new Date().toISOString().slice(0, 10);
     const { data: dueDoses } = await supabase
       .from("medication_doses")
-      .select("medication_id, taken, scheduled_time, medications(name, dosage, refills_remaining)")
+      .select("medication_id, taken, scheduled_time, medications(name, dosage, frequency, refills_remaining)")
       .eq("profile_id", activeProfileId)
       .eq("scheduled_date", todayYmd)
       .neq("taken", true);
@@ -584,7 +598,7 @@ export default async function DashboardPage({ searchParams }: Props) {
       medication_id: string;
       taken: boolean | null;
       scheduled_time: string | null;
-      medications?: { name?: string | null; dosage?: string | null; refills_remaining?: number | null } | null;
+      medications?: { name?: string | null; dosage?: string | null; frequency?: string | null; refills_remaining?: number | null } | null;
     }[];
     dueMedicationCount = dueRows.length;
     hasOverdueMeds = dueRows.some((row) => {
@@ -603,6 +617,7 @@ export default async function DashboardPage({ searchParams }: Props) {
           id: row.medication_id,
           profileId: activeProfileId,
           name: row.medications?.name?.trim() || "Medication",
+          frequency: row.medications?.frequency ?? null,
           dosage: row.medications?.dosage?.trim() || null,
           scheduledTime: row.scheduled_time ?? undefined,
           refillsRemaining: row.medications?.refills_remaining ?? null,
@@ -610,17 +625,20 @@ export default async function DashboardPage({ searchParams }: Props) {
     } else {
       const { data: fallbackMeds } = await supabase
         .from("medications")
-        .select("id, name, dosage, refills_remaining")
+        .select("id, name, dosage, frequency, refills_remaining")
         .eq("profile_id", activeProfileId)
         .eq("is_active", true);
-      medicationsDueToday = ((fallbackMeds ?? []) as { id: string; name: string; dosage: string | null; refills_remaining: number | null }[]).map((m) => ({
+      medicationsDueToday = ((fallbackMeds ?? []) as { id: string; name: string; dosage: string | null; frequency: string | null; refills_remaining: number | null }[]).map((m) => ({
         id: m.id,
         profileId: activeProfileId,
         name: m.name,
+        frequency: m.frequency ?? null,
         dosage: m.dosage,
         refillsRemaining: m.refills_remaining ?? null,
       }));
     }
+    const todayDosesResult = await getTodayDoses(activeProfileId, todayStr);
+    takenMedicationIds = todayDosesResult.takenMedicationIds;
     if (dueMedicationCount === 0 && medicationsDueToday.length > 0) {
       dueMedicationCount = medicationsDueToday.length;
     }
@@ -896,6 +914,7 @@ export default async function DashboardPage({ searchParams }: Props) {
         systolic: latestBpByProfile[activeProfileId]!.systolic,
         diastolic: latestBpByProfile[activeProfileId]!.diastolic,
         recordedAt: latestBpAtByProfile[activeProfileId] ?? null,
+        notes: latestBpByProfile[activeProfileId]!.notes ?? null,
       }
     : null;
   const latestBS = activeProfileId && latestBsByProfile[activeProfileId]
@@ -903,6 +922,7 @@ export default async function DashboardPage({ searchParams }: Props) {
         value: latestBsByProfile[activeProfileId]!.blood_sugar_value,
         unit: latestBsByProfile[activeProfileId]!.blood_sugar_unit ?? "mg/dL",
         recordedAt: latestBsAtByProfile[activeProfileId] ?? null,
+        notes: latestBsByProfile[activeProfileId]!.notes ?? null,
       }
     : null;
   const caregiverName = userNameFromUser(user);
@@ -944,12 +964,15 @@ export default async function DashboardPage({ searchParams }: Props) {
               adherencePercent={adherencePercent}
             />
             <DashboardBriefingShell
+            overdueCount={totalOverdueBills}
+            dueSoonCount={totalDueSoonBills}
             isSelfProfile={Boolean(firstProfile?.is_self)}
             caregiverName={caregiverName}
             caregiverInitials={caregiverInitials}
             profiles={allProfiles}
             activeProfileId={activeProfileId}
             medicationsDueToday={medicationsDueToday}
+            takenMedicationIds={takenMedicationIds}
             medicationsDueTodayCount={dueMedicationCount}
             hasOverdueMeds={dueMedicationCount > 0 && hasOverdueMeds}
             appointmentToday={appointmentToday}

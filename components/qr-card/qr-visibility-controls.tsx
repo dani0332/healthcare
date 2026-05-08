@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useTransition } from 'react'
+import React, { useEffect, useRef, useState, useTransition } from 'react'
 import {
   type QrVisibility,
   updateQrVisibility,
@@ -24,18 +24,24 @@ const FIELD_GROUPS: { label: string; fields: (keyof QrVisibility)[] }[] = [
       'show_medical_conditions',
       'show_allergies',
       'show_medications',
-      'show_prescribing_doctors',
-      'show_pharmacy',
       'show_primary_care_doctor',
     ],
   },
   {
-    label: 'Emergency contact',
-    fields: ['show_emergency_contact_name', 'show_emergency_contact_phone'],
-  },
-  {
     label: 'Other',
     fields: ['show_insurance', 'show_pinned_notes'],
+  },
+]
+
+const COMBINED_FIELDS: {
+  label: string
+  group: string
+  fields: (keyof QrVisibility)[]
+}[] = [
+  {
+    label: 'Emergency contact',
+    group: 'Emergency contact',
+    fields: ['show_emergency_contact_name', 'show_emergency_contact_phone'],
   },
 ]
 
@@ -74,7 +80,36 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
     })
   }
 
-  const enabledCount = Object.values(visibility).filter(Boolean).length
+  function toggleCombined(fields: (keyof QrVisibility)[]) {
+    const currentValue = fields.every((f) => visibility[f])
+    const updated = {
+      ...visibility,
+      ...Object.fromEntries(fields.map((f) => [f, !currentValue])),
+    }
+    setVisibility(updated as QrVisibility)
+    onVisibilityChange?.(updated as QrVisibility)
+    setError(null)
+    setSuccess(null)
+    startTransition(async () => {
+      const res = await updateQrVisibility(profileId, updated as QrVisibility)
+      if (res.error) {
+        setError(res.error)
+        setVisibility(visibility)
+        return
+      }
+      setSuccess('Visibility updated.')
+      setTimeout(() => setSuccess(null), 3000)
+    })
+  }
+
+  const enabledCount = (Object.keys(visibility) as (keyof QrVisibility)[])
+    .filter((k) => k !== 'show_prescribing_doctors' && k !== 'show_pharmacy')
+    .filter((k) => visibility[k])
+    .length
+
+  const totalCount = (Object.keys(visibility) as (keyof QrVisibility)[])
+    .filter((k) => k !== 'show_prescribing_doctors' && k !== 'show_pharmacy')
+    .length
 
   return (
     <div className="rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
@@ -88,7 +123,7 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
             Customize what&apos;s visible
           </p>
           <p className="mt-0.5 text-xs text-[#8A9A8D]">
-            {enabledCount} of {Object.keys(visibility).length} fields shown to emergency responders
+            {enabledCount} of {totalCount} fields shown to emergency responders
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -128,38 +163,74 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
           ) : null}
 
           <div className="space-y-5">
-            {FIELD_GROUPS.map((group) => (
-              <div key={group.label}>
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">
-                  {group.label}
-                </p>
-                <div className="space-y-3">
-                  {group.fields.map((field) => (
-                    <div key={field} className="flex items-center justify-between gap-4">
-                      <p className="text-sm text-[#1A2E22]">
-                        {QR_VISIBILITY_LABELS[field]}
-                      </p>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-label={QR_VISIBILITY_LABELS[field]}
-                        aria-checked={visibility[field]}
-                        onClick={() => toggle(field)}
-                        disabled={isPending}
-                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#7BAE8A] focus:ring-offset-2 disabled:opacity-60 ${
-                          visibility[field] ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'
-                        }`}
-                      >
-                        <span
-                          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
-                            visibility[field] ? 'translate-x-5' : 'translate-x-0'
+            {FIELD_GROUPS.map((group, groupIdx) => (
+              <React.Fragment key={group.label}>
+                <div>
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">
+                    {group.label}
+                  </p>
+                  <div className="space-y-3">
+                    {group.fields.map((field) => (
+                      <div key={field} className="flex items-center justify-between gap-4">
+                        <p className="text-sm text-[#1A2E22]">
+                          {QR_VISIBILITY_LABELS[field]}
+                        </p>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-label={QR_VISIBILITY_LABELS[field]}
+                          aria-checked={visibility[field]}
+                          onClick={() => toggle(field)}
+                          disabled={isPending}
+                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#7BAE8A] focus:ring-offset-2 disabled:opacity-60 ${
+                            visibility[field] ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'
                           }`}
-                        />
-                      </button>
-                    </div>
-                  ))}
+                        >
+                          <span
+                            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
+                              visibility[field] ? 'translate-x-5' : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+                {groupIdx === 1 ? (
+                  <div key="combined-fields">
+                    {COMBINED_FIELDS.map((combined) => {
+                      const allOn = combined.fields.every((f) => visibility[f])
+                      return (
+                        <div key={combined.label}>
+                          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">
+                            {combined.group}
+                          </p>
+                          <div className="flex items-center justify-between gap-4">
+                            <p className="text-sm text-[#1A2E22]">{combined.label}</p>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-label={combined.label}
+                              aria-checked={allOn}
+                              onClick={() => toggleCombined(combined.fields)}
+                              disabled={isPending}
+                              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#7BAE8A] focus:ring-offset-2 disabled:opacity-60 ${
+                                allOn ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'
+                              }`}
+                            >
+                              <span
+                                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
+                                  allOn ? 'translate-x-5' : 'translate-x-0'
+                                }`}
+                              />
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : null}
+              </React.Fragment>
             ))}
           </div>
         </div>

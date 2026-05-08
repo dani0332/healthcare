@@ -5,11 +5,14 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { EmptyNotes } from "@/components/empty-states/EmptyNotes";
 import { ProfileSwitcherBar } from "@/components/dashboard/profile-switcher-bar";
+import { BillAlerts } from "@/components/dashboard/BillAlerts";
+import { isExpectedReading } from "@/lib/health/vitals-stats";
 
 type MedicationDueTodayItem = {
   id: string;
   profileId: string;
   name: string;
+  frequency: string | null;
   dosage: string | null;
   scheduledTime?: string;
   refillsRemaining?: number | null;
@@ -30,15 +33,18 @@ type Props = {
   caregiverInitials: string;
   profiles: AllProfileItem[];
   activeProfileId: string;
+  overdueCount: number;
+  dueSoonCount: number;
   medicationsDueToday: MedicationDueTodayItem[];
+  takenMedicationIds: string[];
   medicationsDueTodayCount: number;
   hasOverdueMeds: boolean;
   appointmentToday: { title: string; time: string; provider: string | null; location: string | null } | null;
   nextAppointmentWithin7Days: { title: string; dateLabel: string } | null;
   unreadFeedCount: number;
   unreadFeedPostedBy: string | null;
-  latestBP: { systolic: number; diastolic: number; recordedAt: string | null } | null;
-  latestBS: { value: number; unit: string; recordedAt: string | null } | null;
+  latestBP: { systolic: number; diastolic: number; recordedAt: string | null; notes: string | null } | null;
+  latestBS: { value: number; unit: string; recordedAt: string | null; notes: string | null } | null;
   vitalsRecent: boolean;
   adherencePercent: number | null;
   activeMedicationCount: number;
@@ -92,13 +98,19 @@ function noteAvatarClass(index: number) {
   return "bg-[#EBF1FB] text-[#1A5FA0]";
 }
 
-function statusFromBP(systolic: number) {
+function statusFromBP(systolic: number, notes?: string | null) {
+  if (isExpectedReading(notes)) {
+    return { label: "Within expected range", chip: "bg-[#EBF4EE] text-[#3B6B4E]", stroke: "#7BAE8A" };
+  }
   if (systolic < 120) return { label: "Normal", chip: "bg-[#EBF4EE] text-[#3B6B4E]", stroke: "#7BAE8A" };
   if (systolic < 140) return { label: "Elevated", chip: "bg-[#FDF3EC] text-[#B06A2A]", stroke: "#F2A97E" };
   return { label: "High", chip: "bg-[#FCEBEB] text-[#A32D2D]", stroke: "#F2A97E" };
 }
 
-function statusFromBS(value: number) {
+function statusFromBS(value: number, notes?: string | null) {
+  if (isExpectedReading(notes)) {
+    return { label: "Within expected range", chip: "bg-[#EBF4EE] text-[#3B6B4E]", stroke: "#7BAE8A" };
+  }
   if (value < 100) return { label: "Normal", chip: "bg-[#EBF4EE] text-[#3B6B4E]", stroke: "#7BAE8A" };
   if (value < 126) return { label: "Elevated", chip: "bg-[#FDF3EC] text-[#B06A2A]", stroke: "#F2A97E" };
   return { label: "High", chip: "bg-[#FCEBEB] text-[#A32D2D]", stroke: "#F2A97E" };
@@ -120,8 +132,24 @@ function sparkPath(values: number[]) {
     .join(" ");
 }
 
-function MedicationPill({ med }: { med: MedicationDueTodayItem }) {
-  const [taken, setTaken] = useState(false);
+function isMultiDose(frequency: string | null | undefined): boolean {
+  if (!frequency) return false;
+  const f = frequency.toLowerCase();
+  return (
+    f.includes("twice") ||
+    f.includes("2x") ||
+    f.includes("three") ||
+    f.includes("3x") ||
+    f.includes("four") ||
+    f.includes("4x") ||
+    f.includes("bid") ||
+    f.includes("tid") ||
+    f.includes("qid")
+  );
+}
+
+function MedicationPill({ med, initialTaken }: { med: MedicationDueTodayItem; initialTaken: boolean }) {
+  const [taken, setTaken] = useState(initialTaken);
   const [isPending, startTransition] = useTransition();
   const [showTooltip, setShowTooltip] = useState(false);
 
@@ -171,6 +199,7 @@ function MedicationPill({ med }: { med: MedicationDueTodayItem }) {
       >
         {taken ? "✓ " : ""}
         {med.name}
+        {isMultiDose(med.frequency) ? " · multi-dose" : ""}
         {med.scheduledTime ? ` · ${med.scheduledTime}` : ""}
         {med.refillsRemaining != null && med.refillsRemaining <= 1 ? " ⚠" : ""}
       </button>
@@ -225,13 +254,17 @@ export function DashboardBriefingShell(props: Props) {
     .join(" · ");
   const medicationAdherence = props.adherencePercent ?? 0;
   const appointmentBarWidth = Math.min(100, (props.upcomingAppointments30Days / 8) * 100);
-  const bpStatus = props.latestBP ? statusFromBP(props.latestBP.systolic) : null;
-  const bsStatus = props.latestBS ? statusFromBS(props.latestBS.value) : null;
+  const bpStatus = props.latestBP ? statusFromBP(props.latestBP.systolic, props.latestBP.notes) : null;
+  const bsStatus = props.latestBS ? statusFromBS(props.latestBS.value, props.latestBS.notes) : null;
   const adherenceDays = Math.min(7, Math.max(0, Math.round(((props.adherencePercent ?? 0) / 100) * 7)));
   const missedDays = Math.max(0, 7 - adherenceDays);
 
   return (
     <>
+      <BillAlerts
+        overdueCount={props.overdueCount}
+        dueSoonCount={props.dueSoonCount}
+      />
       <div className="overflow-hidden rounded-2xl bg-[#1A2E22]">
         <section className="flex items-end justify-between px-6 pb-5 pt-5">
           <div>
@@ -285,7 +318,11 @@ export function DashboardBriefingShell(props: Props) {
             {medicationsPills.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {medicationsPills.map((m) => (
-                  <MedicationPill key={m.id} med={m} />
+                    <MedicationPill
+                      key={m.id}
+                      med={m}
+                      initialTaken={props.takenMedicationIds.includes(m.id)}
+                    />
                 ))}
               </div>
             ) : null}

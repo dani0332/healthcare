@@ -93,6 +93,7 @@ export function VitalsPageClient({
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   });
   const [pending, startTransition] = useTransition();
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const moreModalRef = useRef<HTMLDivElement | null>(null);
   const previousModalFocusRef = useRef<HTMLElement | null>(null);
 
@@ -199,7 +200,11 @@ export function VitalsPageClient({
   };
 
   function handleDelete(id: string) {
-    if (!confirm("Delete this reading?")) return;
+    if (confirmingDeleteId !== id) {
+      setConfirmingDeleteId(id);
+      return;
+    }
+    setConfirmingDeleteId(null);
     startTransition(async () => {
       await deleteVital(id);
       router.refresh();
@@ -422,7 +427,14 @@ export function VitalsPageClient({
               </p>
             </div>
           </section>
-          <ReadingListBp rows={bpRows.slice(0, 30)} who={who} onDelete={handleDelete} pending={pending} />
+          <ReadingListBp
+            rows={bpRows.slice(0, 30)}
+            who={who}
+            onDelete={handleDelete}
+            pending={pending}
+            confirmingDeleteId={confirmingDeleteId}
+            onCancelDelete={() => setConfirmingDeleteId(null)}
+          />
         </>
       ) : null}
 
@@ -441,7 +453,14 @@ export function VitalsPageClient({
               </p>
             </div>
           </section>
-          <ReadingListBs rows={bsRows.slice(0, 30)} who={who} onDelete={handleDelete} pending={pending} />
+          <ReadingListBs
+            rows={bsRows.slice(0, 30)}
+            who={who}
+            onDelete={handleDelete}
+            pending={pending}
+            confirmingDeleteId={confirmingDeleteId}
+            onCancelDelete={() => setConfirmingDeleteId(null)}
+          />
         </>
       ) : null}
       {tab === "weight" ? (
@@ -574,11 +593,15 @@ function ReadingListBp({
   who,
   onDelete,
   pending,
+  confirmingDeleteId,
+  onCancelDelete,
 }: {
   rows: VitalRow[];
   who: (loggedBy: string | null, loggedByName: string | null) => string;
   onDelete: (id: string) => void;
   pending: boolean;
+  confirmingDeleteId: string | null;
+  onCancelDelete: () => void;
 }) {
   return (
     <section className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
@@ -600,9 +623,35 @@ function ReadingListBp({
               <span className="rounded-full px-3 py-1 text-xs font-semibold text-white" style={{ backgroundColor: color }}>
                 {dec.label}
               </span>
-              <button type="button" disabled={pending} className="text-sm font-semibold text-[#c45c4a] hover:underline disabled:opacity-50" onClick={() => onDelete(r.id)}>
-                Delete
-              </button>
+              {confirmingDeleteId === r.id ? (
+                <span className="inline-flex items-center gap-2">
+                  <span className="text-xs text-[#A32D2D]">Delete?</span>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => onDelete(r.id)}
+                    className="text-xs font-semibold text-[#A32D2D] hover:underline disabled:opacity-50"
+                  >
+                    Yes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onCancelDelete()}
+                    className="text-xs text-[#5C6D5F] hover:text-[#1A2E22]"
+                  >
+                    Cancel
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={pending}
+                  className="text-sm font-semibold text-[#c45c4a] hover:underline disabled:opacity-50"
+                  onClick={() => onDelete(r.id)}
+                >
+                  Delete
+                </button>
+              )}
             </li>
           );
         })}
@@ -616,11 +665,15 @@ function ReadingListBs({
   who,
   onDelete,
   pending,
+  confirmingDeleteId,
+  onCancelDelete,
 }: {
   rows: VitalRow[];
   who: (loggedBy: string | null, loggedByName: string | null) => string;
   onDelete: (id: string) => void;
   pending: boolean;
+  confirmingDeleteId: string | null;
+  onCancelDelete: () => void;
 }) {
   return (
     <section className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
@@ -642,9 +695,35 @@ function ReadingListBs({
               <span className="rounded-full px-3 py-1 text-xs font-semibold text-white" style={{ backgroundColor: color }}>
                 {dec.label}
               </span>
-              <button type="button" disabled={pending} className="text-sm font-semibold text-[#c45c4a] hover:underline disabled:opacity-50" onClick={() => onDelete(r.id)}>
-                Delete
-              </button>
+              {confirmingDeleteId === r.id ? (
+                <span className="inline-flex items-center gap-2">
+                  <span className="text-xs text-[#A32D2D]">Delete?</span>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => onDelete(r.id)}
+                    className="text-xs font-semibold text-[#A32D2D] hover:underline disabled:opacity-50"
+                  >
+                    Yes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onCancelDelete()}
+                    className="text-xs text-[#5C6D5F] hover:text-[#1A2E22]"
+                  >
+                    Cancel
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={pending}
+                  className="text-sm font-semibold text-[#c45c4a] hover:underline disabled:opacity-50"
+                  onClick={() => onDelete(r.id)}
+                >
+                  Delete
+                </button>
+              )}
             </li>
           );
         })}

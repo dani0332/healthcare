@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import {
   createNote,
   deleteNote,
+  editNote,
   getNotes,
   pinNote,
   type FeedNote,
@@ -115,6 +116,7 @@ function ThreadedPost({
   isAdmin,
   onReply,
   onDelete,
+  onEdit,
   onPin,
   replyingTo,
   setReplyingTo,
@@ -127,13 +129,19 @@ function ThreadedPost({
   isAdmin: boolean
   onReply: (id: string) => void
   onDelete: (id: string) => void
+  onEdit: (id: string, currentContent: string) => void
   onPin: (id: string) => void
   replyingTo: string | null
   setReplyingTo: (v: string | null) => void
   submitReply: (parentId: string, content: string) => Promise<void>
   isNew: boolean
 }) {
-  const [showReplies, setShowReplies] = useState(false)
+  const [showReplies, setShowReplies] = useState(true)
+  const [isEditing, setIsEditing] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [editText, setEditText] = useState(node.content)
+  const [editError, setEditError] = useState<string | null>(null)
+  const [editPending, startEditTransition] = useTransition()
   const [replyText, setReplyText] = useState('')
   const replyRef = useRef<HTMLTextAreaElement | null>(null)
   const visualDepth = Math.min(depth, 3)
@@ -168,6 +176,9 @@ function ThreadedPost({
               {depth > 3 && node.parentName ? `Replying to ${node.parentName}: ` : ''}
               {node.content}
             </p>
+            {node.updated_at && node.updated_at !== node.created_at && !node.is_deleted ? (
+              <p className="mt-0.5 text-[10px] text-[#8A9A8D]">edited</p>
+            ) : null}
             {!node.is_deleted ? (
               <div className="mt-3 flex items-center gap-3 text-sm text-[#5C6D5F]">
                 <button type="button" onClick={() => onReply(node.id)} className="hover:text-[#1A2E22]">Reply</button>
@@ -182,10 +193,50 @@ function ThreadedPost({
                     </button>
                   )
                 ) : null}
-                {node.author_id === currentUserId ? (
-                  <button type="button" onClick={() => onDelete(node.id)} className="hover:text-[#1A2E22]">
-                    Delete
-                  </button>
+                {node.author_id === currentUserId && !node.is_deleted ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditText(node.content)
+                        setIsEditing(true)
+                        setEditError(null)
+                      }}
+                      className="hover:text-[#1A2E22]"
+                    >
+                      Edit
+                    </button>
+                    {confirmingDelete ? (
+                      <span className="inline-flex items-center gap-2">
+                        <span className="text-xs text-[#A32D2D]">Delete this post?</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmingDelete(false)
+                            onDelete(node.id)
+                          }}
+                          className="text-xs font-semibold text-[#A32D2D] hover:underline"
+                        >
+                          Yes, delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingDelete(false)}
+                          className="text-xs text-[#5C6D5F] hover:text-[#1A2E22]"
+                        >
+                          Cancel
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingDelete(true)}
+                        className="hover:text-[#1A2E22]"
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </>
                 ) : null}
               </div>
             ) : null}
@@ -224,6 +275,53 @@ function ThreadedPost({
             </div>
           </div>
         ) : null}
+
+        {isEditing ? (
+          <div className="mt-3 rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3">
+            <textarea
+              value={editText}
+              onChange={(e) => setEditText(e.target.value)}
+              className="min-h-[80px] w-full rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
+              disabled={editPending}
+            />
+            <div className="mt-1 flex items-center justify-between">
+              <span className={`text-xs ${editText.length > 900 ? 'text-[#A32D2D]' : 'text-[#8A9A8D]'}`}>
+                {editText.length}/1000
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(false)}
+                  className="rounded-lg border border-[#E8E0D8] px-3 py-1.5 text-sm text-[#5C6D5F] hover:text-[#1A2E22]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={editPending || !editText.trim() || editText.trim() === node.content}
+                  onClick={() => {
+                    startEditTransition(async () => {
+                      const result = await editNote(node.id, editText.trim())
+                      if (result.error) {
+                        setEditError(result.error)
+                        return
+                      }
+                      setIsEditing(false)
+                      setEditError(null)
+                      onEdit(node.id, editText.trim())
+                    })
+                  }}
+                  className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60"
+                >
+                  {editPending ? 'Saving…' : 'Save'}
+                </button>
+              </div>
+            </div>
+            {editError ? (
+              <p className="mt-1 text-xs text-[#A32D2D]">{editError}</p>
+            ) : null}
+          </div>
+        ) : null}
       </article>
 
       {hasReplies ? (
@@ -246,6 +344,7 @@ function ThreadedPost({
                   isAdmin={isAdmin}
                   onReply={onReply}
                   onDelete={onDelete}
+                  onEdit={onEdit}
                   onPin={onPin}
                   replyingTo={replyingTo}
                   setReplyingTo={setReplyingTo}
@@ -319,7 +418,7 @@ export function CareFeedHubClient({
   }, [])
 
   const roots = sortTree(threadify(notes))
-  const pinned = notes.filter((n) => n.is_pinned)
+  const pinned = notes.filter((n) => n.is_pinned && !n.is_deleted)
   const nonPinnedRoots = roots.filter((r) => !r.is_pinned)
   const nodeByIdMap = buildNodeByIdMap(roots)
   const depthByIdMap = buildDepthByIdMap(roots)
@@ -367,10 +466,15 @@ export function CareFeedHubClient({
   }
 
   function handleDelete(noteId: string) {
-    if (!window.confirm('Delete this post?')) return
     startTransition(async () => {
       await deleteNote(noteId)
-      await refreshNotes()
+      setNotes((prev) =>
+        prev.map((n) =>
+          n.id === noteId
+            ? { ...n, is_deleted: true, is_pinned: false, content: '[This post was removed]' }
+            : n,
+        ),
+      )
     })
   }
 
@@ -391,6 +495,16 @@ export function CareFeedHubClient({
         )
       }
     })
+  }
+
+  function handleEdit(noteId: string, newContent: string) {
+    setNotes((prev) =>
+      prev.map((n) =>
+        n.id === noteId
+          ? { ...n, content: newContent, updated_at: new Date().toISOString() }
+          : n,
+      ),
+    )
   }
 
   function toggleWishes() {
@@ -430,7 +544,10 @@ export function CareFeedHubClient({
             className="rounded-full border border-[#E8E0D8] bg-white p-2 text-[#5C6D5F] transition hover:text-[#1A2E22]"
             aria-label="Open care feed settings"
           >
-            ⚙️
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
           </button>
         ) : null}
       </div>
@@ -459,6 +576,7 @@ export function CareFeedHubClient({
                     isAdmin={isAdmin}
                     onReply={(id) => setReplyingTo(id)}
                     onDelete={handleDelete}
+                    onEdit={handleEdit}
                     onPin={handlePin}
                     replyingTo={replyingTo}
                     setReplyingTo={setReplyingTo}
@@ -484,7 +602,10 @@ export function CareFeedHubClient({
               placeholder="Share an update with your care circle..."
               className="min-h-[100px] w-full rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
             />
-            <div className="mt-2 flex justify-end">
+            <div className="mt-2 flex items-center justify-between">
+              <span className={`text-xs ${composer.length > 900 ? 'text-[#A32D2D]' : 'text-[#8A9A8D]'}`}>
+                {composer.length > 0 ? `${composer.length}/1000` : ''}
+              </span>
               <button
                 type="button"
                 disabled={pending || !composer.trim()}
@@ -532,6 +653,7 @@ export function CareFeedHubClient({
             isAdmin={isAdmin}
             onReply={(id) => setReplyingTo(id)}
             onDelete={handleDelete}
+            onEdit={handleEdit}
             onPin={handlePin}
             replyingTo={replyingTo}
             setReplyingTo={setReplyingTo}

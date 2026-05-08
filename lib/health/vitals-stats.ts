@@ -1,5 +1,11 @@
 import { bloodSugarMgDl, classifyBloodPressure, classifyBloodSugarMgDl } from "@/lib/health/vitals-classify";
 
+const EXPECTED_SENTINEL = "[expected]";
+
+export function isExpectedReading(notes: string | null | undefined): boolean {
+  return (notes ?? "").toLowerCase().startsWith(EXPECTED_SENTINEL);
+}
+
 export type VitalRow = {
   id: string;
   vital_type: string;
@@ -82,6 +88,9 @@ export function decorateBp(row: VitalRow) {
   const s = row.systolic ?? 0;
   const d = row.diastolic ?? 0;
   const { bucket, label } = classifyBloodPressure(s, d);
+  if (bucket !== "crisis" && isExpectedReading(row.notes)) {
+    return { bucket: "normal" as const, label: "Within expected range" };
+  }
   return { bucket, label };
 }
 
@@ -90,5 +99,8 @@ export function decorateBs(row: VitalRow) {
   const u = (row.blood_sugar_unit as "mg/dL" | "mmol/L") || "mg/dL";
   const mg = bloodSugarMgDl(v, u === "mmol/L" ? "mmol/L" : "mg/dL");
   const ctx = row.blood_sugar_context ?? "Random";
+  if (isExpectedReading(row.notes)) {
+    return { bucket: "normal" as const, label: "Within expected range" };
+  }
   return classifyBloodSugarMgDl(mg, ctx);
 }

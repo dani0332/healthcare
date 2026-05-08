@@ -134,3 +134,30 @@ export async function markAllDosesTakenForToday(profileId: string, scheduledDate
   revalidatePath("/report");
   return {};
 }
+
+export async function getTodayDoses(
+  profileId: string,
+  scheduledDate: string,
+): Promise<{ takenMedicationIds: string[]; error?: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { takenMedicationIds: [] };
+
+  const { data, error } = await supabase
+    .from("medication_doses")
+    .select("medication_id")
+    .eq("profile_id", profileId)
+    .eq("scheduled_date", scheduledDate)
+    .eq("taken", true);
+
+  if (error) {
+    console.error("getTodayDoses:", error.message);
+    return { takenMedicationIds: [], error: error.message };
+  }
+
+  return {
+    takenMedicationIds: (data ?? []).map((r) => r.medication_id as string),
+  };
+}

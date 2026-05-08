@@ -20,6 +20,7 @@ export type AdminUserDetails = {
   id: string
   email: string
   fullName: string
+  plan: 'essential' | 'solo' | 'duo' | 'family'
   createdAt: string
   lastSignIn: string | null
   emailConfirmed: boolean
@@ -116,11 +117,17 @@ export async function adminGetUsers(
     const totalMeds = userProfiles.reduce((sum, pid) => sum + (medsByProfile[pid] ?? 0), 0)
     const totalDocs = userProfiles.reduce((sum, pid) => sum + (docsByProfile[pid] ?? 0), 0)
     const deletion = deletionByUser[u.id]
+    const rawPlan = (u.app_metadata as Record<string, unknown> | undefined)?.plan
+    const plan =
+      rawPlan === 'solo' || rawPlan === 'duo' || rawPlan === 'family'
+        ? rawPlan
+        : 'essential'
 
     return {
       id: u.id,
       email: u.email ?? 'No email',
       fullName: (u.user_metadata?.full_name as string | undefined) ?? '',
+      plan,
       createdAt: u.created_at,
       lastSignIn: u.last_sign_in_at ?? null,
       emailConfirmed: !!u.email_confirmed_at,
@@ -385,4 +392,35 @@ export async function adminGetAuditLog(
   })) as AdminAuditLogEntry[]
 
   return { logs, total: count ?? 0 }
+}
+
+export async function adminSetUserPlan(
+  userId: string,
+  plan: 'essential' | 'solo' | 'duo' | 'family',
+): Promise<{ error?: string }> {
+  if (!(await isAdmin())) return { error: 'Unauthorized' }
+  if (!userId?.trim()) return { error: 'User ID required' }
+
+  const validPlans = ['essential', 'solo', 'duo', 'family']
+  if (!validPlans.includes(plan)) return { error: 'Invalid plan' }
+
+  const adminClient = getAdminClient()
+  const { error } = await adminClient.auth.admin.updateUserById(userId, {
+    app_metadata: { plan },
+  })
+
+  if (error) {
+    console.error('adminSetUserPlan:', error.message)
+    return { error: 'Could not update plan. Please try again.' }
+  }
+
+  await logAuditEvent({
+    action: 'update_profile',
+    resourceType: 'auth',
+    resourceId: userId,
+    metadata: { adminAction: 'plan_changed', newPlan: plan },
+  })
+
+  revalidatePath('/admin/users')
+  return {}
 }

@@ -1,7 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { logAuditEvent } from '@/lib/audit-log'
+import { logAuditEvent, type AuditAction } from '@/lib/audit-log'
 import { redirect } from 'next/navigation'
 
 const MAX_CONTENT = 1000
@@ -22,6 +22,7 @@ export type FeedNote = {
   author_name: string | null
   content: string
   created_at: string
+  updated_at: string | null
   author_role: string | null
 }
 
@@ -119,7 +120,7 @@ export async function createNote(
       is_pinned: false,
       is_deleted: false,
     })
-    .select('id, profile_id, parent_id, depth, is_pinned, is_deleted, author_id, author_name, content, created_at')
+    .select('id, profile_id, parent_id, depth, is_pinned, is_deleted, author_id, author_name, content, created_at, updated_at')
     .single()
   console.log('[createNote] supabase response:', { data: inserted, error })
 
@@ -174,6 +175,7 @@ export async function deleteNote(
     .from('notes')
     .update({
       is_deleted: true,
+      is_pinned: false,
       content: '[This post was removed]',
     })
     .eq('id', id)
@@ -243,7 +245,7 @@ export async function getNotes(
 
   const { data: notes, error } = await supabase
     .from('notes')
-    .select('id, profile_id, parent_id, depth, is_pinned, is_deleted, author_id, author_name, content, created_at')
+    .select('id, profile_id, parent_id, depth, is_pinned, is_deleted, author_id, author_name, content, created_at, updated_at')
     .eq('profile_id', safeProfileId)
     .order('is_pinned', { ascending: false })
     .order('created_at', { ascending: false })
@@ -263,6 +265,15 @@ export async function getNotes(
     }
   }
 
+  const { data: ownerRow } = await supabase
+    .from('care_profiles')
+    .select('owner_id')
+    .eq('id', safeProfileId)
+    .single()
+  if (ownerRow?.owner_id) {
+    roleByUser.set(ownerRow.owner_id as string, 'admin')
+  }
+
   await logAuditEvent({
     action: 'view_care_feed',
     resourceType: 'care_feed',
@@ -274,4 +285,55 @@ export async function getNotes(
     author_role: roleByUser.get((n as { author_id: string }).author_id) ?? null,
   }))
   return { data: out }
+}
+
+export async function editNote(
+  noteId: string,
+  content: string,
+): Promise<{ error?: string }> {
+  const id = noteId.trim()
+  const safeContent = content.trim()
+  if (!id) return { error: 'Missing note ID.' }
+  if (!safeContent) return { error: 'Note content cannot be empty.' }
+  if (safeContent.length > MAX_CONTENT) {
+    return { error: `Notes can be at most ${MAX_CONTENT} characters.` }
+  }
+
+  const { supabase, user } = await requireUser()
+  const { data: row, error: fetchError } = await supabase
+    .from('notes')
+    .select('id, profile_id, author_id, is_deleted')
+    .eq('id', id)
+    .single()
+
+  if (fetchError || !row) return { error: 'Note not found.' }
+  if ((row.author_id as string) !== user.id) {
+    return { error: 'You can only edit your own notes.' }
+  }
+  if (row.is_deleted) return { error: 'Deleted notes cannot be edited.' }
+
+  const membership = await requireMembership(supabase, row.profile_id as string, user.id)
+  if (!membership) return { error: 'Access denied.' }
+
+  const { error: updateError } = await supabase
+    .from('notes')
+    .update({
+      content: safeContent,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)
+
+  if (updateError) {
+    console.error('editNote update error:', updateError.message)
+    return { error: 'Could not save your edit. Please try again.' }
+  }
+
+  await logAuditEvent({
+    action: 'edit_care_feed' as AuditAction,
+    resourceType: 'care_feed',
+    resourceId: id,
+    profileId: row.profile_id as string,
+  })
+
+  return {}
 }

@@ -447,7 +447,7 @@ export function MedicationImportWizard({ profileId, profileName, existingActiveM
       {step === 3 ? (
         <div className="mt-8 space-y-5">
           <h2 className="font-display text-2xl text-[#1A2E22]">Review &amp; confirm</h2>
-          <SummaryCards ready={summary.ready} needsReview={summary.needsReview} duplicates={summary.duplicate} />
+          <SummaryCards ready={summary.ready} needsReview={summary.needsReview} duplicates={summary.duplicate} errors={summary.errors} />
 
           <div className="overflow-x-auto rounded-2xl border border-[#E8E0D8]">
             <table className="w-full min-w-[740px] text-sm">
@@ -457,7 +457,7 @@ export function MedicationImportWizard({ profileId, profileName, existingActiveM
                   <th className="px-3 py-2 font-semibold text-[#1A2E22]">Medication</th>
                   <th className="px-3 py-2 font-semibold text-[#1A2E22]">Dosage</th>
                   <th className="px-3 py-2 font-semibold text-[#1A2E22]">Frequency</th>
-                  <th className="px-3 py-2 font-semibold text-[#1A2E22]">Badge</th>
+                  <th className="px-3 py-2 font-semibold text-[#1A2E22]">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -474,7 +474,18 @@ export function MedicationImportWizard({ profileId, profileName, existingActiveM
                       ) : (
                         <span className="font-medium">{r.row.name || "—"}</span>
                       )}
-                      {r.duplicateOf ? <p className="mt-1 text-xs text-[#A32D2D]">Matches existing: {r.duplicateOf}</p> : null}
+                      {r.duplicateOf ? (
+                        <p className="mt-1 text-xs text-[#A32D2D]">Matches existing: {r.duplicateOf}</p>
+                      ) : null}
+                      {r.issues.length > 0 && r.status !== "duplicate" ? (
+                        <ul className="mt-1 space-y-0.5">
+                          {r.issues.map((issue) => (
+                            <li key={issue} className="text-xs text-[#A32D2D]">
+                              · {issue}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                     </td>
                     <td className="px-3 py-2 align-top">
                       {r.status === "needs-review" ? (
@@ -560,7 +571,8 @@ export function MedicationImportWizard({ profileId, profileName, existingActiveM
           <SummaryCards
             ready={importResult.imported}
             needsReview={importResult.needsReview}
-            duplicates={importResult.duplicates + importResult.skippedErrors}
+            duplicates={importResult.duplicates}
+            errors={importResult.skippedErrors}
           />
 
           {importResult.needsReview > 0 ? (
@@ -1006,9 +1018,19 @@ function ManualRows({
   );
 }
 
-function SummaryCards({ ready, needsReview, duplicates }: { ready: number; needsReview: number; duplicates: number }) {
+function SummaryCards({
+  ready,
+  needsReview,
+  duplicates,
+  errors,
+}: {
+  ready: number;
+  needsReview: number;
+  duplicates: number;
+  errors?: number;
+}) {
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className={`grid gap-3 ${(errors ?? 0) > 0 ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
       <div className="rounded-xl border border-[#7BAE8A]/35 bg-[#EBF4EE] p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#4A7A5C]">{ready} Ready to import</p>
       </div>
@@ -1018,6 +1040,11 @@ function SummaryCards({ ready, needsReview, duplicates }: { ready: number; needs
       <div className="rounded-xl border border-[#E8B8B8] bg-[#FCEBEB] p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#A32D2D]">{duplicates} Duplicates — will skip</p>
       </div>
+      {(errors ?? 0) > 0 ? (
+        <div className="rounded-xl border border-[#E8B8B8] bg-[#FCEBEB] p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#A32D2D]">{errors} Errors — no name found</p>
+        </div>
+      ) : null}
     </div>
   );
 }

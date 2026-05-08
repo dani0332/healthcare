@@ -57,9 +57,22 @@ export function QrCardContent({ elderName, qrUrl, lastUpdated }: Props) {
         >
           Print QR card
         </button>
+        <a
+          href={qrUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" strokeLinecap="round" strokeLinejoin="round"/>
+            <polyline points="15 3 21 3 21 9" strokeLinecap="round" strokeLinejoin="round"/>
+            <line x1="10" y1="14" x2="21" y2="3" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          Preview card
+        </a>
         <Link
           href="/dashboard"
-          className="inline-flex items-center justify-center rounded-lg border-2 border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
+          className="inline-flex items-center justify-center rounded-lg border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F] shadow-sm hover:bg-[#F3EEE8]"
         >
           Back to dashboard
         </Link>

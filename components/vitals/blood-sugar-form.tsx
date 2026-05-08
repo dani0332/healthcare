@@ -30,6 +30,7 @@ export function BloodSugarForm({ profileId, onLogged }: Props) {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   });
   const [notes, setNotes] = useState("");
+  const [expectedRange, setExpectedRange] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -71,7 +72,7 @@ export function BloodSugarForm({ profileId, onLogged }: Props) {
         bloodSugarValue: num,
         bloodSugarUnit: unit,
         bloodSugarContext: context,
-        notes,
+        notes: expectedRange ? `[expected]${notes ? " " + notes : ""}` : notes,
       });
       if (res.error) {
         setError(res.error);
@@ -84,6 +85,7 @@ export function BloodSugarForm({ profileId, onLogged }: Props) {
           setSuccessMessage(null);
           setValue("");
           setNotes("");
+          setExpectedRange(false);
         }, 3000);
         onLogged?.();
         router.refresh();
@@ -171,6 +173,21 @@ export function BloodSugarForm({ profileId, onLogged }: Props) {
           className="mt-1 w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
         />
       </div>
+
+      <label className="flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          checked={expectedRange}
+          onChange={(e) => setExpectedRange(e.target.checked)}
+          className="mt-0.5 h-4 w-4 rounded border-[#E8E0D8] accent-[#7BAE8A]"
+        />
+        <span className="text-sm leading-snug text-[#5C6D5F]">
+          This reading is within my expected range
+          <span className="mt-0.5 block text-xs text-[#8A9A8D]">
+            Use this if your doctor has set a personal target that differs from standard guidelines.
+          </span>
+        </span>
+      </label>
 
       {classification ? (
         <div

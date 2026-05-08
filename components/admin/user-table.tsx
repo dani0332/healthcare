@@ -8,6 +8,7 @@ import {
   adminGetUserAuditLog,
   adminDeleteUser,
   adminCancelUserDeletion,
+  adminSetUserPlan,
   type AdminUserDetails,
 } from '@/app/actions/admin'
 
@@ -44,6 +45,77 @@ type AuditEntry = {
   resource_type: string
   resource_id: string | null
   metadata: Record<string, unknown> | null
+}
+
+const PLAN_COLORS: Record<string, string> = {
+  essential: '#5C6D5F',
+  solo: '#1A5FA0',
+  duo: '#7BAE8A',
+  family: '#C47A3A',
+}
+
+const PLAN_LABELS: Record<string, string> = {
+  essential: 'Essential',
+  solo: 'Solo',
+  duo: 'Duo',
+  family: 'Family',
+}
+
+function PlanSelector({
+  userId,
+  currentPlan,
+}: {
+  userId: string
+  currentPlan: string
+}) {
+  const [plan, setPlan] = useState(currentPlan)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleChange = async (newPlan: string) => {
+    setSaving(true)
+    setError(null)
+    setPlan(newPlan)
+    const result = await adminSetUserPlan(
+      userId,
+      newPlan as 'essential' | 'solo' | 'duo' | 'family'
+    )
+    if (result.error) {
+      setError(result.error)
+      setPlan(currentPlan)
+    }
+    setSaving(false)
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <span
+          className="rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
+          style={{ backgroundColor: PLAN_COLORS[plan] ?? '#5C6D5F' }}
+        >
+          {PLAN_LABELS[plan] ?? plan}
+        </span>
+        <select
+          value={plan}
+          disabled={saving}
+          onChange={(e) => void handleChange(e.target.value)}
+          className="rounded-lg border border-[#E8E0D8] bg-white px-2 py-1 text-xs text-[#1A2E22] focus:border-[#7BAE8A] focus:outline-none disabled:opacity-50"
+        >
+          <option value="essential">Essential</option>
+          <option value="solo">Solo</option>
+          <option value="duo">Duo</option>
+          <option value="family">Family</option>
+        </select>
+        {saving && (
+          <span className="text-xs text-[#5C6D5F]">Saving…</span>
+        )}
+      </div>
+      {error && (
+        <p className="text-xs text-[#A32D2D]">{error}</p>
+      )}
+    </div>
+  )
 }
 
 function CancelDeletionButton({ userId }: { userId: string }) {
@@ -205,6 +277,9 @@ function UserRow({ user, currentUserId }: { user: AdminUserDetails; currentUserI
             ) : null}
           </div>
           <p className="mt-0.5 text-sm text-[#5C6D5F]">{user.email}</p>
+          <div className="mt-2">
+            <PlanSelector userId={user.id} currentPlan={user.plan} />
+          </div>
           <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-[#8A9A8D]">
             <span>Joined {formatDate(user.createdAt)}</span>
             <span>Last login {formatDate(user.lastSignIn)}</span>
