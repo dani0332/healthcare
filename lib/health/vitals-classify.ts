@@ -6,15 +6,15 @@ export function classifyBloodPressure(systolic: number, diastolic: number): {
   label: string;
 } {
   if (systolic > 180 || diastolic > 120) {
-    return { bucket: "crisis", label: "Hypertensive crisis" };
+    return { bucket: "crisis", label: "Crisis" };
   }
   if (systolic >= 140 || diastolic >= 90) {
-    return { bucket: "stage2", label: "High blood pressure (Stage 2)" };
+    return { bucket: "stage2", label: "High (Stage 2)" };
   }
-  if (systolic >= 130 || diastolic >= 80) {
-    return { bucket: "stage1", label: "High blood pressure (Stage 1)" };
+  if (systolic >= 130 || (diastolic >= 80 && systolic >= 130)) {
+    return { bucket: "stage1", label: "High (Stage 1)" };
   }
-  if (systolic >= 120 && diastolic < 80) {
+  if (systolic >= 120) {
     return { bucket: "elevated", label: "Elevated" };
   }
   return { bucket: "normal", label: "Normal" };

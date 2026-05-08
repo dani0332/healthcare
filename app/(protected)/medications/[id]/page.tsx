@@ -80,6 +80,38 @@ function relativeTime(iso: string) {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+function toTitleCase(str: string): string {
+  return str
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function stripFdaSectionNumber(str: string | null | undefined): string {
+  if (!str) return "";
+  return str
+    .trim()
+    .replace(/^\d+\s+[A-Z][A-Z\s&,/-]+(?=\s+[A-Z][a-z]|\s+[a-z])/g, "")
+    .replace(/^\d+\s+/g, "")
+    .replace(/\(\s*\d+(\.\d+)?\s*\)/g, ".")
+    .replace(/\d+\.\d+\s+[A-Z][a-z]+.*$/g, "")
+    .replace(/\s+\./g, ".")
+    .replace(/\.{2,}/g, ".")
+    .replace(/\.\s*\./g, ".")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function normalizeDosage(str: string | null | undefined): string {
+  if (!str) return "";
+  return str
+    .trim()
+    .replace(/\bMG\b/g, "mg")
+    .replace(/\bML\b/g, "mL")
+    .replace(/\bMCG\b/g, "mcg")
+    .replace(/\bG\b/g, "g")
+    .replace(/\bIU\b/g, "IU");
+}
+
 function refillsRemainingMeta(value: number | null): {
   text: string;
   className: string;
@@ -136,7 +168,7 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
   if (profileError || !profile || profile.owner_id !== user.id) redirect("/dashboard");
 
   const elderName = (profile.full_name as string)?.trim() || "Care profile";
-  const medName = med.name?.trim() || "Medication";
+  const medName = toTitleCase(med.name?.trim() || "Medication");
   const genericName =
     med.generic_name?.trim() && med.generic_name.trim().toLowerCase() !== medName.toLowerCase()
       ? med.generic_name.trim()
@@ -209,9 +241,13 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
               </div>
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <p className="font-display text-2xl text-[#1A2E22]">{med.dosage?.trim() || "Dosage not set"}</p>
-                <span className="rounded-full bg-[#EBF4EE] px-3 py-1 text-xs font-semibold text-[#2d5c3d]">{med.frequency?.trim() || "Frequency not set"}</span>
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${med.is_active === false ? "bg-[#eef0f2] text-[#66717d]" : "bg-[#EBF4EE] text-[#2d5c3d]"}`}>
+                <p className="font-display text-2xl text-[#1A2E22]">{normalizeDosage(med.dosage) || "Dosage not set"}</p>
+                {med.frequency?.trim() ? (
+                  <span className="rounded-full bg-[#F3EEE8] px-3 py-1 text-xs font-medium text-[#5C6D5F]">
+                    {med.frequency.trim()}
+                  </span>
+                ) : null}
+                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${med.is_active === false ? "bg-[#eef0f2] text-[#66717d]" : "bg-[#F3EEE8] text-[#5C6D5F]"}`}>
                   {med.is_active === false ? "Discontinued" : "Active"}
                 </span>
               </div>
@@ -226,7 +262,7 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
             <p className="text-xs uppercase tracking-[0.16em] text-[#8A9A8D]">Schedule & Dosage</p>
             <div className="mt-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#FDF0E8] text-[#8b4a24]">◷</div>
             <dl className="mt-3 space-y-2 text-sm text-[#5C6D5F]">
-              <div className="flex justify-between gap-2"><dt>Dosage</dt><dd className="font-medium text-[#1A2E22]">{med.dosage || "Not set"}</dd></div>
+              <div className="flex justify-between gap-2"><dt>Dosage</dt><dd className="font-medium text-[#1A2E22]">{normalizeDosage(med.dosage) || "Not set"}</dd></div>
               <div className="flex justify-between gap-2"><dt>Frequency</dt><dd className="font-medium text-[#1A2E22]">{med.frequency || "Not set"}</dd></div>
               <div className="flex justify-between gap-2"><dt>Best time</dt><dd className="font-medium text-[#1A2E22]">{bestTimeText}</dd></div>
             </dl>
@@ -246,14 +282,18 @@ export default async function MedicationDetailPage({ params, searchParams }: Pro
           <article className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
             <p className="text-xs uppercase tracking-[0.16em] text-[#8A9A8D]">About This Medication</p>
             <div className="mt-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#EBF4EE] text-[#2d5c3d]">i</div>
-            <p className="mt-3 text-sm leading-relaxed text-[#5C6D5F]">{med.uses?.trim() || "No usage information added"}</p>
+            <p className="mt-3 text-sm leading-relaxed text-[#5C6D5F]">
+              {stripFdaSectionNumber(med.uses) || "No usage information added"}
+            </p>
           </article>
 
           <article className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
             <p className="text-xs uppercase tracking-[0.16em] text-[#8A9A8D]">Side Effects</p>
             <div className="mt-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#FEF7E8] text-[#9b6a18]">⚠</div>
             <div className="mt-3 border-l-4 border-[#E8B86D] pl-3">
-              <p className="text-sm leading-relaxed text-[#5C6D5F]">{med.side_effects?.trim() || "No side effects recorded"}</p>
+              <p className="text-sm leading-relaxed text-[#5C6D5F]">
+                {stripFdaSectionNumber(med.side_effects) || "No side effects recorded"}
+              </p>
               <p className="mt-2 text-xs text-[#8A9A8D]">Contact your doctor if you experience severe side effects.</p>
             </div>
           </article>

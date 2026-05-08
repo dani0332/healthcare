@@ -119,6 +119,12 @@ function refillUrgency(refillDate: string | null, now: Date): RefillUrgency | nu
   };
 }
 
+function toTitleCase(str: string): string {
+  return str
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 function MedicationCard({
   med,
   now,
@@ -130,7 +136,6 @@ function MedicationCard({
   active: boolean;
   zipCode: string | null;
 }) {
-  const dosageLine = [med.dosage?.trim(), med.frequency?.trim()].filter(Boolean).join(" · ") || "—";
   const urgency = refillUrgency(med.refill_date, now);
   const refillsRemaining = med.refills_remaining;
   const refillState =
@@ -160,10 +165,23 @@ function MedicationCard({
               href={`/medications/${encodeURIComponent(med.id)}`}
               className="relative z-10 rounded-sm underline-offset-2 hover:underline"
             >
-              {med.name}
+              {toTitleCase(med.name)}
             </Link>
           </h2>
-          <p className="mt-1 text-[15px] leading-relaxed text-[#5C6D5F]">{dosageLine}</p>
+          <div className="mt-1 space-y-0.5">
+            {med.dosage?.trim() ? (
+              <p className="text-sm text-[#5C6D5F]">
+                <span className="font-medium text-[#1A2E22]">Dose:</span>{" "}
+                {med.dosage.trim()}
+              </p>
+            ) : null}
+            {med.frequency?.trim() ? (
+              <p className="text-sm text-[#5C6D5F]">
+                <span className="font-medium text-[#1A2E22]">Frequency:</span>{" "}
+                {med.frequency.trim()}
+              </p>
+            ) : null}
+          </div>
           {med.prescribing_doctor?.trim() ? (
             <p className="mt-2 text-sm text-[#5C6D5F]">
               <span className="font-medium text-[#1A2E22]">Prescriber:</span> {med.prescribing_doctor.trim()}
