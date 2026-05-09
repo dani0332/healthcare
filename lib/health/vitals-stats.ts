@@ -19,6 +19,11 @@ export type VitalRow = {
   notes: string | null;
   logged_by: string | null;
   logged_by_name: string | null;
+  weight_value?: number | null;
+  weight_unit?: string | null;
+  temperature_value?: number | null;
+  temperature_unit?: string | null;
+  oxygen_saturation?: number | null;
 };
 
 function daysAgoIso(days: number) {
@@ -54,6 +59,44 @@ export function trendLabel(currentAvg: number, previousAvg: number): "improving"
   const diff = currentAvg - previousAvg;
   if (Math.abs(diff) < 3) return "steady";
   return diff < 0 ? "improving" : "worsening";
+}
+
+export function genericStats(values: number[]): {
+  avg: number;
+  min: number;
+  max: number;
+} | null {
+  const valid = values.filter((v) => Number.isFinite(v));
+  if (valid.length === 0) return null;
+  const avg = valid.reduce((a, b) => a + b, 0) / valid.length;
+  return { avg, min: Math.min(...valid), max: Math.max(...valid) };
+}
+
+export function genericTrend(
+  rows: VitalRow[],
+  getValue: (r: VitalRow) => number | null | undefined,
+): "improving" | "worsening" | "steady" {
+  function daysAgoIso(days: number) {
+    const d = new Date();
+    d.setDate(d.getDate() - days);
+    return d.toISOString();
+  }
+  const last7 = filterSince(rows, daysAgoIso(7))
+    .map(getValue)
+    .filter((v): v is number => v != null && Number.isFinite(v));
+  const prev7 = rows
+    .filter((r) => {
+      const t = new Date(r.measured_at).getTime();
+      const a = new Date(daysAgoIso(14)).getTime();
+      const b = new Date(daysAgoIso(7)).getTime();
+      return t >= a && t < b;
+    })
+    .map(getValue)
+    .filter((v): v is number => v != null && Number.isFinite(v));
+  const a = genericStats(last7);
+  const b = genericStats(prev7);
+  if (!a || !b) return "steady";
+  return trendLabel(a.avg, b.avg);
 }
 
 export function bpTrend(bpRows: VitalRow[]) {
