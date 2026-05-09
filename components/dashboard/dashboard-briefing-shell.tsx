@@ -252,8 +252,6 @@ export function DashboardBriefingShell(props: Props) {
   ]
     .filter(Boolean)
     .join(" · ");
-  const medicationAdherence = props.adherencePercent ?? 0;
-  const appointmentBarWidth = Math.min(100, (props.upcomingAppointments30Days / 8) * 100);
   const bpStatus = props.latestBP ? statusFromBP(props.latestBP.systolic, props.latestBP.notes) : null;
   const bsStatus = props.latestBS ? statusFromBS(props.latestBS.value, props.latestBS.notes) : null;
   const adherenceDays = Math.min(7, Math.max(0, Math.round(((props.adherencePercent ?? 0) / 100) * 7)));
@@ -422,62 +420,58 @@ export function DashboardBriefingShell(props: Props) {
         </section>
       </div>
 
-      <section className="mt-[14px] grid grid-cols-3 gap-[12px]">
-        <Link href="/medications" className="block rounded-[14px] border border-[#E2DAD2] bg-white p-[15px_17px] cursor-pointer hover:shadow-sm transition-all hover:border-[#7BAE8A]">
-          <div className="flex items-start justify-between gap-2">
-            <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-[#EBF4EE]">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth="1.9" aria-hidden>
-                <rect x="3" y="8" width="18" height="8" rx="4" />
-                <path d="M8 8l8 8" />
+      <section className="mt-[14px]">
+        <p className="mb-[8px] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A9A8D]">Quick actions</p>
+        <div className="grid grid-cols-2 gap-[8px] sm:grid-cols-4">
+          <Link
+            href={`/medications/new?profileId=${encodeURIComponent(props.activeProfileId)}`}
+            className="flex items-center gap-[10px] rounded-[12px] border border-[#E2DAD2] bg-white px-[14px] py-[12px] transition-all hover:border-[#7BAE8A] hover:shadow-sm"
+          >
+            <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[8px] bg-[#EBF4EE]">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth="2" aria-hidden>
+                <path d="M12 5v14M5 12h14" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
-            <span className={`rounded-full px-2 py-0.5 text-[10px] ${props.adherencePercent == null ? "bg-[#F3EEE8] text-[#9CA89E]" : "bg-[#EBF4EE] text-[#3B6B4E]"}`}>
-              {props.adherencePercent == null ? "Tracking" : `${props.adherencePercent}% adherence`}
-            </span>
-          </div>
-          <p className="mt-3 text-[24px] font-medium leading-none text-[#1A2E22]">{props.activeMedicationCount}</p>
-          <p className="mt-1 text-[11px] text-[#5C6D5F]">Active medications</p>
-          <div className="mt-3 h-[3px] rounded bg-[#E8E0D8]">
-            <div className="h-[3px] rounded bg-[#7BAE8A]" style={{ width: `${Math.max(0, Math.min(100, medicationAdherence))}%` }} />
-          </div>
-        </Link>
+            <span className="text-[12px] font-medium text-[#1A2E22]">Add medication</span>
+          </Link>
 
-        <Link href="/appointments" className="block rounded-[14px] border border-[#E2DAD2] bg-white p-[15px_17px] cursor-pointer hover:shadow-sm transition-all hover:border-[#F2A97E]">
-          <div className="flex items-start justify-between gap-2">
-            <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-[#FDF3EC]">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C47A3A" strokeWidth="1.9" aria-hidden>
+          <Link
+            href="/vitals"
+            className="flex items-center gap-[10px] rounded-[12px] border border-[#E2DAD2] bg-white px-[14px] py-[12px] transition-all hover:border-[#7BAE8A] hover:shadow-sm"
+          >
+            <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[8px] bg-[#F3EEE8]">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#888780" strokeWidth="2" aria-hidden>
+                <path d="M4 16l5-5 4 3 7-8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span className="text-[12px] font-medium text-[#1A2E22]">Log vitals</span>
+          </Link>
+
+          <Link
+            href={`/appointments/new?profileId=${encodeURIComponent(props.activeProfileId)}`}
+            className="flex items-center gap-[10px] rounded-[12px] border border-[#E2DAD2] bg-white px-[14px] py-[12px] transition-all hover:border-[#F2A97E] hover:shadow-sm"
+          >
+            <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[8px] bg-[#FDF3EC]">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C47A3A" strokeWidth="2" aria-hidden>
                 <rect x="4" y="5" width="16" height="15" rx="2" />
-                <path d="M8 3v4M16 3v4M4 11h16" />
+                <path d="M8 3v4M16 3v4M4 11h16" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
-            <span className={`rounded-full px-2 py-0.5 text-[10px] ${props.appointmentToday ? "bg-[#FDF3EC] text-[#B06A2A]" : "bg-[#F3EEE8] text-[#9CA89E]"}`}>
-              {props.appointmentToday ? "1 today" : "None today"}
-            </span>
-          </div>
-          <p className="mt-3 text-[24px] font-medium leading-none text-[#1A2E22]">{props.upcomingAppointments30Days}</p>
-          <p className="mt-1 text-[11px] text-[#5C6D5F]">Upcoming appointments</p>
-          <div className="mt-3 h-[3px] rounded bg-[#E8E0D8]">
-            <div className="h-[3px] rounded bg-[#F2A97E]" style={{ width: `${Math.max(6, appointmentBarWidth)}%` }} />
-          </div>
-        </Link>
+            <span className="text-[12px] font-medium text-[#1A2E22]">Add appointment</span>
+          </Link>
 
-        <Link href="/circle" className="block rounded-[14px] border border-[#E2DAD2] bg-white p-[15px_17px] cursor-pointer hover:shadow-sm transition-all hover:border-[#7BAE8A]">
-          <div className="flex items-start justify-between gap-2">
-            <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-[#EBF1FB]">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563A0" strokeWidth="1.9" aria-hidden>
-                <circle cx="8" cy="9" r="2.5" />
-                <circle cx="16.5" cy="10.5" r="2" />
-                <path d="M4 18c0-2.2 1.8-4 4-4h2c2.2 0 4 1.8 4 4M13.5 18c.2-1.7 1.6-3 3.3-3h.4c1.7 0 3.1 1.3 3.3 3" />
+          <Link
+            href="/care-feed"
+            className="flex items-center gap-[10px] rounded-[12px] border border-[#E2DAD2] bg-white px-[14px] py-[12px] transition-all hover:border-[#7BAE8A] hover:shadow-sm"
+          >
+            <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[8px] bg-[#EBF1FB]">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563A0" strokeWidth="2" aria-hidden>
+                <path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-4 3v-3H7a3 3 0 0 1-3-3V7Z" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
-            <span className="rounded-full bg-[#EBF1FB] px-2 py-0.5 text-[10px] text-[#1A5FA0]">All active</span>
-          </div>
-          <p className="mt-3 text-[24px] font-medium leading-none text-[#1A2E22]">{props.activeCircleMemberCount}</p>
-          <p className="mt-1 text-[11px] text-[#5C6D5F]">Care circle members</p>
-          <div className="mt-3 h-[3px] rounded bg-[#E8E0D8]">
-            <div className="h-[3px] w-full rounded bg-[#7BAE8A]" />
-          </div>
-        </Link>
+            <span className="text-[12px] font-medium text-[#1A2E22]">View care feed</span>
+          </Link>
+        </div>
       </section>
 
       {props.checklistSlot ? <div className="mt-[14px]">{props.checklistSlot}</div> : null}
