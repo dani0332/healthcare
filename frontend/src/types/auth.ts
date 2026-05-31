@@ -1,0 +1,152 @@
+import type { ReactNode } from 'react';
+import type { FieldErrors, FieldValues, Path, UseFormRegister } from 'react-hook-form';
+import type { UserGuideProgress, UserPreferences } from './user';
+
+export type AuthMode = 'signup' | 'login' | 'admin' | 'forgot' | 'reset' | 'mfa' | 'verify';
+
+export type AuthUser = {
+  id: string;
+  email: string;
+  fullName: string | null;
+  emailVerified: boolean;
+  mfaEnabled: boolean;
+  isAdmin: boolean;
+  plan: string;
+  preferences: UserPreferences | null;
+  guideProgress: UserGuideProgress | null;
+  credentialsUpdatedAt: string;
+};
+
+export type AuthResponse = {
+  authenticated: boolean;
+  user: AuthUser | null;
+  message?: string;
+  pendingVerification?: boolean;
+  mfaRequired?: boolean;
+  tokens?: {
+    accessToken: string;
+    refreshToken: string;
+  };
+  otpauthUrl?: string;
+  backupCodes?: string[];
+  mfaSecret?: string;
+  debugToken?: string;
+  debugLink?: string;
+};
+
+export type AuthFormValues = {
+  fullName?: string;
+  email: string;
+  password: string;
+  totpCode?: string;
+  backupCode?: string;
+};
+
+export type MfaVerifyFormValues = {
+  code: string;
+};
+
+export type VerifyEmailFormValues = {
+  code: string;
+};
+
+export type SignupFormValues = {
+  fullName: string;
+  email: string;
+  password: string;
+};
+
+export type LoginFormValues = {
+  email: string;
+  password: string;
+  portal: 'user' | 'admin';
+  totpCode?: string;
+  backupCode?: string;
+};
+
+export type ForgotPasswordFormValues = {
+  email: string;
+};
+
+export type ResetPasswordFormValues = {
+  token: string;
+  newPassword: string;
+};
+
+export type AuthFormProps = {
+  mode: AuthMode;
+  initialEmail?: string;
+  initialMessage?: string;
+  nextPath?: string;
+};
+
+export type AuthPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export type EyeIconProps = {
+  open: boolean;
+};
+
+export type PasswordStrength = {
+  widthClass: string;
+  color: string;
+  label: string;
+};
+
+export type FieldShellProps = {
+  id: string;
+  label: string;
+  error?: string;
+  children: ReactNode;
+};
+
+export type InputFieldProps<TFieldValues extends FieldValues = AuthFormValues> = {
+  id: Path<TFieldValues>;
+  label: string;
+  type: string;
+  autoComplete?: string;
+  placeholder?: string;
+  error?: string;
+  register: UseFormRegister<TFieldValues>;
+};
+
+export type PasswordFieldProps<TFieldValues extends FieldValues = AuthFormValues> = {
+  name: Path<TFieldValues>;
+  label: string;
+  error?: string;
+  register: UseFormRegister<TFieldValues>;
+  showPassword: boolean;
+  onTogglePassword: () => void;
+  strength?: PasswordStrength;
+};
+
+export type MfaFieldsProps<TFieldValues extends FieldValues = AuthFormValues> = {
+  register: UseFormRegister<TFieldValues>;
+  errors: FieldErrors<TFieldValues>;
+};
+
+export type AuthShellProps = {
+  variant: AuthMode;
+  children: ReactNode;
+};
+
+export type ForgotPasswordFormProps = {
+  initialEmail?: string;
+  initialMessage?: string;
+};
+
+export type ResetPasswordFormProps = {
+  token?: string;
+  initialMessage?: string;
+};
+
+export type MfaSetupPanelProps = {
+  initialMessage?: string;
+};
+
+export type VerifyEmailPanelProps = {
+  code?: string;
+  token?: string;
+  initialMessage?: string;
+};

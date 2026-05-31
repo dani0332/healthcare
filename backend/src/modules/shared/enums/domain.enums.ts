@@ -1,0 +1,143 @@
+export enum CareProfileRelationship {
+  PARENT = 'parent',
+  SPOUSE = 'spouse',
+  SIBLING = 'sibling',
+  CHILD = 'child',
+  FRIEND = 'friend',
+  OTHER = 'other',
+  SELF = 'self',
+}
+
+export enum CareProfileGender {
+  MALE = 'male',
+  FEMALE = 'female',
+  NON_BINARY = 'non-binary',
+  PREFER_NOT_TO_SAY = 'prefer_not_to_say',
+}
+
+export enum BloodType {
+  A_POSITIVE = 'A+',
+  A_NEGATIVE = 'A-',
+  B_POSITIVE = 'B+',
+  B_NEGATIVE = 'B-',
+  AB_POSITIVE = 'AB+',
+  AB_NEGATIVE = 'AB-',
+  O_POSITIVE = 'O+',
+  O_NEGATIVE = 'O-',
+  UNKNOWN = 'unknown',
+}
+
+export enum CareSituation {
+  INDEPENDENT = 'independent',
+  FAMILY = 'family',
+  PROFESSIONAL = 'professional',
+  FACILITY = 'facility',
+}
+
+export enum VitalType {
+  BLOOD_PRESSURE = 'blood_pressure',
+  BLOOD_SUGAR = 'blood_sugar',
+  WEIGHT = 'weight',
+  OXYGEN = 'oxygen',
+  TEMPERATURE = 'temperature',
+  HEART_RATE = 'heart_rate',
+  OTHER = 'other',
+}
+
+export enum BloodSugarUnit {
+  MG_DL = 'mg/dL',
+  MMOL_L = 'mmol/L',
+}
+
+export enum BloodSugarContext {
+  FASTING = 'fasting',
+  POST_MEAL = 'post_meal',
+  RANDOM = 'random',
+}
+
+export enum DocumentCategory {
+  GENERAL = 'general',
+  INSURANCE = 'insurance',
+  PRESCRIPTION = 'prescription',
+  LEGAL = 'legal',
+  MEDICAL_RECORD = 'medical-record',
+  GLASSES_RX = 'glasses-rx',
+  OTHER = 'other',
+}
+
+export enum CheckinAppetite {
+  POOR = 'poor',
+  FAIR = 'fair',
+  GOOD = 'good',
+  EXCELLENT = 'excellent',
+}
+
+export enum CheckinMood {
+  SAD = 'sad',
+  NEUTRAL = 'neutral',
+  CONTENT = 'content',
+  HAPPY = 'happy',
+}
+
+export enum CheckinQuality {
+  POOR = 'poor',
+  FAIR = 'fair',
+  GOOD = 'good',
+  EXCELLENT = 'excellent',
+}
+
+export enum BillCategory {
+  INSURANCE = 'insurance',
+  PRESCRIPTION = 'prescription',
+  UTILITY = 'utility',
+  MEDICAL = 'medical',
+  SUBSCRIPTION = 'subscription',
+  OTHER = 'other',
+}
+
+export enum BillRecurrence {
+  WEEKLY = 'weekly',
+  MONTHLY = 'monthly',
+  QUARTERLY = 'quarterly',
+  ANNUALLY = 'annually',
+}
+
+export enum BillStatus {
+  DUE = 'due',
+  PAID = 'paid',
+  OVERDUE = 'overdue',
+}
+
+export enum CircleMemberRole {
+  ADMIN = 'admin',
+  EDITOR = 'editor',
+  CAREGIVER = 'caregiver',
+  VIEWER = 'viewer',
+}
+
+export enum TodoPriority {
+  LOW = 'low',
+  MEDIUM = 'medium',
+  HIGH = 'high',
+  URGENT = 'urgent',
+}
+
+export enum TodoStatus {
+  PENDING = 'pending',
+  IN_PROGRESS = 'in_progress',
+  DONE = 'done',
+}
+
+export enum WellWishStatus {
+  PENDING = 'pending',
+  APPROVED = 'approved',
+  REJECTED = 'rejected',
+}
+
+export enum SubscriptionStatus {
+  ACTIVE = 'active',
+  TRIALING = 'trialing',
+  PAST_DUE = 'past_due',
+  CANCELED = 'canceled',
+  UNPAID = 'unpaid',
+}

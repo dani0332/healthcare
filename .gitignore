@@ -1,41 +1,19 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Legacy and planning docs
+old-frontend/
+PLAN.md
+DEVELOPMENT_PLAN.md
+REDEVELOPMENT_PLAN.md
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+# Local development artifacts
+backend/.dev-postgres/
+backend/*.log
+backend/*.out.log
+backend/*.err.log
+frontend/*.tsbuildinfo
+frontend/.next/
+backend/dist/
+backend/node_modules/
+frontend/node_modules/
 
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# Git ignore files must remain tracked
+!.gitignore

@@ -1,0 +1,352 @@
+import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { randomBytes, randomInt } from 'crypto';
+import { getEnvironment } from '../../config/environment';
+import { SecurityTokenPurpose } from '../users/entities/user.enums';
+import { UserEntity } from '../users/entities/user.entity';
+import { UsersService } from '../users/users.service';
+import { AuthResponsePayload } from './auth.types';
+import { mapUserToAuthResponse, normalizeEmail } from './auth.utils';
+import { PasswordService } from './services/password.service';
+import { AuthSessionService } from './services/auth-session.service';
+import { MfaService } from './services/mfa.service';
+import { EmailService } from '../notifications/email.service';
+import { AUTH_LOGIN_PORTALS, type AuthLoginPortal } from './auth.constants';
+
+@Injectable()
+export class AuthService {
+  private readonly env = getEnvironment();
+
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly passwordService: PasswordService,
+    private readonly authSessionService: AuthSessionService,
+    private readonly mfaService: MfaService,
+    private readonly emailService: EmailService,
+  ) {}
+
+  private buildTokenEnvelope(pair: { accessToken: string; refreshToken: string }) {
+    return {
+      accessToken: pair.accessToken,
+      refreshToken: pair.refreshToken,
+    };
+  }
+
+  private async buildEmailVerificationChallenge(user: UserEntity) {
+    const code = randomInt(100000, 1000000).toString();
+    const tokenHash = this.passwordService.hashToken(code);
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await this.usersService.createSecurityToken(user.id, SecurityTokenPurpose.EMAIL_VERIFICATION, tokenHash, expiresAt, {
+      purpose: SecurityTokenPurpose.EMAIL_VERIFICATION,
+      generatedAt: new Date().toISOString(),
+      delivery: 'email_otp',
+    });
+
+    return {
+      code,
+      link: `${this.env.frontendUrl}/auth/verify-email`,
+    };
+  }
+
+  private async buildSecurityToken(user: UserEntity, purpose: SecurityTokenPurpose, path: string) {
+    const token = randomBytes(32).toString('hex');
+    const tokenHash = this.passwordService.hashToken(token);
+    const expiresAt = new Date(Date.now() + (purpose === SecurityTokenPurpose.PASSWORD_RESET ? 1000 * 60 * 60 : 1000 * 60 * 60 * 24));
+
+    await this.usersService.createSecurityToken(user.id, purpose, tokenHash, expiresAt, {
+      purpose,
+      generatedAt: new Date().toISOString(),
+    });
+
+    return {
+      token,
+      link: `${this.env.frontendUrl}${path}?token=${encodeURIComponent(token)}`,
+    };
+  }
+
+  async register(dto: { email: string; password: string; fullName: string }, ipAddress?: string): Promise<AuthResponsePayload> {
+    const passwordHash = await this.passwordService.hash(dto.password);
+    const user = await this.usersService.createUser({
+      email: normalizeEmail(dto.email),
+      passwordHash,
+      fullName: dto.fullName,
+    });
+
+    const verification = await this.buildEmailVerificationChallenge(user);
+    await this.emailService.sendVerificationEmail(user.email, user.fullName, verification.code, verification.link);
+
+    return {
+      authenticated: false,
+      user: mapUserToAuthResponse(user),
+      pendingVerification: true,
+      message: 'Registration completed. Check your email for the verification code.',
+      debugToken: this.env.authDebugTokens ? verification.code : undefined,
+      debugLink: this.env.authDebugTokens ? verification.link : undefined,
+    };
+  }
+
+  async login(
+    user: UserEntity,
+    dto: { totpCode?: string; backupCode?: string; portal: AuthLoginPortal },
+    ipAddress?: string,
+  ): Promise<AuthResponsePayload> {
+    if (!user.emailVerified) {
+      throw new ForbiddenException('Please verify your email before logging in.');
+    }
+
+    const freshUser = await this.usersService.requireById(user.id, { includeSensitive: true });
+    if (!freshUser.passwordHash) {
+      throw new UnauthorizedException('Authentication failed.');
+    }
+
+    if (dto.portal === AUTH_LOGIN_PORTALS.admin && !freshUser.isAdmin) {
+      throw new ForbiddenException('This account must sign in through the user portal.');
+    }
+
+    if (dto.portal === AUTH_LOGIN_PORTALS.user && freshUser.isAdmin) {
+      throw new ForbiddenException('This account must sign in through the admin portal.');
+    }
+
+    if (freshUser.mfaEnabled) {
+      const secret = freshUser.mfaSecret ? this.mfaService.decryptSecret(freshUser.mfaSecret) : null;
+
+      if (!dto.totpCode && !dto.backupCode) {
+        return {
+          authenticated: false,
+          user: mapUserToAuthResponse(freshUser),
+          mfaRequired: true,
+          message: 'MFA code is required to continue.',
+        };
+      }
+
+      let mfaPassed = false;
+      let updatedBackupHashes = freshUser.mfaBackupCodesHash ?? [];
+
+      if (dto.totpCode && secret) {
+        mfaPassed = this.mfaService.verifyTotp(secret, dto.totpCode);
+      }
+
+      if (!mfaPassed && dto.backupCode) {
+        const result = this.mfaService.consumeBackupCode(freshUser, dto.backupCode);
+        mfaPassed = result.valid;
+        updatedBackupHashes = result.remainingHashes;
+      }
+
+      if (!mfaPassed) {
+        throw new UnauthorizedException('Invalid MFA code.');
+      }
+
+      if (updatedBackupHashes !== freshUser.mfaBackupCodesHash) {
+        await this.usersService.updateMfaSecret(freshUser.id, freshUser.mfaSecret, updatedBackupHashes, true);
+      }
+    }
+
+    const pair = await this.authSessionService.issueSession(freshUser);
+    await this.usersService.updateLoginMetadata(freshUser.id, {
+      lastLoginAt: new Date(),
+      loginIp: ipAddress ?? null,
+    });
+
+    return {
+      authenticated: true,
+      user: mapUserToAuthResponse(freshUser),
+      tokens: this.buildTokenEnvelope(pair),
+      message: 'Login successful.',
+    };
+  }
+
+  async logout(user: { id: string; sessionId: string; tokenId: string } | null) {
+    if (user) {
+      await this.authSessionService.revokeSession(user.id, user.sessionId, user.tokenId, new Date(Date.now() + 15 * 60 * 1000));
+    }
+
+    return {
+      authenticated: false,
+      user: null,
+      message: 'Logged out.',
+    };
+  }
+
+  async refresh(refreshToken: string): Promise<AuthResponsePayload> {
+    const payload = await this.authSessionService.verifyRefreshToken(refreshToken);
+    const user = await this.usersService.requireById(payload.sub, { includeSensitive: true });
+    const pair = await this.authSessionService.rotateSession(user, payload.sid, payload.jti);
+
+    return {
+      authenticated: true,
+      user: mapUserToAuthResponse(user),
+      tokens: this.buildTokenEnvelope(pair),
+      message: 'Token refreshed.',
+    };
+  }
+
+  async verifyEmail(input: { code?: string; token?: string }): Promise<AuthResponsePayload> {
+    const verificationValue = input.code ?? input.token;
+    if (!verificationValue) {
+      throw new BadRequestException('Verification code is required.');
+    }
+
+    const tokenHash = this.passwordService.hashToken(verificationValue);
+    const securityToken = await this.usersService.findSecurityTokenByHash(SecurityTokenPurpose.EMAIL_VERIFICATION, tokenHash);
+
+    if (!securityToken || securityToken.expiresAt.getTime() < Date.now() || securityToken.consumedAt) {
+      throw new BadRequestException('Verification code is invalid or expired.');
+    }
+
+    const user = await this.usersService.requireById(securityToken.userId, { includeSensitive: true });
+    await Promise.all([
+      this.usersService.consumeSecurityToken(securityToken.id),
+      this.usersService.updateEmailVerification(user.id),
+    ]);
+
+    const verifiedUser = await this.usersService.requireById(user.id);
+    return {
+      authenticated: true,
+      user: mapUserToAuthResponse(verifiedUser),
+      message: 'Email verified successfully. You can sign in now.',
+    };
+  }
+
+  async forgotPassword(email: string): Promise<AuthResponsePayload> {
+    const user = await this.usersService.findByEmail(normalizeEmail(email), { includeSensitive: true });
+    if (!user) {
+      return {
+        authenticated: false,
+        user: null,
+        message: 'If an account exists for that email, reset instructions have been sent.',
+      };
+    }
+
+    const resetToken = await this.buildSecurityToken(user, SecurityTokenPurpose.PASSWORD_RESET, '/auth/reset-password');
+    await this.emailService.sendPasswordResetEmail(user.email, user.fullName, resetToken.link);
+    return {
+      authenticated: false,
+      user: null,
+      message: 'If an account exists for that email, reset instructions have been sent.',
+      debugToken: this.env.authDebugTokens ? resetToken.token : undefined,
+      debugLink: this.env.authDebugTokens ? resetToken.link : undefined,
+    };
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<AuthResponsePayload> {
+    const tokenHash = this.passwordService.hashToken(token);
+    const securityToken = await this.usersService.findSecurityTokenByHash(SecurityTokenPurpose.PASSWORD_RESET, tokenHash);
+
+    if (!securityToken || securityToken.expiresAt.getTime() < Date.now() || securityToken.consumedAt) {
+      throw new BadRequestException('Reset token is invalid or expired.');
+    }
+
+    const user = await this.usersService.requireById(securityToken.userId, { includeSensitive: true });
+    const passwordHash = await this.passwordService.hash(newPassword);
+
+    await Promise.all([
+      this.usersService.consumeSecurityToken(securityToken.id),
+      this.usersService.updatePassword(user.id, passwordHash),
+      this.usersService.updateCredentialsTimestamp(user.id),
+      this.authSessionService.revokeAllUserSessions(user.id),
+    ]);
+
+    await this.emailService.sendPasswordChangedEmail(user.email, user.fullName);
+
+    const updatedUser = await this.usersService.requireById(user.id);
+    return {
+      authenticated: false,
+      user: mapUserToAuthResponse(updatedUser),
+      message: 'Password reset successful. Please sign in again.',
+    };
+  }
+
+  async me(userId: string): Promise<AuthResponsePayload> {
+    const user = await this.usersService.requireById(userId);
+    return {
+      authenticated: true,
+      user: mapUserToAuthResponse(user),
+      message: 'Authenticated session.',
+    };
+  }
+
+  async setupMfa(userId: string): Promise<AuthResponsePayload> {
+    const user = await this.usersService.requireById(userId, { includeSensitive: true });
+
+    if (user.mfaEnabled) {
+      throw new BadRequestException('MFA is already enabled.');
+    }
+
+    const { secret, otpauthUrl } = this.mfaService.generateSecret(user.email);
+    const encryptedSecret = this.mfaService.encryptSecret(secret);
+    const backupCodes = this.mfaService.generateBackupCodes();
+    const backupCodesHash = this.mfaService.hashBackupCodes(backupCodes);
+
+    await this.usersService.updateMfaSecret(user.id, encryptedSecret, backupCodesHash, false);
+
+    return {
+      authenticated: true,
+      user: mapUserToAuthResponse(await this.usersService.requireById(user.id)),
+      message: 'MFA setup created. Verify the code to enable it.',
+      mfaSecret: this.env.authDebugTokens ? secret : undefined,
+      otpauthUrl,
+      backupCodes: this.env.authDebugTokens ? backupCodes : undefined,
+    };
+  }
+
+  async verifyMfa(userId: string, code: string): Promise<AuthResponsePayload> {
+    const user = await this.usersService.requireById(userId, { includeSensitive: true });
+
+    if (!user.mfaSecret) {
+      throw new BadRequestException('MFA setup has not been initiated.');
+    }
+
+    const secret = this.mfaService.decryptSecret(user.mfaSecret);
+    if (!this.mfaService.verifyTotp(secret, code)) {
+      throw new UnauthorizedException('Invalid MFA code.');
+    }
+
+    await this.usersService.updateMfaSecret(user.id, user.mfaSecret, user.mfaBackupCodesHash ?? null, true);
+    const updated = await this.usersService.requireById(user.id);
+
+    return {
+      authenticated: true,
+      user: mapUserToAuthResponse(updated),
+      message: 'MFA enabled successfully.',
+    };
+  }
+
+  async disableMfa(user: { id: string }, dto: { password: string; totpCode?: string; backupCode?: string }): Promise<AuthResponsePayload> {
+    const freshUser = await this.usersService.requireById(user.id, { includeSensitive: true });
+    if (!freshUser.passwordHash) {
+      throw new UnauthorizedException('Authentication failed.');
+    }
+
+    const passwordValid = await this.passwordService.compare(dto.password, freshUser.passwordHash);
+    if (!passwordValid) {
+      throw new UnauthorizedException('Invalid password.');
+    }
+
+    const secret = freshUser.mfaSecret ? this.mfaService.decryptSecret(freshUser.mfaSecret) : null;
+    const totpValid = Boolean(dto.totpCode && secret && this.mfaService.verifyTotp(secret, dto.totpCode));
+
+    let backupValid = false;
+
+    if (dto.backupCode) {
+      const result = this.mfaService.consumeBackupCode(freshUser, dto.backupCode);
+      backupValid = result.valid;
+    }
+
+    if (!totpValid && !backupValid) {
+      throw new UnauthorizedException('MFA confirmation is required.');
+    }
+
+    await Promise.all([
+      this.usersService.updateMfaSecret(freshUser.id, null, null, false),
+      this.usersService.updateCredentialsTimestamp(freshUser.id),
+      this.authSessionService.revokeAllUserSessions(freshUser.id),
+    ]);
+
+    const updated = await this.usersService.requireById(freshUser.id);
+    return {
+      authenticated: true,
+      user: mapUserToAuthResponse(updated),
+      message: 'MFA disabled successfully.',
+    };
+  }
+}

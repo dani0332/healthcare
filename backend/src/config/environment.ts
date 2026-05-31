@@ -1,0 +1,105 @@
+export interface ConfigLike {
+  get<T = string>(key: string): T | undefined;
+}
+
+function parseBoolean(value: string | undefined, fallback = false) {
+  if (value === undefined || value === null || value === '') {
+    return fallback;
+  }
+
+  return value.toLowerCase() === 'true';
+}
+
+function readJwtKey(value?: string) {
+  if (!value) {
+    return '';
+  }
+
+  if (value.includes('-----BEGIN')) {
+    return value;
+  }
+
+  try {
+    return Buffer.from(value, 'base64').toString('utf8');
+  } catch {
+    return value;
+  }
+}
+
+export const processEnvConfig: ConfigLike = {
+  get<T = string>(key: string) {
+    return process.env[key] as T | undefined;
+  },
+};
+
+export function getEnvironment() {
+  return {
+    nodeEnv: process.env.NODE_ENV ?? 'development',
+    port: Number(process.env.PORT ?? 4000),
+    frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+    databaseUrl: process.env.DATABASE_URL ?? '',
+    databaseHost: process.env.DATABASE_HOST ?? '',
+    databasePort: Number(process.env.DATABASE_PORT ?? 5432),
+    databaseUsername: process.env.DATABASE_USERNAME ?? '',
+    databasePassword: process.env.DATABASE_PASSWORD ?? '',
+    databaseName: process.env.DATABASE_NAME ?? '',
+    databaseSsl: parseBoolean(process.env.DATABASE_SSL, true),
+    databaseLogging: parseBoolean(process.env.DATABASE_LOGGING, false),
+    redisUrl: process.env.REDIS_URL ?? '',
+    jwtPrivateKey: readJwtKey(process.env.JWT_PRIVATE_KEY),
+    jwtPublicKey: readJwtKey(process.env.JWT_PUBLIC_KEY),
+    jwtIssuer: process.env.JWT_ISSUER ?? 'kincare-api',
+    jwtAudience: process.env.JWT_AUDIENCE ?? 'kincare-web',
+    jwtAccessExpiry: process.env.JWT_ACCESS_EXPIRY ?? '15m',
+    jwtRefreshExpiry: process.env.JWT_REFRESH_EXPIRY ?? '7d',
+    jwtCookieDomain: process.env.JWT_COOKIE_DOMAIN ?? '',
+    cookieSecure: parseBoolean(process.env.COOKIE_SECURE, process.env.NODE_ENV === 'production'),
+    cookieSameSite: (process.env.COOKIE_SAMESITE ?? 'strict').toLowerCase(),
+    appTermsVersion: process.env.APP_TERMS_VERSION ?? '2026-05-20',
+    authReturnTokensInResponse: parseBoolean(process.env.AUTH_RETURN_TOKENS_IN_RESPONSE, process.env.NODE_ENV !== 'production'),
+    authDebugTokens: parseBoolean(process.env.AUTH_DEBUG_TOKENS, process.env.NODE_ENV !== 'production'),
+    bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS ?? 12),
+    appEncryptionKey: process.env.APP_ENCRYPTION_KEY ?? '',
+    appName: process.env.APP_NAME ?? 'KinCare',
+    sendgridApiKey: process.env.SENDGRID_API_KEY ?? '',
+    sendgridFromEmail: process.env.SENDGRID_FROM_EMAIL ?? '',
+    mailHost: process.env.MAIL_HOST ?? '',
+    mailPort: Number(process.env.MAIL_PORT ?? 587),
+    mailUser: process.env.MAIL_USER ?? '',
+    mailPassword: process.env.MAIL_PASSWORD ?? '',
+    mailFrom: process.env.MAIL_FROM ?? '',
+    mailSecure: parseBoolean(process.env.MAIL_SECURE, false),
+    mailIgnoreTls: parseBoolean(process.env.MAIL_IGNORE_TLS, false),
+    mailDisabled: parseBoolean(process.env.MAIL_DISABLED, false),
+    cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME ?? '',
+    cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? '',
+    cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET ?? '',
+    cloudinaryFolder: process.env.CLOUDINARY_FOLDER ?? 'kincare/profiles',
+  };
+}
+
+export function assertDatabaseEnvironment(config: ConfigLike = processEnvConfig) {
+  const databaseUrl = config.get<string>('DATABASE_URL') ?? '';
+  const databaseHost = config.get<string>('DATABASE_HOST') ?? '';
+  const databaseUsername = config.get<string>('DATABASE_USERNAME') ?? '';
+  const databasePassword = config.get<string>('DATABASE_PASSWORD') ?? '';
+  const databaseName = config.get<string>('DATABASE_NAME') ?? '';
+
+  const hasUrl = databaseUrl.length > 0;
+  const hasParts = databaseHost.length > 0 && databaseUsername.length > 0 && databasePassword.length > 0 && databaseName.length > 0;
+
+  if (!hasUrl && !hasParts) {
+    throw new Error(
+      'Database environment is not configured. Set DATABASE_URL or the DATABASE_HOST, DATABASE_PORT, DATABASE_USERNAME, DATABASE_PASSWORD, and DATABASE_NAME variables.',
+    );
+  }
+}
+
+export function assertAuthEnvironment(config: ConfigLike = processEnvConfig) {
+  const privateKey = config.get<string>('JWT_PRIVATE_KEY') ?? '';
+  const publicKey = config.get<string>('JWT_PUBLIC_KEY') ?? '';
+
+  if (!privateKey || !publicKey) {
+    throw new Error('Auth environment is not configured. Set JWT_PRIVATE_KEY and JWT_PUBLIC_KEY.');
+  }
+}

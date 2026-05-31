@@ -1,0 +1,27 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { UsersController } from './users.controller';
+import { UsersService } from './users.service';
+import { TermsAcceptanceEntity } from './entities/terms-acceptance.entity';
+import { UserGuideProgressEntity } from './entities/user-guide-progress.entity';
+import { UserPreferencesEntity } from './entities/user-preferences.entity';
+import { UserSecurityTokenEntity } from './entities/user-security-token.entity';
+import { UserEntity } from './entities/user.entity';
+import { SubscriptionEntity } from '../subscriptions/entities/subscription.entity';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([
+      UserEntity,
+      UserPreferencesEntity,
+      UserGuideProgressEntity,
+      TermsAcceptanceEntity,
+      UserSecurityTokenEntity,
+      SubscriptionEntity,
+    ]),
+  ],
+  controllers: [UsersController],
+  providers: [UsersService],
+  exports: [UsersService],
+})
+export class UsersModule {}

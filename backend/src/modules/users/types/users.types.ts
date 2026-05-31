@@ -1,0 +1,34 @@
+import { UserGuideProgressEntity } from '../entities/user-guide-progress.entity';
+import { UserPreferencesEntity } from '../entities/user-preferences.entity';
+import { OnboardingPrimaryConcern, UserPlan, UserMode } from '../entities/user.enums';
+
+export interface UserProfileResponse {
+  id: string;
+  email: string;
+  fullName: string | null;
+  emailVerified: boolean;
+  mfaEnabled: boolean;
+  isAdmin: boolean;
+  plan: UserPlan;
+  preferences: UserPreferencesEntity | null;
+  guideProgress: UserGuideProgressEntity | null;
+  credentialsUpdatedAt: Date;
+}
+
+export interface UpdateMeDtoInput {
+  fullName?: string;
+}
+
+export interface UpdatePreferencesDtoInput {
+  mode?: UserMode;
+  notificationSettings?: Record<string, unknown>;
+  primaryConcern?: OnboardingPrimaryConcern | null;
+  onboardingCompleted?: boolean;
+  onboardingChecklistDismissed?: boolean;
+}
+
+export interface UpdateGuideProgressDtoInput {
+  currentStep?: string;
+  completedSteps?: string[];
+  lastRoute?: string | null;
+}

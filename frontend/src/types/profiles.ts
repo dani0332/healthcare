@@ -1,0 +1,83 @@
+export type CareProfileRelationship =
+  | 'parent'
+  | 'spouse'
+  | 'sibling'
+  | 'child'
+  | 'friend'
+  | 'other'
+  | 'self';
+
+export type CareProfileGender = 'male' | 'female' | 'non-binary' | 'prefer_not_to_say';
+
+export type BloodType =
+  | 'A+'
+  | 'A-'
+  | 'B+'
+  | 'B-'
+  | 'AB+'
+  | 'AB-'
+  | 'O+'
+  | 'O-'
+  | 'unknown';
+
+export type CareSituation = 'independent' | 'family' | 'professional' | 'facility';
+
+export type CareProfile = {
+  id: string;
+  ownerId: string;
+  fullName: string;
+  isSelf: boolean;
+  relationship: CareProfileRelationship;
+  gender: CareProfileGender;
+  dateOfBirth: string | null;
+  bloodType: BloodType;
+  medicalConditions: string[];
+  allergies: string[];
+  notes: string | null;
+  zipCode: string | null;
+  careSituation: CareSituation;
+  emergencyContactName: string | null;
+  emergencyContactPhone: string | null;
+  emergencyContactRelationship: string | null;
+  primaryCareDoctor: string | null;
+  primaryCareDoctorPhone: string | null;
+  insuranceProvider: string | null;
+  insurancePolicyNumber: string | null;
+  pinnedNotes: string | null;
+  photoUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CareProfileListItem = CareProfile;
+
+export type CareProfileSummary = Pick<
+  CareProfile,
+  'id' | 'fullName' | 'isSelf' | 'relationship' | 'dateOfBirth' | 'photoUrl' | 'gender' | 'careSituation' | 'bloodType'
+>;
+
+export type CareProfileCreateInput = {
+  fullName: string;
+  isSelf?: boolean;
+  relationship?: CareProfileRelationship;
+  gender?: CareProfileGender;
+  dateOfBirth?: string;
+  bloodType?: BloodType;
+  medicalConditions?: string[];
+  allergies?: string[];
+  notes?: string;
+  zipCode?: string;
+  careSituation?: CareSituation;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyContactRelationship?: string;
+  primaryCareDoctor?: string;
+  primaryCareDoctorPhone?: string;
+  insuranceProvider?: string;
+  insurancePolicyNumber?: string;
+  pinnedNotes?: string;
+};
+
+export type CareProfileUpdateInput = Partial<CareProfileCreateInput>;
+
+export type CareProfilePhotoResponse = CareProfile;

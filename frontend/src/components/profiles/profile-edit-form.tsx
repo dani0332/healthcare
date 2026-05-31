@@ -1,0 +1,526 @@
+'use client';
+
+import { useMemo, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { useDeleteProfileMutation, useUpdateProfileMutation } from '@/store/api/profilesApi';
+import { profileRoutes } from '@/lib/routes';
+import {
+  bloodTypeOptions,
+  careSituationOptions,
+  profileGenderOptions,
+  profileRelationshipOptions,
+} from '@/lib/profiles';
+import type { CareProfile, CareProfileGender, CareProfileRelationship, CareSituation, BloodType } from '@/types/profiles';
+import { ProfileTagInput } from './profile-tag-input';
+import { ProfilePhotoUploader } from './profile-photo-uploader';
+
+const fieldClass =
+  'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+
+type Props = {
+  profile: CareProfile;
+};
+
+type FormState = {
+  fullName: string;
+  isSelf: boolean;
+  relationship: CareProfileRelationship;
+  gender: CareProfileGender;
+  dateOfBirth: string;
+  bloodType: BloodType;
+  zipCode: string;
+  careSituation: CareSituation;
+  medicalConditions: string[];
+  allergies: string[];
+  notes: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  emergencyContactRelationship: string;
+  primaryCareDoctor: string;
+  primaryCareDoctorPhone: string;
+  insuranceProvider: string;
+  insurancePolicyNumber: string;
+  pinnedNotes: string;
+};
+
+function SectionTitle({ title, description }: { title: string; description?: string }) {
+  return (
+    <div>
+      <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">{title}</h3>
+      {description ? <p className="mt-1 text-xs text-[#5c6d5f]">{description}</p> : null}
+    </div>
+  );
+}
+
+function buildInitialState(profile: CareProfile): FormState {
+  return {
+    fullName: profile.fullName,
+    isSelf: profile.isSelf,
+    relationship: profile.relationship,
+    gender: profile.gender,
+    dateOfBirth: profile.dateOfBirth ?? '',
+    bloodType: profile.bloodType,
+    zipCode: profile.zipCode ?? '',
+    careSituation: profile.careSituation,
+    medicalConditions: profile.medicalConditions,
+    allergies: profile.allergies,
+    notes: profile.notes ?? '',
+    emergencyContactName: profile.emergencyContactName ?? '',
+    emergencyContactPhone: profile.emergencyContactPhone ?? '',
+    emergencyContactRelationship: profile.emergencyContactRelationship ?? '',
+    primaryCareDoctor: profile.primaryCareDoctor ?? '',
+    primaryCareDoctorPhone: profile.primaryCareDoctorPhone ?? '',
+    insuranceProvider: profile.insuranceProvider ?? '',
+    insurancePolicyNumber: profile.insurancePolicyNumber ?? '',
+    pinnedNotes: profile.pinnedNotes ?? '',
+  };
+}
+
+export function ProfileEditForm({ profile }: Props) {
+  const router = useRouter();
+  const [updateProfile, updateState] = useUpdateProfileMutation();
+  const [deleteProfile, deleteState] = useDeleteProfileMutation();
+  const [state, setState] = useState<FormState>(() => buildInitialState(profile));
+  const [zipError, setZipError] = useState<string | null>(null);
+
+  const initialSnapshot = useMemo(() => JSON.stringify(buildInitialState(profile)), [profile]);
+  const currentSnapshot = useMemo(() => JSON.stringify(state), [state]);
+  const hasUnsavedChanges = initialSnapshot !== currentSnapshot;
+  const busy = updateState.isLoading || deleteState.isLoading;
+
+  useEffect(() => {
+    if (!hasUnsavedChanges || updateState.isLoading) return;
+
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    const clickCapture = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest('a');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href');
+      if (!href || href.startsWith('#')) return;
+      const sameOrigin = href.startsWith('/') || href.startsWith(window.location.origin);
+      if (!sameOrigin) return;
+      const confirmed = window.confirm('You have unsaved changes. Leave this page anyway?');
+      if (!confirmed) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    window.addEventListener('beforeunload', beforeUnload);
+    window.addEventListener('click', clickCapture, true);
+
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload);
+      window.removeEventListener('click', clickCapture, true);
+    };
+  }, [hasUnsavedChanges, updateState.isLoading]);
+
+  const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setState((current) => ({ ...current, [key]: value }));
+  };
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setZipError(null);
+
+    const trimmedName = state.fullName.trim();
+    if (!trimmedName) {
+      toast.error('Please enter a full name.');
+      return;
+    }
+
+    const trimmedZip = state.zipCode.trim();
+    if (trimmedZip && !/^\d{5}$/.test(trimmedZip)) {
+      setZipError('Please enter a valid 5-digit ZIP code.');
+      return;
+    }
+
+    try {
+      const updated = await updateProfile({
+        profileId: profile.id,
+        data: {
+          fullName: trimmedName,
+          isSelf: state.isSelf,
+          relationship: state.isSelf ? 'self' : state.relationship,
+          gender: state.gender,
+          dateOfBirth: state.dateOfBirth || undefined,
+          bloodType: state.bloodType,
+          zipCode: trimmedZip || undefined,
+          careSituation: state.careSituation,
+          medicalConditions: state.medicalConditions,
+          allergies: state.allergies,
+          notes: state.notes.trim() || undefined,
+          emergencyContactName: state.emergencyContactName.trim() || undefined,
+          emergencyContactPhone: state.emergencyContactPhone.trim() || undefined,
+          emergencyContactRelationship: state.emergencyContactRelationship.trim() || undefined,
+          primaryCareDoctor: state.primaryCareDoctor.trim() || undefined,
+          primaryCareDoctorPhone: state.primaryCareDoctorPhone.trim() || undefined,
+          insuranceProvider: state.insuranceProvider.trim() || undefined,
+          insurancePolicyNumber: state.insurancePolicyNumber.trim() || undefined,
+          pinnedNotes: state.pinnedNotes.trim() || undefined,
+        },
+      }).unwrap();
+
+      setState(buildInitialState(updated));
+      toast.success('Care profile updated.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not update profile.');
+    }
+  }
+
+  async function handleDeleteProfile() {
+    if (!window.confirm('Delete this care profile? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      await deleteProfile(profile.id).unwrap();
+      toast.success('Care profile deleted.');
+      router.push(profileRoutes.list);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not delete profile.');
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-8">
+      <section className="space-y-4">
+        <SectionTitle
+          title="Profile photo"
+          description="Use Cloudinary-backed storage once your photo settings are configured."
+        />
+        <ProfilePhotoUploader profileId={profile.id} fullName={state.fullName || profile.fullName} currentPhotoUrl={profile.photoUrl} />
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Basic details" />
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="fullName">
+            Full name
+          </label>
+          <input
+            id="fullName"
+            value={state.fullName}
+            onChange={(event) => setField('fullName', event.target.value)}
+            className={fieldClass}
+            autoComplete="name"
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Is this profile for you?</p>
+            <button
+              type="button"
+              onClick={() =>
+                setState((current) => ({
+                  ...current,
+                  isSelf: !current.isSelf,
+                  relationship: current.isSelf ? 'other' : 'self',
+                }))
+              }
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                state.isSelf
+                  ? 'bg-[#7BAE8A] text-white'
+                  : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+              }`}
+            >
+              {state.isSelf ? 'Yes, this is me' : 'No, this is someone I care for'}
+            </button>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="dob">
+              Date of birth
+            </label>
+            <input
+              id="dob"
+              type="date"
+              value={state.dateOfBirth}
+              onChange={(event) => setField('dateOfBirth', event.target.value)}
+              className={fieldClass}
+            />
+          </div>
+        </div>
+
+        {!state.isSelf ? (
+          <div>
+            <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Relationship</p>
+            <select
+              value={state.relationship}
+              onChange={(event) => setField('relationship', event.target.value as CareProfileRelationship)}
+              className={fieldClass}
+            >
+              {profileRelationshipOptions
+                .filter((option) => option.value !== 'self')
+                .map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+            </select>
+          </div>
+        ) : null}
+
+        <div>
+          <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Biological sex</p>
+          <div className="flex flex-wrap gap-2">
+            {profileGenderOptions.map((option) => {
+              const selected = state.gender === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setField('gender', option.value)}
+                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                    selected
+                      ? 'bg-[#7BAE8A] text-white'
+                      : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="bloodType">
+              Blood type
+            </label>
+            <select
+              id="bloodType"
+              value={state.bloodType}
+              onChange={(event) => setField('bloodType', event.target.value as BloodType)}
+              className={fieldClass}
+            >
+              {bloodTypeOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="zipCode">
+              ZIP code
+            </label>
+            <input
+              id="zipCode"
+              value={state.zipCode}
+              onChange={(event) => {
+                setField('zipCode', event.target.value);
+                if (zipError) setZipError(null);
+              }}
+              className={fieldClass}
+              maxLength={5}
+              inputMode="numeric"
+            />
+            {zipError ? <p className="mt-1 text-xs text-[#9b4336]">{zipError}</p> : null}
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Care situation</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {careSituationOptions.map((option) => {
+              const selected = state.careSituation === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setField('careSituation', option.value)}
+                  className={`rounded-2xl border px-4 py-3 text-left text-sm transition ${
+                    selected
+                      ? 'border-[#7BAE8A] bg-[#EBF4EE] text-[#1A2E22]'
+                      : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Health information" />
+        <ProfileTagInput
+          label="Medical conditions"
+          description="Add one condition at a time."
+          values={state.medicalConditions}
+          onChange={(values) => setField('medicalConditions', values)}
+          placeholder="e.g. Type 2 diabetes"
+          accentClassName="bg-[#7BAE8A]"
+        />
+        <ProfileTagInput
+          label="Allergies"
+          description="Add each allergy as a separate tag."
+          values={state.allergies}
+          onChange={(values) => setField('allergies', values)}
+          placeholder="e.g. Penicillin"
+          accentClassName="bg-[#F2A97E]"
+        />
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="notes">
+            Notes
+          </label>
+          <textarea
+            id="notes"
+            rows={4}
+            value={state.notes}
+            onChange={(event) => setField('notes', event.target.value)}
+            className={fieldClass}
+          />
+        </div>
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Emergency contact" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ecName">
+              Contact name
+            </label>
+            <input
+              id="ecName"
+              value={state.emergencyContactName}
+              onChange={(event) => setField('emergencyContactName', event.target.value)}
+              className={fieldClass}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ecPhone">
+              Contact phone
+            </label>
+            <input
+              id="ecPhone"
+              type="tel"
+              value={state.emergencyContactPhone}
+              onChange={(event) => setField('emergencyContactPhone', event.target.value)}
+              className={fieldClass}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ecRel">
+              Relationship
+            </label>
+            <input
+              id="ecRel"
+              value={state.emergencyContactRelationship}
+              onChange={(event) => setField('emergencyContactRelationship', event.target.value)}
+              className={fieldClass}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Medical & insurance" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="pcd">
+              Primary care doctor
+            </label>
+            <input
+              id="pcd"
+              value={state.primaryCareDoctor}
+              onChange={(event) => setField('primaryCareDoctor', event.target.value)}
+              className={fieldClass}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="pcdPhone">
+              Doctor phone
+            </label>
+            <input
+              id="pcdPhone"
+              type="tel"
+              value={state.primaryCareDoctorPhone}
+              onChange={(event) => setField('primaryCareDoctorPhone', event.target.value)}
+              className={fieldClass}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="insProvider">
+              Insurance provider
+            </label>
+            <input
+              id="insProvider"
+              value={state.insuranceProvider}
+              onChange={(event) => setField('insuranceProvider', event.target.value)}
+              className={fieldClass}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="insPolicy">
+              Policy number
+            </label>
+            <input
+              id="insPolicy"
+              value={state.insurancePolicyNumber}
+              onChange={(event) => setField('insurancePolicyNumber', event.target.value)}
+              className={fieldClass}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Pinned notes" />
+        <textarea
+          rows={3}
+          value={state.pinnedNotes}
+          onChange={(event) => setField('pinnedNotes', event.target.value)}
+          className={fieldClass}
+        />
+      </section>
+
+      <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs text-[#5c6d5f]">
+            Profile data is stored behind authenticated access and only visible to authorized account holders.
+          </p>
+          {hasUnsavedChanges && !busy ? (
+            <p className="mt-1 text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => router.push(profileRoutes.detail(profile.id))}
+            className="rounded-full border border-[#e6ddd3] bg-white px-5 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+          >
+            Back to profile
+          </button>
+          <button
+            type="button"
+            onClick={handleDeleteProfile}
+            disabled={busy}
+            className="rounded-full border border-[#c45c4a]/30 bg-white px-5 py-2.5 text-sm font-semibold text-[#9b4336] transition hover:bg-[#fdf4f2] disabled:opacity-60"
+          >
+            {deleteState.isLoading ? 'Deleting…' : 'Delete profile'}
+          </button>
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {updateState.isLoading ? 'Saving…' : 'Update care profile'}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}

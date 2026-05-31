@@ -1,0 +1,118 @@
+'use client';
+
+import Image from 'next/image';
+import { useEffect, useRef, useState } from 'react';
+import { useDeleteProfilePhotoMutation, useUploadProfilePhotoMutation } from '@/store/api/profilesApi';
+import { initialsFromName } from '@/lib/profiles';
+import { toast } from 'sonner';
+
+const MAX_PROFILE_PHOTO_BYTES = 10 * 1024 * 1024;
+
+type Props = {
+  profileId: string;
+  fullName: string;
+  currentPhotoUrl: string | null;
+};
+
+export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl }: Props) {
+  const [photoUrl, setPhotoUrl] = useState<string | null>(currentPhotoUrl);
+  const [uploadPhoto, uploadState] = useUploadProfilePhotoMutation();
+  const [deletePhoto, deleteState] = useDeleteProfilePhotoMutation();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setPhotoUrl(currentPhotoUrl);
+  }, [currentPhotoUrl]);
+
+  const busy = uploadState.isLoading || deleteState.isLoading;
+
+  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (file.size > MAX_PROFILE_PHOTO_BYTES) {
+      toast.error('Profile photo must be under 10MB.');
+      return;
+    }
+
+    try {
+      const result = await uploadPhoto({ profileId, photo: file }).unwrap();
+      setPhotoUrl(result.photoUrl ?? null);
+      toast.success('Profile photo updated.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not upload photo.';
+      toast.error(message);
+    }
+  }
+
+  async function handleDelete() {
+    if (!window.confirm('Remove this profile photo?')) return;
+
+    try {
+      const result = await deletePhoto(profileId).unwrap();
+      setPhotoUrl(result.photoUrl ?? null);
+      toast.success('Profile photo removed.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not remove photo.';
+      toast.error(message);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4 rounded-[1.35rem] border border-[#e8e0d8] bg-[#fbf8f4] p-4 sm:flex-row sm:items-center">
+      <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-[1.35rem] border border-[#e8e0d8] bg-white">
+        {photoUrl ? (
+          <Image
+            src={photoUrl}
+            alt={`${fullName} profile photo`}
+            fill
+            className="object-cover"
+            unoptimized
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-[#ebf4ee] font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#4a7a5c]">
+            {initialsFromName(fullName)}
+          </div>
+        )}
+        {busy ? (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+            <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+          </div>
+        ) : null}
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            disabled={busy}
+            className="rounded-full bg-[#1a2e22] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#274131] disabled:opacity-60"
+          >
+            {photoUrl ? 'Change photo' : 'Upload photo'}
+          </button>
+          {photoUrl ? (
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={busy}
+              className="rounded-full border border-[#e6ddd3] bg-white px-4 py-2 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3] disabled:opacity-60"
+            >
+              Remove photo
+            </button>
+          ) : null}
+        </div>
+        <p className="text-xs text-[#8A9A8D]">JPEG, PNG, or WebP. Maximum 10MB.</p>
+      </div>
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+    </div>
+  );
+}

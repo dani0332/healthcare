@@ -1,0 +1,126 @@
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  OnModuleInit,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { v2 as cloudinary } from 'cloudinary';
+import { Readable } from 'node:stream';
+import { getEnvironment } from '../../config/environment';
+import {
+  ALLOWED_PROFILE_PHOTO_MIME_TYPES,
+  CloudinaryUploadFile,
+  CloudinaryUploadResult,
+  MAX_PROFILE_PHOTO_BYTES,
+} from './types';
+
+@Injectable()
+export class CloudinaryService implements OnModuleInit {
+  private configured = false;
+  private readonly environment = getEnvironment();
+
+  onModuleInit() {
+    const { cloudinaryCloudName, cloudinaryApiKey, cloudinaryApiSecret } = this.environment;
+
+    if (cloudinaryCloudName && cloudinaryApiKey && cloudinaryApiSecret) {
+      cloudinary.config({
+        cloud_name: cloudinaryCloudName,
+        api_key: cloudinaryApiKey,
+        api_secret: cloudinaryApiSecret,
+        secure: true,
+      });
+      this.configured = true;
+    }
+  }
+
+  isConfigured() {
+    return this.configured;
+  }
+
+  assertConfigured() {
+    if (!this.configured) {
+      throw new ServiceUnavailableException(
+        'Cloudinary is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET.',
+      );
+    }
+  }
+
+  validateImageFile(file: CloudinaryUploadFile) {
+    if (!ALLOWED_PROFILE_PHOTO_MIME_TYPES.has(file.mimetype)) {
+      throw new BadRequestException('Only JPEG, PNG, and WebP images are allowed.');
+    }
+
+    if (file.size <= 0) {
+      throw new BadRequestException('The selected image is empty.');
+    }
+
+    if (file.size > MAX_PROFILE_PHOTO_BYTES) {
+      throw new BadRequestException('Image must be under 10MB.');
+    }
+  }
+
+  async uploadImage(
+    file: CloudinaryUploadFile,
+    folder: string,
+    publicIdPrefix: string,
+  ): Promise<CloudinaryUploadResult> {
+    this.assertConfigured();
+    this.validateImageFile(file);
+
+    const publicId = `${publicIdPrefix}-${Date.now()}`;
+
+    return new Promise<CloudinaryUploadResult>((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder,
+          public_id: publicId,
+          overwrite: true,
+          resource_type: 'image',
+          invalidate: true,
+        },
+        (error, result) => {
+          if (error || !result) {
+            reject(new InternalServerErrorException('Could not upload image. Please try again.'));
+            return;
+          }
+
+          resolve({
+            publicId: result.public_id,
+            secureUrl: result.secure_url,
+            bytes: result.bytes ?? file.size,
+            width: result.width ?? undefined,
+            height: result.height ?? undefined,
+          });
+        },
+      );
+
+      Readable.from(file.buffer).pipe(uploadStream);
+    });
+  }
+
+  async destroyImage(publicId: string) {
+    this.assertConfigured();
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: 'image',
+      invalidate: true,
+    });
+  }
+
+  buildImageUrl(publicId: string) {
+    if (!this.configured || !publicId.trim()) {
+      return null;
+    }
+
+    return cloudinary.url(publicId, {
+      secure: true,
+      fetch_format: 'auto',
+      quality: 'auto',
+      width: 320,
+      height: 320,
+      crop: 'fill',
+      gravity: 'face',
+      sign_url: false,
+    });
+  }
+}

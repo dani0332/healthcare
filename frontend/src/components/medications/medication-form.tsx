@@ -1,0 +1,404 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { getMedicationErrorMessage, medicationFrequencyOptions } from '@/lib/medications';
+import { medicationRoutes } from '@/lib/routes';
+import { useCreateMedicationMutation, useUpdateMedicationMutation } from '@/store/api/medicationsApi';
+import type { Medication } from '@/types/medications';
+
+const fieldClass =
+  'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+
+type MedicationFormMode = 'create' | 'edit';
+
+type MedicationEditorState = {
+  name: string;
+  dosage: string;
+  frequency: string;
+  prescribingDoctor: string;
+  pharmacy: string;
+  refillDate: string;
+  refillsRemaining: string;
+  uses: string;
+  sideEffects: string;
+  isActive: boolean;
+  needsReview: boolean;
+};
+
+type Props = {
+  mode: MedicationFormMode;
+  profileId: string;
+  profileName?: string | null;
+  medication?: Medication;
+};
+
+function buildInitialState(medication?: Medication): MedicationEditorState {
+  return {
+    name: medication?.name ?? '',
+    dosage: medication?.dosage ?? '',
+    frequency: medication?.frequency ?? '',
+    prescribingDoctor: medication?.prescribingDoctor ?? '',
+    pharmacy: medication?.pharmacy ?? '',
+    refillDate: medication?.refillDate ?? '',
+    refillsRemaining: medication?.refillsRemaining != null ? String(medication.refillsRemaining) : '',
+    uses: medication?.uses ?? '',
+    sideEffects: medication?.sideEffects ?? '',
+    isActive: medication?.isActive ?? true,
+    needsReview: medication?.needsReview ?? false,
+  };
+}
+
+function SectionTitle({ title, description }: { title: string; description?: string }) {
+  return (
+    <div>
+      <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">{title}</h3>
+      {description ? <p className="mt-1 text-xs text-[#5c6d5f]">{description}</p> : null}
+    </div>
+  );
+}
+
+export function MedicationForm({ mode, profileId, profileName, medication }: Props) {
+  const router = useRouter();
+  const [createMedication, createState] = useCreateMedicationMutation();
+  const [updateMedication, updateState] = useUpdateMedicationMutation();
+  const [state, setState] = useState<MedicationEditorState>(() => buildInitialState(medication));
+
+  const busy = createState.isLoading || updateState.isLoading;
+  const initialSnapshot = useMemo(() => JSON.stringify(buildInitialState(medication)), [medication]);
+  const currentSnapshot = useMemo(() => JSON.stringify(state), [state]);
+  const hasUnsavedChanges = mode === 'edit' ? initialSnapshot !== currentSnapshot : false;
+
+  useEffect(() => {
+    if (mode !== 'edit' || !hasUnsavedChanges || busy) {
+      return;
+    }
+
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    const clickCapture = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest('a');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href');
+      if (!href || href.startsWith('#')) return;
+      const sameOrigin = href.startsWith('/') || href.startsWith(window.location.origin);
+      if (!sameOrigin) return;
+      const confirmed = window.confirm('You have unsaved changes. Leave this page anyway?');
+      if (!confirmed) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    window.addEventListener('beforeunload', beforeUnload);
+    window.addEventListener('click', clickCapture, true);
+
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload);
+      window.removeEventListener('click', clickCapture, true);
+    };
+  }, [busy, hasUnsavedChanges, mode]);
+
+  useEffect(() => {
+    if (medication) {
+      setState(buildInitialState(medication));
+    }
+  }, [medication]);
+
+  function setField<K extends keyof MedicationEditorState>(key: K, value: MedicationEditorState[K]) {
+    setState((current) => ({ ...current, [key]: value }));
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const trimmedName = state.name.trim();
+    if (!trimmedName) {
+      toast.error('Please enter a medication name.');
+      return;
+    }
+
+    const refillsRemaining =
+      state.refillsRemaining.trim().length > 0 ? Number.parseInt(state.refillsRemaining.trim(), 10) : null;
+
+    if (refillsRemaining != null && (Number.isNaN(refillsRemaining) || refillsRemaining < 0 || refillsRemaining > 99)) {
+      toast.error('Refills remaining must be between 0 and 99.');
+      return;
+    }
+
+    const payload = {
+      profileId,
+      name: trimmedName,
+      dosage: state.dosage.trim() || undefined,
+      frequency: state.frequency.trim() || undefined,
+      prescribingDoctor: state.prescribingDoctor.trim() || undefined,
+      pharmacy: state.pharmacy.trim() || undefined,
+      refillDate: state.refillDate.trim() || undefined,
+      refillsRemaining,
+      uses: state.uses.trim() || undefined,
+      sideEffects: state.sideEffects.trim() || undefined,
+      isActive: state.isActive,
+      needsReview: state.needsReview,
+    };
+
+    try {
+      if (mode === 'create') {
+        const created = await createMedication(payload).unwrap();
+        toast.success('Medication saved.');
+        router.push(medicationRoutes.detail(created.id));
+        return;
+      }
+
+      if (!medication) {
+        toast.error('Medication record is missing.');
+        return;
+      }
+
+      const updated = await updateMedication({
+        medicationId: medication.id,
+        data: payload,
+      }).unwrap();
+
+      setState(buildInitialState(updated));
+      toast.success('Medication updated.');
+    } catch (error) {
+      toast.error(getMedicationErrorMessage(error, 'Could not save this medication.'));
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-8">
+      <section className="space-y-4">
+        <SectionTitle
+          title="Medication basics"
+          description={
+            mode === 'create'
+              ? `This medication will be stored under ${profileName ?? 'the selected care profile'}.`
+              : 'Update the medication details without leaving the secure workspace.'
+          }
+        />
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-name">
+            Medication name
+          </label>
+          <input
+            id="med-name"
+            value={state.name}
+            onChange={(event) => setField('name', event.target.value)}
+            className={fieldClass}
+            placeholder="e.g. Metformin"
+            autoComplete="off"
+            required
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-dosage">
+              Dosage
+            </label>
+            <input
+              id="med-dosage"
+              value={state.dosage}
+              onChange={(event) => setField('dosage', event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. 500 mg"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-frequency">
+              Frequency
+            </label>
+            <select
+              id="med-frequency"
+              value={state.frequency}
+              onChange={(event) => setField('frequency', event.target.value)}
+              className={fieldClass}
+            >
+              <option value="">Select frequency…</option>
+              {medicationFrequencyOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Care team & refill planning" description="Keep the doctor, pharmacy, and refill details easy to review." />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-doctor">
+              Prescribing doctor
+            </label>
+            <input
+              id="med-doctor"
+              value={state.prescribingDoctor}
+              onChange={(event) => setField('prescribingDoctor', event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. Dr. Sarah Chen"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-pharmacy">
+              Pharmacy
+            </label>
+            <input
+              id="med-pharmacy"
+              value={state.pharmacy}
+              onChange={(event) => setField('pharmacy', event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. CVS Main Street"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-refill-date">
+              Refill date
+            </label>
+            <input
+              id="med-refill-date"
+              type="date"
+              value={state.refillDate}
+              onChange={(event) => setField('refillDate', event.target.value)}
+              className={fieldClass}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-refills-remaining">
+              Refills remaining
+            </label>
+            <input
+              id="med-refills-remaining"
+              type="number"
+              min={0}
+              max={99}
+              step={1}
+              value={state.refillsRemaining}
+              onChange={(event) => setField('refillsRemaining', event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. 3"
+            />
+            <p className="mt-1 text-xs text-[#5C6D5F]">Track the number of refills left on the prescription.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Notes for caregivers" description="Capture what the medication is for and any side effects worth watching." />
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-uses">
+            Uses
+          </label>
+          <textarea
+            id="med-uses"
+            rows={4}
+            value={state.uses}
+            onChange={(event) => setField('uses', event.target.value)}
+            className={fieldClass}
+            placeholder="What this medication is for..."
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-side-effects">
+            Side effects
+          </label>
+          <textarea
+            id="med-side-effects"
+            rows={4}
+            value={state.sideEffects}
+            onChange={(event) => setField('sideEffects', event.target.value)}
+            className={fieldClass}
+            placeholder="Known side effects or caregiver reminders..."
+          />
+        </div>
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Status" description="Inactive medications stay in the record but will not appear as currently active." />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Medication status</p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { label: 'Active', value: true },
+                { label: 'Inactive', value: false },
+              ].map((option) => {
+                const selected = state.isActive === option.value;
+                return (
+                  <button
+                    key={option.label}
+                    type="button"
+                    onClick={() => setField('isActive', option.value)}
+                    className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                      selected ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Review marker</p>
+            <button
+              type="button"
+              onClick={() => setField('needsReview', !state.needsReview)}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                state.needsReview
+                  ? 'bg-[#F2A97E] text-white'
+                  : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+              }`}
+            >
+              {state.needsReview ? 'Needs follow-up' : 'No review flag'}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs text-[#5c6d5f]">Medication data stays behind authenticated, owner-checked care profile access.</p>
+          {mode === 'edit' && hasUnsavedChanges && !busy ? (
+            <p className="mt-1 text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {mode === 'edit' && medication ? (
+            <Link
+              href={medicationRoutes.detail(medication.id)}
+              className="rounded-full border border-[#e6ddd3] bg-white px-5 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+            >
+              Back to medication
+            </Link>
+          ) : null}
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {busy ? 'Saving…' : mode === 'create' ? 'Save medication' : 'Update medication'}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}

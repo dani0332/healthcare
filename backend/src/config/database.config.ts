@@ -1,0 +1,82 @@
+import { ConfigService } from '@nestjs/config';
+import { TypeOrmModuleAsyncOptions, TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { DataSourceOptions } from 'typeorm';
+import { assertDatabaseEnvironment, ConfigLike, getEnvironment } from './environment';
+
+type DatabaseCoreOptions = {
+  type: 'postgres';
+  url?: string;
+  host?: string;
+  port?: number;
+  username?: string;
+  password?: string;
+  database?: string;
+  synchronize: boolean;
+  logging: boolean;
+  migrationsRun: false;
+  migrations: string[];
+  entities: string[];
+  subscribers: string[];
+  ssl: false | { rejectUnauthorized: boolean };
+};
+
+function normalizeDatabaseUrl(databaseUrl: string) {
+  if (!databaseUrl) {
+    return databaseUrl;
+  }
+
+  try {
+    const url = new URL(databaseUrl);
+    url.searchParams.delete('sslmode');
+    url.searchParams.delete('ssl');
+    url.searchParams.delete('sslaccept');
+    url.searchParams.delete('sslrootcert');
+    return url.toString();
+  } catch {
+    return databaseUrl;
+  }
+}
+
+function createDatabaseCoreOptions(config: ConfigLike): DatabaseCoreOptions {
+  assertDatabaseEnvironment(config);
+
+  const env = getEnvironment();
+  const databaseUrl = normalizeDatabaseUrl(config.get<string>('DATABASE_URL') ?? env.databaseUrl);
+  const sslEnabled = (config.get<string>('DATABASE_SSL') ?? String(env.databaseSsl)).toLowerCase() === 'true';
+  const loggingEnabled = (config.get<string>('DATABASE_LOGGING') ?? String(env.databaseLogging)).toLowerCase() === 'true';
+
+  return {
+    type: 'postgres',
+    url: databaseUrl || undefined,
+    host: databaseUrl ? undefined : config.get<string>('DATABASE_HOST') ?? env.databaseHost,
+    port: databaseUrl ? undefined : Number(config.get<string>('DATABASE_PORT') ?? env.databasePort),
+    username: databaseUrl ? undefined : config.get<string>('DATABASE_USERNAME') ?? env.databaseUsername,
+    password: databaseUrl ? undefined : config.get<string>('DATABASE_PASSWORD') ?? env.databasePassword,
+    database: databaseUrl ? undefined : config.get<string>('DATABASE_NAME') ?? env.databaseName,
+    synchronize: env.nodeEnv !== 'production',
+    logging: loggingEnabled,
+    migrationsRun: false,
+    migrations: ['src/database/migrations/*.ts', 'dist/database/migrations/*.js'],
+    entities: ['src/**/*.entity.ts', 'dist/**/*.entity.js'],
+    subscribers: ['src/**/*.subscriber.ts', 'dist/**/*.subscriber.js'],
+    ssl: sslEnabled ? { rejectUnauthorized: false } : false,
+  };
+}
+
+export function buildDatabaseOptions(config: ConfigService): TypeOrmModuleOptions {
+  const { entities: _entities, subscribers: _subscribers, migrations: _migrations, ...rest } = createDatabaseCoreOptions(config);
+
+  return {
+    ...rest,
+    autoLoadEntities: true,
+  };
+}
+
+export function buildDataSourceOptions(config: ConfigLike): DataSourceOptions {
+  return createDatabaseCoreOptions(config);
+}
+
+export const databaseConfig = (): TypeOrmModuleAsyncOptions => ({
+  inject: [ConfigService],
+  useFactory: (config: ConfigService) => buildDatabaseOptions(config),
+});

@@ -1,0 +1,86 @@
+import 'dotenv/config';
+import 'reflect-metadata';
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { DataSource } from 'typeorm';
+import compression from 'compression';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import { Request, Response } from 'express';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { AppModule } from './app.module';
+import { getEnvironment } from './config/environment';
+
+async function bootstrap() {
+  const logger = new Logger('Bootstrap');
+  const environment = getEnvironment();
+  const app = await NestFactory.create(AppModule, { cors: false });
+
+  app.setGlobalPrefix('api/v1');
+  app.use(helmet());
+  app.use(compression());
+  app.use(cookieParser());
+  app.enableCors({
+    origin: environment.frontendUrl.split(',').map((origin) => origin.trim()),
+    credentials: true,
+  });
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: {
+        enableImplicitConversion: true,
+      },
+    }),
+  );
+
+  app.getHttpAdapter().getInstance().get('/health', (_request: Request, response: Response) => {
+    response.status(200).json({ status: 'ok' });
+  });
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('KinCare API')
+    .setDescription('KinCare backend API for secure healthcare coordination.')
+    .setVersion('v1')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+      },
+      'access-token',
+    )
+    .build();
+
+  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('docs', app, swaggerDocument);
+
+  try {
+    await app.listen(environment.port);
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && (error as NodeJS.ErrnoException).code === 'EADDRINUSE') {
+      logger.error(
+        `Port ${environment.port} is already in use. A previous KinCare backend instance is still running. Stop the old process or rerun the dev command after cleanup.`,
+      );
+      process.exit(1);
+    }
+
+    throw error;
+  }
+
+  const dataSource = app.get(DataSource);
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await dataSource.query('SELECT 1');
+    logger.log(`Database connection: connected (${dataSource.options.type})`);
+  } catch (error) {
+    logger.error(`Database connection check failed: ${(error as Error).message}`);
+  }
+
+  logger.log(`API base URL: http://localhost:${environment.port}/api/v1`);
+  logger.log(`Swagger docs: http://localhost:${environment.port}/docs`);
+}
+
+void bootstrap();

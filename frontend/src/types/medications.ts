@@ -1,0 +1,44 @@
+export type Medication = {
+  id: string;
+  profileId: string;
+  profileName: string | null;
+  name: string;
+  dosage: string | null;
+  frequency: string | null;
+  prescribingDoctor: string | null;
+  pharmacy: string | null;
+  refillDate: string | null;
+  refillsRemaining: number | null;
+  uses: string | null;
+  sideEffects: string | null;
+  isActive: boolean;
+  needsReview: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MedicationCreateInput = {
+  profileId: string;
+  name: string;
+  dosage?: string;
+  frequency?: string;
+  prescribingDoctor?: string;
+  pharmacy?: string;
+  refillDate?: string;
+  refillsRemaining?: number | null;
+  uses?: string;
+  sideEffects?: string;
+  isActive?: boolean;
+  needsReview?: boolean;
+};
+
+export type MedicationUpdateInput = Partial<MedicationCreateInput>;
+
+export type MedicationStatusInput = {
+  isActive: boolean;
+};
+
+export type MedicationQuery = {
+  profileId?: string;
+  isActive?: boolean;
+};

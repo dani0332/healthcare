@@ -1,0 +1,366 @@
+import { ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { EntityManager, IsNull, Repository } from 'typeorm';
+import { TermsAcceptanceEntity } from './entities/terms-acceptance.entity';
+import { UserGuideProgressEntity } from './entities/user-guide-progress.entity';
+import { UserPreferencesEntity } from './entities/user-preferences.entity';
+import { SecurityTokenPurpose, UserMode, UserPlan } from './entities/user.enums';
+import { UserSecurityTokenEntity } from './entities/user-security-token.entity';
+import { UserEntity } from './entities/user.entity';
+import { mapUserProfile } from './users.mapper';
+import { UpdateGuideProgressDtoInput, UpdateMeDtoInput, UpdatePreferencesDtoInput, UserProfileResponse } from './types/users.types';
+import { normalizeEmail } from '../auth/auth.utils';
+
+@Injectable()
+export class UsersService {
+  constructor(
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
+    @InjectRepository(UserPreferencesEntity)
+    private readonly preferencesRepository: Repository<UserPreferencesEntity>,
+    @InjectRepository(UserGuideProgressEntity)
+    private readonly guideProgressRepository: Repository<UserGuideProgressEntity>,
+    @InjectRepository(TermsAcceptanceEntity)
+    private readonly termsAcceptanceRepository: Repository<TermsAcceptanceEntity>,
+    @InjectRepository(UserSecurityTokenEntity)
+    private readonly securityTokenRepository: Repository<UserSecurityTokenEntity>,
+  ) {}
+
+  async createUser(input: { email: string; passwordHash: string; fullName: string; plan?: UserPlan; isAdmin?: boolean }): Promise<UserEntity> {
+    const email = normalizeEmail(input.email);
+    const existing = await this.userRepository.findOne({ where: { email } });
+
+    if (existing) {
+      throw new ConflictException('Email address is already registered.');
+    }
+
+    return this.userRepository.manager.transaction(async (manager) => {
+      const userRepo = manager.getRepository(UserEntity);
+      const preferencesRepo = manager.getRepository(UserPreferencesEntity);
+      const guideProgressRepo = manager.getRepository(UserGuideProgressEntity);
+
+      const user = userRepo.create({
+        email,
+        passwordHash: input.passwordHash,
+        fullName: input.fullName.trim(),
+        plan: input.plan ?? UserPlan.ESSENTIAL,
+        isAdmin: input.isAdmin ?? false,
+        emailVerified: false,
+        emailVerifiedAt: null,
+        mfaEnabled: false,
+        mfaSecret: null,
+        mfaBackupCodesHash: null,
+        stripeCustomerId: null,
+        stripeSubscriptionId: null,
+        lastLoginAt: null,
+        loginIp: null,
+        deletionRequestedAt: null,
+        deletionDueAt: null,
+        credentialsUpdatedAt: new Date(),
+      });
+
+      const created = await userRepo.save(user);
+
+      await preferencesRepo.save(
+        preferencesRepo.create({
+          userId: created.id,
+          mode: UserMode.CAREGIVER,
+          notificationSettings: {},
+          primaryConcern: null,
+          onboardingCompleted: false,
+          onboardingChecklistDismissed: false,
+        }),
+      );
+
+      await guideProgressRepo.save(
+        guideProgressRepo.create({
+          userId: created.id,
+          currentStep: 'welcome',
+          completedSteps: [],
+          lastRoute: null,
+        }),
+      );
+
+      const createdUser = await this.findById(created.id, { includeSensitive: true, manager });
+      if (!createdUser) {
+        throw new InternalServerErrorException('Failed to create user.');
+      }
+
+      return createdUser;
+    });
+  }
+
+  async findByEmail(
+    email: string,
+    options?: { includeSensitive?: boolean; manager?: EntityManager },
+  ): Promise<UserEntity | null> {
+    const repo = options?.manager?.getRepository(UserEntity) ?? this.userRepository;
+    const query = repo
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.preferences', 'preferences')
+      .leftJoinAndSelect('user.guideProgress', 'guideProgress')
+      .leftJoinAndSelect('user.termsAcceptances', 'termsAcceptances');
+
+    if (options?.includeSensitive) {
+      query.addSelect('user.passwordHash');
+      query.addSelect('user.mfaSecret');
+      query.addSelect('user.mfaBackupCodesHash');
+    }
+
+    return query.where('LOWER(user.email) = LOWER(:email)', { email: normalizeEmail(email) }).getOne();
+  }
+
+  async findById(
+    id: string,
+    options?: { includeSensitive?: boolean; manager?: EntityManager },
+  ): Promise<UserEntity | null> {
+    const repo = options?.manager?.getRepository(UserEntity) ?? this.userRepository;
+    const query = repo
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.preferences', 'preferences')
+      .leftJoinAndSelect('user.guideProgress', 'guideProgress')
+      .leftJoinAndSelect('user.termsAcceptances', 'termsAcceptances');
+
+    if (options?.includeSensitive) {
+      query.addSelect('user.passwordHash');
+      query.addSelect('user.mfaSecret');
+      query.addSelect('user.mfaBackupCodesHash');
+    }
+
+    return query.where('user.id = :id', { id }).getOne();
+  }
+
+  async requireById(
+    id: string,
+    options?: { includeSensitive?: boolean; manager?: EntityManager },
+  ): Promise<UserEntity> {
+    const user = await this.findById(id, options);
+    if (!user) {
+      throw new NotFoundException('User not found.');
+    }
+
+    return user;
+  }
+
+  async getMe(userId: string): Promise<UserProfileResponse> {
+    const user = await this.requireById(userId);
+    return mapUserProfile(user);
+  }
+
+  async updateMe(userId: string, dto: UpdateMeDtoInput): Promise<UserProfileResponse> {
+    const user = await this.requireById(userId);
+    user.fullName = dto.fullName?.trim() ?? user.fullName;
+    const saved = await this.userRepository.save(user);
+    return mapUserProfile(await this.requireById(saved.id));
+  }
+
+  async getPreferences(userId: string) {
+    const user = await this.requireById(userId);
+    return user.preferences;
+  }
+
+  async updatePreferences(userId: string, dto: UpdatePreferencesDtoInput) {
+    const preferences = await this.preferencesRepository.findOne({ where: { userId } });
+
+    if (!preferences) {
+      const created = this.preferencesRepository.create({
+        userId,
+        mode: dto.mode ?? UserMode.CAREGIVER,
+        notificationSettings: dto.notificationSettings ?? {},
+        primaryConcern: dto.primaryConcern ?? null,
+        onboardingCompleted: dto.onboardingCompleted ?? false,
+        onboardingChecklistDismissed: dto.onboardingChecklistDismissed ?? false,
+      });
+      return this.preferencesRepository.save(created);
+    }
+
+    if (dto.mode !== undefined) {
+      preferences.mode = dto.mode;
+    }
+
+    if (dto.notificationSettings !== undefined) {
+      preferences.notificationSettings = dto.notificationSettings;
+    }
+
+    if (dto.primaryConcern !== undefined) {
+      preferences.primaryConcern = dto.primaryConcern;
+    }
+
+    if (dto.onboardingCompleted !== undefined) {
+      preferences.onboardingCompleted = dto.onboardingCompleted;
+    }
+
+    if (dto.onboardingChecklistDismissed !== undefined) {
+      preferences.onboardingChecklistDismissed = dto.onboardingChecklistDismissed;
+    }
+
+    return this.preferencesRepository.save(preferences);
+  }
+
+  async getGuideProgress(userId: string) {
+    const user = await this.requireById(userId);
+    return user.guideProgress;
+  }
+
+  async updateGuideProgress(userId: string, dto: UpdateGuideProgressDtoInput) {
+    const progress = await this.guideProgressRepository.findOne({ where: { userId } });
+
+    if (!progress) {
+      return this.guideProgressRepository.save(
+        this.guideProgressRepository.create({
+          userId,
+          currentStep: dto.currentStep ?? 'welcome',
+          completedSteps: dto.completedSteps ?? [],
+          lastRoute: dto.lastRoute ?? null,
+        }),
+      );
+    }
+
+    if (dto.currentStep !== undefined) {
+      progress.currentStep = dto.currentStep;
+    }
+
+    if (dto.completedSteps !== undefined) {
+      progress.completedSteps = dto.completedSteps;
+    }
+
+    if (dto.lastRoute !== undefined) {
+      progress.lastRoute = dto.lastRoute;
+    }
+
+    return this.guideProgressRepository.save(progress);
+  }
+
+  async acceptTerms(userId: string, termsVersion: string, ipAddress?: string | null) {
+    const acceptance = this.termsAcceptanceRepository.create({
+      userId,
+      termsVersion,
+      ipAddress: ipAddress ?? null,
+    });
+
+    return this.termsAcceptanceRepository.save(acceptance);
+  }
+
+  async hasAcceptedTermsVersion(userId: string, termsVersion: string) {
+    const acceptance = await this.termsAcceptanceRepository.findOne({
+      where: {
+        userId,
+        termsVersion,
+      },
+    });
+
+    return Boolean(acceptance);
+  }
+
+  async createSecurityToken(
+    userId: string,
+    purpose: SecurityTokenPurpose,
+    tokenHash: string,
+    expiresAt: Date,
+    metadata: Record<string, unknown> = {},
+  ) {
+    await this.securityTokenRepository.delete({ userId, purpose });
+
+    const token = this.securityTokenRepository.create({
+      userId,
+      purpose,
+      tokenHash,
+      expiresAt,
+      consumedAt: null,
+      metadata,
+    });
+
+    return this.securityTokenRepository.save(token);
+  }
+
+  async findSecurityToken(userId: string, purpose: SecurityTokenPurpose, tokenHash: string) {
+    return this.securityTokenRepository.findOne({
+      where: {
+        userId,
+        purpose,
+        tokenHash,
+        consumedAt: IsNull(),
+      },
+    });
+  }
+
+  async findSecurityTokenByHash(purpose: SecurityTokenPurpose, tokenHash: string) {
+    return this.securityTokenRepository.findOne({
+      where: {
+        purpose,
+        tokenHash,
+        consumedAt: IsNull(),
+      },
+    });
+  }
+
+  async consumeSecurityToken(id: string) {
+    const token = await this.securityTokenRepository.findOne({ where: { id } });
+    if (!token) {
+      throw new NotFoundException('Security token not found.');
+    }
+
+    token.consumedAt = new Date();
+    return this.securityTokenRepository.save(token);
+  }
+
+  async deleteSecurityTokens(userId: string, purpose?: SecurityTokenPurpose) {
+    return this.securityTokenRepository.delete(purpose ? { userId, purpose } : { userId });
+  }
+
+  async updateCredentialsTimestamp(userId: string) {
+    await this.userRepository.update({ id: userId }, { credentialsUpdatedAt: new Date() });
+  }
+
+  async updateMfaSecret(userId: string, encryptedSecret: string | null, backupCodesHash: string[] | null, enabled: boolean) {
+    await this.userRepository.update(
+      { id: userId },
+      {
+        mfaSecret: encryptedSecret,
+        mfaBackupCodesHash: backupCodesHash,
+        mfaEnabled: enabled,
+      },
+    );
+    return this.requireById(userId, { includeSensitive: true });
+  }
+
+  async updatePassword(userId: string, passwordHash: string) {
+    await this.userRepository.update(
+      { id: userId },
+      {
+        passwordHash,
+        credentialsUpdatedAt: new Date(),
+      },
+    );
+  }
+
+  async updateLoginMetadata(userId: string, metadata: { lastLoginAt: Date; loginIp: string | null }) {
+    await this.userRepository.update(
+      { id: userId },
+      {
+        lastLoginAt: metadata.lastLoginAt,
+        loginIp: metadata.loginIp,
+      },
+    );
+  }
+
+  async updateEmailVerification(userId: string) {
+    await this.userRepository.update(
+      { id: userId },
+      {
+        emailVerified: true,
+        emailVerifiedAt: new Date(),
+      },
+    );
+  }
+
+  async setAdminStatus(userId: string, isAdmin: boolean) {
+    await this.userRepository.update(
+      { id: userId },
+      {
+        isAdmin,
+        credentialsUpdatedAt: new Date(),
+      },
+    );
+  }
+}

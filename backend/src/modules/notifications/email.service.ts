@@ -1,0 +1,181 @@
+import { Injectable, Logger } from '@nestjs/common';
+import nodemailer, { Transporter } from 'nodemailer';
+import { getEnvironment } from '../../config/environment';
+
+type AuthEmailInput = {
+  to: string;
+  name?: string | null;
+  link: string;
+  verificationCode?: string;
+  subject: string;
+  heading: string;
+  intro: string;
+  actionText: string;
+  footerNote: string;
+};
+
+const PLACEHOLDER_SENDGRID_KEY_PREFIX = 'YOUR_';
+const PLACEHOLDER_SENDGRID_FROM = 'KinCare <verified-sender@yourdomain.com>';
+
+@Injectable()
+export class EmailService {
+  private readonly logger = new Logger(EmailService.name);
+  private readonly env = getEnvironment();
+  private transporter: Transporter | null = null;
+
+  private hasRealSendgridKey() {
+    return Boolean(this.env.sendgridApiKey) && !this.env.sendgridApiKey.startsWith(PLACEHOLDER_SENDGRID_KEY_PREFIX);
+  }
+
+  private getFromAddress() {
+    const candidate = this.env.mailFrom || this.env.sendgridFromEmail || '';
+
+    if (!candidate) {
+      return null;
+    }
+
+    if (candidate === PLACEHOLDER_SENDGRID_FROM) {
+      return null;
+    }
+
+    return candidate;
+  }
+
+  private ensureTransporter() {
+    if (this.transporter || this.env.mailDisabled) {
+      return this.transporter;
+    }
+
+    if (this.hasRealSendgridKey()) {
+      this.transporter = nodemailer.createTransport({
+        host: 'smtp.sendgrid.net',
+        port: this.env.mailPort,
+        secure: this.env.mailSecure,
+        auth: {
+          user: 'apikey',
+          pass: this.env.sendgridApiKey,
+        },
+        tls: this.env.mailIgnoreTls ? { rejectUnauthorized: false } : undefined,
+      });
+      return this.transporter;
+    }
+
+    if (this.env.mailHost) {
+      this.transporter = nodemailer.createTransport({
+        host: this.env.mailHost,
+        port: this.env.mailPort,
+        secure: this.env.mailSecure,
+        auth: this.env.mailUser && this.env.mailPassword ? { user: this.env.mailUser, pass: this.env.mailPassword } : undefined,
+        tls: this.env.mailIgnoreTls ? { rejectUnauthorized: false } : undefined,
+      });
+      return this.transporter;
+    }
+
+    return this.transporter;
+  }
+
+  private buildHtmlEmail(input: AuthEmailInput) {
+    const escapedHeading = input.heading;
+    const escapedIntro = input.intro;
+    const escapedActionText = input.actionText;
+    const escapedFooterNote = input.footerNote;
+    const verificationCode = input.verificationCode?.trim();
+
+    return `
+      <div style="font-family: Arial, sans-serif; background:#f8fafc; padding:24px; color:#0f172a;">
+        <div style="max-width:640px; margin:0 auto; background:#ffffff; border-radius:16px; padding:32px; border:1px solid #e2e8f0;">
+          <h1 style="margin:0 0 16px; font-size:24px;">${escapedHeading}</h1>
+          <p style="font-size:16px; line-height:1.6; margin:0 0 24px;">${escapedIntro}</p>
+          ${verificationCode ? `
+            <div style="margin:0 0 24px; padding:18px 20px; border-radius:12px; border:1px solid #cbd5e1; background:#f8fafc;">
+              <p style="margin:0 0 8px; font-size:13px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#334155;">Your verification code</p>
+              <div style="font-size:28px; font-weight:700; letter-spacing:0.24em; color:#0f172a;">${verificationCode}</div>
+            </div>
+          ` : ''}
+          <p style="margin:0 0 28px;">
+            <a href="${input.link}" style="display:inline-block; background:#0f766e; color:#ffffff; text-decoration:none; padding:14px 24px; border-radius:10px; font-weight:600;">
+              ${escapedActionText}
+            </a>
+          </p>
+          <p style="font-size:14px; line-height:1.6; color:#475569; margin:0 0 12px;">${escapedFooterNote}</p>
+          <p style="font-size:12px; color:#64748b; margin:0;">If the button does not work, paste this URL into your browser:</p>
+          <p style="font-size:12px; word-break:break-all; color:#334155;">${input.link}</p>
+        </div>
+      </div>
+    `;
+  }
+
+  private async deliver(input: AuthEmailInput) {
+    const transporter = this.ensureTransporter();
+    const from = this.getFromAddress();
+
+    if (!from) {
+      this.logger.warn(`[MAIL PREVIEW] To: ${input.to} Subject: ${input.subject} Link: ${input.link}`);
+      return;
+    }
+
+    if (!transporter) {
+      this.logger.warn(`[MAIL PREVIEW] To: ${input.to} Subject: ${input.subject} Link: ${input.link}`);
+      return;
+    }
+
+    await transporter.sendMail({
+      from,
+      to: input.to,
+      subject: input.subject,
+      text: [
+        input.heading,
+        '',
+        input.intro,
+        input.verificationCode ? `Verification code: ${input.verificationCode}` : null,
+        `Action: ${input.link}`,
+        '',
+        input.footerNote,
+      ]
+        .filter((line): line is string => Boolean(line))
+        .join('\n'),
+      html: this.buildHtmlEmail(input),
+    });
+  }
+
+  async sendVerificationEmail(to: string, name: string | null, verificationCode: string, link: string) {
+    await this.deliver({
+      to,
+      name,
+      link,
+      verificationCode,
+      subject: `${this.env.appName} - Verify your email`,
+      heading: 'Verify your email address',
+      intro: `Hi${name ? ` ${name}` : ''}, enter the code below to activate your account.`,
+      actionText: 'Open verification page',
+      footerNote: 'This verification code is for account security and will expire automatically.',
+    });
+  }
+
+  async sendPasswordResetEmail(to: string, name: string | null, link: string) {
+    await this.deliver({
+      to,
+      name,
+      link,
+      subject: `${this.env.appName} - Reset your password`,
+      heading: 'Reset your password',
+      intro: `Hi${name ? ` ${name}` : ''}, we received a request to reset your password.`,
+      actionText: 'Reset password',
+      footerNote: 'If you did not request this reset, you can safely ignore this email.',
+    });
+  }
+
+  async sendPasswordChangedEmail(to: string, name: string | null) {
+    const link = this.env.frontendUrl;
+    await this.deliver({
+      to,
+      name,
+      link,
+      subject: `${this.env.appName} - Password changed`,
+      heading: 'Your password was changed',
+      intro: `Hi${name ? ` ${name}` : ''}, your account password has been successfully updated.`,
+      actionText: 'Open app',
+      footerNote: 'If this change was not made by you, contact support immediately.',
+    });
+  }
+}

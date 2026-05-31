@@ -1,0 +1,97 @@
+import axios from 'axios';
+import type {
+  BaseQueryApi,
+  BaseQueryFn,
+} from '@reduxjs/toolkit/query';
+import { apiClient, readApiMessage } from '@/lib/api-client';
+
+export type AxiosBaseQueryArgs = {
+  url: string;
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  data?: unknown;
+  params?: unknown;
+  headers?: Record<string, string>;
+};
+
+export type AxiosBaseQueryError = {
+  status: number;
+  data: unknown;
+  message: string;
+};
+
+const refreshableMethods = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
+
+const nonRefreshableUrls = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/logout',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/refresh',
+]);
+
+function toError(error: unknown): AxiosBaseQueryError {
+  if (axios.isAxiosError(error)) {
+    const status = error.response?.status ?? 500;
+    const data = error.response?.data;
+    const message = readApiMessage(data) ?? error.message ?? 'Request failed.';
+    return { status, data, message };
+  }
+
+  if (error instanceof Error) {
+    return { status: 500, data: undefined, message: error.message || 'Request failed.' };
+  }
+
+  return { status: 500, data: undefined, message: 'Request failed.' };
+}
+
+async function refreshSession(api: BaseQueryApi) {
+  await apiClient.post('/auth/refresh');
+
+  if (api.signal.aborted) {
+    throw new Error('Request cancelled.');
+  }
+}
+
+export const axiosBaseQuery =
+  (): BaseQueryFn<AxiosBaseQueryArgs, unknown, AxiosBaseQueryError> =>
+  async (args, api) => {
+    const method = args.method ?? 'GET';
+
+    if (!refreshableMethods.has(method)) {
+      return { error: { status: 405, data: undefined, message: 'Unsupported method.' } };
+    }
+
+    try {
+      const response = await apiClient.request({
+        url: args.url,
+        method,
+        data: args.data,
+        params: args.params,
+        headers: args.headers,
+      });
+
+      return { data: response.data };
+    } catch (error) {
+      const baseError = toError(error);
+
+      if (baseError.status === 401 && !nonRefreshableUrls.has(args.url)) {
+        try {
+          await refreshSession(api);
+          const retry = await apiClient.request({
+            url: args.url,
+            method,
+            data: args.data,
+            params: args.params,
+            headers: args.headers,
+          });
+
+          return { data: retry.data };
+        } catch (refreshError) {
+          return { error: toError(refreshError) };
+        }
+      }
+
+      return { error: baseError };
+    }
+  };
