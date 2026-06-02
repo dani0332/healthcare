@@ -23,6 +23,7 @@ export enum TermsAcceptanceStatus {
 
 export enum SecurityTokenPurpose {
   EMAIL_VERIFICATION = 'email_verification',
+  LOGIN_VERIFICATION = 'login_verification',
   PASSWORD_RESET = 'password_reset',
   MFA_RECOVERY = 'mfa_recovery',
 }

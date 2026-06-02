@@ -28,7 +28,7 @@ const frequencyOptions = ['', 'Once daily', 'Twice daily', 'Three times daily', 
 export function MedicationStepForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { state, isLoading, isSaving, saveState } = useOnboardingStep('medication', onboardingRoutes.medication);
+  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('medication', onboardingRoutes.medication);
   const [createMedication, createMedicationMeta] = useCreateMedicationMutation();
   const [medications, setMedications] = useState<MedicationDraft[]>([{ ...emptyMedication }]);
   const [error, setError] = useState<string | null>(null);
@@ -49,12 +49,15 @@ export function MedicationStepForm() {
 
   const pending = isSaving || createMedicationMeta.isLoading;
 
-  async function finishFlow(medicationState: 'created' | 'skipped') {
-    await saveState({
-      currentStep: 'done',
-      lastRoute: `${onboardingRoutes.done}?profileId=${encodeURIComponent(profileId)}&medication=${medicationState}`,
-      completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'medication'),
-    });
+  function finishFlow(medicationState: 'created' | 'skipped') {
+    saveStateInBackground(
+      {
+        currentStep: 'done',
+        lastRoute: `${onboardingRoutes.done}?profileId=${encodeURIComponent(profileId)}&medication=${medicationState}`,
+        completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'medication'),
+      },
+      'We could not save your onboarding progress right now.',
+    );
 
     router.push(
       `${onboardingRoutes.done}?profileId=${encodeURIComponent(profileId)}&profile=created&medication=${medicationState}`,
@@ -81,7 +84,7 @@ export function MedicationStepForm() {
         }).unwrap();
       }
 
-      await finishFlow(rows.length > 0 ? 'created' : 'skipped');
+      finishFlow(rows.length > 0 ? 'created' : 'skipped');
     } catch {
       setError('We could not save the medication setup right now.');
       toast.error('We could not save the medication setup right now.');
@@ -105,7 +108,7 @@ export function MedicationStepForm() {
           </button>
           <button
             type="button"
-            onClick={() => void finishFlow('skipped')}
+            onClick={() => finishFlow('skipped')}
             className="block w-full text-center text-sm text-[#5C6D5F] transition hover:text-[#1A2E22]"
           >
             Skip for now

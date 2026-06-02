@@ -1,0 +1,309 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { buildAppointmentTimestamp, getAppointmentErrorMessage, splitAppointmentTimestamp } from '@/lib/appointments';
+import { appointmentRoutes } from '@/lib/routes';
+import { useCreateAppointmentMutation, useUpdateAppointmentMutation } from '@/store/api/appointmentsApi';
+import type { Appointment } from '@/types/appointments';
+
+const fieldClass =
+  'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+
+type AppointmentFormMode = 'create' | 'edit';
+
+type AppointmentEditorState = {
+  title: string;
+  doctorName: string;
+  specialty: string;
+  location: string;
+  appointmentDate: string;
+  appointmentTime: string;
+  notes: string;
+};
+
+type Props = {
+  mode: AppointmentFormMode;
+  profileId: string;
+  profileName?: string | null;
+  appointment?: Appointment;
+};
+
+function buildInitialState(appointment?: Appointment): AppointmentEditorState {
+  const split = splitAppointmentTimestamp(appointment?.appointmentDate);
+
+  return {
+    title: appointment?.title ?? '',
+    doctorName: appointment?.doctorName ?? '',
+    specialty: appointment?.specialty ?? '',
+    location: appointment?.location ?? '',
+    appointmentDate: split.date,
+    appointmentTime: split.time,
+    notes: appointment?.notes ?? '',
+  };
+}
+
+function SectionTitle({ title, description }: { title: string; description?: string }) {
+  return (
+    <div>
+      <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">{title}</h3>
+      {description ? <p className="mt-1 text-xs text-[#5c6d5f]">{description}</p> : null}
+    </div>
+  );
+}
+
+export function AppointmentForm({ mode, profileId, profileName, appointment }: Props) {
+  const router = useRouter();
+  const [createAppointment, createState] = useCreateAppointmentMutation();
+  const [updateAppointment, updateState] = useUpdateAppointmentMutation();
+  const [state, setState] = useState<AppointmentEditorState>(() => buildInitialState(appointment));
+
+  const busy = createState.isLoading || updateState.isLoading;
+  const initialSnapshot = useMemo(() => JSON.stringify(buildInitialState(appointment)), [appointment]);
+  const currentSnapshot = useMemo(() => JSON.stringify(state), [state]);
+  const hasUnsavedChanges = mode === 'edit' ? initialSnapshot !== currentSnapshot : false;
+
+  useEffect(() => {
+    if (mode !== 'edit' || !hasUnsavedChanges || busy) {
+      return;
+    }
+
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    const clickCapture = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest('a');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href');
+      if (!href || href.startsWith('#')) return;
+      const sameOrigin = href.startsWith('/') || href.startsWith(window.location.origin);
+      if (!sameOrigin) return;
+      const confirmed = window.confirm('You have unsaved changes. Leave this page anyway?');
+      if (!confirmed) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    window.addEventListener('beforeunload', beforeUnload);
+    window.addEventListener('click', clickCapture, true);
+
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload);
+      window.removeEventListener('click', clickCapture, true);
+    };
+  }, [busy, hasUnsavedChanges, mode]);
+
+  useEffect(() => {
+    if (appointment) {
+      setState(buildInitialState(appointment));
+    }
+  }, [appointment]);
+
+  function setField<K extends keyof AppointmentEditorState>(key: K, value: AppointmentEditorState[K]) {
+    setState((current) => ({ ...current, [key]: value }));
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const trimmedTitle = state.title.trim();
+    if (!trimmedTitle) {
+      toast.error('Please enter an appointment title.');
+      return;
+    }
+
+    const appointmentTimestamp = buildAppointmentTimestamp(state.appointmentDate, state.appointmentTime);
+    if (!appointmentTimestamp) {
+      toast.error('Please provide a valid appointment date and time.');
+      return;
+    }
+
+    const payload = {
+      profileId,
+      title: trimmedTitle,
+      doctorName: state.doctorName.trim() || undefined,
+      specialty: state.specialty.trim() || undefined,
+      location: state.location.trim() || undefined,
+      appointmentDate: appointmentTimestamp,
+      notes: state.notes.trim() || undefined,
+    };
+
+    try {
+      if (mode === 'create') {
+        const created = await createAppointment(payload).unwrap();
+        toast.success('Appointment saved.');
+        router.push(appointmentRoutes.detail(created.id));
+        return;
+      }
+
+      if (!appointment) {
+        toast.error('Appointment record is missing.');
+        return;
+      }
+
+      const updated = await updateAppointment({
+        appointmentId: appointment.id,
+        data: payload,
+      }).unwrap();
+
+      setState(buildInitialState(updated));
+      toast.success('Appointment updated.');
+    } catch (error) {
+      toast.error(getAppointmentErrorMessage(error, 'Could not save this appointment.'));
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-8">
+      <section className="space-y-4">
+        <SectionTitle
+          title="Visit details"
+          description={
+            mode === 'create'
+              ? `This appointment will be stored under ${profileName ?? 'the selected care profile'}.`
+              : 'Update the visit details without leaving the secure workspace.'
+          }
+        />
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-title">
+            Appointment title
+          </label>
+          <input
+            id="appointment-title"
+            value={state.title}
+            onChange={(event) => setField('title', event.target.value)}
+            className={fieldClass}
+            placeholder="e.g. Cardiology follow-up"
+            autoComplete="off"
+            required
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-doctor">
+              Doctor name
+            </label>
+            <input
+              id="appointment-doctor"
+              value={state.doctorName}
+              onChange={(event) => setField('doctorName', event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. Dr. Sarah Chen"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-specialty">
+              Specialty
+            </label>
+            <input
+              id="appointment-specialty"
+              value={state.specialty}
+              onChange={(event) => setField('specialty', event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. Cardiology"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Time & place" description="Capture the location and exact time so the care circle can prepare." />
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-location">
+            Location
+          </label>
+          <input
+            id="appointment-location"
+            value={state.location}
+            onChange={(event) => setField('location', event.target.value)}
+            className={fieldClass}
+            placeholder="Clinic name or address"
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-date">
+              Date
+            </label>
+            <input
+              id="appointment-date"
+              type="date"
+              value={state.appointmentDate}
+              onChange={(event) => setField('appointmentDate', event.target.value)}
+              className={fieldClass}
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-time">
+              Time
+            </label>
+            <input
+              id="appointment-time"
+              type="time"
+              value={state.appointmentTime}
+              onChange={(event) => setField('appointmentTime', event.target.value)}
+              className={fieldClass}
+              required
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Preparation notes" description="Keep anything the care team should bring or remember in one place." />
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-notes">
+            Notes
+          </label>
+          <textarea
+            id="appointment-notes"
+            rows={5}
+            value={state.notes}
+            onChange={(event) => setField('notes', event.target.value)}
+            className={fieldClass}
+            placeholder="Bring insurance card, updated medication list, and recent lab results..."
+          />
+        </div>
+      </section>
+
+      <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs text-[#5c6d5f]">Appointment data stays behind authenticated, owner-checked care profile access.</p>
+          {mode === 'edit' && hasUnsavedChanges && !busy ? (
+            <p className="mt-1 text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {mode === 'edit' && appointment ? (
+            <Link
+              href={appointmentRoutes.detail(appointment.id)}
+              className="rounded-full border border-[#e6ddd3] bg-white px-5 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+            >
+              Back to appointment
+            </Link>
+          ) : null}
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {busy ? 'Saving…' : mode === 'create' ? 'Save appointment' : 'Update appointment'}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}

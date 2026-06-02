@@ -48,6 +48,23 @@ export class AuthService {
     };
   }
 
+  private async buildLoginVerificationChallenge(user: UserEntity) {
+    const code = randomInt(100000, 1000000).toString();
+    const tokenHash = this.passwordService.hashToken(code);
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await this.usersService.createSecurityToken(user.id, SecurityTokenPurpose.LOGIN_VERIFICATION, tokenHash, expiresAt, {
+      purpose: SecurityTokenPurpose.LOGIN_VERIFICATION,
+      generatedAt: new Date().toISOString(),
+      delivery: 'email_otp',
+    });
+
+    return {
+      code,
+      link: `${this.env.frontendUrl}/auth/verify-login`,
+    };
+  }
+
   private async buildSecurityToken(user: UserEntity, purpose: SecurityTokenPurpose, path: string) {
     const token = randomBytes(32).toString('hex');
     const tokenHash = this.passwordService.hashToken(token);
@@ -107,27 +124,59 @@ export class AuthService {
       throw new ForbiddenException('This account must sign in through the admin portal.');
     }
 
+    const loginVerification = await this.buildLoginVerificationChallenge(freshUser);
+    await this.emailService.sendLoginVerificationEmail(
+      freshUser.email,
+      freshUser.fullName,
+      loginVerification.code,
+      loginVerification.link,
+    );
+
+    return {
+      authenticated: false,
+      user: mapUserToAuthResponse(freshUser),
+      loginChallengeRequired: true,
+      message: 'Enter the 6-digit code sent to your email to continue signing in.',
+      debugToken: this.env.authDebugTokens ? loginVerification.code : undefined,
+      debugLink: this.env.authDebugTokens ? loginVerification.link : undefined,
+    };
+  }
+
+  async verifyLoginChallenge(
+    input: { code: string; totpCode?: string; backupCode?: string },
+    ipAddress?: string,
+  ): Promise<AuthResponsePayload> {
+    const tokenHash = this.passwordService.hashToken(input.code);
+    const securityToken = await this.usersService.findSecurityTokenByHash(SecurityTokenPurpose.LOGIN_VERIFICATION, tokenHash);
+
+    if (!securityToken || securityToken.expiresAt.getTime() < Date.now() || securityToken.consumedAt) {
+      throw new BadRequestException('Login verification code is invalid or expired.');
+    }
+
+    const freshUser = await this.usersService.requireById(securityToken.userId, { includeSensitive: true });
+
     if (freshUser.mfaEnabled) {
       const secret = freshUser.mfaSecret ? this.mfaService.decryptSecret(freshUser.mfaSecret) : null;
 
-      if (!dto.totpCode && !dto.backupCode) {
+      if (!input.totpCode && !input.backupCode) {
         return {
           authenticated: false,
           user: mapUserToAuthResponse(freshUser),
+          loginChallengeRequired: true,
           mfaRequired: true,
-          message: 'MFA code is required to continue.',
+          message: 'Email code accepted. Enter your MFA code to continue.',
         };
       }
 
       let mfaPassed = false;
       let updatedBackupHashes = freshUser.mfaBackupCodesHash ?? [];
 
-      if (dto.totpCode && secret) {
-        mfaPassed = this.mfaService.verifyTotp(secret, dto.totpCode);
+      if (input.totpCode && secret) {
+        mfaPassed = this.mfaService.verifyTotp(secret, input.totpCode);
       }
 
-      if (!mfaPassed && dto.backupCode) {
-        const result = this.mfaService.consumeBackupCode(freshUser, dto.backupCode);
+      if (!mfaPassed && input.backupCode) {
+        const result = this.mfaService.consumeBackupCode(freshUser, input.backupCode);
         mfaPassed = result.valid;
         updatedBackupHashes = result.remainingHashes;
       }
@@ -141,6 +190,7 @@ export class AuthService {
       }
     }
 
+    await this.usersService.consumeSecurityToken(securityToken.id);
     const pair = await this.authSessionService.issueSession(freshUser);
     await this.usersService.updateLoginMetadata(freshUser.id, {
       lastLoginAt: new Date(),
@@ -199,11 +249,14 @@ export class AuthService {
       this.usersService.updateEmailVerification(user.id),
     ]);
 
-    const verifiedUser = await this.usersService.requireById(user.id);
+    const verifiedUser = await this.usersService.requireById(user.id, { includeSensitive: true });
+    const pair = await this.authSessionService.issueSession(verifiedUser);
+
     return {
       authenticated: true,
       user: mapUserToAuthResponse(verifiedUser),
-      message: 'Email verified successfully. You can sign in now.',
+      tokens: this.buildTokenEnvelope(pair),
+      message: 'Email verified successfully. Taking you to your setup.',
     };
   }
 

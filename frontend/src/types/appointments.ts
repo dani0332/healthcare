@@ -1,0 +1,39 @@
+export type Appointment = {
+  id: string;
+  profileId: string;
+  profileName: string | null;
+  title: string;
+  doctorName: string | null;
+  specialty: string | null;
+  location: string | null;
+  appointmentDate: string;
+  notes: string | null;
+  reminderSent: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AppointmentCreateInput = {
+  profileId: string;
+  title: string;
+  doctorName?: string;
+  specialty?: string;
+  location?: string;
+  appointmentDate: string;
+  notes?: string;
+};
+
+export type AppointmentUpdateInput = Partial<AppointmentCreateInput>;
+
+export type AppointmentQuery = {
+  profileId?: string;
+  from?: string;
+  to?: string;
+};
+
+export type UpcomingAppointmentQuery = {
+  profileId?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+};

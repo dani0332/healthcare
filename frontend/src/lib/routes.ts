@@ -5,14 +5,18 @@ export const authRoutes = {
   userResetPassword: '/auth/reset-password',
   userMfa: '/mfa',
   userVerifyEmail: '/auth/verify-email',
+  userVerifyLogin: '/auth/verify-login',
   onboarding: '/onboarding',
   adminLogin: '/admin/login',
   adminSignup: '/admin/signup',
   dashboard: '/dashboard',
   profiles: '/profiles',
   newProfile: '/profiles/new',
+  appointments: '/appointments',
+  newAppointment: '/appointments/new',
   medications: '/medications',
   newMedication: '/medications/new',
+  vitals: '/vitals',
   adminDashboard: '/admin/dashboard',
   settings: '/settings',
 } as const;
@@ -74,4 +78,15 @@ export const medicationRoutes = {
   create: authRoutes.newMedication,
   detail: (medicationId: string) => `/medications/${encodeURIComponent(medicationId)}`,
   edit: (medicationId: string) => `/medications/${encodeURIComponent(medicationId)}/edit`,
+} as const;
+
+export const appointmentRoutes = {
+  list: authRoutes.appointments,
+  create: authRoutes.newAppointment,
+  detail: (appointmentId: string) => `/appointments/${encodeURIComponent(appointmentId)}`,
+  edit: (appointmentId: string) => `/appointments/${encodeURIComponent(appointmentId)}/edit`,
+} as const;
+
+export const vitalRoutes = {
+  list: authRoutes.vitals,
 } as const;

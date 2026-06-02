@@ -1,0 +1,285 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { IsNull, Repository } from 'typeorm';
+import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { ProfilesService } from '../profiles/profiles.service';
+import { CreateAppointmentDto } from './dto/create-appointment.dto';
+import { ListAppointmentsQueryDto } from './dto/list-appointments-query.dto';
+import { UpcomingAppointmentsQueryDto } from './dto/upcoming-appointments-query.dto';
+import { UpdateAppointmentDto } from './dto/update-appointment.dto';
+import { AppointmentEntity } from './entities/appointment.entity';
+import { mapAppointmentEntity } from './appointments.mapper';
+
+type AppointmentAuditContext = {
+  userId: string;
+  userEmail: string;
+  userFullName: string | null;
+  ipAddress: string | null | undefined;
+  userAgent: string | null | undefined;
+};
+
+function normalizeText(value: string | undefined | null) {
+  const trimmed = value?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : null;
+}
+
+function parseIsoDate(value: string, field: string) {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new BadRequestException(`${field} is invalid.`);
+  }
+
+  return parsed;
+}
+
+@Injectable()
+export class AppointmentsService {
+  constructor(
+    @InjectRepository(AppointmentEntity)
+    private readonly appointmentRepository: Repository<AppointmentEntity>,
+    @InjectRepository(AuditLogEntity)
+    private readonly auditLogRepository: Repository<AuditLogEntity>,
+    private readonly profilesService: ProfilesService,
+  ) {}
+
+  async listAppointments(ownerId: string, query: ListAppointmentsQueryDto, context: AppointmentAuditContext) {
+    const builder = this.appointmentRepository
+      .createQueryBuilder('appointment')
+      .leftJoinAndSelect('appointment.profile', 'profile')
+      .where('profile.ownerId = :ownerId', { ownerId })
+      .andWhere('appointment.deletedAt IS NULL');
+
+    if (query.profileId) {
+      builder.andWhere('appointment.profileId = :profileId', { profileId: query.profileId });
+    }
+
+    if (query.from) {
+      builder.andWhere('appointment.appointmentDate >= :from', { from: query.from });
+    }
+
+    if (query.to) {
+      builder.andWhere('appointment.appointmentDate <= :to', { to: query.to });
+    }
+
+    const appointments = await builder
+      .orderBy('appointment.appointmentDate', 'ASC')
+      .addOrderBy('appointment.createdAt', 'DESC')
+      .getMany();
+
+    await this.logAudit(context, {
+      action: 'list_appointments',
+      resourceType: 'appointment',
+      profileId: query.profileId ?? null,
+      metadata: {
+        count: appointments.length,
+        from: query.from ?? null,
+        to: query.to ?? null,
+      },
+    });
+
+    return appointments.map((appointment) => mapAppointmentEntity(appointment));
+  }
+
+  async getUpcomingAppointments(ownerId: string, query: UpcomingAppointmentsQueryDto, context: AppointmentAuditContext) {
+    const nowIso = query.from ?? new Date().toISOString();
+    const builder = this.appointmentRepository
+      .createQueryBuilder('appointment')
+      .leftJoinAndSelect('appointment.profile', 'profile')
+      .where('profile.ownerId = :ownerId', { ownerId })
+      .andWhere('appointment.deletedAt IS NULL')
+      .andWhere('appointment.appointmentDate >= :from', { from: nowIso });
+
+    if (query.profileId) {
+      builder.andWhere('appointment.profileId = :profileId', { profileId: query.profileId });
+    }
+
+    if (query.to) {
+      builder.andWhere('appointment.appointmentDate <= :to', { to: query.to });
+    }
+
+    const appointments = await builder
+      .orderBy('appointment.appointmentDate', 'ASC')
+      .take(query.limit ?? 5)
+      .getMany();
+
+    await this.logAudit(context, {
+      action: 'list_upcoming_appointments',
+      resourceType: 'appointment',
+      profileId: query.profileId ?? null,
+      metadata: {
+        count: appointments.length,
+        from: nowIso,
+        to: query.to ?? null,
+        limit: query.limit ?? 5,
+      },
+    });
+
+    return appointments.map((appointment) => mapAppointmentEntity(appointment));
+  }
+
+  async getAppointment(ownerId: string, appointmentId: string, context: AppointmentAuditContext) {
+    const appointment = await this.requireOwnedAppointment(ownerId, appointmentId);
+
+    await this.logAudit(context, {
+      action: 'view_appointment',
+      resourceType: 'appointment',
+      resourceId: appointment.id,
+      profileId: appointment.profileId,
+    });
+
+    return mapAppointmentEntity(appointment);
+  }
+
+  async createAppointment(ownerId: string, dto: CreateAppointmentDto, context: AppointmentAuditContext) {
+    await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+    const title = dto.title.trim();
+    if (!title) {
+      throw new BadRequestException('Please enter an appointment title.');
+    }
+
+    const appointment = this.appointmentRepository.create({
+      profileId: dto.profileId,
+      title,
+      doctorName: normalizeText(dto.doctorName),
+      specialty: normalizeText(dto.specialty),
+      location: normalizeText(dto.location),
+      appointmentDate: parseIsoDate(dto.appointmentDate, 'appointmentDate'),
+      notes: normalizeText(dto.notes),
+      reminderSent: false,
+    });
+
+    const saved = await this.appointmentRepository.save(appointment);
+    const hydrated = await this.requireOwnedAppointment(ownerId, saved.id);
+
+    await this.logAudit(context, {
+      action: 'create_appointment',
+      resourceType: 'appointment',
+      resourceId: hydrated.id,
+      profileId: hydrated.profileId,
+      metadata: {
+        title: hydrated.title,
+        appointmentDate: hydrated.appointmentDate.toISOString(),
+      },
+    });
+
+    return mapAppointmentEntity(hydrated);
+  }
+
+  async updateAppointment(ownerId: string, appointmentId: string, dto: UpdateAppointmentDto, context: AppointmentAuditContext) {
+    const appointment = await this.requireOwnedAppointment(ownerId, appointmentId);
+
+    if (dto.profileId && dto.profileId !== appointment.profileId) {
+      await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+      appointment.profileId = dto.profileId;
+    }
+
+    if (dto.title !== undefined) {
+      const title = dto.title.trim();
+      if (!title) {
+        throw new BadRequestException('Please enter an appointment title.');
+      }
+      appointment.title = title;
+    }
+
+    if (dto.doctorName !== undefined) {
+      appointment.doctorName = normalizeText(dto.doctorName);
+    }
+
+    if (dto.specialty !== undefined) {
+      appointment.specialty = normalizeText(dto.specialty);
+    }
+
+    if (dto.location !== undefined) {
+      appointment.location = normalizeText(dto.location);
+    }
+
+    if (dto.appointmentDate !== undefined) {
+      appointment.appointmentDate = parseIsoDate(dto.appointmentDate, 'appointmentDate');
+      appointment.reminderSent = false;
+    }
+
+    if (dto.notes !== undefined) {
+      appointment.notes = normalizeText(dto.notes);
+    }
+
+    const saved = await this.appointmentRepository.save(appointment);
+    const hydrated = await this.requireOwnedAppointment(ownerId, saved.id);
+
+    await this.logAudit(context, {
+      action: 'update_appointment',
+      resourceType: 'appointment',
+      resourceId: hydrated.id,
+      profileId: hydrated.profileId,
+      metadata: {
+        title: hydrated.title,
+        appointmentDate: hydrated.appointmentDate.toISOString(),
+      },
+    });
+
+    return mapAppointmentEntity(hydrated);
+  }
+
+  async deleteAppointment(ownerId: string, appointmentId: string, context: AppointmentAuditContext) {
+    const appointment = await this.requireOwnedAppointment(ownerId, appointmentId);
+    await this.appointmentRepository.softDelete(appointment.id);
+
+    await this.logAudit(context, {
+      action: 'delete_appointment',
+      resourceType: 'appointment',
+      resourceId: appointment.id,
+      profileId: appointment.profileId,
+      metadata: {
+        title: appointment.title,
+        appointmentDate: appointment.appointmentDate.toISOString(),
+      },
+    });
+
+    return { message: 'Appointment deleted successfully.' };
+  }
+
+  private async requireOwnedAppointment(ownerId: string, appointmentId: string) {
+    const appointment = await this.appointmentRepository.findOne({
+      where: {
+        id: appointmentId,
+        deletedAt: IsNull(),
+        profile: {
+          ownerId,
+        },
+      },
+      relations: {
+        profile: true,
+      },
+    });
+
+    if (!appointment) {
+      throw new NotFoundException('Appointment not found.');
+    }
+
+    return appointment;
+  }
+
+  private async logAudit(
+    context: AppointmentAuditContext,
+    payload: {
+      action: string;
+      resourceType: string;
+      resourceId?: string | null;
+      profileId?: string | null;
+      metadata?: Record<string, unknown>;
+    },
+  ) {
+    await this.auditLogRepository.save(
+      this.auditLogRepository.create({
+        userId: context.userId,
+        userEmail: context.userEmail,
+        action: payload.action,
+        resourceType: payload.resourceType,
+        resourceId: payload.resourceId ?? null,
+        profileId: payload.profileId ?? null,
+        ipAddress: context.ipAddress ?? null,
+        userAgent: context.userAgent ?? null,
+        metadata: payload.metadata ?? {},
+      }),
+    );
+  }
+}

@@ -12,10 +12,13 @@ import { SessionTimeoutController } from '@/components/layout/session-timeout-co
 
 export function AdminDashboard() {
   const router = useRouter();
-  const { isLoading, isFetching } = useMeQuery();
   const authInitialized = useAppSelector(selectAuthInitialized);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const user = useAppSelector(selectAuthUser);
+  const shouldHydrateSession = !authInitialized || !isAuthenticated;
+  const { isLoading, isFetching } = useMeQuery(undefined, {
+    skip: !shouldHydrateSession,
+  });
   const [logout] = useLogoutMutation();
   const isResolvingSession = !authInitialized || (!isAuthenticated && (isLoading || isFetching));
 

@@ -15,7 +15,7 @@ const relationships: CareProfileRelationship[] = ['parent', 'spouse', 'sibling',
 
 export function ProfileStepForm() {
   const router = useRouter();
-  const { state, isLoading, isSaving, saveState } = useOnboardingStep('profile', onboardingRoutes.profile);
+  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('profile', onboardingRoutes.profile);
   const [createProfile, createProfileMeta] = useCreateProfileMutation();
   const [fullName, setFullName] = useState('');
   const [relationship, setRelationship] = useState<CareProfileRelationship>('other');
@@ -47,11 +47,14 @@ export function ProfileStepForm() {
         allergies,
       }).unwrap();
 
-      await saveState({
-        currentStep: 'health-info',
-        lastRoute: `${onboardingRoutes.healthInfo}?profileId=${encodeURIComponent(profile.id)}`,
-        completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'profile'),
-      });
+      saveStateInBackground(
+        {
+          currentStep: 'health-info',
+          lastRoute: `${onboardingRoutes.healthInfo}?profileId=${encodeURIComponent(profile.id)}`,
+          completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'profile'),
+        },
+        'We could not save your onboarding progress right now.',
+      );
 
       toast.success('Care profile created.');
       router.push(`${onboardingRoutes.healthInfo}?profileId=${encodeURIComponent(profile.id)}&profile=created`);

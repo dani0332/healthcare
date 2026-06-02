@@ -12,7 +12,7 @@ const ENUMS: EnumDefinition[] = [
   { name: 'care_profiles_gender_enum', values: ['male', 'female', 'non-binary', 'prefer_not_to_say'] },
   { name: 'care_profiles_blood_type_enum', values: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'unknown'] },
   { name: 'care_profiles_care_situation_enum', values: ['independent', 'family', 'professional', 'facility'] },
-  { name: 'user_security_tokens_purpose_enum', values: ['email_verification', 'password_reset', 'mfa_recovery'] },
+  { name: 'user_security_tokens_purpose_enum', values: ['email_verification', 'login_verification', 'password_reset', 'mfa_recovery'] },
   { name: 'vitals_vital_type_enum', values: ['blood_pressure', 'blood_sugar', 'weight', 'oxygen', 'temperature', 'heart_rate', 'other'] },
   { name: 'vitals_blood_sugar_unit_enum', values: ['mg/dL', 'mmol/L'] },
   { name: 'vitals_blood_sugar_context_enum', values: ['fasting', 'post_meal', 'random'] },
@@ -51,7 +51,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     }
 
     await queryRunner.query(`
-      CREATE TABLE "users" (
+      CREATE TABLE IF NOT EXISTS "users" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "email" varchar(255) NOT NULL,
         "password_hash" varchar(255) NOT NULL,
@@ -79,7 +79,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "care_profiles" (
+      CREATE TABLE IF NOT EXISTS "care_profiles" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "owner_id" uuid NOT NULL,
         "full_name" varchar(200) NOT NULL,
@@ -111,7 +111,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "subscriptions" (
+      CREATE TABLE IF NOT EXISTS "subscriptions" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "user_id" uuid NOT NULL,
         "stripe_customer_id" varchar(255),
@@ -132,7 +132,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "user_preferences" (
+      CREATE TABLE IF NOT EXISTS "user_preferences" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "user_id" uuid NOT NULL,
         "mode" "user_preferences_mode_enum" NOT NULL DEFAULT 'caregiver',
@@ -148,7 +148,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "user_guide_progress" (
+      CREATE TABLE IF NOT EXISTS "user_guide_progress" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "user_id" uuid NOT NULL,
         "current_step" varchar(100) NOT NULL DEFAULT 'welcome',
@@ -163,7 +163,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "terms_acceptances" (
+      CREATE TABLE IF NOT EXISTS "terms_acceptances" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "user_id" uuid NOT NULL,
         "terms_version" varchar(50) NOT NULL,
@@ -175,7 +175,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "user_security_tokens" (
+      CREATE TABLE IF NOT EXISTS "user_security_tokens" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "user_id" uuid NOT NULL,
         "purpose" "user_security_tokens_purpose_enum" NOT NULL,
@@ -191,7 +191,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "medications" (
+      CREATE TABLE IF NOT EXISTS "medications" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "name" varchar(200) NOT NULL,
@@ -214,7 +214,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "medication_doses" (
+      CREATE TABLE IF NOT EXISTS "medication_doses" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "medication_id" uuid NOT NULL,
         "profile_id" uuid NOT NULL,
@@ -234,7 +234,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "vitals" (
+      CREATE TABLE IF NOT EXISTS "vitals" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "vital_type" "vitals_vital_type_enum" NOT NULL,
@@ -255,7 +255,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "appointments" (
+      CREATE TABLE IF NOT EXISTS "appointments" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "title" varchar(300) NOT NULL,
@@ -274,7 +274,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "documents" (
+      CREATE TABLE IF NOT EXISTS "documents" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "name" varchar(300) NOT NULL,
@@ -295,7 +295,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "notes" (
+      CREATE TABLE IF NOT EXISTS "notes" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "parent_id" uuid,
@@ -317,7 +317,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "daily_checkins" (
+      CREATE TABLE IF NOT EXISTS "daily_checkins" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "checkin_date" date NOT NULL,
@@ -337,7 +337,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "symptom_journal" (
+      CREATE TABLE IF NOT EXISTS "symptom_journal" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "symptom" varchar(300) NOT NULL,
@@ -357,7 +357,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "bills" (
+      CREATE TABLE IF NOT EXISTS "bills" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "name" varchar(300) NOT NULL,
@@ -377,7 +377,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "care_circle_members" (
+      CREATE TABLE IF NOT EXISTS "care_circle_members" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "user_id" uuid,
@@ -397,7 +397,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "contacts" (
+      CREATE TABLE IF NOT EXISTS "contacts" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "name" varchar(200) NOT NULL,
@@ -415,7 +415,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "todos" (
+      CREATE TABLE IF NOT EXISTS "todos" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "title" varchar(300) NOT NULL,
@@ -437,7 +437,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "preventive_care" (
+      CREATE TABLE IF NOT EXISTS "preventive_care" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "care_type" varchar(200) NOT NULL,
@@ -459,7 +459,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "qr_visibility" (
+      CREATE TABLE IF NOT EXISTS "qr_visibility" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "emergency_token" varchar(500) NOT NULL,
@@ -490,7 +490,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "well_wishes" (
+      CREATE TABLE IF NOT EXISTS "well_wishes" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "profile_id" uuid NOT NULL,
         "sender_name" varchar(200) NOT NULL,
@@ -509,7 +509,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
     `);
 
     await queryRunner.query(`
-      CREATE TABLE "audit_logs" (
+      CREATE TABLE IF NOT EXISTS "audit_logs" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
         "user_id" uuid,
         "user_email" varchar(255),

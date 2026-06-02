@@ -29,18 +29,26 @@ export class OnboardingService {
   ) {}
 
   async getState(userId: string) {
-    const user = await this.usersService.requireById(userId);
     const currentTermsVersion = getEnvironment().appTermsVersion;
-    const latestProfile = await this.profilesRepository.findOne({
-      where: {
-        ownerId: userId,
-        deletedAt: IsNull(),
-      },
-      order: {
-        isSelf: 'DESC',
-        createdAt: 'DESC',
-      },
-    });
+    const [user, latestProfile, profileCount] = await Promise.all([
+      this.usersService.requireById(userId),
+      this.profilesRepository.findOne({
+        where: {
+          ownerId: userId,
+          deletedAt: IsNull(),
+        },
+        order: {
+          isSelf: 'DESC',
+          createdAt: 'DESC',
+        },
+      }),
+      this.profilesRepository.count({
+        where: {
+          ownerId: userId,
+          deletedAt: IsNull(),
+        },
+      }),
+    ]);
 
     const medicationCount = latestProfile
       ? await this.medicationsRepository.count({
@@ -51,19 +59,18 @@ export class OnboardingService {
         })
       : 0;
 
+    const hasAcceptedCurrentTerms = Boolean(
+      user.termsAcceptances?.some((acceptance) => acceptance.termsVersion === currentTermsVersion),
+    );
+
     return {
       user: mapUserProfile(user),
       preferences: user.preferences,
       guideProgress: user.guideProgress,
       currentTermsVersion,
-      hasAcceptedCurrentTerms: await this.usersService.hasAcceptedTermsVersion(userId, currentTermsVersion),
+      hasAcceptedCurrentTerms,
       latestProfile: latestProfile ? mapCareProfileEntity(latestProfile, this.cloudinaryService) : null,
-      profileCount: await this.profilesRepository.count({
-        where: {
-          ownerId: userId,
-          deletedAt: IsNull(),
-        },
-      }),
+      profileCount,
       medicationCount,
     };
   }
@@ -89,13 +96,10 @@ export class OnboardingService {
           }
         : null;
 
-    if (preferencePatch) {
-      await this.usersService.updatePreferences(userId, preferencePatch);
-    }
-
-    if (guidePatch) {
-      await this.usersService.updateGuideProgress(userId, guidePatch);
-    }
+    await Promise.all([
+      preferencePatch ? this.usersService.updatePreferences(userId, preferencePatch) : Promise.resolve(null),
+      guidePatch ? this.usersService.updateGuideProgress(userId, guidePatch) : Promise.resolve(null),
+    ]);
 
     return this.getState(userId);
   }
@@ -105,20 +109,23 @@ export class OnboardingService {
     const termsVersion = dto.termsVersion ?? getEnvironment().appTermsVersion;
     const completedSteps = mergeCompletedSteps(user.guideProgress?.completedSteps, [ONBOARDING_DONE_STEP]);
 
-    const hasAcceptedCurrentTerms = await this.usersService.hasAcceptedTermsVersion(userId, termsVersion);
-    if (!hasAcceptedCurrentTerms) {
-      await this.usersService.acceptTerms(userId, termsVersion, ipAddress);
-    }
+    const hasAcceptedCurrentTerms = Boolean(
+      user.termsAcceptances?.some((acceptance) => acceptance.termsVersion === termsVersion),
+    );
 
-    await this.usersService.updatePreferences(userId, {
-      onboardingCompleted: true,
-    });
-
-    await this.usersService.updateGuideProgress(userId, {
-      currentStep: ONBOARDING_DONE_STEP,
-      completedSteps,
-      lastRoute: '/onboarding/done',
-    });
+    await Promise.all([
+      hasAcceptedCurrentTerms
+        ? Promise.resolve(null)
+        : this.usersService.acceptTerms(userId, termsVersion, ipAddress),
+      this.usersService.updatePreferences(userId, {
+        onboardingCompleted: true,
+      }),
+      this.usersService.updateGuideProgress(userId, {
+        currentStep: ONBOARDING_DONE_STEP,
+        completedSteps,
+        lastRoute: '/onboarding/done',
+      }),
+    ]);
 
     const latestProfile = await this.profilesRepository.findOne({
       where: {

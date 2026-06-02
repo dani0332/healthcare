@@ -1,7 +1,6 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
 import { OnboardingCard } from './onboarding-card';
 import { OnboardingLoadingCard } from './onboarding-loading-card';
@@ -9,7 +8,7 @@ import { useOnboardingStep } from './use-onboarding-step';
 
 export function PreviewStep() {
   const router = useRouter();
-  const { state, isLoading, isSaving, saveState } = useOnboardingStep('preview', onboardingRoutes.preview);
+  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('preview', onboardingRoutes.preview);
 
   if (isLoading || !state) {
     return <OnboardingLoadingCard />;
@@ -19,16 +18,15 @@ export function PreviewStep() {
   const name = isSelf ? 'You' : state.user.fullName?.split(/\s+/)[0] ?? 'Your loved one';
 
   async function handleContinue() {
-    try {
-      await saveState({
+    saveStateInBackground(
+      {
         currentStep: 'profile',
         lastRoute: onboardingRoutes.profile,
         completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'preview'),
-      });
-      router.push(onboardingRoutes.profile);
-    } catch {
-      toast.error('We could not move your onboarding forward right now.');
-    }
+      },
+      'We could not move your onboarding forward right now.',
+    );
+    router.push(onboardingRoutes.profile);
   }
 
   return (

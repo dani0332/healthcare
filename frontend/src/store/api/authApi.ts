@@ -9,6 +9,7 @@ import type {
   ResetPasswordFormValues,
   SignupFormValues,
   VerifyEmailFormValues,
+  VerifyLoginFormValues,
 } from '@/types/auth';
 
 const hasUser = (response: AuthResponse) => Boolean(response.user);
@@ -24,7 +25,6 @@ export const authApi = createApi({
         method: 'POST',
         data: body,
       }),
-      invalidatesTags: ['Auth'],
     }),
     verifyEmail: builder.mutation<AuthResponse, VerifyEmailFormValues>({
       query: (body) => ({
@@ -32,6 +32,33 @@ export const authApi = createApi({
         method: 'POST',
         data: body,
       }),
+      async onQueryStarted(_, { queryFulfilled, dispatch }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (hasUser(data)) {
+            dispatch(authSlice.actions.setSession(data.user));
+          }
+        } catch {
+          // handled by the caller
+        }
+      },
+    }),
+    verifyLogin: builder.mutation<AuthResponse, VerifyLoginFormValues>({
+      query: (body) => ({
+        url: '/auth/verify-login',
+        method: 'POST',
+        data: body,
+      }),
+      async onQueryStarted(_, { queryFulfilled, dispatch }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (hasUser(data) && data.authenticated) {
+            dispatch(authSlice.actions.setSession(data.user));
+          }
+        } catch {
+          // handled by the caller
+        }
+      },
     }),
     login: builder.mutation<AuthResponse, LoginFormValues>({
       query: (body) => ({
@@ -49,7 +76,6 @@ export const authApi = createApi({
           // handled by the caller
         }
       },
-      invalidatesTags: ['Auth'],
     }),
     logout: builder.mutation<AuthResponse, void>({
       query: () => ({
@@ -63,13 +89,13 @@ export const authApi = createApi({
           dispatch(authSlice.actions.clearSession());
         }
       },
-      invalidatesTags: ['Auth'],
     }),
     me: builder.query<AuthResponse, void>({
       query: () => ({
         url: '/auth/me',
         method: 'GET',
       }),
+      keepUnusedDataFor: 300,
       async onQueryStarted(_, { queryFulfilled, dispatch }) {
         try {
           const { data } = await queryFulfilled;
@@ -99,7 +125,6 @@ export const authApi = createApi({
           dispatch(authSlice.actions.clearSession());
         }
       },
-      invalidatesTags: ['Auth'],
     }),
     forgotPassword: builder.mutation<{ message?: string }, ForgotPasswordFormValues>({
       query: (body) => ({
@@ -130,7 +155,6 @@ export const authApi = createApi({
           // handled by caller
         }
       },
-      invalidatesTags: ['Auth'],
     }),
     mfaVerify: builder.mutation<AuthResponse, MfaVerifyFormValues>({
       query: (body) => ({
@@ -148,7 +172,6 @@ export const authApi = createApi({
           // handled by caller
         }
       },
-      invalidatesTags: ['Auth'],
     }),
   }),
 });
@@ -164,4 +187,5 @@ export const {
   useRegisterMutation,
   useResetPasswordMutation,
   useVerifyEmailMutation,
+  useVerifyLoginMutation,
 } = authApi;

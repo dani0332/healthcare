@@ -152,6 +152,20 @@ export class EmailService {
     });
   }
 
+  async sendLoginVerificationEmail(to: string, name: string | null, verificationCode: string, link: string) {
+    await this.deliver({
+      to,
+      name,
+      link,
+      verificationCode,
+      subject: `${this.env.appName} - Login verification code`,
+      heading: 'Confirm this sign-in',
+      intro: `Hi${name ? ` ${name}` : ''}, enter the code below to finish signing in to your account.`,
+      actionText: 'Open sign-in verification',
+      footerNote: 'This code is required for this login attempt and will expire automatically.',
+    });
+  }
+
   async sendPasswordResetEmail(to: string, name: string | null, link: string) {
     await this.deliver({
       to,

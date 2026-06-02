@@ -11,6 +11,29 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { getEnvironment } from './config/environment';
 
+function describeDatabaseTarget(dataSource: DataSource) {
+  const options = dataSource.options;
+
+  if ('url' in options && typeof options.url === 'string' && options.url) {
+    try {
+      const parsed = new URL(options.url);
+      const databaseName = parsed.pathname.replace(/^\//, '') || 'unknown';
+      return `${parsed.hostname}:${parsed.port || '5432'}/${databaseName}`;
+    } catch {
+      return 'configured via DATABASE_URL';
+    }
+  }
+
+  if ('host' in options && 'database' in options) {
+    const host = typeof options.host === 'string' ? options.host : 'unknown-host';
+    const port = typeof options.port === 'number' ? options.port : 5432;
+    const databaseName = typeof options.database === 'string' ? options.database : 'unknown';
+    return `${host}:${port}/${databaseName}`;
+  }
+
+  return 'unknown';
+}
+
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const environment = getEnvironment();
@@ -73,8 +96,11 @@ async function bootstrap() {
   const dataSource = app.get(DataSource);
   try {
     await new Promise((resolve) => setTimeout(resolve, 500));
-    await dataSource.query('SELECT 1');
+    if (!dataSource.isInitialized) {
+      throw new Error('TypeORM data source is not initialized.');
+    }
     logger.log(`Database connection: connected (${dataSource.options.type})`);
+    logger.log(`Database target: ${describeDatabaseTarget(dataSource)}`);
   } catch (error) {
     logger.error(`Database connection check failed: ${(error as Error).message}`);
   }

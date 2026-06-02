@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import { appendCompletedOnboardingStep, onboardingPrimaryConcernOptions, onboardingRoutes } from '@/lib/onboarding';
 import { OnboardingCard } from './onboarding-card';
 import { OnboardingLoadingCard } from './onboarding-loading-card';
@@ -11,7 +10,7 @@ import type { OnboardingPrimaryConcern } from '@/types/user';
 
 export function ConcernStep() {
   const router = useRouter();
-  const { state, isLoading, isSaving, saveState } = useOnboardingStep('concern', onboardingRoutes.concern);
+  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('concern', onboardingRoutes.concern);
   const [selected, setSelected] = useState<OnboardingPrimaryConcern | null>(state?.preferences?.primaryConcern ?? null);
 
   if (isLoading || !state) {
@@ -19,17 +18,16 @@ export function ConcernStep() {
   }
 
   async function handleContinue() {
-    try {
-      await saveState({
+    saveStateInBackground(
+      {
         primaryConcern: selected ?? undefined,
         currentStep: 'mode',
         lastRoute: onboardingRoutes.mode,
         completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'concern'),
-      });
-      router.push(onboardingRoutes.mode);
-    } catch {
-      toast.error('We could not save your onboarding preference right now.');
-    }
+      },
+      'We could not save your onboarding preference right now.',
+    );
+    router.push(onboardingRoutes.mode);
   }
 
   return (

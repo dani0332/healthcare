@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { Client } = require('pg');
+require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
 const PG_BIN_DIR = process.env.KINCARE_PG_BIN_DIR || 'C:\\Program Files\\PostgreSQL\\18\\bin';
 const DEV_PG_PORT = Number(process.env.KINCARE_DEV_PG_PORT || 5433);
@@ -10,6 +11,48 @@ const DEV_PG_USER = process.env.KINCARE_DEV_PG_USER || 'postgres';
 const DEV_PG_DB = process.env.KINCARE_DEV_PG_DB || 'postgres';
 const DATA_DIR = path.resolve(__dirname, '..', '.dev-postgres');
 const LOG_FILE = path.join(DATA_DIR, 'postgres.log');
+
+function getConfiguredDatabaseTarget() {
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (databaseUrl) {
+    try {
+      const parsed = new URL(databaseUrl);
+      return {
+        source: 'url',
+        host: parsed.hostname,
+        port: Number(parsed.port || 5432),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  const host = process.env.DATABASE_HOST?.trim();
+  const port = Number(process.env.DATABASE_PORT || 5432);
+  if (host) {
+    return {
+      source: 'parts',
+      host,
+      port,
+    };
+  }
+
+  return null;
+}
+
+function isLocalDevPostgresTarget(target) {
+  if (!target) {
+    return false;
+  }
+
+  const normalizedHost = target.host?.toLowerCase();
+  return (
+    (normalizedHost === DEV_PG_HOST.toLowerCase() ||
+      normalizedHost === 'localhost' ||
+      normalizedHost === '127.0.0.1') &&
+    target.port === DEV_PG_PORT
+  );
+}
 
 function binaryPath(name) {
   return path.join(PG_BIN_DIR, name);
@@ -40,7 +83,6 @@ async function canConnect() {
 
   try {
     await client.connect();
-    await client.query('select 1');
     return true;
   } catch {
     return false;
@@ -64,6 +106,15 @@ async function waitForConnection(timeoutMs = 15000) {
 }
 
 async function main() {
+  const configuredTarget = getConfiguredDatabaseTarget();
+
+  if (configuredTarget && !isLocalDevPostgresTarget(configuredTarget)) {
+    console.log(
+      `[dev-postgres] Skipping local PostgreSQL bootstrap because .env is configured for ${configuredTarget.host}:${configuredTarget.port}.`,
+    );
+    return;
+  }
+
   if (await canConnect()) {
     console.log(`[dev-postgres] PostgreSQL already running on ${DEV_PG_HOST}:${DEV_PG_PORT}.`);
     return;

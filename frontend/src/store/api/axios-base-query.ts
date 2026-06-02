@@ -27,6 +27,7 @@ const nonRefreshableUrls = new Set([
   '/auth/logout',
   '/auth/forgot-password',
   '/auth/reset-password',
+  '/auth/verify-login',
   '/auth/refresh',
 ]);
 

@@ -22,6 +22,7 @@ export type AuthResponse = {
   user: AuthUser | null;
   message?: string;
   pendingVerification?: boolean;
+  loginChallengeRequired?: boolean;
   mfaRequired?: boolean;
   tokens?: {
     accessToken: string;
@@ -48,6 +49,12 @@ export type MfaVerifyFormValues = {
 
 export type VerifyEmailFormValues = {
   code: string;
+};
+
+export type VerifyLoginFormValues = {
+  code: string;
+  totpCode?: string;
+  backupCode?: string;
 };
 
 export type SignupFormValues = {
@@ -149,4 +156,9 @@ export type VerifyEmailPanelProps = {
   code?: string;
   token?: string;
   initialMessage?: string;
+};
+
+export type VerifyLoginPanelProps = {
+  initialMessage?: string;
+  nextPath?: string;
 };

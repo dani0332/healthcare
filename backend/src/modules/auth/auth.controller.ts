@@ -12,6 +12,7 @@ import { RefreshSessionDto } from './dto/refresh-session.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
+import { VerifyLoginDto } from './dto/verify-login.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
 import { MfaDisableDto } from './dto/mfa-disable.dto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
@@ -129,8 +130,49 @@ export class AuthController {
   }
 
   @Post('verify-email')
-  verifyEmail(@Body() dto: VerifyEmailDto) {
-    return this.authService.verifyEmail(dto);
+  async verifyEmail(@Body() dto: VerifyEmailDto, @Res({ passthrough: true }) response: Response) {
+    const result = await this.authService.verifyEmail(dto);
+
+    if (result.tokens) {
+      setAuthCookies(
+        response,
+        {
+          accessToken: result.tokens.accessToken,
+          refreshToken: result.tokens.refreshToken,
+          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          sessionId: '',
+          accessTokenId: '',
+          refreshTokenId: '',
+        },
+        this.cookieOptions,
+      );
+    }
+
+    return this.formatResponse(result);
+  }
+
+  @Post('verify-login')
+  async verifyLogin(@Body() dto: VerifyLoginDto, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const result = await this.authService.verifyLoginChallenge(dto, request.ip);
+
+    if (result.tokens) {
+      setAuthCookies(
+        response,
+        {
+          accessToken: result.tokens.accessToken,
+          refreshToken: result.tokens.refreshToken,
+          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          sessionId: '',
+          accessTokenId: '',
+          refreshTokenId: '',
+        },
+        this.cookieOptions,
+      );
+    }
+
+    return this.formatResponse(result);
   }
 
   @UseGuards(JwtAuthGuard)

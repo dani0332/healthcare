@@ -1,0 +1,85 @@
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Request } from 'express';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { AuthSessionUser } from '../auth/auth.types';
+import { AppointmentsService } from './appointments.service';
+import { CreateAppointmentDto } from './dto/create-appointment.dto';
+import { ListAppointmentsQueryDto } from './dto/list-appointments-query.dto';
+import { UpcomingAppointmentsQueryDto } from './dto/upcoming-appointments-query.dto';
+import { UpdateAppointmentDto } from './dto/update-appointment.dto';
+
+@ApiTags('appointments')
+@ApiBearerAuth('access-token')
+@UseGuards(AuthGuard('jwt'))
+@Controller('appointments')
+export class AppointmentsController {
+  constructor(private readonly appointmentsService: AppointmentsService) {}
+
+  @Get()
+  listAppointments(@CurrentUser() user: AuthSessionUser, @Query() query: ListAppointmentsQueryDto, @Req() request: Request) {
+    return this.appointmentsService.listAppointments(user.id, query, {
+      userId: user.id,
+      userEmail: user.email,
+      userFullName: user.fullName,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Get('upcoming')
+  getUpcomingAppointments(@CurrentUser() user: AuthSessionUser, @Query() query: UpcomingAppointmentsQueryDto, @Req() request: Request) {
+    return this.appointmentsService.getUpcomingAppointments(user.id, query, {
+      userId: user.id,
+      userEmail: user.email,
+      userFullName: user.fullName,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Post()
+  createAppointment(@CurrentUser() user: AuthSessionUser, @Body() dto: CreateAppointmentDto, @Req() request: Request) {
+    return this.appointmentsService.createAppointment(user.id, dto, {
+      userId: user.id,
+      userEmail: user.email,
+      userFullName: user.fullName,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Get(':id')
+  getAppointment(@CurrentUser() user: AuthSessionUser, @Param('id') id: string, @Req() request: Request) {
+    return this.appointmentsService.getAppointment(user.id, id, {
+      userId: user.id,
+      userEmail: user.email,
+      userFullName: user.fullName,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Patch(':id')
+  updateAppointment(@CurrentUser() user: AuthSessionUser, @Param('id') id: string, @Body() dto: UpdateAppointmentDto, @Req() request: Request) {
+    return this.appointmentsService.updateAppointment(user.id, id, dto, {
+      userId: user.id,
+      userEmail: user.email,
+      userFullName: user.fullName,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Delete(':id')
+  deleteAppointment(@CurrentUser() user: AuthSessionUser, @Param('id') id: string, @Req() request: Request) {
+    return this.appointmentsService.deleteAppointment(user.id, id, {
+      userId: user.id,
+      userEmail: user.email,
+      userFullName: user.fullName,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+}

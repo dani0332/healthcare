@@ -9,7 +9,7 @@ import { useGetOnboardingStateQuery } from '@/store/api/onboardingApi';
 
 export function OnboardingEntry() {
   const router = useRouter();
-  const { data, isLoading } = useGetOnboardingStateQuery();
+  const { data, isLoading, isError } = useGetOnboardingStateQuery();
 
   useEffect(() => {
     if (!data) {
@@ -29,6 +29,16 @@ export function OnboardingEntry() {
     const destination = resolveOnboardingResumePath(data.user);
     router.replace(destination === onboardingRoutes.root ? onboardingRoutes.concern : destination);
   }, [data, router]);
+
+  if (isError) {
+    return (
+      <OnboardingLoadingCard
+        title="We couldn't restore your onboarding yet"
+        description="Your setup data is temporarily unavailable. Refresh the page in a moment and we will route you back in."
+        showSkeleton={false}
+      />
+    );
+  }
 
   return <OnboardingLoadingCard title={isLoading ? 'Restoring onboarding...' : 'Routing to your setup...'} />;
 }

@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { verifyEmailSchema, getAuthErrorMessage } from '@/lib/auth';
 import { authRoutes } from '@/lib/routes';
+import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { useVerifyEmailMutation } from '@/store/api/authApi';
 import type { VerifyEmailFormValues, VerifyEmailPanelProps } from '@/types/auth';
 import { InputField } from './auth-fields';
@@ -41,13 +42,20 @@ export function VerifyEmailPanel({ code, token, initialMessage }: VerifyEmailPan
 
     try {
       const response = await verifyEmail({ code: values.code }).unwrap();
-      const nextMessage = response.message ?? 'Email verified successfully. You can sign in now.';
+      const nextMessage = response.message ?? 'Email verified successfully. Taking you to your setup.';
       setStatus('success');
       setMessage(nextMessage);
       toast.success(nextMessage);
 
+      const nextPath =
+        response.user && !response.user.isAdmin && !isOnboardingComplete(response.user)
+          ? resolveOnboardingResumePath(response.user)
+          : response.user?.isAdmin
+            ? authRoutes.adminDashboard
+            : authRoutes.dashboard;
+
       redirectTimer.current = window.setTimeout(() => {
-        router.replace(`${authRoutes.userLogin}?message=${encodeURIComponent(nextMessage)}`);
+        router.replace(nextPath);
       }, 1400);
     } catch (error) {
       const nextMessage = getAuthErrorMessage(error, 'We could not verify your email. The code may have expired.');

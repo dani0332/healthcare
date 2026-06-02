@@ -17,6 +17,7 @@ export const onboardingApi = createApi({
         url: '/onboarding/state',
         method: 'GET',
       }),
+      keepUnusedDataFor: 300,
       providesTags: ['Onboarding'],
     }),
     updateOnboardingState: builder.mutation<OnboardingStateResponse, UpdateOnboardingStateInput>({
@@ -25,7 +26,14 @@ export const onboardingApi = createApi({
         method: 'PATCH',
         data: body,
       }),
-      invalidatesTags: ['Onboarding'],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(onboardingApi.util.upsertQueryData('getOnboardingState', undefined, data));
+        } catch {
+          // handled by the caller
+        }
+      },
     }),
     completeOnboarding: builder.mutation<CompleteOnboardingResponse, CompleteOnboardingInput | void>({
       query: (body) => ({
@@ -33,7 +41,14 @@ export const onboardingApi = createApi({
         method: 'POST',
         data: body ?? {},
       }),
-      invalidatesTags: ['Onboarding'],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(onboardingApi.util.upsertQueryData('getOnboardingState', undefined, data.state));
+        } catch {
+          // handled by the caller
+        }
+      },
     }),
   }),
 });

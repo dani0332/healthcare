@@ -72,11 +72,16 @@ function isBackendProcess(processInfo) {
 function killProcessTree(pid) {
   try {
     execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
-      stdio: 'inherit',
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
   } catch (error) {
-    const message = String((error && error.message) || error);
-    if (message.toLowerCase().includes('not found') || message.toLowerCase().includes('cannot terminate itself')) {
+    const stderr = String(error?.stderr ?? '');
+    const stdout = String(error?.stdout ?? '');
+    const message = [stderr, stdout, String((error && error.message) || error)].filter(Boolean).join('\n');
+    const normalized = message.toLowerCase();
+
+    if (normalized.includes('not found') || normalized.includes('no running instance') || normalized.includes('cannot terminate itself')) {
       return;
     }
 

@@ -13,12 +13,20 @@ type DatabaseCoreOptions = {
   database?: string;
   synchronize: boolean;
   logging: boolean;
-  migrationsRun: false;
+  migrationsRun: boolean;
   migrations: string[];
   entities: string[];
   subscribers: string[];
   ssl: false | { rejectUnauthorized: boolean };
 };
+
+function useSourceRuntimeGlobs() {
+  return __filename.endsWith('.ts');
+}
+
+function resolveGlobPattern(sourcePattern: string, distPattern: string) {
+  return useSourceRuntimeGlobs() ? sourcePattern : distPattern;
+}
 
 function normalizeDatabaseUrl(databaseUrl: string) {
   if (!databaseUrl) {
@@ -53,18 +61,18 @@ function createDatabaseCoreOptions(config: ConfigLike): DatabaseCoreOptions {
     username: databaseUrl ? undefined : config.get<string>('DATABASE_USERNAME') ?? env.databaseUsername,
     password: databaseUrl ? undefined : config.get<string>('DATABASE_PASSWORD') ?? env.databasePassword,
     database: databaseUrl ? undefined : config.get<string>('DATABASE_NAME') ?? env.databaseName,
-    synchronize: env.nodeEnv !== 'production',
+    synchronize: false,
     logging: loggingEnabled,
-    migrationsRun: false,
-    migrations: ['src/database/migrations/*.ts', 'dist/database/migrations/*.js'],
-    entities: ['src/**/*.entity.ts', 'dist/**/*.entity.js'],
-    subscribers: ['src/**/*.subscriber.ts', 'dist/**/*.subscriber.js'],
+    migrationsRun: true,
+    migrations: [resolveGlobPattern('src/database/migrations/*.ts', 'dist/database/migrations/*.js')],
+    entities: [resolveGlobPattern('src/**/*.entity.ts', 'dist/**/*.entity.js')],
+    subscribers: [resolveGlobPattern('src/**/*.subscriber.ts', 'dist/**/*.subscriber.js')],
     ssl: sslEnabled ? { rejectUnauthorized: false } : false,
   };
 }
 
 export function buildDatabaseOptions(config: ConfigService): TypeOrmModuleOptions {
-  const { entities: _entities, subscribers: _subscribers, migrations: _migrations, ...rest } = createDatabaseCoreOptions(config);
+  const { entities: _entities, ...rest } = createDatabaseCoreOptions(config);
 
   return {
     ...rest,

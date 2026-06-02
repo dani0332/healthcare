@@ -9,7 +9,7 @@ import { useMeQuery, useLogoutMutation } from '@/store/api/authApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectAuthStatus, selectAuthUser, selectIsAuthenticated } from '@/store/slices/authSlice';
 import type { ProtectedShellProps, NavItem } from '@/types/layout';
-import { authRoutes, medicationRoutes, profileRoutes } from '@/lib/routes';
+import { appointmentRoutes, authRoutes, medicationRoutes, profileRoutes, vitalRoutes } from '@/lib/routes';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { ProfileSwitcher } from './profile-switcher';
 import { SidebarNav } from './sidebar-nav';
@@ -19,7 +19,9 @@ import { SessionTimeoutController } from './session-timeout-controller';
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
   { href: profileRoutes.list, label: 'Profiles', hint: 'Care profiles and details' },
+  { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes' },
   { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning' },
+  { href: vitalRoutes.list, label: 'Vitals', hint: 'Trends, readings, and recent entries' },
   { href: authRoutes.settings, label: 'Settings', hint: 'Profile and preferences' },
 ];
 
@@ -30,7 +32,10 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
   const authInitialized = useAppSelector(selectAuthInitialized);
   const authStatus = useAppSelector(selectAuthStatus);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
-  const { isLoading: isMeLoading, isFetching: isMeFetching } = useMeQuery();
+  const shouldHydrateSession = !authInitialized || !isAuthenticated;
+  const { isLoading: isMeLoading, isFetching: isMeFetching } = useMeQuery(undefined, {
+    skip: !shouldHydrateSession,
+  });
   const [logout] = useLogoutMutation();
   const isResolvingSession = !authInitialized || (!isAuthenticated && (authStatus === 'loading' || isMeLoading || isMeFetching));
 
@@ -57,11 +62,22 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
       return 'Profiles';
     }
 
+    if (pathname.startsWith(appointmentRoutes.list)) {
+      if (pathname.startsWith(appointmentRoutes.create)) return 'New appointment';
+      if (pathname.match(/^\/appointments\/[^/]+\/edit$/)) return 'Edit appointment';
+      if (pathname.match(/^\/appointments\/[^/]+$/)) return 'Appointment detail';
+      return 'Appointments';
+    }
+
     if (pathname.startsWith(medicationRoutes.list)) {
       if (pathname.startsWith(medicationRoutes.create)) return 'New medication';
       if (pathname.match(/^\/medications\/[^/]+\/edit$/)) return 'Edit medication';
       if (pathname.match(/^\/medications\/[^/]+$/)) return 'Medication detail';
       return 'Medications';
+    }
+
+    if (pathname.startsWith(vitalRoutes.list)) {
+      return 'Vitals';
     }
 
     if (pathname.startsWith(authRoutes.settings)) {

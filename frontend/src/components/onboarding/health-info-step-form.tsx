@@ -15,7 +15,7 @@ const bloodTypes: BloodType[] = ['unknown', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'
 export function HealthInfoStepForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { state, isLoading, isSaving, saveState } = useOnboardingStep('health-info', onboardingRoutes.healthInfo);
+  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('health-info', onboardingRoutes.healthInfo);
   const [updateProfile, updateProfileMeta] = useUpdateProfileMutation();
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [bloodType, setBloodType] = useState<BloodType>('unknown');
@@ -49,11 +49,14 @@ export function HealthInfoStepForm() {
         },
       }).unwrap();
 
-      await saveState({
-        currentStep: 'medication',
-        lastRoute: `${onboardingRoutes.medication}?profileId=${encodeURIComponent(profileId)}`,
-        completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'health-info'),
-      });
+      saveStateInBackground(
+        {
+          currentStep: 'medication',
+          lastRoute: `${onboardingRoutes.medication}?profileId=${encodeURIComponent(profileId)}`,
+          completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'health-info'),
+        },
+        'We could not save your onboarding progress right now.',
+      );
 
       router.push(`${onboardingRoutes.medication}?profileId=${encodeURIComponent(profileId)}&profile=created`);
     } catch {

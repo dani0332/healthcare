@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
 import { OnboardingCard } from './onboarding-card';
 import { OnboardingLoadingCard } from './onboarding-loading-card';
@@ -11,7 +10,7 @@ import type { UserMode } from '@/types/user';
 
 export function ModeStep() {
   const router = useRouter();
-  const { state, isLoading, isSaving, saveState } = useOnboardingStep('mode', onboardingRoutes.mode);
+  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('mode', onboardingRoutes.mode);
   const [mode, setMode] = useState<UserMode | null>(state?.preferences?.mode ?? null);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,17 +25,16 @@ export function ModeStep() {
     }
 
     setError(null);
-    try {
-      await saveState({
+    saveStateInBackground(
+      {
         mode,
         currentStep: 'preview',
         lastRoute: onboardingRoutes.preview,
         completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'mode'),
-      });
-      router.push(onboardingRoutes.preview);
-    } catch {
-      toast.error('We could not save your setup mode right now.');
-    }
+      },
+      'We could not save your setup mode right now.',
+    );
+    router.push(onboardingRoutes.preview);
   }
 
   function cardClass(selected: boolean) {

@@ -1,4 +1,13 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from 'typeorm';
 import { BloodSugarContext, BloodSugarUnit, VitalType } from '../../shared/enums/domain.enums';
 import { CareProfileEntity } from '../../profiles/entities/care-profile.entity';
 import { UserEntity } from '../../users/entities/user.entity';
@@ -39,6 +48,21 @@ export class VitalEntity {
   @Column({ name: 'blood_sugar_context', type: 'enum', enum: BloodSugarContext, nullable: true })
   bloodSugarContext!: BloodSugarContext | null;
 
+  @Column({ name: 'weight_value', type: 'decimal', precision: 8, scale: 2, nullable: true })
+  weightValue!: string | null;
+
+  @Column({ name: 'weight_unit', type: 'varchar', length: 20, nullable: true })
+  weightUnit!: string | null;
+
+  @Column({ name: 'temperature_value', type: 'decimal', precision: 5, scale: 2, nullable: true })
+  temperatureValue!: string | null;
+
+  @Column({ name: 'temperature_unit', type: 'varchar', length: 10, nullable: true })
+  temperatureUnit!: string | null;
+
+  @Column({ name: 'oxygen_saturation', type: 'integer', nullable: true })
+  oxygenSaturation!: number | null;
+
   @Column({ type: 'text', nullable: true })
   notes!: string | null;
 
@@ -51,4 +75,13 @@ export class VitalEntity {
 
   @Column({ name: 'logged_by_name', type: 'varchar', length: 200, nullable: true })
   loggedByName!: string | null;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt!: Date;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt!: Date;
+
+  @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz', nullable: true })
+  deletedAt!: Date | null;
 }

@@ -1,1 +1,93 @@
+import { createApi } from '@reduxjs/toolkit/query/react';
+import { axiosBaseQuery } from './axios-base-query';
+import type {
+  Appointment,
+  AppointmentCreateInput,
+  AppointmentQuery,
+  AppointmentUpdateInput,
+  UpcomingAppointmentQuery,
+} from '@/types/appointments';
 
+type AppointmentDeleteResponse = {
+  message?: string;
+};
+
+export const appointmentsApi = createApi({
+  reducerPath: 'appointmentsApi',
+  baseQuery: axiosBaseQuery(),
+  tagTypes: ['Appointments'],
+  endpoints: (builder) => ({
+    getAppointments: builder.query<Appointment[], AppointmentQuery | void>({
+      query: (query) => ({
+        url: '/appointments',
+        method: 'GET',
+        params: query,
+      }),
+      providesTags: (result) =>
+        result
+          ? [
+              { type: 'Appointments', id: 'LIST' },
+              ...result.map((appointment) => ({ type: 'Appointments' as const, id: appointment.id })),
+            ]
+          : [{ type: 'Appointments', id: 'LIST' }],
+    }),
+    getUpcomingAppointments: builder.query<Appointment[], UpcomingAppointmentQuery | void>({
+      query: (query) => ({
+        url: '/appointments/upcoming',
+        method: 'GET',
+        params: query,
+      }),
+      providesTags: [{ type: 'Appointments', id: 'UPCOMING' }],
+    }),
+    getAppointment: builder.query<Appointment, string>({
+      query: (appointmentId) => ({
+        url: `/appointments/${encodeURIComponent(appointmentId)}`,
+        method: 'GET',
+      }),
+      providesTags: (_result, _error, appointmentId) => [{ type: 'Appointments', id: appointmentId }],
+    }),
+    createAppointment: builder.mutation<Appointment, AppointmentCreateInput>({
+      query: (body) => ({
+        url: '/appointments',
+        method: 'POST',
+        data: body,
+      }),
+      invalidatesTags: [
+        { type: 'Appointments', id: 'LIST' },
+        { type: 'Appointments', id: 'UPCOMING' },
+      ],
+    }),
+    updateAppointment: builder.mutation<Appointment, { appointmentId: string; data: AppointmentUpdateInput }>({
+      query: ({ appointmentId, data }) => ({
+        url: `/appointments/${encodeURIComponent(appointmentId)}`,
+        method: 'PATCH',
+        data,
+      }),
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'Appointments', id: 'LIST' },
+        { type: 'Appointments', id: 'UPCOMING' },
+        { type: 'Appointments', id: arg.appointmentId },
+      ],
+    }),
+    deleteAppointment: builder.mutation<AppointmentDeleteResponse, string>({
+      query: (appointmentId) => ({
+        url: `/appointments/${encodeURIComponent(appointmentId)}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_result, _error, appointmentId) => [
+        { type: 'Appointments', id: 'LIST' },
+        { type: 'Appointments', id: 'UPCOMING' },
+        { type: 'Appointments', id: appointmentId },
+      ],
+    }),
+  }),
+});
+
+export const {
+  useCreateAppointmentMutation,
+  useDeleteAppointmentMutation,
+  useGetAppointmentQuery,
+  useGetAppointmentsQuery,
+  useGetUpcomingAppointmentsQuery,
+  useUpdateAppointmentMutation,
+} = appointmentsApi;

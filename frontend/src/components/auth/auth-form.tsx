@@ -8,10 +8,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import clsx from 'clsx';
 import { getAuthErrorMessage, loginSchema, signupSchema } from '@/lib/auth';
-import { authRoutes, resolveAuthLandingPath } from '@/lib/routes';
+import { authRoutes, buildInternalUrl, resolveAuthLandingPath } from '@/lib/routes';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { useLoginMutation, useLogoutMutation, useRegisterMutation } from '@/store/api/authApi';
-import { usePasswordStrength, InputField, MfaFields, PasswordField } from './auth-fields';
+import { usePasswordStrength, InputField, PasswordField } from './auth-fields';
 import type {
   AuthFormProps,
   AuthFormValues,
@@ -24,7 +24,6 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
   const isAdmin = mode === 'admin';
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-  const [showMfa, setShowMfa] = useState(false);
   const [formNotice, setFormNotice] = useState<string | undefined>(initialMessage);
   const [registerAccount] = useRegisterMutation();
   const [loginAccount] = useLoginMutation();
@@ -104,13 +103,13 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
       const response = await loginAccount(payload).unwrap();
       const isAdminAccount = Boolean(response.user?.isAdmin);
 
-      if (response.mfaRequired) {
-        const message = response.message ?? 'MFA code is required to continue.';
-        setFormNotice(message);
-        setShowMfa(true);
-        setError('totpCode', { type: 'manual', message });
-        toast.info(message);
-        setFocus('totpCode');
+      if (response.loginChallengeRequired) {
+        const message = response.message ?? 'Enter the 6-digit code sent to your email to continue signing in.';
+        const verifyLoginPath = buildInternalUrl(authRoutes.userVerifyLogin, {
+          message,
+          returnTo: nextPath ?? undefined,
+        });
+        router.replace(verifyLoginPath);
         return;
       }
 
@@ -148,8 +147,6 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
     : isAdmin
       ? { href: authRoutes.userLogin, label: 'Back to user login' }
       : { href: authRoutes.userSignup, label: 'Create one free' };
-
-  const shouldShowMfaSection = !isSignup && (showMfa || Boolean(formState.errors.totpCode?.message) || Boolean(formState.errors.backupCode?.message));
 
   return (
     <div className="w-full max-w-md">
@@ -215,20 +212,6 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
             </Link>
           </div>
         ) : null}
-
-        {!isSignup ? (
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={() => setShowMfa((value) => !value)}
-              className="text-sm font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4"
-            >
-              {showMfa ? 'Hide MFA fields' : 'Use MFA code'}
-            </button>
-          </div>
-        ) : null}
-
-        {shouldShowMfaSection ? <MfaFields register={register} errors={formState.errors} /> : null}
 
         <button
           type="submit"

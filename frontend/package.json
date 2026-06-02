@@ -19,6 +19,7 @@
     "react-dom": "latest",
     "react-hook-form": "latest",
     "react-redux": "latest",
+    "recharts": "^3.8.1",
     "sonner": "latest",
     "zod": "latest"
   },
