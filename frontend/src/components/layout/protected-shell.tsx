@@ -9,7 +9,7 @@ import { useMeQuery, useLogoutMutation } from '@/store/api/authApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectAuthStatus, selectAuthUser, selectIsAuthenticated } from '@/store/slices/authSlice';
 import type { ProtectedShellProps, NavItem } from '@/types/layout';
-import { appointmentRoutes, authRoutes, medicationRoutes, profileRoutes, vitalRoutes } from '@/lib/routes';
+import { appointmentRoutes, authRoutes, medicationRoutes, profileRoutes, todoRoutes, vitalRoutes } from '@/lib/routes';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { ProfileSwitcher } from './profile-switcher';
 import { SidebarNav } from './sidebar-nav';
@@ -20,6 +20,7 @@ const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
   { href: profileRoutes.list, label: 'Profiles', hint: 'Care profiles and details' },
   { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes' },
+  { href: todoRoutes.list, label: 'Tasks', hint: 'To-dos, ownership, and follow-up' },
   { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning' },
   { href: vitalRoutes.list, label: 'Vitals', hint: 'Trends, readings, and recent entries' },
   { href: authRoutes.settings, label: 'Settings', hint: 'Profile and preferences' },
@@ -67,6 +68,13 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
       if (pathname.match(/^\/appointments\/[^/]+\/edit$/)) return 'Edit appointment';
       if (pathname.match(/^\/appointments\/[^/]+$/)) return 'Appointment detail';
       return 'Appointments';
+    }
+
+    if (pathname.startsWith(todoRoutes.list)) {
+      if (pathname.startsWith(todoRoutes.create)) return 'New task';
+      if (pathname.match(/^\/todos\/[^/]+\/edit$/)) return 'Edit task';
+      if (pathname.match(/^\/todos\/[^/]+$/)) return 'Task detail';
+      return 'Tasks';
     }
 
     if (pathname.startsWith(medicationRoutes.list)) {

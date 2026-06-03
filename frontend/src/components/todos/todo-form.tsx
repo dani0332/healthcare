@@ -1,0 +1,366 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { getTodoErrorMessage, TODO_PRIORITY_LABELS, TODO_STATUS_LABELS } from '@/lib/todos';
+import { todoRoutes } from '@/lib/routes';
+import { useCreateTodoMutation, useUpdateTodoMutation } from '@/store/api/todosApi';
+import type { Todo, TodoPriority, TodoStatus } from '@/types/todos';
+
+const fieldClass =
+  'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+
+const PRIORITIES: TodoPriority[] = ['low', 'medium', 'high', 'urgent'];
+const STATUSES: TodoStatus[] = ['pending', 'in_progress', 'done'];
+
+const PRIORITY_BUTTON_CLASSES: Record<TodoPriority, string> = {
+  low: 'bg-[#EBF4EE] text-[#2d5c3d]',
+  medium: 'bg-[#FEF7E8] text-[#9b6a18]',
+  high: 'bg-[#fdf4f2] text-[#9b4336]',
+  urgent: 'bg-[#1a2e22] text-white',
+};
+
+const STATUS_BUTTON_CLASSES: Record<TodoStatus, string> = {
+  pending: 'bg-[#F3EEE8] text-[#5C6D5F]',
+  in_progress: 'bg-[#EBF4EE] text-[#2d5c3d]',
+  done: 'bg-[#F0EEF8] text-[#4a3d7a]',
+};
+
+type TodoFormMode = 'create' | 'edit';
+
+type TodoEditorState = {
+  title: string;
+  description: string;
+  priority: TodoPriority;
+  status: TodoStatus;
+  assignedToName: string;
+  assignedToEmail: string;
+  dueDate: string;
+  notifyOnComplete: boolean;
+};
+
+type Props = {
+  mode: TodoFormMode;
+  profileId: string;
+  profileName?: string | null;
+  todo?: Todo;
+};
+
+function buildInitialState(todo?: Todo): TodoEditorState {
+  return {
+    title: todo?.title ?? '',
+    description: todo?.description ?? '',
+    priority: todo?.priority ?? 'medium',
+    status: todo?.status ?? 'pending',
+    assignedToName: todo?.assignedToName ?? '',
+    assignedToEmail: todo?.assignedToEmail ?? '',
+    dueDate: todo?.dueDate ?? '',
+    notifyOnComplete: todo?.notifyOnComplete ?? false,
+  };
+}
+
+function SectionTitle({ title, description }: { title: string; description?: string }) {
+  return (
+    <div>
+      <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">{title}</h3>
+      {description ? <p className="mt-1 text-xs text-[#5c6d5f]">{description}</p> : null}
+    </div>
+  );
+}
+
+export function TodoForm({ mode, profileId, profileName, todo }: Props) {
+  const router = useRouter();
+  const [createTodo, createState] = useCreateTodoMutation();
+  const [updateTodo, updateState] = useUpdateTodoMutation();
+  const [state, setState] = useState<TodoEditorState>(() => buildInitialState(todo));
+
+  const busy = createState.isLoading || updateState.isLoading;
+  const initialSnapshot = useMemo(() => JSON.stringify(buildInitialState(todo)), [todo]);
+  const currentSnapshot = useMemo(() => JSON.stringify(state), [state]);
+  const hasUnsavedChanges = mode === 'edit' ? initialSnapshot !== currentSnapshot : false;
+
+  useEffect(() => {
+    if (mode !== 'edit' || !hasUnsavedChanges || busy) {
+      return;
+    }
+
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    const clickCapture = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest('a');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href');
+      if (!href || href.startsWith('#')) return;
+      const sameOrigin = href.startsWith('/') || href.startsWith(window.location.origin);
+      if (!sameOrigin) return;
+      const confirmed = window.confirm('You have unsaved changes. Leave this page anyway?');
+      if (!confirmed) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    window.addEventListener('beforeunload', beforeUnload);
+    window.addEventListener('click', clickCapture, true);
+
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload);
+      window.removeEventListener('click', clickCapture, true);
+    };
+  }, [busy, hasUnsavedChanges, mode]);
+
+  useEffect(() => {
+    if (todo) {
+      setState(buildInitialState(todo));
+    }
+  }, [todo]);
+
+  function setField<K extends keyof TodoEditorState>(key: K, value: TodoEditorState[K]) {
+    setState((current) => ({ ...current, [key]: value }));
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const trimmedTitle = state.title.trim();
+    if (!trimmedTitle) {
+      toast.error('Please enter a task title.');
+      return;
+    }
+
+    const trimmedAssignedEmail = state.assignedToEmail.trim();
+    const trimmedAssignedName = state.assignedToName.trim();
+    if (trimmedAssignedEmail && !trimmedAssignedName) {
+      toast.error('Assigned tasks should include a name.');
+      return;
+    }
+
+    const payload = {
+      profileId,
+      title: trimmedTitle,
+      description: state.description.trim() || undefined,
+      priority: state.priority,
+      status: state.status,
+      assignedToName: trimmedAssignedName || undefined,
+      assignedToEmail: trimmedAssignedEmail || undefined,
+      dueDate: state.dueDate || undefined,
+      notifyOnComplete: state.notifyOnComplete,
+    };
+
+    try {
+      if (mode === 'create') {
+        const created = await createTodo(payload).unwrap();
+        toast.success('Task saved.');
+        router.push(todoRoutes.detail(created.id));
+        return;
+      }
+
+      if (!todo) {
+        toast.error('Task record is missing.');
+        return;
+      }
+
+      const updated = await updateTodo({
+        todoId: todo.id,
+        data: payload,
+      }).unwrap();
+
+      setState(buildInitialState(updated));
+      toast.success('Task updated.');
+    } catch (error) {
+      toast.error(getTodoErrorMessage(error, 'Could not save this task.'));
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-8">
+      <section className="space-y-4">
+        <SectionTitle
+          title="Task details"
+          description={
+            mode === 'create'
+              ? `This task will be stored under ${profileName ?? 'the selected care profile'}.`
+              : 'Update the task details, responsibility, and timeline without leaving the secure workspace.'
+          }
+        />
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-title">
+            Task title
+          </label>
+          <input
+            id="todo-title"
+            value={state.title}
+            onChange={(event) => setField('title', event.target.value)}
+            className={fieldClass}
+            placeholder="e.g. Schedule cardiology follow-up"
+            autoComplete="off"
+            required
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-description">
+            Description
+          </label>
+          <textarea
+            id="todo-description"
+            rows={4}
+            value={state.description}
+            onChange={(event) => setField('description', event.target.value)}
+            className={fieldClass}
+            placeholder="Additional steps, notes, or context for the caregiver team..."
+          />
+        </div>
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Priority & progress" description="Keep urgency visible so the right task is handled at the right time." />
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div>
+            <label className="mb-2 block text-sm font-medium text-[#2d4a38]">Priority</label>
+            <div className="flex flex-wrap gap-2">
+              {PRIORITIES.map((priority) => (
+                <button
+                  key={priority}
+                  type="button"
+                  onClick={() => setField('priority', priority)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors border ${
+                    state.priority === priority
+                      ? `${PRIORITY_BUTTON_CLASSES[priority]} border-transparent`
+                      : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F3EEE8]'
+                  }`}
+                >
+                  {TODO_PRIORITY_LABELS[priority]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-medium text-[#2d4a38]">Status</label>
+            <div className="flex flex-wrap gap-2">
+              {STATUSES.map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => setField('status', status)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors border ${
+                    state.status === status
+                      ? `${STATUS_BUTTON_CLASSES[status]} border-transparent`
+                      : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F3EEE8]'
+                  }`}
+                >
+                  {TODO_STATUS_LABELS[status]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Assignment & timing" description="Record who owns the task and when it should be done." />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assigned-name">
+              Assigned to name
+            </label>
+            <input
+              id="todo-assigned-name"
+              value={state.assignedToName}
+              onChange={(event) => setField('assignedToName', event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. Fatima Khan"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assigned-email">
+              Assigned to email
+            </label>
+            <input
+              id="todo-assigned-email"
+              type="email"
+              value={state.assignedToEmail}
+              onChange={(event) => setField('assignedToEmail', event.target.value)}
+              className={fieldClass}
+              placeholder="caregiver@example.com"
+            />
+          </div>
+        </div>
+
+        <div className="max-w-xs">
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-due-date">
+            Due date
+          </label>
+          <input
+            id="todo-due-date"
+            type="date"
+            value={state.dueDate}
+            onChange={(event) => setField('dueDate', event.target.value)}
+            className={fieldClass}
+          />
+        </div>
+      </section>
+
+      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+        <SectionTitle title="Follow-up" description="Use this when the care team should be notified once the task is completed." />
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            role="switch"
+            aria-label="Notify when completed"
+            aria-checked={state.notifyOnComplete}
+            onClick={() => setField('notifyOnComplete', !state.notifyOnComplete)}
+            className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors ${
+              state.notifyOnComplete ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
+                state.notifyOnComplete ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+          <span className="text-sm text-[#5C6D5F]">Notify when completed</span>
+        </div>
+      </section>
+
+      <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs text-[#5c6d5f]">Tasks stay behind authenticated, owner-checked profile access and every change is audit logged.</p>
+          {mode === 'edit' && hasUnsavedChanges && !busy ? (
+            <p className="mt-1 text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {mode === 'edit' && todo ? (
+            <Link
+              href={todoRoutes.detail(todo.id)}
+              className="rounded-full border border-[#e6ddd3] bg-white px-5 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+            >
+              Back to task
+            </Link>
+          ) : null}
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {busy ? 'Saving…' : mode === 'create' ? 'Save task' : 'Update task'}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}

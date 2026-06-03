@@ -8,6 +8,7 @@ import { HealthModule } from './modules/health/health.module';
 import { MedicationsModule } from './modules/medications/medications.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
+import { TodosModule } from './modules/todos/todos.module';
 import { UsersModule } from './modules/users/users.module';
 import { VitalsModule } from './modules/vitals/vitals.module';
 
@@ -22,6 +23,7 @@ import { VitalsModule } from './modules/vitals/vitals.module';
     ProfilesModule,
     AppointmentsModule,
     MedicationsModule,
+    TodosModule,
     VitalsModule,
     OnboardingModule,
     UsersModule,

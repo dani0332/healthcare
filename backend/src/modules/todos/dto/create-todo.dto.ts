@@ -1,0 +1,53 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { TodoPriority, TodoStatus } from '../../shared/enums/domain.enums';
+
+export class CreateTodoDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  profileId!: string;
+
+  @ApiProperty({ example: 'Schedule cardiology appointment' })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(300)
+  title!: string;
+
+  @ApiPropertyOptional({ example: 'Call the clinic and confirm the referral has been received.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  description?: string;
+
+  @ApiPropertyOptional({ enum: TodoPriority, example: TodoPriority.MEDIUM, default: TodoPriority.MEDIUM })
+  @IsOptional()
+  @IsEnum(TodoPriority)
+  priority?: TodoPriority;
+
+  @ApiPropertyOptional({ enum: TodoStatus, example: TodoStatus.PENDING, default: TodoStatus.PENDING })
+  @IsOptional()
+  @IsEnum(TodoStatus)
+  status?: TodoStatus;
+
+  @ApiPropertyOptional({ example: 'caregiver@example.com' })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(255)
+  assignedToEmail?: string;
+
+  @ApiPropertyOptional({ example: 'Fatima Khan' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  assignedToName?: string;
+
+  @ApiPropertyOptional({ example: '2026-06-20' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Due date must be in YYYY-MM-DD format.' })
+  dueDate?: string;
+
+  @ApiPropertyOptional({ example: false, default: false })
+  @IsOptional()
+  @IsBoolean()
+  notifyOnComplete?: boolean;
+}

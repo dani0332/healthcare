@@ -14,6 +14,8 @@ export const authRoutes = {
   newProfile: '/profiles/new',
   appointments: '/appointments',
   newAppointment: '/appointments/new',
+  todos: '/todos',
+  newTodo: '/todos/new',
   medications: '/medications',
   newMedication: '/medications/new',
   vitals: '/vitals',
@@ -85,6 +87,13 @@ export const appointmentRoutes = {
   create: authRoutes.newAppointment,
   detail: (appointmentId: string) => `/appointments/${encodeURIComponent(appointmentId)}`,
   edit: (appointmentId: string) => `/appointments/${encodeURIComponent(appointmentId)}/edit`,
+} as const;
+
+export const todoRoutes = {
+  list: authRoutes.todos,
+  create: authRoutes.newTodo,
+  detail: (todoId: string) => `/todos/${encodeURIComponent(todoId)}`,
+  edit: (todoId: string) => `/todos/${encodeURIComponent(todoId)}/edit`,
 } as const;
 
 export const vitalRoutes = {

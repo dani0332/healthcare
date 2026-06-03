@@ -5,6 +5,7 @@ import { baseApi } from './api/baseApi';
 import { medicationsApi } from './api/medicationsApi';
 import { onboardingApi } from './api/onboardingApi';
 import { profilesApi } from './api/profilesApi';
+import { todosApi } from './api/todosApi';
 import { vitalsApi } from './api/vitalsApi';
 import { authSlice } from './slices/authSlice';
 import { profileSlice } from './slices/profileSlice';
@@ -19,6 +20,7 @@ export const store = configureStore({
     [medicationsApi.reducerPath]: medicationsApi.reducer,
     [onboardingApi.reducerPath]: onboardingApi.reducer,
     [profilesApi.reducerPath]: profilesApi.reducer,
+    [todosApi.reducerPath]: todosApi.reducer,
     [vitalsApi.reducerPath]: vitalsApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
@@ -31,6 +33,7 @@ export const store = configureStore({
       medicationsApi.middleware,
       onboardingApi.middleware,
       profilesApi.middleware,
+      todosApi.middleware,
       vitalsApi.middleware,
     ),
   devTools: process.env.NODE_ENV !== 'production',
