@@ -61,13 +61,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { cors: false });
   const publicBaseUrl = describePublicBaseUrl(environment.port);
 
-  //app.setGlobalPrefix('api/v1');
-  app.setGlobalPrefix('api/v1', {
-  exclude: [
-    { path: 'docs', method: RequestMethod.GET },
-    { path: 'docs-json', method: RequestMethod.GET },
-  ],
-});
+  app.setGlobalPrefix('api/v1');
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.use(helmet());
   app.use(compression());
