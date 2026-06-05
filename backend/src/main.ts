@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import 'reflect-metadata';
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import compression from 'compression';
@@ -77,7 +77,13 @@ const swaggerConfig = new DocumentBuilder()
   const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('docs', app, swaggerDocument);
 
-  app.setGlobalPrefix('api/v1');
+  //app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', {
+  exclude: [
+    { path: 'docs', method: RequestMethod.GET },
+    { path: 'docs-json', method: RequestMethod.GET },
+  ],
+});
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.use(helmet());
   app.use(compression());
