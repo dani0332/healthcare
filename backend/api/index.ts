@@ -1,6 +1,5 @@
 import 'dotenv/config';
 import 'reflect-metadata';
-
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
@@ -9,7 +8,6 @@ import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-
 import { AppModule } from '../src/app.module';
 import { getEnvironment } from '../src/config/environment';
 
@@ -55,7 +53,7 @@ async function bootstrap() {
   app.getHttpAdapter().getInstance().get('/health', (_request: Request, response: Response) => {
     response.status(200).json({ status: 'ok' });
   });
-
+// Swagger setup
   const swaggerConfig = new DocumentBuilder()
     .setTitle('KinCare API')
     .setDescription('KinCare backend API for secure healthcare coordination.')
