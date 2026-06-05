@@ -60,22 +60,6 @@ async function bootstrap() {
   const environment = getEnvironment();
   const app = await NestFactory.create(AppModule, { cors: false });
   const publicBaseUrl = describePublicBaseUrl(environment.port);
-const swaggerConfig = new DocumentBuilder()
-    .setTitle('KinCare API')
-    .setDescription('KinCare backend API for secure healthcare coordination.')
-    .setVersion('v1')
-    .addBearerAuth(
-      {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-      },
-      'access-token',
-    )
-    .build();
-
-  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('docs', app, swaggerDocument);
 
   //app.setGlobalPrefix('api/v1');
   app.setGlobalPrefix('api/v1', {
@@ -108,8 +92,23 @@ const swaggerConfig = new DocumentBuilder()
     response.status(200).json({ status: 'ok' });
   });
 
-  
-  
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('KinCare API')
+    .setDescription('KinCare backend API for secure healthcare coordination.')
+    .setVersion('v1')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+      },
+      'access-token',
+    )
+    .build();
+
+  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('docs', app, swaggerDocument);
+
   try {
     await app.listen(environment.port);
   } catch (error) {
