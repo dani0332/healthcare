@@ -1,9 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm ci --include=dev",
+  "installCommand": "npm install",
   "buildCommand": "npm run build",
   "functions": {
-    "api/index.ts": {
+    "src/main.ts": {
       "maxDuration": 60
     }
   }
