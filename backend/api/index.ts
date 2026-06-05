@@ -1,20 +1,14 @@
 import { NestFactory } from '@nestjs/core';
-import { ExpressAdapter } from '@nestjs/platform-express';
-import * as express from 'express';
-import { AppModule } from '../src/app.module';
+   import { AppModule } from '../src/app.module'; // Double-check this matches your actual AppModule path
+   import { ExpressAdapter } from '@nestjs/platform-express';
+   import express from 'express';
 
-let expressApp: express.Express | null = null;
+   const server = express();
 
-async function bootstrap() {
-  if (expressApp) return expressApp;
-  const server = express();
-  const app = await NestFactory.create(AppModule, new ExpressAdapter(server));
-  await app.init();
-  expressApp = server;
-  return expressApp;
-}
-
-export default async function handler(req: any, res: any) {
-  const app = await bootstrap();
-  return app(req, res);
-}
+   export default async function handler(req: any, res: any) {
+     const app = await NestFactory.create(AppModule, new ExpressAdapter(server));
+     // Enable CORS if your frontend needs to talk to this backend across different domains
+     app.enableCors(); 
+     await app.init();
+     server(req, res);
+   }
