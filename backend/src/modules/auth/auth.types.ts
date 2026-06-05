@@ -57,6 +57,7 @@ export interface AuthResponsePayload {
   user: AuthResponseUser | null;
   tokens?: Pick<AuthTokenPair, 'accessToken' | 'refreshToken'>;
   loginChallengeRequired?: boolean;
+  mfaChallengeRequired?: boolean;
   mfaRequired?: boolean;
   pendingVerification?: boolean;
   message?: string;
@@ -85,7 +86,7 @@ export interface RefreshFamilyRecord {
 
 export interface AuthChallengePayload {
   sub: string;
-  purpose: 'email_verification' | 'login_verification' | 'password_reset' | 'mfa_setup';
+  purpose: 'email_verification' | 'login_verification' | 'password_reset' | 'mfa_setup' | 'login_mfa';
   tokenId: string;
   typ: 'challenge';
 }

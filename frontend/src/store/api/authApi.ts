@@ -9,6 +9,7 @@ import type {
   ResetPasswordFormValues,
   SignupFormValues,
   VerifyEmailFormValues,
+  VerifyLoginMfaFormValues,
   VerifyLoginFormValues,
 } from '@/types/auth';
 
@@ -60,6 +61,13 @@ export const authApi = createApi({
         }
       },
     }),
+    verifyLoginMfa: builder.mutation<AuthResponse, VerifyLoginMfaFormValues>({
+      query: (body) => ({
+        url: '/auth/verify-login-mfa',
+        method: 'POST',
+        data: body,
+      }),
+    }),
     login: builder.mutation<AuthResponse, LoginFormValues>({
       query: (body) => ({
         url: '/auth/login',
@@ -69,7 +77,7 @@ export const authApi = createApi({
       async onQueryStarted(_, { queryFulfilled, dispatch }) {
         try {
           const { data } = await queryFulfilled;
-          if (hasUser(data)) {
+          if (hasUser(data) && data.authenticated) {
             dispatch(authSlice.actions.setSession(data.user));
           }
         } catch {
@@ -187,5 +195,6 @@ export const {
   useRegisterMutation,
   useResetPasswordMutation,
   useVerifyEmailMutation,
+  useVerifyLoginMfaMutation,
   useVerifyLoginMutation,
 } = authApi;

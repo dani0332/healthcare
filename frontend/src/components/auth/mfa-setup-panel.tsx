@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { QRCodeSVG } from 'qrcode.react';
 import { getAuthErrorMessage } from '@/lib/auth';
+import { consumeFlashMessage, flashKeys } from '@/lib/flash';
 import { useMfaSetupMutation, useMfaVerifyMutation } from '@/store/api/authApi';
 import { InputField } from './auth-fields';
 import type { MfaSetupPanelProps, MfaVerifyFormValues } from '@/types/auth';
@@ -37,8 +38,10 @@ export function MfaSetupPanel({ initialMessage }: MfaSetupPanelProps) {
   const { register, handleSubmit, formState, reset } = form;
 
   useEffect(() => {
-    if (initialMessage) {
-      toast.info(initialMessage);
+    const nextMessage = initialMessage ?? consumeFlashMessage(flashKeys.mfaSetup);
+    if (nextMessage) {
+      setNotice(nextMessage);
+      toast.info(nextMessage);
     }
   }, [initialMessage]);
 

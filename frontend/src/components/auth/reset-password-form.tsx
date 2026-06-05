@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { resetPasswordSchema, getAuthErrorMessage } from '@/lib/auth';
+import { consumeFlashMessage, flashKeys, setFlashMessage } from '@/lib/flash';
 import { useResetPasswordMutation } from '@/store/api/authApi';
 import { PasswordField } from './auth-fields';
 import type { ResetPasswordFormProps, ResetPasswordFormValues } from '@/types/auth';
@@ -28,8 +29,9 @@ export function ResetPasswordForm({ token, initialMessage }: ResetPasswordFormPr
   const { register, handleSubmit, formState } = form;
 
   useEffect(() => {
-    if (initialMessage) {
-      toast.info(initialMessage);
+    const nextMessage = initialMessage ?? consumeFlashMessage(flashKeys.resetPassword);
+    if (nextMessage) {
+      toast.info(nextMessage);
     }
   }, [initialMessage]);
 
@@ -44,7 +46,8 @@ export function ResetPasswordForm({ token, initialMessage }: ResetPasswordFormPr
       const response = await resetPassword(values).unwrap();
       const message = response.message ?? 'Password updated successfully. Please sign in again.';
       toast.success(message);
-      router.replace(`/login?message=${encodeURIComponent(message)}`);
+      setFlashMessage(flashKeys.login, message);
+      router.replace('/login');
     } catch (error) {
       const message = getAuthErrorMessage(error);
       toast.error(message);

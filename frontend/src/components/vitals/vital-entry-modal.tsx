@@ -151,7 +151,6 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
       <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_24px_60px_rgba(26,46,34,0.2)]">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Week 2 core data</p>
             <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1a2e22]">
               {isEdit ? 'Edit vital reading' : 'Log a new vital'}
             </h2>

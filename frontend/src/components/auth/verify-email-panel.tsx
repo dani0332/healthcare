@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
+import { consumeFlashMessage, flashKeys } from '@/lib/flash';
 import { verifyEmailSchema, getAuthErrorMessage } from '@/lib/auth';
 import { authRoutes } from '@/lib/routes';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
@@ -32,8 +33,10 @@ export function VerifyEmailPanel({ code, token, initialMessage }: VerifyEmailPan
   const { register, handleSubmit, formState, setError, setFocus } = form;
 
   useEffect(() => {
-    if (initialMessage) {
-      toast.info(initialMessage);
+    const nextMessage = initialMessage ?? consumeFlashMessage(flashKeys.verifyEmail);
+    if (nextMessage) {
+      setMessage(nextMessage);
+      toast.info(nextMessage);
     }
   }, [initialMessage]);
 

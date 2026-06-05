@@ -6,12 +6,13 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
+import { consumeFlashMessage, flashKeys } from '@/lib/flash';
 import { getAuthErrorMessage, verifyLoginSchema } from '@/lib/auth';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { authRoutes, resolveAuthLandingPath } from '@/lib/routes';
 import { useVerifyLoginMutation } from '@/store/api/authApi';
 import type { VerifyLoginFormValues, VerifyLoginPanelProps } from '@/types/auth';
-import { InputField, MfaFields } from './auth-fields';
+import { InputField } from './auth-fields';
 
 export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelProps) {
   const router = useRouter();
@@ -20,7 +21,6 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
   const [message, setMessage] = useState<string>(
     initialMessage ?? 'Enter the 6-digit code we sent to your email to finish signing in.',
   );
-  const [showMfa, setShowMfa] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const redirectTimer = useRef<number | null>(null);
   const hasShownInitialToast = useRef(false);
@@ -30,17 +30,17 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
     mode: 'onTouched',
     defaultValues: {
       code: '',
-      totpCode: '',
-      backupCode: '',
     },
   });
 
   const { register, handleSubmit, formState, setError, setFocus } = form;
 
   useEffect(() => {
-    if (initialMessage && !hasShownInitialToast.current) {
+    const nextMessage = initialMessage ?? consumeFlashMessage(flashKeys.verifyLogin);
+    if (nextMessage && !hasShownInitialToast.current) {
       hasShownInitialToast.current = true;
-      toast.info(initialMessage);
+      setMessage(nextMessage);
+      toast.info(nextMessage);
     }
   }, [initialMessage]);
 
@@ -58,17 +58,6 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
 
     try {
       const response = await verifyLogin(values).unwrap();
-
-      if (response.mfaRequired) {
-        const nextMessage = response.message ?? 'Enter your MFA code to continue.';
-        setStatus('idle');
-        setShowMfa(true);
-        setMessage(nextMessage);
-        setError('totpCode', { type: 'manual', message: nextMessage });
-        setFocus('totpCode');
-        toast.info(nextMessage);
-        return;
-      }
 
       const nextMessage = response.message ?? 'Login successful.';
       setStatus('success');
@@ -108,7 +97,7 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
         Confirm this sign in
       </h2>
       <p className="mt-2 text-sm text-[#5C6D5F]">
-        We sent a 6-digit code to your email. Enter it below to finish logging in securely.
+        Enter the 6-digit code from your email to finish logging in securely.
       </p>
 
       <div
@@ -134,18 +123,6 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
           error={formState.errors.code?.message as string | undefined}
           register={register}
         />
-
-        {showMfa ? <MfaFields register={register} errors={formState.errors} /> : null}
-
-        {!showMfa ? (
-          <button
-            type="button"
-            onClick={() => setShowMfa((value) => !value)}
-            className="text-sm font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4"
-          >
-            Use MFA code
-          </button>
-        ) : null}
 
         <button
           type="submit"

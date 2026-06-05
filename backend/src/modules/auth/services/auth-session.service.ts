@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { getEnvironment } from '../../../config/environment';
-import { AuthTokenPair, AuthTokenPayload } from '../auth.types';
+import { AuthChallengePayload, AuthTokenPair, AuthTokenPayload } from '../auth.types';
 import { createTokenId } from '../auth.utils';
 import { AuthTokenStoreService } from './auth-token-store.service';
 import { UserEntity } from '../../users/entities/user.entity';
@@ -179,6 +179,33 @@ export class AuthSessionService {
 
     if (await this.isAccessTokenBlacklisted(payload.jti)) {
       throw new UnauthorizedException('Access token has been revoked.');
+    }
+
+    return payload;
+  }
+
+  async issueChallengeToken(userId: string, purpose: AuthChallengePayload['purpose'], expiresIn = '15m') {
+    const tokenId = createTokenId();
+    const payload: AuthChallengePayload = {
+      sub: userId,
+      purpose,
+      tokenId,
+      typ: 'challenge',
+    };
+
+    const token = await this.jwtService.signAsync(payload, {
+      expiresIn: expiresIn as any,
+    });
+
+    const expiresAt = new Date(Date.now() + this.parseDurationToMs(expiresIn));
+    return { token, expiresAt };
+  }
+
+  async verifyChallengeToken(token: string, purpose: AuthChallengePayload['purpose']) {
+    const payload = await this.jwtService.verifyAsync<AuthChallengePayload>(token);
+
+    if (payload.typ !== 'challenge' || payload.purpose !== purpose) {
+      throw new UnauthorizedException('Invalid authentication challenge.');
     }
 
     return payload;

@@ -24,7 +24,6 @@ export default function NewTodoPage() {
     return (
       <div className="w-full">
         <div className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Week 3 coordination</p>
           <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
             New task
           </h1>
@@ -44,7 +43,6 @@ export default function NewTodoPage() {
   return (
     <div className="w-full">
       <div className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Week 3 coordination</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
           New task
         </h1>

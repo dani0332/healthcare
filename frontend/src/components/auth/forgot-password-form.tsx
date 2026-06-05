@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { forgotPasswordSchema, getAuthErrorMessage } from '@/lib/auth';
+import { consumeFlashMessage, flashKeys, setFlashMessage } from '@/lib/flash';
 import { useForgotPasswordMutation } from '@/store/api/authApi';
 import { InputField } from './auth-fields';
 import type { ForgotPasswordFormProps, ForgotPasswordFormValues } from '@/types/auth';
@@ -26,8 +27,9 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage }: Forgot
   const { register, handleSubmit, formState } = form;
 
   useEffect(() => {
-    if (initialMessage) {
-      toast.info(initialMessage);
+    const nextMessage = initialMessage ?? consumeFlashMessage(flashKeys.forgotPassword);
+    if (nextMessage) {
+      toast.info(nextMessage);
     }
   }, [initialMessage]);
 
@@ -36,7 +38,8 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage }: Forgot
       const response = await forgotPassword(values).unwrap();
       const message = response.message ?? 'If an account exists, we have sent password reset instructions.';
       toast.success(message);
-      router.replace(`/login?message=${encodeURIComponent(message)}`);
+      setFlashMessage(flashKeys.login, message);
+      router.replace('/login');
     } catch (error) {
       const message = getAuthErrorMessage(error);
       toast.error(message);

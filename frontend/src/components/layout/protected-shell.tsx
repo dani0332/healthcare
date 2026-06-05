@@ -145,7 +145,6 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
           <header className="sticky top-0 z-30 border-b border-[#e8e0d8] bg-white/80 px-4 py-4 backdrop-blur sm:px-6 lg:px-8">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Protected workspace</p>
                 <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
                   {pageTitle}
                 </h1>

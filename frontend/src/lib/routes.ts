@@ -5,6 +5,7 @@ export const authRoutes = {
   userResetPassword: '/auth/reset-password',
   userMfa: '/mfa',
   userVerifyEmail: '/auth/verify-email',
+  userVerifyMfaLogin: '/auth/verify-mfa-login',
   userVerifyLogin: '/auth/verify-login',
   onboarding: '/onboarding',
   adminLogin: '/admin/login',

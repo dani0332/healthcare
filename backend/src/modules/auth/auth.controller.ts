@@ -15,10 +15,12 @@ import { VerifyEmailDto } from './dto/verify-email.dto';
 import { VerifyLoginDto } from './dto/verify-login.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
 import { MfaDisableDto } from './dto/mfa-disable.dto';
+import { VerifyLoginMfaDto } from './dto/verify-login-mfa.dto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { AUTH_REFRESH_COOKIE } from './auth.constants';
+import { AUTH_MFA_COOKIE, AUTH_REFRESH_COOKIE } from './auth.constants';
 import { buildSessionCookieOptions, clearAuthCookies, setAuthCookies } from './auth.utils';
+import { AuthSessionService } from './services/auth-session.service';
 
 @ApiTags('auth')
 @ApiBearerAuth('access-token')
@@ -29,8 +31,16 @@ export class AuthController {
     sameSite: (getEnvironment().cookieSameSite as 'strict' | 'lax' | 'none') ?? 'strict',
     domain: getEnvironment().jwtCookieDomain || undefined,
   });
+  private readonly mfaCookieOptions = buildSessionCookieOptions({
+    secure: getEnvironment().cookieSecure,
+    sameSite: (getEnvironment().cookieSameSite as 'strict' | 'lax' | 'none') ?? 'strict',
+    domain: getEnvironment().jwtCookieDomain || undefined,
+  });
 
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly authSessionService: AuthSessionService,
+  ) {}
 
   private formatResponse(payload: AuthResponsePayload) {
     const env = getEnvironment();
@@ -46,6 +56,10 @@ export class AuthController {
     return dto.refreshToken ?? (request.cookies?.[AUTH_REFRESH_COOKIE] as string | undefined);
   }
 
+  private clearMfaChallengeCookie(response: Response) {
+    response.clearCookie(AUTH_MFA_COOKIE, this.mfaCookieOptions);
+  }
+
   @Post('register')
   register(@Body() dto: RegisterDto, @Req() request: Request) {
     return this.authService.register(dto, request.ip);
@@ -54,7 +68,16 @@ export class AuthController {
   @UseGuards(LocalAuthGuard)
   @Post('login')
   async login(@Req() request: Request, @Body() dto: LoginDto, @Res({ passthrough: true }) response: Response) {
+    this.clearMfaChallengeCookie(response);
     const result = await this.authService.login(request.user as UserEntity, dto, request.ip);
+
+    if (result.mfaChallengeRequired) {
+      const challenge = await this.authSessionService.issueChallengeToken((request.user as UserEntity).id, 'login_mfa');
+      response.cookie(AUTH_MFA_COOKIE, challenge.token, {
+        ...this.mfaCookieOptions,
+        maxAge: challenge.expiresAt.getTime() - Date.now(),
+      });
+    }
 
     if (result.tokens) {
       setAuthCookies(
@@ -84,6 +107,7 @@ export class AuthController {
       tokenId: user.tokenId,
     });
 
+    this.clearMfaChallengeCookie(response);
     clearAuthCookies(response, this.cookieOptions);
     return this.formatResponse(result);
   }
@@ -155,6 +179,7 @@ export class AuthController {
   @Post('verify-login')
   async verifyLogin(@Body() dto: VerifyLoginDto, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     const result = await this.authService.verifyLoginChallenge(dto, request.ip);
+    this.clearMfaChallengeCookie(response);
 
     if (result.tokens) {
       setAuthCookies(
@@ -171,6 +196,20 @@ export class AuthController {
         this.cookieOptions,
       );
     }
+
+    return this.formatResponse(result);
+  }
+
+  @Post('verify-login-mfa')
+  async verifyLoginMfa(@Body() dto: VerifyLoginMfaDto, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const challengeToken = request.cookies?.[AUTH_MFA_COOKIE] as string | undefined;
+    if (!challengeToken) {
+      throw new UnauthorizedException('Your MFA sign-in session expired. Please sign in again.');
+    }
+
+    const challenge = await this.authSessionService.verifyChallengeToken(challengeToken, 'login_mfa');
+    const result = await this.authService.verifyLoginMfaChallenge(challenge.sub, dto);
+    this.clearMfaChallengeCookie(response);
 
     return this.formatResponse(result);
   }

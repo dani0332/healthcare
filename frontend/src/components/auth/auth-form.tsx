@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import clsx from 'clsx';
 import { getAuthErrorMessage, loginSchema, signupSchema } from '@/lib/auth';
+import { consumeFlashMessage, flashKeys, setFlashMessage } from '@/lib/flash';
 import { authRoutes, buildInternalUrl, resolveAuthLandingPath } from '@/lib/routes';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { useLoginMutation, useLogoutMutation, useRegisterMutation } from '@/store/api/authApi';
@@ -36,8 +37,6 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
       fullName: '',
       email: initialEmail,
       password: '',
-      totpCode: '',
-      backupCode: '',
     },
   });
 
@@ -46,8 +45,10 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
   const passwordStrength = usePasswordStrength(passwordValue);
 
   useEffect(() => {
-    if (initialMessage) {
-      toast.info(initialMessage);
+    const nextMessage = initialMessage ?? consumeFlashMessage(flashKeys.login);
+    if (nextMessage) {
+      setFormNotice((current) => current ?? nextMessage);
+      toast.info(nextMessage);
     }
   }, [initialMessage]);
 
@@ -88,7 +89,9 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
           password: values.password,
         };
         const response = await registerAccount(payload).unwrap();
-        toast.success(response.message ?? 'Account created. Check your email to verify your account.');
+        const nextMessage = response.message ?? 'Account created. Check your email to verify your account.';
+        setFlashMessage(flashKeys.verifyEmail, nextMessage);
+        toast.success(nextMessage);
         router.replace(authRoutes.userVerifyEmail);
         return;
       }
@@ -97,16 +100,24 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
         email: values.email,
         password: values.password,
         portal: isAdmin ? 'admin' : 'user',
-        totpCode: values.totpCode,
-        backupCode: values.backupCode,
       };
       const response = await loginAccount(payload).unwrap();
       const isAdminAccount = Boolean(response.user?.isAdmin);
 
+      if (response.mfaChallengeRequired) {
+        const message = response.message ?? 'Enter your MFA code to continue signing in.';
+        setFlashMessage(flashKeys.verifyMfaLogin, message);
+        const verifyMfaPath = buildInternalUrl(authRoutes.userVerifyMfaLogin, {
+          returnTo: nextPath ?? undefined,
+        });
+        router.replace(verifyMfaPath);
+        return;
+      }
+
       if (response.loginChallengeRequired) {
         const message = response.message ?? 'Enter the 6-digit code sent to your email to continue signing in.';
+        setFlashMessage(flashKeys.verifyLogin, message);
         const verifyLoginPath = buildInternalUrl(authRoutes.userVerifyLogin, {
-          message,
           returnTo: nextPath ?? undefined,
         });
         router.replace(verifyLoginPath);
@@ -204,12 +215,20 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
 
         {!isSignup && !isAdmin ? (
           <div className="flex items-center justify-between pt-1">
-            <Link
-              href={authRoutes.userForgotPassword}
-              className="text-sm font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4"
-            >
-              Forgot password?
-            </Link>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+              <Link
+                href={authRoutes.userForgotPassword}
+                className="text-sm font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4"
+              >
+                Forgot password?
+              </Link>
+              <Link
+                href={authRoutes.userVerifyMfaLogin}
+                className="text-sm font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4"
+              >
+                Use MFA code
+              </Link>
+            </div>
           </div>
         ) : null}
 

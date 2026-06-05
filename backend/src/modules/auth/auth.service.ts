@@ -104,7 +104,7 @@ export class AuthService {
 
   async login(
     user: UserEntity,
-    dto: { totpCode?: string; backupCode?: string; portal: AuthLoginPortal },
+    dto: { portal: AuthLoginPortal },
     ipAddress?: string,
   ): Promise<AuthResponsePayload> {
     if (!user.emailVerified) {
@@ -122,6 +122,15 @@ export class AuthService {
 
     if (dto.portal === AUTH_LOGIN_PORTALS.user && freshUser.isAdmin) {
       throw new ForbiddenException('This account must sign in through the admin portal.');
+    }
+
+    if (freshUser.mfaEnabled) {
+      return {
+        authenticated: false,
+        user: mapUserToAuthResponse(freshUser),
+        mfaChallengeRequired: true,
+        message: 'Enter your MFA code to continue signing in.',
+      };
     }
 
     const loginVerification = await this.buildLoginVerificationChallenge(freshUser);
@@ -142,8 +151,63 @@ export class AuthService {
     };
   }
 
+  async verifyLoginMfaChallenge(
+    userId: string,
+    input: { totpCode?: string; backupCode?: string },
+  ): Promise<AuthResponsePayload> {
+    const freshUser = await this.usersService.requireById(userId, { includeSensitive: true });
+
+    if (!freshUser.mfaEnabled) {
+      throw new BadRequestException('MFA is not enabled for this account.');
+    }
+
+    const secret = freshUser.mfaSecret ? this.mfaService.decryptSecret(freshUser.mfaSecret) : null;
+
+    if (!input.totpCode && !input.backupCode) {
+      throw new UnauthorizedException('MFA confirmation is required.');
+    }
+
+    let mfaPassed = false;
+    let updatedBackupHashes = freshUser.mfaBackupCodesHash ?? [];
+
+    if (input.totpCode && secret) {
+      mfaPassed = this.mfaService.verifyTotp(secret, input.totpCode);
+    }
+
+    if (!mfaPassed && input.backupCode) {
+      const result = this.mfaService.consumeBackupCode(freshUser, input.backupCode);
+      mfaPassed = result.valid;
+      updatedBackupHashes = result.remainingHashes;
+    }
+
+    if (!mfaPassed) {
+      throw new UnauthorizedException('Invalid MFA code.');
+    }
+
+    if (updatedBackupHashes !== freshUser.mfaBackupCodesHash) {
+      await this.usersService.updateMfaSecret(freshUser.id, freshUser.mfaSecret, updatedBackupHashes, true);
+    }
+
+    const loginVerification = await this.buildLoginVerificationChallenge(freshUser);
+    await this.emailService.sendLoginVerificationEmail(
+      freshUser.email,
+      freshUser.fullName,
+      loginVerification.code,
+      loginVerification.link,
+    );
+
+    return {
+      authenticated: false,
+      user: mapUserToAuthResponse(freshUser),
+      loginChallengeRequired: true,
+      message: 'MFA accepted. Enter the 6-digit code sent to your email to continue signing in.',
+      debugToken: this.env.authDebugTokens ? loginVerification.code : undefined,
+      debugLink: this.env.authDebugTokens ? loginVerification.link : undefined,
+    };
+  }
+
   async verifyLoginChallenge(
-    input: { code: string; totpCode?: string; backupCode?: string },
+    input: { code: string },
     ipAddress?: string,
   ): Promise<AuthResponsePayload> {
     const tokenHash = this.passwordService.hashToken(input.code);
@@ -154,41 +218,6 @@ export class AuthService {
     }
 
     const freshUser = await this.usersService.requireById(securityToken.userId, { includeSensitive: true });
-
-    if (freshUser.mfaEnabled) {
-      const secret = freshUser.mfaSecret ? this.mfaService.decryptSecret(freshUser.mfaSecret) : null;
-
-      if (!input.totpCode && !input.backupCode) {
-        return {
-          authenticated: false,
-          user: mapUserToAuthResponse(freshUser),
-          loginChallengeRequired: true,
-          mfaRequired: true,
-          message: 'Email code accepted. Enter your MFA code to continue.',
-        };
-      }
-
-      let mfaPassed = false;
-      let updatedBackupHashes = freshUser.mfaBackupCodesHash ?? [];
-
-      if (input.totpCode && secret) {
-        mfaPassed = this.mfaService.verifyTotp(secret, input.totpCode);
-      }
-
-      if (!mfaPassed && input.backupCode) {
-        const result = this.mfaService.consumeBackupCode(freshUser, input.backupCode);
-        mfaPassed = result.valid;
-        updatedBackupHashes = result.remainingHashes;
-      }
-
-      if (!mfaPassed) {
-        throw new UnauthorizedException('Invalid MFA code.');
-      }
-
-      if (updatedBackupHashes !== freshUser.mfaBackupCodesHash) {
-        await this.usersService.updateMfaSecret(freshUser.id, freshUser.mfaSecret, updatedBackupHashes, true);
-      }
-    }
 
     await this.usersService.consumeSecurityToken(securityToken.id);
     const pair = await this.authSessionService.issueSession(freshUser);

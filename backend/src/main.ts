@@ -11,6 +11,27 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { getEnvironment } from './config/environment';
 
+function normalizeOrigins(frontendUrl: string) {
+  return frontendUrl
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
+function describePublicBaseUrl(port: number) {
+  const vercelProductionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProductionUrl) {
+    return `https://${vercelProductionUrl}`;
+  }
+
+  const vercelPreviewUrl = process.env.VERCEL_URL?.trim();
+  if (vercelPreviewUrl) {
+    return `https://${vercelPreviewUrl}`;
+  }
+
+  return `http://localhost:${port}`;
+}
+
 function describeDatabaseTarget(dataSource: DataSource) {
   const options = dataSource.options;
 
@@ -38,13 +59,15 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const environment = getEnvironment();
   const app = await NestFactory.create(AppModule, { cors: false });
+  const publicBaseUrl = describePublicBaseUrl(environment.port);
 
   app.setGlobalPrefix('api/v1');
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.use(helmet());
   app.use(compression());
   app.use(cookieParser());
   app.enableCors({
-    origin: environment.frontendUrl.split(',').map((origin) => origin.trim()),
+    origin: normalizeOrigins(environment.frontendUrl),
     credentials: true,
   });
 
@@ -105,8 +128,8 @@ async function bootstrap() {
     logger.error(`Database connection check failed: ${(error as Error).message}`);
   }
 
-  logger.log(`API base URL: http://localhost:${environment.port}/api/v1`);
-  logger.log(`Swagger docs: http://localhost:${environment.port}/docs`);
+  logger.log(`API base URL: ${publicBaseUrl}/api/v1`);
+  logger.log(`Swagger docs: ${publicBaseUrl}/docs`);
 }
 
 void bootstrap();

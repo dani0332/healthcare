@@ -23,6 +23,7 @@ export type AuthResponse = {
   message?: string;
   pendingVerification?: boolean;
   loginChallengeRequired?: boolean;
+  mfaChallengeRequired?: boolean;
   mfaRequired?: boolean;
   tokens?: {
     accessToken: string;
@@ -39,8 +40,6 @@ export type AuthFormValues = {
   fullName?: string;
   email: string;
   password: string;
-  totpCode?: string;
-  backupCode?: string;
 };
 
 export type MfaVerifyFormValues = {
@@ -53,6 +52,9 @@ export type VerifyEmailFormValues = {
 
 export type VerifyLoginFormValues = {
   code: string;
+};
+
+export type VerifyLoginMfaFormValues = {
   totpCode?: string;
   backupCode?: string;
 };
@@ -67,8 +69,6 @@ export type LoginFormValues = {
   email: string;
   password: string;
   portal: 'user' | 'admin';
-  totpCode?: string;
-  backupCode?: string;
 };
 
 export type ForgotPasswordFormValues = {
@@ -159,6 +159,11 @@ export type VerifyEmailPanelProps = {
 };
 
 export type VerifyLoginPanelProps = {
+  initialMessage?: string;
+  nextPath?: string;
+};
+
+export type VerifyLoginMfaPanelProps = {
   initialMessage?: string;
   nextPath?: string;
 };

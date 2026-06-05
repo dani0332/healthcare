@@ -6,6 +6,7 @@ import type {
   ResetPasswordFormValues,
   SignupFormValues,
   VerifyEmailFormValues,
+  VerifyLoginMfaFormValues,
   VerifyLoginFormValues,
 } from '@/types/auth';
 
@@ -43,14 +44,6 @@ export const signupSchema = z.object({
 export const loginSchema = z.object({
   email: emailSchema,
   password: loginPasswordSchema,
-  totpCode: z.preprocess(
-    optionalTrimmedString,
-    z
-      .string()
-      .regex(/^\d{6,8}$/, 'Enter a 6-8 digit verification code.')
-      .optional(),
-  ),
-  backupCode: z.preprocess(optionalTrimmedString, z.string().max(64, 'Backup code is too long.').optional()),
 });
 
 export const forgotPasswordSchema = z.object({
@@ -68,6 +61,9 @@ export const verifyEmailSchema = z.object({
 
 export const verifyLoginSchema = z.object({
   code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6 digit verification code.'),
+});
+
+export const verifyLoginMfaSchema = z.object({
   totpCode: z.preprocess(
     optionalTrimmedString,
     z
@@ -122,5 +118,6 @@ export type {
   ResetPasswordFormValues,
   SignupFormValues,
   VerifyEmailFormValues,
+  VerifyLoginMfaFormValues,
   VerifyLoginFormValues,
 };

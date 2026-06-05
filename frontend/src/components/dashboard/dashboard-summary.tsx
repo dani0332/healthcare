@@ -67,13 +67,11 @@ export function DashboardSummary() {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Week 1 shell</p>
-            <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22] sm:text-4xl">
+            <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22] sm:text-4xl">
               Welcome back{user?.fullName ? `, ${user.fullName}` : ''}.
             </h2>
             <p className="mt-3 max-w-2xl text-base leading-7 text-[#5c6d5f]">
-              This dashboard is the protected workspace shell for Week 1. It gives you an overview of your account,
-              security status, and next setup steps while the care modules are being built.
+              Review your account, security status, and next setup steps from one protected workspace.
             </p>
           </div>
 
