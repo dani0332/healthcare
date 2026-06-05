@@ -9,6 +9,7 @@ const DEV_PG_PORT = Number(process.env.KINCARE_DEV_PG_PORT || 5433);
 const DEV_PG_HOST = process.env.KINCARE_DEV_PG_HOST || '127.0.0.1';
 const DEV_PG_USER = process.env.KINCARE_DEV_PG_USER || 'postgres';
 const DEV_PG_DB = process.env.KINCARE_DEV_PG_DB || 'postgres';
+const ENABLE_LOCAL_BOOTSTRAP = (process.env.KINCARE_BOOTSTRAP_LOCAL_POSTGRES || '').toLowerCase() === 'true';
 const DATA_DIR = path.resolve(__dirname, '..', '.dev-postgres');
 const LOG_FILE = path.join(DATA_DIR, 'postgres.log');
 
@@ -106,6 +107,10 @@ async function waitForConnection(timeoutMs = 15000) {
 }
 
 async function main() {
+  if (!ENABLE_LOCAL_BOOTSTRAP) {
+    return;
+  }
+
   const configuredTarget = getConfiguredDatabaseTarget();
 
   if (configuredTarget && !isLocalDevPostgresTarget(configuredTarget)) {
