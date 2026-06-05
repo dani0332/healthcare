@@ -3,11 +3,14 @@ import { NextRequest, NextResponse } from 'next/server';
 const backendBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
 
 function buildTargetUrl(request: NextRequest, path: string[]) {
+  
   const url = new URL(backendBaseUrl);
+  console.log(`Backend request URL: ${request.url}`);
   const cleanBasePath = url.pathname.replace(/\/$/, '');
   const joinedPath = path.map((segment) => encodeURIComponent(segment)).join('/');
   url.pathname = `${cleanBasePath}/${joinedPath}`;
   url.search = request.nextUrl.search;
+  console.log(`Proxying request to: ${url.toString()}`);
   return url;
 }
 
