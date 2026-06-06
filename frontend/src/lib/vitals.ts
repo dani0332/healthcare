@@ -10,7 +10,7 @@ export const vitalTypeOptions: Array<{ value: VitalType; label: string; hint: st
   { value: 'blood_pressure', label: 'Blood pressure', hint: 'Systolic, diastolic, and pulse' },
   { value: 'blood_sugar', label: 'Blood sugar', hint: 'Glucose value, unit, and context' },
   { value: 'weight', label: 'Weight', hint: 'Track body weight over time' },
-  { value: 'oxygen', label: 'Oxygen', hint: 'SpO2 saturation percentage' },
+  { value: 'spo2', label: 'SpO2', hint: 'Oxygen saturation percentage' },
   { value: 'temperature', label: 'Temperature', hint: 'Body temperature with unit' },
   { value: 'heart_rate', label: 'Heart rate', hint: 'Standalone pulse reading in BPM' },
 ];

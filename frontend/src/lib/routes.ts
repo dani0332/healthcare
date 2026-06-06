@@ -19,6 +19,8 @@ export const authRoutes = {
   newTodo: '/todos/new',
   medications: '/medications',
   newMedication: '/medications/new',
+  importMedication: '/medications/import',
+  todayMedications: '/medications/today',
   vitals: '/vitals',
   adminDashboard: '/admin/dashboard',
   settings: '/settings',
@@ -79,6 +81,8 @@ export const profileRoutes = {
 export const medicationRoutes = {
   list: authRoutes.medications,
   create: authRoutes.newMedication,
+  import: authRoutes.importMedication,
+  today: authRoutes.todayMedications,
   detail: (medicationId: string) => `/medications/${encodeURIComponent(medicationId)}`,
   edit: (medicationId: string) => `/medications/${encodeURIComponent(medicationId)}/edit`,
 } as const;

@@ -6,13 +6,13 @@ export const TODO_PRIORITY_LABELS: Record<TodoPriority, string> = {
   low: 'Low',
   medium: 'Medium',
   high: 'High',
-  urgent: 'Urgent',
 };
 
 export const TODO_STATUS_LABELS: Record<TodoStatus, string> = {
   pending: 'Pending',
   in_progress: 'In progress',
-  done: 'Done',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
 };
 
 export function getTodoPriorityClasses(priority: TodoPriority) {
@@ -23,8 +23,6 @@ export function getTodoPriorityClasses(priority: TodoPriority) {
       return 'bg-[#FEF7E8] text-[#9b6a18] border border-[#E8B86D]/35';
     case 'high':
       return 'bg-[#fdf4f2] text-[#9b4336] border border-[#c45c4a]/25';
-    case 'urgent':
-      return 'bg-[#1a2e22] text-white border border-[#1a2e22]';
     default:
       return 'bg-[#F3EEE8] text-[#5C6D5F] border border-[#E8E0D8]';
   }
@@ -36,15 +34,17 @@ export function getTodoStatusClasses(status: TodoStatus) {
       return 'bg-[#F3EEE8] text-[#5C6D5F] border border-[#E8E0D8]';
     case 'in_progress':
       return 'bg-[#EBF4EE] text-[#2d5c3d] border border-[#7BAE8A]/25';
-    case 'done':
+    case 'completed':
       return 'bg-[#F0EEF8] text-[#4a3d7a] border border-[#d8d2ea]';
+    case 'cancelled':
+      return 'bg-[#f4f1ec] text-[#6d6257] border border-[#ded8d0]';
     default:
       return 'bg-[#F3EEE8] text-[#5C6D5F] border border-[#E8E0D8]';
   }
 }
 
 export function isTodoOverdue(todo: Pick<Todo, 'dueDate' | 'status'>) {
-  if (todo.status === 'done' || !todo.dueDate) {
+  if (['completed', 'cancelled'].includes(todo.status) || !todo.dueDate) {
     return false;
   }
 

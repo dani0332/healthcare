@@ -6,11 +6,15 @@ export const medicationFrequencyOptions = [
   'Twice daily',
   'Three times daily',
   'Four times daily',
+  'Every morning',
+  'Every evening',
+  'Every night',
   'Every 8 hours',
   'Every 6 hours',
   'As needed',
   'Weekly',
   'Monthly',
+  'Other',
 ] as const;
 
 export type MedicationRefillTone = 'none' | 'ok' | 'soon' | 'overdue';

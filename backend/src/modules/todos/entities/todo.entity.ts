@@ -39,6 +39,9 @@ export class TodoEntity {
   @Column({ name: 'notify_on_complete', type: 'boolean', default: false })
   notifyOnComplete!: boolean;
 
+  @Column({ name: 'completed_at', type: 'timestamptz', nullable: true })
+  completedAt!: Date | null;
+
   @Column({ name: 'created_by', type: 'uuid', nullable: true })
   createdById!: string | null;
 

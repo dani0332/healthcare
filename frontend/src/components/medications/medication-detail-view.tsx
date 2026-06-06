@@ -9,6 +9,7 @@ import { medicationRoutes } from '@/lib/routes';
 import { useDeleteMedicationMutation, useUpdateMedicationStatusMutation } from '@/store/api/medicationsApi';
 import type { Medication } from '@/types/medications';
 import { MedicationRefillPanel } from './medication-refill-panel';
+import { MedicationDoseTracker } from './medication-dose-tracker';
 
 type Props = {
   medication: Medication;
@@ -137,16 +138,23 @@ export function MedicationDetailView({ medication }: Props) {
                 {medication.sideEffects?.trim() || 'No side-effect guidance recorded yet.'}
               </p>
             </div>
+            <div className="rounded-[1.35rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Notes</p>
+              <p className="mt-2 text-sm leading-7 text-[#5c6d5f]">{medication.notes?.trim() || 'No extra notes recorded yet.'}</p>
+            </div>
           </div>
         </article>
 
         <div className="space-y-6">
           <MedicationRefillPanel medication={medication} />
+          {medication.isActive ? (
+            <MedicationDoseTracker medicationId={medication.id} medicationName={medication.name} frequency={medication.frequency} />
+          ) : null}
 
           <article className="rounded-[1.75rem] border border-[#c45c4a]/20 bg-[#fdf4f2] p-6">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9b4336]">Danger zone</p>
             <p className="mt-3 text-sm leading-7 text-[#7a3d32]">
-              Delete only if this medication should be fully removed from the care record. This action is audit logged for HIPAA-oriented traceability.
+              Delete only if this medication should be fully removed from the care record.
             </p>
             <button
               type="button"

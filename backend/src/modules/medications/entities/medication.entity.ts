@@ -40,6 +40,9 @@ export class MedicationEntity {
   @Column({ name: 'side_effects', type: 'text', nullable: true })
   sideEffects!: string | null;
 
+  @Column({ type: 'text', nullable: true })
+  notes!: string | null;
+
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive!: boolean;
 

@@ -14,6 +14,7 @@
     "axios": "^1.16.1",
     "clsx": "latest",
     "next": "latest",
+    "papaparse": "^5.5.3",
     "qrcode.react": "^4.2.0",
     "react": "latest",
     "react-dom": "latest",
@@ -26,6 +27,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.0",
     "@types/node": "25.9.1",
+    "@types/papaparse": "^5.5.2",
     "@types/react": "19.2.15",
     "tailwindcss": "^4.3.0",
     "typescript": "6.0.3"

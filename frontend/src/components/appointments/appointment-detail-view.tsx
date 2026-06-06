@@ -119,7 +119,7 @@ export function AppointmentDetailView({ appointment }: Props) {
           <article className="rounded-[1.75rem] border border-[#c45c4a]/20 bg-[#fdf4f2] p-6">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9b4336]">Danger zone</p>
             <p className="mt-3 text-sm leading-7 text-[#7a3d32]">
-              Delete only if this appointment should be removed from the care record. This action is audit logged for traceability.
+              Delete only if this appointment should be removed from the care record.
             </p>
             <button
               type="button"

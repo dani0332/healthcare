@@ -63,7 +63,7 @@ export function AdminDashboard() {
       <main className="min-h-screen bg-[#f3eee8] px-4 py-6 text-[#1a2e22] sm:px-6 lg:px-8">
         <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-5xl flex-col gap-6">
           <header className="sticky top-0 z-20 rounded-[1.75rem] border border-[#e8e0d8] bg-white px-6 py-5 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:px-8">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Admin workspace</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Admin panel</p>
             <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em]">

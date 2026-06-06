@@ -16,7 +16,8 @@ const STATUS_FILTERS: Array<{ value: '' | TodoStatus; label: string }> = [
   { value: '', label: 'All statuses' },
   { value: 'pending', label: TODO_STATUS_LABELS.pending },
   { value: 'in_progress', label: TODO_STATUS_LABELS.in_progress },
-  { value: 'done', label: TODO_STATUS_LABELS.done },
+  { value: 'completed', label: TODO_STATUS_LABELS.completed },
+  { value: 'cancelled', label: TODO_STATUS_LABELS.cancelled },
 ];
 
 const PRIORITY_FILTERS: Array<{ value: '' | TodoPriority; label: string }> = [
@@ -24,7 +25,6 @@ const PRIORITY_FILTERS: Array<{ value: '' | TodoPriority; label: string }> = [
   { value: 'low', label: TODO_PRIORITY_LABELS.low },
   { value: 'medium', label: TODO_PRIORITY_LABELS.medium },
   { value: 'high', label: TODO_PRIORITY_LABELS.high },
-  { value: 'urgent', label: TODO_PRIORITY_LABELS.urgent },
 ];
 
 export default function TodosPage() {
@@ -70,7 +70,7 @@ export default function TodosPage() {
 
   const totalVisible = todos?.length ?? 0;
   const inProgressCount = todos?.filter((todo) => todo.status === 'in_progress').length ?? 0;
-  const doneCount = todos?.filter((todo) => todo.status === 'done').length ?? 0;
+  const doneCount = todos?.filter((todo) => todo.status === 'completed').length ?? 0;
   const assignedCount = todos?.filter((todo) => Boolean(todo.assignedToName)).length ?? 0;
   const overdueCount = overdueData?.count ?? 0;
 

@@ -87,8 +87,8 @@ async function bootstrap() {
   });
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('KinCare API')
-    .setDescription('KinCare backend API for secure healthcare coordination.')
+    .setTitle('WellunaCare API')
+    .setDescription('WellunaCare backend API for secure healthcare coordination.')
     .setVersion('v1')
     .addBearerAuth(
       {
@@ -108,7 +108,7 @@ async function bootstrap() {
   } catch (error) {
     if (error instanceof Error && 'code' in error && (error as NodeJS.ErrnoException).code === 'EADDRINUSE') {
       logger.error(
-        `Port ${environment.port} is already in use. A previous KinCare backend instance is still running. Stop the old process or rerun the dev command after cleanup.`,
+        `Port ${environment.port} is already in use. A previous WellunaCare backend instance is still running. Stop the old process or rerun the dev command after cleanup.`,
       );
       process.exit(1);
     }

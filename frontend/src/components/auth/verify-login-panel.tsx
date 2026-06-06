@@ -11,6 +11,7 @@ import { getAuthErrorMessage, verifyLoginSchema } from '@/lib/auth';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { authRoutes, resolveAuthLandingPath } from '@/lib/routes';
 import { useVerifyLoginMutation } from '@/store/api/authApi';
+import { BrandLogo } from '@/components/layout/brand-logo';
 import type { VerifyLoginFormValues, VerifyLoginPanelProps } from '@/types/auth';
 import { InputField } from './auth-fields';
 
@@ -84,14 +85,7 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
 
   return (
     <div className="w-full max-w-md">
-      <Link
-        href="/"
-        className="mb-8 inline-block font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl tracking-[-0.02em] lg:hidden"
-        aria-label="KinCare home"
-      >
-        <span className="font-semibold text-[#7BAE8A]">Kin</span>
-        <span className="font-normal text-[#1A2E22]">Care</span>
-      </Link>
+      <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
       <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
         Confirm this sign in
@@ -129,7 +123,7 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
           disabled={isLoading || formState.isSubmitting}
           className="mt-1 h-12 w-full rounded-full bg-[#7BAE8A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#6a9d79] disabled:cursor-wait disabled:opacity-75"
         >
-          {isLoading || formState.isSubmitting ? 'Verifying...' : 'Continue to workspace'}
+          {isLoading || formState.isSubmitting ? 'Verifying...' : 'Continue'}
         </button>
       </form>
 

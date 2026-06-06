@@ -15,6 +15,7 @@ import { ProfileSwitcher } from './profile-switcher';
 import { SidebarNav } from './sidebar-nav';
 import { MobileNav } from './mobile-nav';
 import { SessionTimeoutController } from './session-timeout-controller';
+import { BrandLogo } from './brand-logo';
 
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
@@ -114,10 +115,7 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
     <div className="min-h-screen bg-[#f3eee8]">
       <div className="mx-auto flex min-h-screen max-w-[1600px]">
         <aside className="hidden h-screen w-[21rem] shrink-0 flex-col border-r border-[#e8e0d8] bg-white/70 px-6 py-6 backdrop-blur lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
-          <Link href={authRoutes.dashboard} className="inline-flex w-fit text-[2rem] leading-none tracking-[-0.02em]" aria-label="KinCare home">
-            <span className="font-semibold text-[#7BAE8A]">Kin</span>
-            <span className="font-normal text-[#1A2E22]">Care</span>
-          </Link>
+          <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
 
           <div className="mt-8">
             {isResolvingSession ? (
@@ -134,7 +132,7 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
           </div>
 
           <div className="mt-auto rounded-[1.35rem] border border-[#e8e0d8] bg-[#fbf8f4] p-4 text-sm leading-6 text-[#5c6d5f]">
-            <p className="font-semibold text-[#1a2e22]">Security first</p>
+            <p className="font-semibold text-[#1a2e22]">Session info</p>
             <p className="mt-1">
               Sessions are protected with HTTP-only cookies and automatically end after 30 minutes of inactivity.
             </p>

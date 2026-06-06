@@ -60,6 +60,12 @@ export class CreateMedicationDto {
   @MaxLength(5000)
   sideEffects?: string;
 
+  @ApiPropertyOptional({ example: 'Take with food. Imported from CSV.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  notes?: string;
+
   @ApiPropertyOptional({ example: true, default: true })
   @IsOptional()
   @IsBoolean()

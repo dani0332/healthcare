@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { BrandLogo } from '@/components/layout/brand-logo';
 
 function scrollToHash(hash: string) {
   if (!hash || hash === '#') {
@@ -55,14 +56,7 @@ export function LandingNav() {
       }`}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex shrink-0 items-baseline gap-0">
-          <span className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-semibold tracking-[-0.02em] text-[#7BAE8A]">
-            Kin
-          </span>
-          <span className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-normal tracking-[-0.02em] text-[#1A2E22]">
-            Care
-          </span>
-        </Link>
+        <BrandLogo className="shrink-0" ariaLabel="Welluna home" priority imageClassName="w-[168px]" />
 
         <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
           {onHome ? navLink('#features', 'Features') : (

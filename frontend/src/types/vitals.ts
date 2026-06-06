@@ -2,6 +2,7 @@ export type VitalType =
   | 'blood_pressure'
   | 'blood_sugar'
   | 'weight'
+  | 'spo2'
   | 'oxygen'
   | 'temperature'
   | 'heart_rate';
@@ -33,6 +34,7 @@ export type Vital = {
   temperatureValue: number | null;
   temperatureUnit: string | null;
   oxygenSaturation: number | null;
+  genericValue: string | null;
   notes: string | null;
   loggedById: string | null;
   loggedByName: string | null;
@@ -93,6 +95,7 @@ export type VitalCreateInput = {
   temperatureValue?: number;
   temperatureUnit?: string;
   oxygenSaturation?: number;
+  genericValue?: string;
   notes?: string;
 };
 

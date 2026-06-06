@@ -84,9 +84,9 @@ export default function ProfilesPage() {
 
       <section className="grid gap-4 xl:grid-cols-3">
         <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Profile snapshot</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Overview</p>
           <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-            Your care workspace
+            Your care summary
           </h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
             <div className="rounded-[1.35rem] bg-[#fbf8f4] p-4">
@@ -95,11 +95,11 @@ export default function ProfilesPage() {
             </div>
             <div className="rounded-[1.35rem] bg-[#fbf8f4] p-4">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Access</p>
-              <p className="mt-2 text-base font-semibold text-[#1a2e22]">Owner-checked</p>
+              <p className="mt-2 text-base font-semibold text-[#1a2e22]">Private</p>
             </div>
             <div className="rounded-[1.35rem] bg-[#fbf8f4] p-4">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Storage</p>
-              <p className="mt-2 text-base font-semibold text-[#1a2e22]">Cloudinary ready</p>
+              <p className="mt-2 text-base font-semibold text-[#1a2e22]">Photos enabled</p>
             </div>
           </div>
         </article>

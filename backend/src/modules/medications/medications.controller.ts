@@ -5,7 +5,10 @@ import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { CreateMedicationDto } from './dto/create-medication.dto';
+import { ImportMedicationsDto } from './dto/import-medications.dto';
 import { ListMedicationsQueryDto } from './dto/list-medications-query.dto';
+import { RecordMedicationDoseDto } from './dto/record-medication-dose.dto';
+import { TodayDoseQueryDto } from './dto/today-dose-query.dto';
 import { UpdateMedicationStatusDto } from './dto/update-medication-status.dto';
 import { UpdateMedicationDto } from './dto/update-medication.dto';
 import { MedicationsService } from './medications.service';
@@ -37,9 +40,69 @@ export class MedicationsController {
     });
   }
 
+  @Post('import')
+  importMedications(@CurrentUser() user: AuthSessionUser, @Body() dto: ImportMedicationsDto, @Req() request: Request) {
+    return this.medicationsService.importMedications(user.id, dto, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
   @Get(':id')
   getMedication(@CurrentUser() user: AuthSessionUser, @Param('id') id: string, @Req() request: Request) {
     return this.medicationsService.getMedication(user.id, id, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Get(':id/today-dose-count')
+  getTodayDoseCount(@CurrentUser() user: AuthSessionUser, @Param('id') id: string, @Query() query: TodayDoseQueryDto, @Req() request: Request) {
+    return this.medicationsService.getTodayDoseCount(user.id, id, query, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Get(':id/today-doses')
+  getTodayDoses(@CurrentUser() user: AuthSessionUser, @Param('id') id: string, @Query() query: TodayDoseQueryDto, @Req() request: Request) {
+    return this.medicationsService.getTodayDoses(user.id, id, query, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Post(':id/doses')
+  recordDose(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @Body() dto: RecordMedicationDoseDto,
+    @Req() request: Request,
+  ) {
+    return this.medicationsService.recordDose(user.id, id, dto, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Delete(':id/doses/:doseId')
+  undoDose(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @Param('doseId') doseId: string,
+    @Req() request: Request,
+  ) {
+    return this.medicationsService.undoDose(user.id, id, doseId, {
       userId: user.id,
       userEmail: user.email,
       ipAddress: request.ip,

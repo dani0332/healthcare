@@ -13,6 +13,7 @@ import { authRoutes, buildInternalUrl, resolveAuthLandingPath } from '@/lib/rout
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { useLoginMutation, useLogoutMutation, useRegisterMutation } from '@/store/api/authApi';
 import { usePasswordStrength, InputField, PasswordField } from './auth-fields';
+import { BrandLogo } from '@/components/layout/brand-logo';
 import type {
   AuthFormProps,
   AuthFormValues,
@@ -147,7 +148,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
     }
   });
 
-  const title = isSignup ? 'Save your care plan' : isAdmin ? 'Admin sign in' : 'Sign in to KinCare';
+  const title = isSignup ? 'Save your care plan' : isAdmin ? 'Admin sign in' : 'Sign in to WellunaCare';
   const subtitle = isSignup
     ? 'Already have an account?'
     : isAdmin
@@ -161,10 +162,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
 
   return (
     <div className="w-full max-w-md">
-      <Link href="/" className="mb-8 inline-block font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl tracking-[-0.02em] lg:hidden" aria-label="KinCare home">
-        <span className="font-semibold text-[#7BAE8A]">Kin</span>
-        <span className="font-normal text-[#1A2E22]">Care</span>
-      </Link>
+      <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
       <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">{title}</h2>
       <p className="mt-2 text-sm text-[#5C6D5F]">

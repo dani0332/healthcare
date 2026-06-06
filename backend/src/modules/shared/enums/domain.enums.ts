@@ -125,6 +125,8 @@ export enum TodoPriority {
 export enum TodoStatus {
   PENDING = 'pending',
   IN_PROGRESS = 'in_progress',
+  COMPLETED = 'completed',
+  CANCELED = 'cancelled',
   DONE = 'done',
 }
 

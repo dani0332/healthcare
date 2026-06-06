@@ -71,7 +71,7 @@ export function DashboardSummary() {
               Welcome back{user?.fullName ? `, ${user.fullName}` : ''}.
             </h2>
             <p className="mt-3 max-w-2xl text-base leading-7 text-[#5c6d5f]">
-              Review your account, security status, and next setup steps from one protected workspace.
+              Review your account, security status, and next setup steps in one place.
             </p>
           </div>
 

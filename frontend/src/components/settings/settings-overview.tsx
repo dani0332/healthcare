@@ -74,8 +74,8 @@ export function SettingsOverview() {
           </p>
           <ul className="mt-5 space-y-3 text-sm leading-6 text-[#5c6d5f]">
             <li className="rounded-2xl bg-white px-4 py-3">HTTP-only cookies stay off the JavaScript layer.</li>
-            <li className="rounded-2xl bg-white px-4 py-3">Activity resets the timer across the protected shell.</li>
-            <li className="rounded-2xl bg-white px-4 py-3">Sign out is always available from the shell and mobile nav.</li>
+            <li className="rounded-2xl bg-white px-4 py-3">Any activity keeps your session active while you are using the app.</li>
+            <li className="rounded-2xl bg-white px-4 py-3">Sign out is always available from the main navigation.</li>
           </ul>
         </article>
       </section>

@@ -38,6 +38,16 @@ function normalizeUnit(value: string | undefined, fallback: string) {
   return trimmed && trimmed.length > 0 ? trimmed : fallback;
 }
 
+function parseGenericNumber(value: string | undefined | null) {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 function primaryMetric(vital: VitalEntity) {
   switch (vital.vitalType) {
     case VitalType.BLOOD_PRESSURE:
@@ -81,6 +91,27 @@ function computeTrendDirection(values: number[]) {
   }
 
   return difference > 0 ? 'rising' : 'falling';
+}
+
+function normalizeLegacyVitalPayload(dto: CreateVitalDto | UpdateVitalDto) {
+  const genericNumber = parseGenericNumber(dto.genericValue);
+  if (genericNumber == null) {
+    return dto;
+  }
+
+  if (dto.vitalType === VitalType.WEIGHT && dto.weightValue == null) {
+    dto.weightValue = genericNumber;
+  }
+
+  if (dto.vitalType === VitalType.TEMPERATURE && dto.temperatureValue == null) {
+    dto.temperatureValue = genericNumber;
+  }
+
+  if (dto.vitalType === VitalType.OXYGEN && dto.oxygenSaturation == null) {
+    dto.oxygenSaturation = Math.round(genericNumber);
+  }
+
+  return dto;
 }
 
 @Injectable()
@@ -162,6 +193,7 @@ export class VitalsService {
 
   async createVital(ownerId: string, dto: CreateVitalDto, context: VitalAuditContext) {
     await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+    normalizeLegacyVitalPayload(dto);
 
     const vital = this.vitalRepository.create({
       profileId: dto.profileId,
@@ -191,6 +223,7 @@ export class VitalsService {
 
   async updateVital(ownerId: string, vitalId: string, dto: UpdateVitalDto, context: VitalAuditContext) {
     const vital = await this.requireOwnedVital(ownerId, vitalId);
+    normalizeLegacyVitalPayload(dto);
 
     if (dto.profileId && dto.profileId !== vital.profileId) {
       await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
@@ -242,6 +275,7 @@ export class VitalsService {
       temperatureValue: dto.temperatureValue ?? (vital.temperatureValue != null ? Number(vital.temperatureValue) : undefined),
       temperatureUnit: dto.temperatureUnit ?? vital.temperatureUnit ?? undefined,
       oxygenSaturation: dto.oxygenSaturation ?? vital.oxygenSaturation ?? undefined,
+      genericValue: dto.genericValue,
       notes: dto.notes ?? vital.notes ?? undefined,
     };
   }

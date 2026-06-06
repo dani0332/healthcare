@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import clsx from 'clsx';
 import { LandingNav } from './landing-nav';
 
@@ -130,7 +131,7 @@ export function KinCareLanding({ fontClassName }: Props) {
               </h1>
 
               <p className="mt-6 max-w-lg text-[18px] leading-[1.75] text-[#5C6D5F] sm:text-[20px]">
-                KinCare brings your whole family together to manage medications, appointments, and daily care
+                WellunaCare brings your whole family together to manage medications, appointments, and daily care
                 securely and beautifully.
               </p>
 
@@ -322,14 +323,17 @@ export function KinCareLanding({ fontClassName }: Props) {
         <footer className="border-t border-white/10 bg-[#1A2E22] py-14 text-white">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:gap-8 lg:px-8">
             <div>
-              <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl tracking-[-0.02em]">
-                <span className="font-semibold text-[#7BAE8A]">Kin</span>
-                <span className="font-normal text-white">Care</span>
-              </p>
+              <Image
+                src="/footer.png"
+                alt="Welluna"
+                width={520}
+                height={120}
+                className="h-auto w-[178px] object-contain"
+              />
               <p className="mt-3 max-w-xs text-sm leading-[1.75] text-white/70">
                 Care, coordinated. Family, connected.
               </p>
-              <p className="mt-6 text-xs text-white/50">© 2026 KinCare. All rights reserved.</p>
+              <p className="mt-6 text-xs text-white/50">© 2026 WellunaCare. All rights reserved.</p>
             </div>
 
             <div>

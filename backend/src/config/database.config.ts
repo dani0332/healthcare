@@ -1,3 +1,4 @@
+import { promises as dns } from 'node:dns';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleAsyncOptions, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { DataSourceOptions } from 'typeorm';
@@ -45,6 +46,34 @@ function normalizeDatabaseUrl(databaseUrl: string) {
   }
 }
 
+async function resolveDatabaseUrl(config: ConfigLike) {
+  const env = getEnvironment();
+  const primaryUrl = normalizeDatabaseUrl(config.get<string>('DATABASE_URL') ?? env.databaseUrl);
+  const fallbackUrl = normalizeDatabaseUrl(config.get<string>('DATABASE_URL_FALLBACK') ?? '');
+
+  if (!primaryUrl) {
+    return primaryUrl;
+  }
+
+  if (!fallbackUrl) {
+    return primaryUrl;
+  }
+
+  try {
+    const primaryHost = new URL(primaryUrl).hostname;
+    await dns.lookup(primaryHost);
+    return primaryUrl;
+  } catch (error) {
+    const code = error && typeof error === 'object' && 'code' in error ? String((error as { code?: string }).code) : '';
+
+    if (code === 'ENOTFOUND') {
+      return fallbackUrl;
+    }
+
+    throw error;
+  }
+}
+
 function createDatabaseCoreOptions(config: ConfigLike): DatabaseCoreOptions {
   assertDatabaseEnvironment(config);
 
@@ -80,11 +109,27 @@ export function buildDatabaseOptions(config: ConfigService): TypeOrmModuleOption
   };
 }
 
+export async function buildDatabaseOptionsAsync(config: ConfigService): Promise<TypeOrmModuleOptions> {
+  const { entities: _entities, url: _url, ...rest } = createDatabaseCoreOptions(config);
+  const resolvedUrl = await resolveDatabaseUrl(config);
+
+  return {
+    ...rest,
+    url: resolvedUrl || undefined,
+    host: resolvedUrl ? undefined : rest.host,
+    port: resolvedUrl ? undefined : rest.port,
+    username: resolvedUrl ? undefined : rest.username,
+    password: resolvedUrl ? undefined : rest.password,
+    database: resolvedUrl ? undefined : rest.database,
+    autoLoadEntities: true,
+  };
+}
+
 export function buildDataSourceOptions(config: ConfigLike): DataSourceOptions {
   return createDatabaseCoreOptions(config);
 }
 
 export const databaseConfig = (): TypeOrmModuleAsyncOptions => ({
   inject: [ConfigService],
-  useFactory: (config: ConfigService) => buildDatabaseOptions(config),
+  useFactory: async (config: ConfigService) => buildDatabaseOptionsAsync(config),
 });

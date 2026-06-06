@@ -15,7 +15,7 @@ type AuthEmailInput = {
 };
 
 const PLACEHOLDER_SENDGRID_KEY_PREFIX = 'YOUR_';
-const PLACEHOLDER_SENDGRID_FROM = 'KinCare <verified-sender@yourdomain.com>';
+const PLACEHOLDER_SENDGRID_FROM = 'WellunaCare <verified-sender@yourdomain.com>';
 
 @Injectable()
 export class EmailService {

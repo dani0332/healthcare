@@ -1,10 +1,9 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { CareProfileEntity } from '../../profiles/entities/care-profile.entity';
 import { UserEntity } from '../../users/entities/user.entity';
 import { MedicationEntity } from './medication.entity';
 
 @Entity('medication_doses')
-@Unique('uq_medication_doses_medication_id_scheduled_date', ['medicationId', 'scheduledDate'])
 export class MedicationDoseEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

@@ -66,7 +66,7 @@ export function CompletionPanel() {
             disabled={completeMeta.isLoading}
             className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-75"
           >
-            {completeMeta.isLoading ? 'Finalizing...' : 'Go to my workspace'}
+            {completeMeta.isLoading ? 'Finalizing...' : 'Go to dashboard'}
           </button>
         </div>
       }
