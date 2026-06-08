@@ -24,17 +24,23 @@ export class DocumentEntity {
   @Column({ type: 'enum', enum: DocumentCategory, default: DocumentCategory.OTHER })
   category!: DocumentCategory;
 
-  @Column({ name: 's3_key', type: 'varchar', length: 1000 })
-  s3Key!: string;
+  @Column({ name: 'file_path', type: 'varchar', length: 1000 })
+  filePath!: string;
 
-  @Column({ name: 's3_bucket', type: 'varchar', length: 200 })
-  s3Bucket!: string;
+  @Column({ name: 'storage_provider', type: 'varchar', length: 100, default: 'cloudinary_private' })
+  storageProvider!: string;
 
-  @Column({ name: 'file_size_bytes', type: 'bigint', nullable: true })
-  fileSizeBytes!: string | null;
+  @Column({ name: 'file_size', type: 'bigint', nullable: true })
+  fileSize!: string | null;
 
-  @Column({ name: 'mime_type', type: 'varchar', length: 100, nullable: true })
-  mimeType!: string | null;
+  @Column({ name: 'file_type', type: 'varchar', length: 100, nullable: true })
+  fileType!: string | null;
+
+  @Column({ name: 'original_filename', type: 'varchar', length: 300, nullable: true })
+  originalFilename!: string | null;
+
+  @Column({ name: 'file_extension', type: 'varchar', length: 20, nullable: true })
+  fileExtension!: string | null;
 
   @Column({ name: 'uploaded_by', type: 'uuid', nullable: true })
   uploadedById!: string | null;

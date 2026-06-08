@@ -191,10 +191,7 @@ export function ProfileEditForm({ profile }: Props) {
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
       <section className="space-y-4">
-        <SectionTitle
-          title="Profile photo"
-          description="Use Cloudinary-backed storage once your photo settings are configured."
-        />
+        <SectionTitle title="Profile photo" description="Add or replace the photo shown with this profile." />
         <ProfilePhotoUploader profileId={profile.id} fullName={state.fullName || profile.fullName} currentPhotoUrl={profile.photoUrl} />
       </section>
 

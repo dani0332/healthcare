@@ -10,7 +10,9 @@ import { Readable } from 'node:stream';
 import { getEnvironment } from '../../config/environment';
 import {
   ALLOWED_PROFILE_PHOTO_MIME_TYPES,
+  BufferedUploadFile,
   CloudinaryUploadFile,
+  CloudinaryRawUploadResult,
   CloudinaryUploadResult,
   MAX_PROFILE_PHOTO_BYTES,
 } from './types';
@@ -121,6 +123,67 @@ export class CloudinaryService implements OnModuleInit {
       crop: 'fill',
       gravity: 'face',
       sign_url: false,
+    });
+  }
+
+  async uploadPrivateRawFile(
+    file: BufferedUploadFile,
+    folder: string,
+    publicIdPrefix: string,
+  ): Promise<CloudinaryRawUploadResult> {
+    this.assertConfigured();
+
+    const publicId = `${publicIdPrefix}-${Date.now()}`;
+
+    return new Promise<CloudinaryRawUploadResult>((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder,
+          public_id: publicId,
+          overwrite: false,
+          resource_type: 'raw',
+          type: 'private',
+          invalidate: true,
+          filename_override: file.originalname,
+          use_filename: false,
+        },
+        (error, result) => {
+          if (error || !result) {
+            reject(new InternalServerErrorException('Could not upload file. Please try again.'));
+            return;
+          }
+
+          resolve({
+            publicId: result.public_id,
+            bytes: result.bytes ?? file.size,
+            originalFilename: result.original_filename ?? null,
+            format: result.format ?? null,
+            resourceType: result.resource_type ?? 'raw',
+          });
+        },
+      );
+
+      Readable.from(file.buffer).pipe(uploadStream);
+    });
+  }
+
+  async destroyRawFile(publicId: string) {
+    this.assertConfigured();
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: 'raw',
+      type: 'private',
+      invalidate: true,
+    });
+  }
+
+  buildPrivateRawDownloadUrl(publicId: string, format: string, originalFilename: string, expiresAt: Date) {
+    this.assertConfigured();
+
+    return cloudinary.utils.private_download_url(publicId, format, {
+      resource_type: 'raw',
+      type: 'private',
+      expires_at: Math.floor(expiresAt.getTime() / 1000),
+      attachment: true,
     });
   }
 }

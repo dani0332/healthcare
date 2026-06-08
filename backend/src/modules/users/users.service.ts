@@ -77,6 +77,7 @@ export class UsersService {
           userId: created.id,
           currentStep: 'welcome',
           completedSteps: [],
+          completedItems: [],
           lastRoute: null,
         }),
       );
@@ -211,6 +212,7 @@ export class UsersService {
           userId,
           currentStep: dto.currentStep ?? 'welcome',
           completedSteps: dto.completedSteps ?? [],
+          completedItems: dto.completedItems ?? [],
           lastRoute: dto.lastRoute ?? null,
         }),
       );
@@ -222,6 +224,10 @@ export class UsersService {
 
     if (dto.completedSteps !== undefined) {
       progress.completedSteps = dto.completedSteps;
+    }
+
+    if (dto.completedItems !== undefined) {
+      progress.completedItems = dto.completedItems;
     }
 
     if (dto.lastRoute !== undefined) {
