@@ -46,32 +46,79 @@ function normalizeDatabaseUrl(databaseUrl: string) {
   }
 }
 
+function withSearchParam(databaseUrl: string, key: string, value: string) {
+  try {
+    const url = new URL(databaseUrl);
+    url.searchParams.set(key, value);
+    return url.toString();
+  } catch {
+    return databaseUrl;
+  }
+}
+
+function buildPreferredDatabaseUrls(primaryUrl: string, fallbackUrl: string) {
+  const candidates: string[] = [];
+
+  if (primaryUrl) {
+    candidates.push(primaryUrl);
+
+    try {
+      const parsed = new URL(primaryUrl);
+      const isSupabasePooler = parsed.hostname.endsWith('.pooler.supabase.com');
+      const isSessionPooler = parsed.port === '5432';
+      const hasTransactionFlag = parsed.searchParams.get('pgbouncer') === 'true';
+
+      if (isSupabasePooler && isSessionPooler) {
+        const runtimePooler = new URL(primaryUrl);
+        runtimePooler.port = '6543';
+        if (!hasTransactionFlag) {
+          runtimePooler.searchParams.set('pgbouncer', 'true');
+        }
+        candidates.unshift(runtimePooler.toString());
+      }
+    } catch {
+      // Ignore malformed URLs here; validation happens elsewhere.
+    }
+  }
+
+  if (fallbackUrl) {
+    candidates.push(fallbackUrl);
+  }
+
+  return Array.from(new Set(candidates.map((candidate) => withSearchParam(candidate, 'connect_timeout', '10'))));
+}
+
 async function resolveDatabaseUrl(config: ConfigLike) {
   const env = getEnvironment();
   const primaryUrl = normalizeDatabaseUrl(config.get<string>('DATABASE_URL') ?? env.databaseUrl);
   const fallbackUrl = normalizeDatabaseUrl(config.get<string>('DATABASE_URL_FALLBACK') ?? '');
+  const candidates = buildPreferredDatabaseUrls(primaryUrl, fallbackUrl);
 
   if (!primaryUrl) {
     return primaryUrl;
   }
 
-  if (!fallbackUrl) {
-    return primaryUrl;
+  if (candidates.length === 1) {
+    return candidates[0];
   }
 
-  try {
-    const primaryHost = new URL(primaryUrl).hostname;
-    await dns.lookup(primaryHost);
-    return primaryUrl;
-  } catch (error) {
-    const code = error && typeof error === 'object' && 'code' in error ? String((error as { code?: string }).code) : '';
+  for (const candidate of candidates) {
+    try {
+      const host = new URL(candidate).hostname;
+      await dns.lookup(host);
+      return candidate;
+    } catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? String((error as { code?: string }).code) : '';
 
-    if (code === 'ENOTFOUND') {
-      return fallbackUrl;
+      if (code === 'ENOTFOUND') {
+        continue;
+      }
+
+      throw error;
     }
-
-    throw error;
   }
+
+  return candidates[0];
 }
 
 function createDatabaseCoreOptions(config: ConfigLike): DatabaseCoreOptions {

@@ -1,0 +1,15 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { ProfilesModule } from '../profiles/profiles.module';
+import { PreventiveCareController } from './preventive-care.controller';
+import { PreventiveCareService } from './preventive-care.service';
+import { PreventiveCareEntity } from './entities/preventive-care.entity';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([PreventiveCareEntity, AuditLogEntity]), ProfilesModule],
+  controllers: [PreventiveCareController],
+  providers: [PreventiveCareService],
+  exports: [PreventiveCareService],
+})
+export class PreventiveCareModule {}

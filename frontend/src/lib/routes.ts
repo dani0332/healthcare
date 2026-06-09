@@ -14,6 +14,8 @@ export const authRoutes = {
   profiles: '/profiles',
   newProfile: '/profiles/new',
   appointments: '/appointments',
+  checkin: '/checkin',
+  preventiveCare: '/preventive-care',
   newAppointment: '/appointments/new',
   documents: '/documents',
   resources: '/resources',
@@ -94,6 +96,14 @@ export const appointmentRoutes = {
   create: authRoutes.newAppointment,
   detail: (appointmentId: string) => `/appointments/${encodeURIComponent(appointmentId)}`,
   edit: (appointmentId: string) => `/appointments/${encodeURIComponent(appointmentId)}/edit`,
+} as const;
+
+export const checkinRoutes = {
+  list: authRoutes.checkin,
+} as const;
+
+export const preventiveCareRoutes = {
+  list: authRoutes.preventiveCare,
 } as const;
 
 export const documentRoutes = {

@@ -13,8 +13,10 @@ import {
   appointmentRoutes,
   authRoutes,
   caregiverGuideRoutes,
+  checkinRoutes,
   documentRoutes,
   medicationRoutes,
+  preventiveCareRoutes,
   profileRoutes,
   todoRoutes,
   vitalRoutes,
@@ -30,6 +32,8 @@ const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
   { href: profileRoutes.list, label: 'Profiles', hint: 'Care profiles and details' },
   { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes' },
+  { href: checkinRoutes.list, label: 'Daily check-in', hint: 'Mood, sleep, appetite, and medication notes' },
+  { href: preventiveCareRoutes.list, label: 'Preventive care', hint: 'Recurring screenings and due reminders' },
   { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads' },
   { href: caregiverGuideRoutes.list, label: 'Guide', hint: 'Caregiver checklist and resources' },
   { href: todoRoutes.list, label: 'Tasks', hint: 'To-dos, ownership, and follow-up' },
@@ -80,6 +84,14 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
       if (pathname.match(/^\/appointments\/[^/]+\/edit$/)) return 'Edit appointment';
       if (pathname.match(/^\/appointments\/[^/]+$/)) return 'Appointment detail';
       return 'Appointments';
+    }
+
+    if (pathname.startsWith(checkinRoutes.list)) {
+      return 'Daily check-in';
+    }
+
+    if (pathname.startsWith(preventiveCareRoutes.list)) {
+      return 'Preventive care';
     }
 
     if (pathname.startsWith(documentRoutes.list)) {
@@ -150,11 +162,13 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
             <SidebarNav items={navItems} />
           </div>
 
-          <div className="mt-auto rounded-[1.35rem] border border-[#e8e0d8] bg-[#fbf8f4] p-4 text-sm leading-6 text-[#5c6d5f]">
+          <div className="mt-auto pt-6">
+            <div className="rounded-[1.35rem] border border-[#e8e0d8] bg-[#fbf8f4] p-4 text-sm leading-6 text-[#5c6d5f]">
             <p className="font-semibold text-[#1a2e22]">Session info</p>
             <p className="mt-1">
               Sessions are protected with HTTP-only cookies and automatically end after 30 minutes of inactivity.
             </p>
+            </div>
           </div>
         </aside>
 

@@ -3,10 +3,17 @@
 import Link from 'next/link';
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { CheckinReminder } from './checkin-reminder';
+import { PreventiveCareBanner } from '@/components/preventive-care/preventive-care-banner';
+import { formatLocalDateKey } from '@/lib/checkins';
 import { formatDisplayDate } from '@/lib/date';
+import { getPreventiveCareStatus } from '@/lib/preventive-care';
+import { useGetCheckinsQuery } from '@/store/api/checkinsApi';
+import { useGetPreventiveCareAlertsQuery } from '@/store/api/preventiveCareApi';
+import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthUser } from '@/store/slices/authSlice';
-import { selectActiveProfile } from '@/store/slices/profileSlice';
+import { selectActiveProfile, selectActiveProfileId } from '@/store/slices/profileSlice';
 import type { DashboardStat } from '@/types/dashboard';
 import { authRoutes, profileRoutes } from '@/lib/routes';
 
@@ -20,7 +27,35 @@ const statToneClasses: Record<DashboardStat['tone'], string> = {
 export function DashboardSummary() {
   const router = useRouter();
   const user = useAppSelector(selectAuthUser);
+  const activeProfileId = useAppSelector(selectActiveProfileId);
   const activeProfile = useAppSelector(selectActiveProfile);
+  const todayYmd = formatLocalDateKey(new Date());
+
+  const { data: profiles } = useGetProfilesQuery(undefined, {
+    skip: user?.isAdmin === true,
+  });
+
+  const resolvedProfileId = activeProfileId ?? profiles?.[0]?.id ?? undefined;
+  const { data: todayCheckins } = useGetCheckinsQuery(
+    {
+      from: todayYmd,
+      to: todayYmd,
+    },
+    {
+      skip: user?.isAdmin === true,
+    },
+  );
+  const { data: preventiveAlerts } = useGetPreventiveCareAlertsQuery(
+    resolvedProfileId
+      ? {
+          profileId: resolvedProfileId,
+          windowDays: 60,
+        }
+      : ({ profileId: '' } as never),
+    {
+      skip: user?.isAdmin === true || !resolvedProfileId,
+    },
+  );
 
   useEffect(() => {
     if (user?.isAdmin) {
@@ -43,15 +78,9 @@ export function DashboardSummary() {
         tone: user?.emailVerified ? 'sage' : 'amber',
       },
       {
-        label: 'MFA',
-        value: user?.mfaEnabled ? 'Enabled' : 'Off',
-        detail: user?.mfaEnabled ? 'Two-step login protection is active.' : 'Set up MFA to harden your login.',
-        tone: user?.mfaEnabled ? 'sage' : 'blue',
-      },
-      {
         label: 'Credentials updated',
         value: formatDisplayDate(user?.credentialsUpdatedAt ?? null),
-        detail: 'Password or MFA changes will refresh this timestamp.',
+        detail: 'Password changes will refresh this timestamp.',
         tone: 'slate',
       },
     ],
@@ -62,8 +91,36 @@ export function DashboardSummary() {
     return null;
   }
 
+  const checkinTodayByProfile = new Set((todayCheckins ?? []).map((checkin) => checkin.profileId));
+  const checkinReminderItems =
+    (profiles ?? [])
+      .filter((profile) => !checkinTodayByProfile.has(profile.id))
+      .map((profile) => ({
+        profileId: profile.id,
+        elderName: profile.fullName,
+      })) ?? [];
+
+  const preventiveCounts = (preventiveAlerts ?? []).reduce(
+    (summary, item) => {
+      const status = getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil, 60);
+      if (status === 'overdue') summary.overdue += 1;
+      if (status === 'due-soon') summary.dueSoon += 1;
+      return summary;
+    },
+    { overdue: 0, dueSoon: 0 },
+  );
+
   return (
     <div className="space-y-6">
+      {checkinReminderItems.length > 0 ? <CheckinReminder items={checkinReminderItems} todayYmd={todayYmd} /> : null}
+      {resolvedProfileId ? (
+        <PreventiveCareBanner
+          overdueCount={preventiveCounts.overdue}
+          dueSoonCount={preventiveCounts.dueSoon}
+          profileId={resolvedProfileId}
+        />
+      ) : null}
+
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
@@ -88,18 +145,10 @@ export function DashboardSummary() {
             >
               Manage profiles
             </Link>
-            {!user?.mfaEnabled ? (
-              <Link
-                href={authRoutes.userMfa}
-                className="rounded-full border border-[#e6ddd3] px-4 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
-              >
-                Set up MFA
-              </Link>
-            ) : null}
           </div>
         </div>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {stats.map((stat) => (
             <article key={stat.label} className="rounded-[1.35rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">{stat.label}</p>
@@ -151,7 +200,6 @@ export function DashboardSummary() {
           </h3>
           <ul className="mt-4 space-y-3 text-sm leading-6 text-[#5c6d5f]">
             <li className="rounded-2xl bg-[#faf7f3] px-4 py-3">Verify your email to keep the account active.</li>
-            <li className="rounded-2xl bg-[#faf7f3] px-4 py-3">Enable MFA for stronger login protection.</li>
             <li className="rounded-2xl bg-[#faf7f3] px-4 py-3">Use settings to review the signed-in account details.</li>
           </ul>
         </article>

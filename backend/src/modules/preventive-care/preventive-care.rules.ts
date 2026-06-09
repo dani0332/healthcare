@@ -1,0 +1,198 @@
+import { CareProfileGender } from '../shared/enums/domain.enums';
+
+export type PreventiveCareRule = {
+  id: string;
+  name: string;
+  description: string;
+  source: 'USPSTF' | 'CDC' | 'ACS' | 'AAO' | 'ADA';
+  frequencyMonths: number;
+  eligibility: (age: number, sex: CareProfileGender.MALE | CareProfileGender.FEMALE | null) => boolean;
+  priority: 'essential' | 'recommended' | 'optional';
+};
+
+export const PREVENTIVE_CARE_RULES: PreventiveCareRule[] = [
+  {
+    id: 'annual_physical',
+    name: 'Annual physical exam',
+    description: 'A yearly checkup to assess overall health, review medications, and screen for common conditions.',
+    source: 'CDC',
+    frequencyMonths: 12,
+    eligibility: (age) => age >= 18,
+    priority: 'essential',
+  },
+  {
+    id: 'dental_cleaning',
+    name: 'Dental cleaning',
+    description: 'Professional cleaning and oral exam to prevent cavities, gum disease, and tooth loss.',
+    source: 'CDC',
+    frequencyMonths: 6,
+    eligibility: (age) => age >= 18,
+    priority: 'essential',
+  },
+  {
+    id: 'vision_exam',
+    name: 'Vision exam',
+    description: 'Eye examination to check vision and screen for glaucoma, macular degeneration, and other conditions.',
+    source: 'AAO',
+    frequencyMonths: 24,
+    eligibility: (age) => age >= 18,
+    priority: 'recommended',
+  },
+  {
+    id: 'blood_pressure',
+    name: 'Blood pressure screening',
+    description: 'Screening for hypertension, a leading risk factor for heart disease and stroke.',
+    source: 'USPSTF',
+    frequencyMonths: 12,
+    eligibility: (age) => age >= 18,
+    priority: 'essential',
+  },
+  {
+    id: 'cholesterol',
+    name: 'Cholesterol screening',
+    description: 'Lipid panel to assess cardiovascular disease risk and guide treatment decisions.',
+    source: 'USPSTF',
+    frequencyMonths: 60,
+    eligibility: (age, sex) => (sex === CareProfileGender.MALE && age >= 35) || (sex !== CareProfileGender.MALE && age >= 45) || age >= 35,
+    priority: 'essential',
+  },
+  {
+    id: 'diabetes_screening',
+    name: 'Diabetes screening',
+    description: 'Blood glucose test to detect prediabetes or type 2 diabetes early.',
+    source: 'USPSTF',
+    frequencyMonths: 36,
+    eligibility: (age) => age >= 35 && age <= 70,
+    priority: 'essential',
+  },
+  {
+    id: 'colorectal_cancer',
+    name: 'Colorectal cancer screening',
+    description: 'Colonoscopy or stool-based test to detect colorectal cancer at an early, treatable stage.',
+    source: 'USPSTF',
+    frequencyMonths: 120,
+    eligibility: (age) => age >= 45 && age <= 75,
+    priority: 'essential',
+  },
+  {
+    id: 'mammogram',
+    name: 'Mammogram',
+    description: 'Breast cancer screening recommended every 2 years for women aged 40-74.',
+    source: 'USPSTF',
+    frequencyMonths: 24,
+    eligibility: (age, sex) => sex === CareProfileGender.FEMALE && age >= 40 && age <= 74,
+    priority: 'essential',
+  },
+  {
+    id: 'cervical_cancer',
+    name: 'Cervical cancer screening (Pap/HPV)',
+    description: 'Pap smear or HPV test to detect cervical cancer or precancerous changes.',
+    source: 'USPSTF',
+    frequencyMonths: 36,
+    eligibility: (age, sex) => sex === CareProfileGender.FEMALE && age >= 21 && age <= 65,
+    priority: 'essential',
+  },
+  {
+    id: 'osteoporosis',
+    name: 'Bone density scan (DEXA)',
+    description: 'Screening for osteoporosis to prevent fractures in older women.',
+    source: 'USPSTF',
+    frequencyMonths: 24,
+    eligibility: (age, sex) => sex === CareProfileGender.FEMALE && age >= 65,
+    priority: 'recommended',
+  },
+  {
+    id: 'lung_cancer',
+    name: 'Lung cancer screening (LDCT)',
+    description: 'Low-dose CT scan for adults with a significant smoking history.',
+    source: 'USPSTF',
+    frequencyMonths: 12,
+    eligibility: (age) => age >= 50 && age <= 80,
+    priority: 'recommended',
+  },
+  {
+    id: 'abdominal_aortic',
+    name: 'Abdominal aortic aneurysm screening',
+    description: 'One-time ultrasound screening for men aged 65-75 who have ever smoked.',
+    source: 'USPSTF',
+    frequencyMonths: 0,
+    eligibility: (age, sex) => sex === CareProfileGender.MALE && age >= 65 && age <= 75,
+    priority: 'recommended',
+  },
+  {
+    id: 'prostate_discuss',
+    name: 'Prostate cancer screening discussion',
+    description: 'Discuss the benefits and harms of PSA-based screening with your doctor.',
+    source: 'USPSTF',
+    frequencyMonths: 12,
+    eligibility: (age, sex) => sex === CareProfileGender.MALE && age >= 55 && age <= 69,
+    priority: 'optional',
+  },
+  {
+    id: 'flu_vaccine',
+    name: 'Flu vaccine',
+    description: 'Annual influenza vaccination to reduce risk of flu and its complications.',
+    source: 'CDC',
+    frequencyMonths: 12,
+    eligibility: (age) => age >= 18,
+    priority: 'essential',
+  },
+  {
+    id: 'covid_vaccine',
+    name: 'COVID-19 booster',
+    description: 'Updated COVID-19 booster to maintain protection against current variants.',
+    source: 'CDC',
+    frequencyMonths: 12,
+    eligibility: (age) => age >= 18,
+    priority: 'recommended',
+  },
+  {
+    id: 'tdap_vaccine',
+    name: 'Tdap/Td booster',
+    description: 'Booster for tetanus, diphtheria, and pertussis.',
+    source: 'CDC',
+    frequencyMonths: 120,
+    eligibility: (age) => age >= 18,
+    priority: 'recommended',
+  },
+  {
+    id: 'shingles_vaccine',
+    name: 'Shingles vaccine (Shingrix)',
+    description: 'Two-dose vaccine to prevent shingles and its complications in adults 50+.',
+    source: 'CDC',
+    frequencyMonths: 0,
+    eligibility: (age) => age >= 50,
+    priority: 'recommended',
+  },
+  {
+    id: 'pneumonia_vaccine',
+    name: 'Pneumococcal vaccine',
+    description: 'Vaccine to prevent pneumonia, meningitis, and bloodstream infections in older adults.',
+    source: 'CDC',
+    frequencyMonths: 0,
+    eligibility: (age) => age >= 65,
+    priority: 'recommended',
+  },
+  {
+    id: 'skin_exam',
+    name: 'Skin cancer exam',
+    description: 'Full-body skin examination by a dermatologist to detect melanoma and other skin cancers early.',
+    source: 'ACS',
+    frequencyMonths: 12,
+    eligibility: (age) => age >= 18,
+    priority: 'optional',
+  },
+  {
+    id: 'hearing_exam',
+    name: 'Hearing exam',
+    description: 'Audiological screening to detect hearing loss early and prevent cognitive decline.',
+    source: 'CDC',
+    frequencyMonths: 36,
+    eligibility: (age) => age >= 50,
+    priority: 'recommended',
+  },
+];
+
+export function getApplicablePreventiveCareRules(age: number, sex: CareProfileGender.MALE | CareProfileGender.FEMALE | null) {
+  return PREVENTIVE_CARE_RULES.filter((rule) => rule.eligibility(age, sex));
+}

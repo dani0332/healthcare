@@ -196,7 +196,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
           label="Email"
           type="email"
           autoComplete="email"
-          placeholder="fatima@example.com"
+          placeholder="Enter email here"
           error={formState.errors.email?.message as string | undefined}
           register={register}
         />

@@ -64,7 +64,7 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage }: Forgot
           label="Email"
           type="email"
           autoComplete="email"
-          placeholder="fatima@example.com"
+          placeholder="Enter email here"
           error={formState.errors.email?.message as string | undefined}
           register={register}
         />

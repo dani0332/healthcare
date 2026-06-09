@@ -74,7 +74,9 @@ export enum CheckinAppetite {
 
 export enum CheckinMood {
   SAD = 'sad',
+  ANXIOUS = 'anxious',
   NEUTRAL = 'neutral',
+  CALM = 'calm',
   CONTENT = 'content',
   HAPPY = 'happy',
 }
