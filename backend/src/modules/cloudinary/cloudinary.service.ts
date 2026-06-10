@@ -50,7 +50,7 @@ export class CloudinaryService implements OnModuleInit {
 
   validateImageFile(file: CloudinaryUploadFile) {
     if (!ALLOWED_PROFILE_PHOTO_MIME_TYPES.has(file.mimetype)) {
-      throw new BadRequestException('Only JPEG, PNG, and WebP images are allowed.');
+      throw new BadRequestException('Only JPEG, PNG, WebP, and HEIC images are allowed.');
     }
 
     if (file.size <= 0) {
@@ -109,6 +109,55 @@ export class CloudinaryService implements OnModuleInit {
     });
   }
 
+  async uploadPrivateImage(
+    file: CloudinaryUploadFile,
+    folder: string,
+    publicIdPrefix: string,
+  ): Promise<CloudinaryUploadResult> {
+    this.assertConfigured();
+    this.validateImageFile(file);
+
+    const publicId = `${publicIdPrefix}-${Date.now()}`;
+
+    return new Promise<CloudinaryUploadResult>((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder,
+          public_id: publicId,
+          overwrite: true,
+          resource_type: 'image',
+          type: 'authenticated',
+          invalidate: true,
+        },
+        (error, result) => {
+          if (error || !result) {
+            reject(new InternalServerErrorException('Could not upload image. Please try again.'));
+            return;
+          }
+
+          resolve({
+            publicId: result.public_id,
+            secureUrl: result.secure_url,
+            bytes: result.bytes ?? file.size,
+            width: result.width ?? undefined,
+            height: result.height ?? undefined,
+          });
+        },
+      );
+
+      Readable.from(file.buffer).pipe(uploadStream);
+    });
+  }
+
+  async destroyPrivateImage(publicId: string) {
+    this.assertConfigured();
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: 'image',
+      type: 'authenticated',
+      invalidate: true,
+    });
+  }
+
   buildImageUrl(publicId: string) {
     if (!this.configured || !publicId.trim()) {
       return null;
@@ -123,6 +172,20 @@ export class CloudinaryService implements OnModuleInit {
       crop: 'fill',
       gravity: 'face',
       sign_url: false,
+    });
+  }
+
+  buildPrivateImageUrl(publicId: string) {
+    if (!this.configured || !publicId.trim()) {
+      return null;
+    }
+
+    return cloudinary.url(publicId, {
+      secure: true,
+      type: 'authenticated',
+      sign_url: true,
+      fetch_format: 'auto',
+      quality: 'auto',
     });
   }
 

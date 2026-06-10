@@ -13,6 +13,7 @@ import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { PreventiveCareModule } from './modules/preventive-care/preventive-care.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
 import { CheckinsModule } from './modules/checkins/checkins.module';
+import { SymptomsModule } from './modules/symptoms/symptoms.module';
 import { TodosModule } from './modules/todos/todos.module';
 import { UsersModule } from './modules/users/users.module';
 import { VitalsModule } from './modules/vitals/vitals.module';
@@ -30,6 +31,7 @@ import { VitalsModule } from './modules/vitals/vitals.module';
     DocumentsModule,
     MedicationsModule,
     CheckinsModule,
+    SymptomsModule,
     PreventiveCareModule,
     TodosModule,
     VitalsModule,

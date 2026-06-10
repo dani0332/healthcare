@@ -28,4 +28,5 @@ export const ALLOWED_PROFILE_PHOTO_MIME_TYPES = new Set([
   'image/jpeg',
   'image/png',
   'image/webp',
+  'image/heic',
 ]);

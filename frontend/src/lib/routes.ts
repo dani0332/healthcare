@@ -15,6 +15,7 @@ export const authRoutes = {
   newProfile: '/profiles/new',
   appointments: '/appointments',
   checkin: '/checkin',
+  symptoms: '/symptoms',
   preventiveCare: '/preventive-care',
   newAppointment: '/appointments/new',
   documents: '/documents',
@@ -100,6 +101,10 @@ export const appointmentRoutes = {
 
 export const checkinRoutes = {
   list: authRoutes.checkin,
+} as const;
+
+export const symptomRoutes = {
+  list: authRoutes.symptoms,
 } as const;
 
 export const preventiveCareRoutes = {

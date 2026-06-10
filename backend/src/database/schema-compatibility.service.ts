@@ -29,6 +29,11 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
       `);
 
       await this.dataSource.query(`
+        ALTER TABLE IF EXISTS "symptom_journal"
+        ADD COLUMN IF NOT EXISTS "photo_key" varchar(1000)
+      `);
+
+      await this.dataSource.query(`
         DO $$
         BEGIN
           IF EXISTS (
@@ -160,6 +165,16 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
                      SET "completed_at" = COALESCE("completed_at", "updated_at")
                      WHERE "status" IN (''completed'', ''done'')
                        AND "completed_at" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'symptom_journal' AND column_name = 'photo_path'
+          ) THEN
+            EXECUTE 'UPDATE "symptom_journal"
+                     SET "photo_key" = COALESCE("photo_key", "photo_path")
+                     WHERE "photo_key" IS NULL';
           END IF;
         END
         $$;
