@@ -6,7 +6,7 @@ import { EmptySymptoms } from '@/components/empty-states/empty-symptoms';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { authRoutes, profileRoutes } from '@/lib/routes';
 import { useAppSelector } from '@/store/hooks';
-import { useDeleteSymptomMutation, useLazyGetSymptomPhotoUrlQuery, useGetSymptomsQuery } from '@/store/api/symptomsApi';
+import { useDeleteSymptomMutation, useGetSymptomsQuery } from '@/store/api/symptomsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
 import { selectActiveProfile, selectActiveProfileId } from '@/store/slices/profileSlice';
@@ -94,11 +94,8 @@ export function SymptomsPageClient() {
   const activeProfile = useAppSelector(selectActiveProfile);
   const [filter, setFilter] = useState('');
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | null>(null);
-  const [photoUrlById, setPhotoUrlById] = useState<Record<string, string>>({});
-  const [photoErrorById, setPhotoErrorById] = useState<Record<string, true>>({});
   const [entryError, setEntryError] = useState<string | null>(null);
   const [deleteSymptom, deleteState] = useDeleteSymptomMutation();
-  const [fetchPhotoUrl] = useLazyGetSymptomPhotoUrlQuery();
 
   const { data: profiles, isLoading: isProfilesLoading } = useGetProfilesQuery(undefined, {
     skip: !authInitialized || !isAuthenticated,
@@ -117,50 +114,6 @@ export function SymptomsPageClient() {
       skip: !authInitialized || !isAuthenticated || !resolvedProfileId,
     },
   );
-
-  useEffect(() => {
-    const photoEntries = symptoms.filter((entry) => entry.photoPath);
-    if (photoEntries.length === 0) {
-      setPhotoUrlById({});
-      setPhotoErrorById({});
-      return;
-    }
-
-    let cancelled = false;
-
-    setPhotoUrlById(() =>
-      Object.fromEntries(
-        photoEntries
-          .filter((entry) => entry.photoUrl)
-          .map((entry) => [entry.id, entry.photoUrl as string]),
-      ),
-    );
-    setPhotoErrorById({});
-
-    const missingEntries = photoEntries.filter((entry) => !entry.photoUrl);
-    for (const entry of missingEntries) {
-      void fetchPhotoUrl(entry.id)
-        .unwrap()
-        .then((result) => {
-          if (cancelled) {
-            return;
-          }
-
-          setPhotoUrlById((current) => ({ ...current, [entry.id]: result.url }));
-        })
-        .catch(() => {
-          if (cancelled) {
-            return;
-          }
-
-          setPhotoErrorById((current) => ({ ...current, [entry.id]: true }));
-        });
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchPhotoUrl, symptoms]);
 
   useEffect(() => {
     const handleKeydown = (event: KeyboardEvent) => {
@@ -334,9 +287,8 @@ export function SymptomsPageClient() {
               <ul className="mt-4 space-y-4">
                 {group.items.map((entry) => {
                   const hasPhoto = Boolean(entry.photoPath?.trim());
-                  const photoUrl = photoUrlById[entry.id] ?? entry.photoUrl ?? null;
-                  const photoError = photoErrorById[entry.id];
-                  const isPhotoLoading = hasPhoto && !photoUrl && !photoError;
+                  const photoUrl = entry.photoUrl ?? null;
+                  const photoUnavailable = hasPhoto && !photoUrl;
 
                   return (
                     <li key={entry.id} className="flex flex-wrap gap-3 border-b border-[#F3EEE8] pb-4 last:border-0">
@@ -348,12 +300,7 @@ export function SymptomsPageClient() {
 
                         {hasPhoto ? (
                           <div className="mt-2">
-                            {isPhotoLoading ? (
-                              <div>
-                                <p className="text-xs text-[#5C6D5F]">Photo attached</p>
-                                <div className="mt-2 h-32 w-full animate-pulse rounded-lg bg-[#E8E0D8]" aria-hidden />
-                              </div>
-                            ) : photoError ? (
+                            {photoUnavailable ? (
                               <p className="text-xs text-[#5C6D5F]/60">Photo unavailable</p>
                             ) : photoUrl ? (
                               <button type="button" onClick={() => setSelectedPhotoUrl(photoUrl)} className="mt-2 block w-full max-w-full text-left">
