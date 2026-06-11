@@ -1,0 +1,551 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { randomBytes } from 'crypto';
+import { IsNull, MoreThanOrEqual, Repository } from 'typeorm';
+import { getEnvironment } from '../../config/environment';
+import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { AuthSessionUser } from '../auth/auth.types';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
+import { ProfilesService } from '../profiles/profiles.service';
+import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { QrVisibilityEntity } from '../qr/entities/qr-visibility.entity';
+import { CircleMemberStatus, WellWishStatus } from '../shared/enums/domain.enums';
+import { WellWishEntity } from '../well-wishes/entities/well-wish.entity';
+import { CareFeedNoteEntity } from './entities/care-feed-note.entity';
+import { mapCareFeedNoteEntity, mapCareFeedSettings, mapWellWishEntity } from './care-feed.mapper';
+import { CreateCareFeedNoteDto } from './dto/create-care-feed-note.dto';
+import { ListCareFeedQueryDto } from './dto/list-care-feed-query.dto';
+import { ListWellWishesQueryDto } from './dto/list-well-wishes-query.dto';
+import { ModerateWellWishDto } from './dto/moderate-well-wish.dto';
+import { SubmitWellWishDto } from './dto/submit-well-wish.dto';
+import { UpdateCareFeedNoteDto } from './dto/update-care-feed-note.dto';
+import { UpdateCareFeedSettingsDto } from './dto/update-care-feed-settings.dto';
+
+type CareFeedAuditContext = {
+  userId: string | null;
+  userEmail: string | null;
+  userFullName: string | null;
+  ipAddress: string | null | undefined;
+  userAgent: string | null | undefined;
+};
+
+type FeedAccess = {
+  profile: CareProfileEntity;
+  role: string;
+  isAdmin: boolean;
+};
+
+const MAX_NOTE_LENGTH = 1000;
+const MAX_NOTE_DEPTH = 6;
+const MAX_WELL_WISH_LENGTH = 500;
+
+function normalizeText(value: string | undefined | null) {
+  return value?.trim() ?? '';
+}
+
+function slugPart(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function generatePublicSlug(fullName: string) {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  const firstName = slugPart(parts[0] ?? 'care');
+  const lastName = slugPart(parts[parts.length - 1] ?? 'profile');
+  return `${firstName}-${lastName}-${randomBytes(5).toString('hex')}`;
+}
+
+function generateEmergencyToken() {
+  return randomBytes(32).toString('hex');
+}
+
+@Injectable()
+export class CareFeedService {
+  private readonly env = getEnvironment();
+
+  constructor(
+    @InjectRepository(CareFeedNoteEntity)
+    private readonly noteRepository: Repository<CareFeedNoteEntity>,
+    @InjectRepository(CareCircleMemberEntity)
+    private readonly circleRepository: Repository<CareCircleMemberEntity>,
+    @InjectRepository(CareProfileEntity)
+    private readonly profileRepository: Repository<CareProfileEntity>,
+    @InjectRepository(QrVisibilityEntity)
+    private readonly qrRepository: Repository<QrVisibilityEntity>,
+    @InjectRepository(WellWishEntity)
+    private readonly wellWishRepository: Repository<WellWishEntity>,
+    @InjectRepository(AuditLogEntity)
+    private readonly auditLogRepository: Repository<AuditLogEntity>,
+    private readonly profilesService: ProfilesService,
+  ) {}
+
+  async getCareFeed(user: AuthSessionUser, query: ListCareFeedQueryDto, context: CareFeedAuditContext) {
+    const access = await this.requireFeedAccess(query.profileId, user.id);
+    const notes = await this.noteRepository.find({
+      where: { profileId: query.profileId },
+      order: {
+        isPinned: 'DESC',
+        createdAt: 'DESC',
+      },
+    });
+
+    const roleByUser = await this.getRoleByUserMap(query.profileId, notes.map((note) => note.authorId), access.profile.ownerId);
+    const visibility = access.isAdmin ? await this.ensureQrVisibility(access.profile.id) : null;
+    const pendingWishes = access.isAdmin
+      ? await this.wellWishRepository.find({
+          where: { profileId: query.profileId, status: WellWishStatus.PENDING },
+          order: { createdAt: 'DESC' },
+        })
+      : [];
+
+    await this.logAudit(context, {
+      action: 'view_care_feed',
+      resourceType: 'care_feed',
+      profileId: query.profileId,
+      metadata: { count: notes.length },
+    });
+
+    const firstName = access.profile.fullName.trim().split(/\s+/)[0] ?? 'Profile';
+
+    return {
+      profileId: query.profileId,
+      currentUserId: user.id,
+      currentUserName: user.fullName?.trim() || user.email,
+      currentUserRole: access.role,
+      isAdmin: access.isAdmin,
+      isSelf: access.profile.isSelf,
+      firstName,
+      title: access.profile.isSelf ? 'Your Care Feed' : `${firstName}'s Care Feed`,
+      notes: notes.map((note) => mapCareFeedNoteEntity(note, roleByUser.get(note.authorId) ?? note.authorRole)),
+      settings: mapCareFeedSettings(visibility, this.env.frontendUrl),
+      pendingWishes: pendingWishes.map((wish) => mapWellWishEntity(wish)),
+    };
+  }
+
+  async createNote(user: AuthSessionUser, dto: CreateCareFeedNoteDto, context: CareFeedAuditContext) {
+    const access = await this.requireFeedAccess(dto.profileId, user.id);
+    const content = normalizeText(dto.content);
+
+    if (!content) {
+      throw new BadRequestException('Please write something before posting.');
+    }
+
+    if (content.length > MAX_NOTE_LENGTH) {
+      throw new BadRequestException(`Notes can be at most ${MAX_NOTE_LENGTH} characters.`);
+    }
+
+    let depth = 0;
+    let parentId: string | null = null;
+
+    if (dto.parentId) {
+      const parent = await this.noteRepository.findOne({ where: { id: dto.parentId, profileId: dto.profileId } });
+      if (!parent) {
+        throw new NotFoundException('Parent post not found.');
+      }
+
+      if (parent.depth >= MAX_NOTE_DEPTH) {
+        throw new BadRequestException('Maximum reply depth reached.');
+      }
+
+      parentId = parent.id;
+      depth = parent.depth + 1;
+    }
+
+    const note = this.noteRepository.create({
+      profileId: dto.profileId,
+      parentId,
+      depth,
+      isPinned: false,
+      isDeleted: false,
+      authorId: user.id,
+      authorName: user.fullName?.trim() || user.email,
+      authorRole: access.role,
+      content,
+    });
+
+    const saved = await this.noteRepository.save(note);
+
+    await this.logAudit(context, {
+      action: 'create_care_feed',
+      resourceType: 'care_feed',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: { parentId: saved.parentId, depth: saved.depth },
+    });
+
+    return mapCareFeedNoteEntity(saved, access.role);
+  }
+
+  async updateNote(user: AuthSessionUser, noteId: string, dto: UpdateCareFeedNoteDto, context: CareFeedAuditContext) {
+    const note = await this.noteRepository.findOne({ where: { id: noteId } });
+    if (!note) {
+      throw new NotFoundException('Note not found.');
+    }
+
+    if (note.authorId !== user.id) {
+      throw new BadRequestException('You can only edit your own notes.');
+    }
+
+    if (note.isDeleted) {
+      throw new BadRequestException('Deleted notes cannot be edited.');
+    }
+
+    await this.requireFeedAccess(note.profileId, user.id);
+
+    const content = normalizeText(dto.content);
+    if (!content) {
+      throw new BadRequestException('Note content cannot be empty.');
+    }
+
+    if (content.length > MAX_NOTE_LENGTH) {
+      throw new BadRequestException(`Notes can be at most ${MAX_NOTE_LENGTH} characters.`);
+    }
+
+    note.content = content;
+    const saved = await this.noteRepository.save(note);
+
+    await this.logAudit(context, {
+      action: 'edit_care_feed',
+      resourceType: 'care_feed',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+    });
+
+    return mapCareFeedNoteEntity(saved);
+  }
+
+  async deleteNote(user: AuthSessionUser, noteId: string, context: CareFeedAuditContext) {
+    const note = await this.noteRepository.findOne({ where: { id: noteId } });
+    if (!note) {
+      throw new NotFoundException('That note could not be found.');
+    }
+
+    if (note.authorId !== user.id) {
+      throw new BadRequestException('You can only delete your own notes.');
+    }
+
+    await this.requireFeedAccess(note.profileId, user.id);
+
+    note.isDeleted = true;
+    note.isPinned = false;
+    note.content = '[This post was removed]';
+    const saved = await this.noteRepository.save(note);
+
+    await this.logAudit(context, {
+      action: 'delete_care_feed',
+      resourceType: 'care_feed',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+    });
+
+    return mapCareFeedNoteEntity(saved);
+  }
+
+  async togglePin(user: AuthSessionUser, noteId: string, context: CareFeedAuditContext) {
+    const note = await this.noteRepository.findOne({ where: { id: noteId } });
+    if (!note) {
+      throw new NotFoundException('Note not found.');
+    }
+
+    await this.requireAdminAccess(note.profileId, user.id);
+
+    note.isPinned = !note.isPinned;
+    const saved = await this.noteRepository.save(note);
+
+    await this.logAudit(context, {
+      action: 'pin_care_feed',
+      resourceType: 'care_feed',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: { isPinned: saved.isPinned },
+    });
+
+    return mapCareFeedNoteEntity(saved);
+  }
+
+  async updateSettings(user: AuthSessionUser, profileId: string, dto: UpdateCareFeedSettingsDto, context: CareFeedAuditContext) {
+    const access = await this.requireAdminAccess(profileId, user.id);
+    const visibility = await this.ensureQrVisibility(profileId);
+
+    visibility.wellWishesEnabled = dto.wellWishesEnabled;
+    if (dto.wellWishesEnabled && !visibility.publicSlug) {
+      visibility.publicSlug = generatePublicSlug(access.profile.fullName);
+    }
+
+    const saved = await this.qrRepository.save(visibility);
+
+    await this.logAudit(context, {
+      action: 'update_well_wishes_settings',
+      resourceType: 'well_wish',
+      profileId,
+      metadata: { enabled: saved.wellWishesEnabled },
+    });
+
+    return mapCareFeedSettings(saved, this.env.frontendUrl);
+  }
+
+  async listWellWishes(user: AuthSessionUser, query: ListWellWishesQueryDto, context: CareFeedAuditContext) {
+    await this.requireAdminAccess(query.profileId, user.id);
+
+    const where: { profileId: string; status?: WellWishStatus } = { profileId: query.profileId };
+    if (query.status) {
+      where.status = query.status as WellWishStatus;
+    }
+
+    const wishes = await this.wellWishRepository.find({
+      where,
+      order: { createdAt: 'DESC' },
+    });
+
+    await this.logAudit(context, {
+      action: 'view_well_wishes',
+      resourceType: 'well_wish',
+      profileId: query.profileId,
+      metadata: { status: query.status ?? 'all', count: wishes.length },
+    });
+
+    return wishes.map((wish) => mapWellWishEntity(wish));
+  }
+
+  async moderateWellWish(user: AuthSessionUser, wishId: string, dto: ModerateWellWishDto, context: CareFeedAuditContext) {
+    const wish = await this.wellWishRepository.findOne({ where: { id: wishId } });
+    if (!wish) {
+      throw new NotFoundException('Well wish not found.');
+    }
+
+    await this.requireAdminAccess(wish.profileId, user.id);
+
+    wish.status = dto.action === 'approved' ? WellWishStatus.APPROVED : WellWishStatus.REJECTED;
+    wish.reviewedById = user.id;
+    wish.reviewedAt = new Date();
+    const saved = await this.wellWishRepository.save(wish);
+
+    await this.logAudit(context, {
+      action: 'moderate_well_wish',
+      resourceType: 'well_wish',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: { action: dto.action },
+    });
+
+    return mapWellWishEntity(saved);
+  }
+
+  async getPublicCarePage(slug: string) {
+    const publicSlug = normalizeText(slug);
+    if (!publicSlug) {
+      throw new NotFoundException('This page is not available.');
+    }
+
+    const visibility = await this.qrRepository.findOne({ where: { publicSlug } });
+    if (!visibility || !visibility.wellWishesEnabled) {
+      throw new NotFoundException('This page is not available.');
+    }
+
+    const profile = await this.profileRepository.findOne({ where: { id: visibility.profileId, deletedAt: IsNull() } });
+    if (!profile) {
+      throw new NotFoundException('This page is not available.');
+    }
+
+    const wishes = await this.wellWishRepository.find({
+      where: { profileId: visibility.profileId, status: WellWishStatus.APPROVED },
+      order: { createdAt: 'DESC' },
+    });
+
+    const firstName = profile.fullName.trim().split(/\s+/)[0] ?? 'Care Recipient';
+
+    return {
+      profileId: profile.id,
+      firstName,
+      bio: visibility.publicPageBio ?? null,
+      wishes: wishes.map((wish) => mapWellWishEntity(wish)),
+    };
+  }
+
+  async submitWellWish(dto: SubmitWellWishDto, context: CareFeedAuditContext) {
+    if (normalizeText(dto.website)) {
+      return { success: true };
+    }
+
+    const senderName = normalizeText(dto.senderName);
+    const senderEmail = normalizeText(dto.senderEmail) || null;
+    const message = normalizeText(dto.message);
+
+    if (!senderName) {
+      throw new BadRequestException('Your name is required.');
+    }
+
+    if (!message) {
+      throw new BadRequestException('Message is required.');
+    }
+
+    if (message.length > MAX_WELL_WISH_LENGTH) {
+      throw new BadRequestException(`Message must be ${MAX_WELL_WISH_LENGTH} characters or fewer.`);
+    }
+
+    const profile = await this.profilesService.requireOwnedProfileEntity(await this.resolveProfileOwnerId(dto.profileId), dto.profileId);
+    const visibility = await this.qrRepository.findOne({ where: { profileId: dto.profileId } });
+    if (!visibility?.wellWishesEnabled) {
+      throw new BadRequestException('Well-wishes page is not enabled.');
+    }
+
+    const count = await this.wellWishRepository.count({
+      where: {
+        profileId: dto.profileId,
+        createdAt: MoreThanOrEqual(new Date(Date.now() - 60 * 60 * 1000)),
+      },
+    });
+    if (count >= 10) {
+      throw new BadRequestException('Too many submissions. Please try again later.');
+    }
+
+    const wish = await this.wellWishRepository.save(
+      this.wellWishRepository.create({
+        profileId: profile.id,
+        senderName,
+        senderEmail,
+        message,
+        status: WellWishStatus.PENDING,
+        ipAddress: context.ipAddress ?? null,
+      }),
+    );
+
+    return { success: true, wish: mapWellWishEntity(wish) };
+  }
+
+  private async resolveProfileOwnerId(profileId: string) {
+    const profile = await this.profileRepository.findOne({ where: { id: profileId, deletedAt: IsNull() } });
+    if (!profile) {
+      throw new NotFoundException('Profile not found.');
+    }
+
+    return profile.ownerId;
+  }
+
+  private async requireFeedAccess(profileId: string, userId: string): Promise<FeedAccess> {
+    const profile = await this.profileRepository.findOne({ where: { id: profileId, deletedAt: IsNull() } });
+    if (!profile) {
+      throw new NotFoundException('Care profile not found.');
+    }
+
+    if (profile.ownerId === userId) {
+      return { profile, role: 'admin', isAdmin: true };
+    }
+
+    const member = await this.circleRepository.findOne({
+      where: {
+        profileId,
+        userId,
+        status: CircleMemberStatus.ACTIVE,
+      },
+    });
+
+    if (!member) {
+      throw new BadRequestException('Access denied.');
+    }
+
+    return { profile, role: member.role, isAdmin: member.role === 'admin' };
+  }
+
+  private async requireAdminAccess(profileId: string, userId: string) {
+    const access = await this.requireFeedAccess(profileId, userId);
+    if (!access.isAdmin) {
+      throw new BadRequestException('Admin access required.');
+    }
+
+    return access;
+  }
+
+  private async getRoleByUserMap(profileId: string, authorIds: string[], ownerId: string) {
+    const uniqueAuthorIds = Array.from(new Set(authorIds.filter(Boolean)));
+    const roleByUser = new Map<string, string | null>();
+
+    if (uniqueAuthorIds.length > 0) {
+      const members = await this.circleRepository.find({
+        where: { profileId, userId: uniqueAuthorIds.length === 1 ? uniqueAuthorIds[0] : undefined },
+      });
+
+      if (uniqueAuthorIds.length > 1) {
+        const hydrated = await this.circleRepository
+          .createQueryBuilder('member')
+          .select(['member.userId', 'member.role'])
+          .where('member.profileId = :profileId', { profileId })
+          .andWhere('member.userId IN (:...authorIds)', { authorIds: uniqueAuthorIds })
+          .getMany();
+
+        for (const member of hydrated) {
+          if (member.userId) {
+            roleByUser.set(member.userId, member.role);
+          }
+        }
+      } else {
+        for (const member of members) {
+          if (member.userId) {
+            roleByUser.set(member.userId, member.role);
+          }
+        }
+      }
+    }
+
+    roleByUser.set(ownerId, 'admin');
+    return roleByUser;
+  }
+
+  private async ensureQrVisibility(profileId: string) {
+    const existing = await this.qrRepository.findOne({ where: { profileId } });
+    if (existing) {
+      return existing;
+    }
+
+    return this.qrRepository.save(
+      this.qrRepository.create({
+        profileId,
+        emergencyToken: generateEmergencyToken(),
+        showAge: false,
+        showDateOfBirth: false,
+        showBloodType: false,
+        showMedicalConditions: false,
+        showAllergies: false,
+        showMedications: false,
+        showPrescribingDoctors: false,
+        showPharmacy: false,
+        showEmergencyContactName: false,
+        showEmergencyContactPhone: false,
+        showPrimaryCareDoctor: false,
+        showInsurance: false,
+        showPinnedNotes: false,
+        wellWishesEnabled: false,
+        publicSlug: null,
+        publicPageBio: null,
+      }),
+    );
+  }
+
+  private async logAudit(
+    context: CareFeedAuditContext,
+    payload: {
+      action: string;
+      resourceType: string;
+      resourceId?: string | null;
+      profileId?: string | null;
+      metadata?: Record<string, unknown>;
+    },
+  ) {
+    await this.auditLogRepository.save(
+      this.auditLogRepository.create({
+        userId: context.userId,
+        userEmail: context.userEmail,
+        action: payload.action,
+        resourceType: payload.resourceType,
+        resourceId: payload.resourceId ?? null,
+        profileId: payload.profileId ?? null,
+        ipAddress: context.ipAddress ?? null,
+        userAgent: context.userAgent ?? null,
+        metadata: payload.metadata ?? {},
+      }),
+    );
+  }
+}

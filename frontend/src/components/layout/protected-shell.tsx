@@ -13,6 +13,7 @@ import {
   appointmentRoutes,
   authRoutes,
   caregiverGuideRoutes,
+  careFeedRoutes,
   circleRoutes,
   checkinRoutes,
   documentRoutes,
@@ -34,6 +35,7 @@ const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
   { href: profileRoutes.list, label: 'Profiles', hint: 'Care profiles and details' },
   { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes' },
+  { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Shared updates, notes, and replies' },
   { href: checkinRoutes.list, label: 'Daily check-in', hint: 'Mood, sleep, appetite, and medication notes' },
   { href: symptomRoutes.list, label: 'Symptoms', hint: 'Journal entries, severity, notes, and photos' },
   { href: preventiveCareRoutes.list, label: 'Preventive care', hint: 'Recurring screenings and due reminders' },
@@ -92,6 +94,10 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
 
     if (pathname.startsWith(checkinRoutes.list)) {
       return 'Daily check-in';
+    }
+
+    if (pathname.startsWith(careFeedRoutes.list)) {
+      return 'Care Feed';
     }
 
     if (pathname.startsWith(symptomRoutes.list)) {

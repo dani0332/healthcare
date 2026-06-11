@@ -11,6 +11,7 @@ const protectedPrefixes = [
   '/medications',
   '/vitals',
   '/appointments',
+  '/care-feed',
   '/documents',
   '/resources',
   '/care-feed',

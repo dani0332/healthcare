@@ -34,6 +34,11 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
       `);
 
       await this.dataSource.query(`
+        ALTER TABLE IF EXISTS "notes"
+        ADD COLUMN IF NOT EXISTS "author_role" varchar(50) NOT NULL DEFAULT 'family'
+      `);
+
+      await this.dataSource.query(`
         ALTER TABLE IF EXISTS "care_circle_members"
         ADD COLUMN IF NOT EXISTS "status" varchar(20) NOT NULL DEFAULT 'pending',
         ADD COLUMN IF NOT EXISTS "invite_accepted" boolean NOT NULL DEFAULT false

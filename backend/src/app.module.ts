@@ -6,6 +6,7 @@ import { databaseConfig } from './config/database.config';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CaregiverGuideModule } from './modules/caregiver-guide/caregiver-guide.module';
+import { CareFeedModule } from './modules/care-feed/care-feed.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { HealthModule } from './modules/health/health.module';
 import { MedicationsModule } from './modules/medications/medications.module';
@@ -29,6 +30,7 @@ import { VitalsModule } from './modules/vitals/vitals.module';
     HealthModule,
     ProfilesModule,
     AppointmentsModule,
+    CareFeedModule,
     DocumentsModule,
     CircleModule,
     MedicationsModule,
