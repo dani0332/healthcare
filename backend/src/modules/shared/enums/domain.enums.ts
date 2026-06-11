@@ -117,6 +117,12 @@ export enum CircleMemberRole {
   VIEWER = 'viewer',
 }
 
+export enum CircleMemberStatus {
+  PENDING = 'pending',
+  ACTIVE = 'active',
+  INACTIVE = 'inactive',
+}
+
 export enum TodoPriority {
   LOW = 'low',
   MEDIUM = 'medium',

@@ -19,6 +19,7 @@ export const authRoutes = {
   preventiveCare: '/preventive-care',
   newAppointment: '/appointments/new',
   documents: '/documents',
+  circle: '/circle',
   resources: '/resources',
   todos: '/todos',
   newTodo: '/todos/new',
@@ -29,6 +30,7 @@ export const authRoutes = {
   vitals: '/vitals',
   adminDashboard: '/admin/dashboard',
   settings: '/settings',
+  acceptInvite: '/accept-invite',
 } as const;
 
 export const authReturnTargets = {
@@ -46,12 +48,50 @@ export function normalizeAuthReturnTarget(value: string | null | undefined): Aut
   return 'dashboard';
 }
 
+function readInternalReturnPath(value: string | null | undefined) {
+  const trimmed = value?.trim();
+
+  if (!trimmed || !trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('://')) {
+    return null;
+  }
+
+  return trimmed;
+}
+
+export function normalizeAuthReturnValue(value: string | null | undefined) {
+  const internalPath = readInternalReturnPath(value);
+  if (internalPath) {
+    return internalPath;
+  }
+
+  if (value && value in authReturnTargets) {
+    return value as AuthReturnTarget;
+  }
+
+  return 'dashboard';
+}
+
 export function resolveAuthReturnPath(value: string | null | undefined) {
+  const internalPath = readInternalReturnPath(value);
+  if (internalPath) {
+    return internalPath;
+  }
+
   return authReturnTargets[normalizeAuthReturnTarget(value)];
 }
 
 export function resolveAuthLandingPath(isAdmin: boolean, value: string | null | undefined) {
+  const internalPath = readInternalReturnPath(value);
   const fallback: AuthReturnTarget = isAdmin ? 'adminDashboard' : 'dashboard';
+
+  if (internalPath) {
+    if (isAdmin) {
+      return internalPath.startsWith('/admin') ? internalPath : authReturnTargets[fallback];
+    }
+
+    return !internalPath.startsWith('/admin') ? internalPath : authReturnTargets[fallback];
+  }
+
   if (value && value in authReturnTargets) {
     const target = normalizeAuthReturnTarget(value);
     if ((isAdmin && target === 'adminDashboard') || (!isAdmin && target === 'dashboard')) {
@@ -113,6 +153,11 @@ export const preventiveCareRoutes = {
 
 export const documentRoutes = {
   list: authRoutes.documents,
+} as const;
+
+export const circleRoutes = {
+  list: authRoutes.circle,
+  acceptInvite: authRoutes.acceptInvite,
 } as const;
 
 export const caregiverGuideRoutes = {

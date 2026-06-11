@@ -1,0 +1,314 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { randomBytes } from 'crypto';
+import { IsNull, Repository } from 'typeorm';
+import { getEnvironment } from '../../config/environment';
+import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { AuthSessionUser } from '../auth/auth.types';
+import { EmailService } from '../notifications/email.service';
+import { ProfilesService } from '../profiles/profiles.service';
+import { CircleMemberRole, CircleMemberStatus } from '../shared/enums/domain.enums';
+import { AcceptCircleInviteDto } from './dto/accept-circle-invite.dto';
+import { InviteCircleMemberDto } from './dto/invite-circle-member.dto';
+import { UpdateCircleMemberDto } from './dto/update-circle-member.dto';
+import { CareCircleMemberEntity } from './entities/care-circle-member.entity';
+import { mapCareCircleMemberEntity } from './circle.mapper';
+
+type CircleAuditContext = {
+  userId: string;
+  userEmail: string;
+  userFullName: string | null;
+  ipAddress: string | null | undefined;
+  userAgent: string | null | undefined;
+};
+
+function normalizeName(value: string) {
+  return value.trim().replace(/\s+/g, ' ');
+}
+
+function normalizeEmail(value: string) {
+  return value.trim().toLowerCase();
+}
+
+function inviteExpiryDate() {
+  const date = new Date();
+  date.setHours(date.getHours() + 48);
+  return date;
+}
+
+@Injectable()
+export class CircleService {
+  private readonly env = getEnvironment();
+
+  constructor(
+    @InjectRepository(CareCircleMemberEntity)
+    private readonly circleRepository: Repository<CareCircleMemberEntity>,
+    @InjectRepository(AuditLogEntity)
+    private readonly auditLogRepository: Repository<AuditLogEntity>,
+    private readonly profilesService: ProfilesService,
+    private readonly emailService: EmailService,
+  ) {}
+
+  async listMembers(ownerId: string, profileId: string, context: CircleAuditContext) {
+    await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+
+    const members = await this.circleRepository.find({
+      where: {
+        profileId,
+        profile: {
+          ownerId,
+        },
+      },
+      relations: {
+        profile: true,
+      },
+      order: {
+        createdAt: 'ASC',
+      },
+    });
+
+    await this.logAudit(context, {
+      action: 'list_circle_members',
+      resourceType: 'circle_member',
+      profileId,
+      metadata: { count: members.length },
+    });
+
+    return members.map((member) => mapCareCircleMemberEntity(member));
+  }
+
+  async inviteMember(user: AuthSessionUser, dto: InviteCircleMemberDto, context: CircleAuditContext) {
+    const profile = await this.profilesService.requireOwnedProfileEntity(user.id, dto.profileId);
+    const email = normalizeEmail(dto.email);
+    const fullName = normalizeName(dto.fullName);
+
+    if (!fullName) {
+      throw new BadRequestException('Please enter the invitee’s full name.');
+    }
+
+    if (email === normalizeEmail(user.email)) {
+      throw new BadRequestException('You already own this care profile, so you do not need to invite yourself.');
+    }
+
+    const existingMember = await this.circleRepository.findOne({
+      where: {
+        profileId: dto.profileId,
+        email,
+      },
+    });
+
+    if (existingMember?.userId && existingMember.status === CircleMemberStatus.ACTIVE) {
+      throw new BadRequestException('This person already has access to the care circle.');
+    }
+
+    const inviteToken = randomBytes(32).toString('hex');
+    const inviteExpiresAt = inviteExpiryDate();
+
+    const member = existingMember ?? this.circleRepository.create({ profileId: dto.profileId });
+    member.email = email;
+    member.fullName = fullName;
+    member.role = dto.role;
+    member.status = CircleMemberStatus.PENDING;
+    member.inviteToken = inviteToken;
+    member.inviteExpiresAt = inviteExpiresAt;
+    member.inviteAccepted = false;
+    member.inviteAcceptedAt = null;
+    member.userId = null;
+
+    const saved = await this.circleRepository.save(member);
+    const inviteUrl = `${this.env.frontendUrl}/accept-invite?token=${encodeURIComponent(inviteToken)}`;
+
+    await this.emailService.sendCareCircleInviteEmail({
+      to: email,
+      inviteeName: fullName,
+      inviterName: user.fullName?.trim() || user.email,
+      elderName: profile.fullName,
+      role: dto.role,
+      inviteUrl,
+    });
+
+    await this.logAudit(context, {
+      action: 'invite_circle_member',
+      resourceType: 'circle_member',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: {
+        email,
+        role: saved.role,
+        inviteExpiresAt: saved.inviteExpiresAt?.toISOString() ?? null,
+      },
+    });
+
+    return mapCareCircleMemberEntity(saved);
+  }
+
+  async updateMember(ownerId: string, memberId: string, dto: UpdateCircleMemberDto, context: CircleAuditContext) {
+    const member = await this.requireOwnedMember(ownerId, memberId);
+
+    if (!dto.role && !dto.status) {
+      throw new BadRequestException('Please provide at least one change.');
+    }
+
+    if (dto.role !== undefined) {
+      member.role = dto.role;
+    }
+
+    if (dto.status !== undefined) {
+      member.status = dto.status;
+
+      if (dto.status === CircleMemberStatus.PENDING) {
+        member.userId = null;
+        member.inviteAccepted = false;
+        member.inviteAcceptedAt = null;
+        member.inviteToken = randomBytes(32).toString('hex');
+        member.inviteExpiresAt = inviteExpiryDate();
+      }
+
+      if (dto.status === CircleMemberStatus.INACTIVE) {
+        member.inviteToken = null;
+        member.inviteExpiresAt = null;
+      }
+    }
+
+    const saved = await this.circleRepository.save(member);
+
+    await this.logAudit(context, {
+      action: 'update_circle_member',
+      resourceType: 'circle_member',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: {
+        role: saved.role,
+        status: saved.status,
+      },
+    });
+
+    return mapCareCircleMemberEntity(saved);
+  }
+
+  async deleteMember(ownerId: string, memberId: string, context: CircleAuditContext) {
+    const member = await this.requireOwnedMember(ownerId, memberId);
+    await this.circleRepository.delete(member.id);
+
+    await this.logAudit(context, {
+      action: 'delete_circle_member',
+      resourceType: 'circle_member',
+      resourceId: member.id,
+      profileId: member.profileId,
+      metadata: {
+        email: member.email,
+        role: member.role,
+      },
+    });
+
+    return { message: 'Care circle member removed successfully.' };
+  }
+
+  async acceptInvite(user: AuthSessionUser, dto: AcceptCircleInviteDto, context: CircleAuditContext) {
+    const token = dto.token.trim();
+    if (!token) {
+      throw new BadRequestException('This invite link is invalid.');
+    }
+
+    const member = await this.circleRepository.findOne({
+      where: {
+        inviteToken: token,
+        profile: {
+          deletedAt: IsNull(),
+        },
+      },
+      relations: {
+        profile: true,
+      },
+    });
+
+    if (!member) {
+      throw new NotFoundException('This invite link is invalid.');
+    }
+
+    if (!member.inviteExpiresAt || member.inviteExpiresAt.getTime() <= Date.now()) {
+      throw new BadRequestException('This invite link has expired. Please request a new invitation.');
+    }
+
+    if (member.inviteAccepted || member.userId || member.status !== CircleMemberStatus.PENDING) {
+      throw new BadRequestException('This invite link has already been used.');
+    }
+
+    if (normalizeEmail(member.email) !== normalizeEmail(user.email)) {
+      throw new BadRequestException(
+        'This invitation was sent to a different email address. Please sign in with the invited email.',
+      );
+    }
+
+    member.userId = user.id;
+    member.status = CircleMemberStatus.ACTIVE;
+    member.inviteAccepted = true;
+    member.inviteAcceptedAt = new Date();
+    member.inviteToken = null;
+    member.inviteExpiresAt = null;
+
+    const saved = await this.circleRepository.save(member);
+
+    await this.logAudit(context, {
+      action: 'accept_circle_invite',
+      resourceType: 'circle_member',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: {
+        email: saved.email,
+        role: saved.role,
+      },
+    });
+
+    return {
+      message: 'Invitation accepted. You now have access to this care circle.',
+      member: mapCareCircleMemberEntity(saved),
+    };
+  }
+
+  private async requireOwnedMember(ownerId: string, memberId: string) {
+    const member = await this.circleRepository.findOne({
+      where: {
+        id: memberId,
+        profile: {
+          ownerId,
+          deletedAt: IsNull(),
+        },
+      },
+      relations: {
+        profile: true,
+      },
+    });
+
+    if (!member) {
+      throw new NotFoundException('Care circle member not found.');
+    }
+
+    return member;
+  }
+
+  private async logAudit(
+    context: CircleAuditContext,
+    payload: {
+      action: string;
+      resourceType: string;
+      resourceId?: string | null;
+      profileId?: string | null;
+      metadata?: Record<string, unknown>;
+    },
+  ) {
+    await this.auditLogRepository.save(
+      this.auditLogRepository.create({
+        userId: context.userId,
+        userEmail: context.userEmail,
+        action: payload.action,
+        resourceType: payload.resourceType,
+        resourceId: payload.resourceId ?? null,
+        profileId: payload.profileId ?? null,
+        ipAddress: context.ipAddress ?? null,
+        userAgent: context.userAgent ?? null,
+        metadata: payload.metadata ?? {},
+      }),
+    );
+  }
+}

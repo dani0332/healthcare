@@ -6,6 +6,7 @@ const protectedPrefixes = [
   '/dashboard',
   '/admin/dashboard',
   '/settings',
+  '/circle',
   '/profiles',
   '/medications',
   '/vitals',
@@ -38,7 +39,7 @@ export function proxy(request: NextRequest) {
   if (isProtectedPath(pathname) && !isAuthenticated) {
     const loginPath = pathname.startsWith('/admin') ? authRoutes.adminLogin : authRoutes.userLogin;
     const loginUrl = new URL(loginPath, request.url);
-    const returnTarget = pathname.startsWith('/admin') ? 'adminDashboard' : 'dashboard';
+    const returnTarget = `${pathname}${request.nextUrl.search}`;
     loginUrl.searchParams.set('returnTo', returnTarget);
     return NextResponse.redirect(loginUrl);
   }

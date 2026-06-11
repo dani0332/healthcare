@@ -34,6 +34,12 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
       `);
 
       await this.dataSource.query(`
+        ALTER TABLE IF EXISTS "care_circle_members"
+        ADD COLUMN IF NOT EXISTS "status" varchar(20) NOT NULL DEFAULT 'pending',
+        ADD COLUMN IF NOT EXISTS "invite_accepted" boolean NOT NULL DEFAULT false
+      `);
+
+      await this.dataSource.query(`
         DO $$
         BEGIN
           IF EXISTS (
@@ -175,6 +181,34 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
             EXECUTE 'UPDATE "symptom_journal"
                      SET "photo_key" = COALESCE("photo_key", "photo_path")
                      WHERE "photo_key" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'care_circle_members' AND column_name = 'status'
+          ) THEN
+            EXECUTE 'UPDATE "care_circle_members"
+                     SET "status" = CASE
+                       WHEN "status" IS NULL OR "status" = '''' THEN
+                         CASE
+                           WHEN "user_id" IS NOT NULL OR "invite_accepted_at" IS NOT NULL THEN ''active''
+                           ELSE ''pending''
+                         END
+                       ELSE "status"
+                     END';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'care_circle_members' AND column_name = 'invite_accepted'
+          ) THEN
+            EXECUTE 'UPDATE "care_circle_members"
+                     SET "invite_accepted" = CASE
+                       WHEN "invite_accepted_at" IS NOT NULL OR "user_id" IS NOT NULL THEN true
+                       ELSE COALESCE("invite_accepted", false)
+                     END';
           END IF;
         END
         $$;

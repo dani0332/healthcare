@@ -13,6 +13,7 @@ import {
   appointmentRoutes,
   authRoutes,
   caregiverGuideRoutes,
+  circleRoutes,
   checkinRoutes,
   documentRoutes,
   medicationRoutes,
@@ -37,6 +38,7 @@ const navItems: NavItem[] = [
   { href: symptomRoutes.list, label: 'Symptoms', hint: 'Journal entries, severity, notes, and photos' },
   { href: preventiveCareRoutes.list, label: 'Preventive care', hint: 'Recurring screenings and due reminders' },
   { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads' },
+  { href: circleRoutes.list, label: 'Care circle', hint: 'Invites, shared access, and roles' },
   { href: caregiverGuideRoutes.list, label: 'Guide', hint: 'Caregiver checklist and resources' },
   { href: todoRoutes.list, label: 'Tasks', hint: 'To-dos, ownership, and follow-up' },
   { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning' },
@@ -102,6 +104,10 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
 
     if (pathname.startsWith(documentRoutes.list)) {
       return 'Documents';
+    }
+
+    if (pathname.startsWith(circleRoutes.list)) {
+      return 'Care circle';
     }
 
     if (pathname.startsWith(caregiverGuideRoutes.list)) {

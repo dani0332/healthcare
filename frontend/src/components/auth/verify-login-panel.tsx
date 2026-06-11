@@ -17,7 +17,7 @@ import { InputField } from './auth-fields';
 
 export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelProps) {
   const router = useRouter();
-  const isAdminReturn = nextPath === 'adminDashboard';
+  const isAdminReturn = nextPath === 'adminDashboard' || nextPath?.startsWith('/admin');
   const [verifyLogin, { isLoading }] = useVerifyLoginMutation();
   const [message, setMessage] = useState<string>(
     initialMessage ?? 'Enter the 6-digit code we sent to your email to finish signing in.',

@@ -16,7 +16,7 @@ import { MfaFields } from './auth-fields';
 
 export function VerifyLoginMfaPanel({ initialMessage, nextPath }: VerifyLoginMfaPanelProps) {
   const router = useRouter();
-  const isAdminReturn = nextPath === 'adminDashboard';
+  const isAdminReturn = nextPath === 'adminDashboard' || nextPath?.startsWith('/admin');
   const [verifyLoginMfa, { isLoading }] = useVerifyLoginMfaMutation();
   const [message, setMessage] = useState<string>(
     initialMessage ?? 'Enter your MFA code to continue. After that, we will ask for the email code sent to your inbox.',

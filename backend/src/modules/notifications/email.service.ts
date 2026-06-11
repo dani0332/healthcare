@@ -14,6 +14,15 @@ type AuthEmailInput = {
   footerNote: string;
 };
 
+type CareCircleInviteInput = {
+  to: string;
+  inviteeName: string;
+  inviterName: string;
+  elderName: string;
+  role: string;
+  inviteUrl: string;
+};
+
 const PLACEHOLDER_SENDGRID_KEY_PREFIX = 'YOUR_';
 const PLACEHOLDER_SENDGRID_FROM = 'WellunaCare <verified-sender@yourdomain.com>';
 
@@ -28,7 +37,9 @@ export class EmailService {
   }
 
   private getFromAddress() {
-    const candidate = this.env.mailFrom || this.env.sendgridFromEmail || '';
+    const candidate = this.hasRealSendgridKey()
+      ? this.env.sendgridFromEmail || this.env.mailFrom || ''
+      : this.env.mailFrom || this.env.sendgridFromEmail || '';
 
     if (!candidate) {
       return null;
@@ -49,27 +60,29 @@ export class EmailService {
     if (this.hasRealSendgridKey()) {
       this.transporter = nodemailer.createTransport({
         host: 'smtp.sendgrid.net',
-        port: this.env.mailPort,
-        secure: this.env.mailSecure,
+        port: 587,
+        secure: false,
         auth: {
           user: 'apikey',
           pass: this.env.sendgridApiKey,
         },
-        tls: this.env.mailIgnoreTls ? { rejectUnauthorized: false } : undefined,
       });
       return this.transporter;
     }
 
-    if (this.env.mailHost) {
-      this.transporter = nodemailer.createTransport({
-        host: this.env.mailHost,
-        port: this.env.mailPort,
-        secure: this.env.mailSecure,
-        auth: this.env.mailUser && this.env.mailPassword ? { user: this.env.mailUser, pass: this.env.mailPassword } : undefined,
-        tls: this.env.mailIgnoreTls ? { rejectUnauthorized: false } : undefined,
-      });
-      return this.transporter;
-    }
+    // SMTP fallback is temporarily disabled so SendGrid can be tested in isolation.
+    // Re-enable the block below if you want Brevo/SMTP fallback again later.
+    //
+    // if (this.env.mailHost) {
+    //   this.transporter = nodemailer.createTransport({
+    //     host: this.env.mailHost,
+    //     port: this.env.mailPort,
+    //     secure: this.env.mailSecure,
+    //     auth: this.env.mailUser && this.env.mailPassword ? { user: this.env.mailUser, pass: this.env.mailPassword } : undefined,
+    //     tls: this.env.mailIgnoreTls ? { rejectUnauthorized: false } : undefined,
+    //   });
+    //   return this.transporter;
+    // }
 
     return this.transporter;
   }
@@ -190,6 +203,29 @@ export class EmailService {
       intro: `Hi${name ? ` ${name}` : ''}, your account password has been successfully updated.`,
       actionText: 'Open app',
       footerNote: 'If this change was not made by you, contact support immediately.',
+    });
+  }
+
+  async sendCareCircleInviteEmail(input: CareCircleInviteInput) {
+    const roleDescriptions: Record<string, string> = {
+      admin: 'Full access, including care coordination and inviting others.',
+      editor: 'Can update care details and shared care information.',
+      caregiver: 'Can log daily care details, notes, and updates.',
+      viewer: 'Can view shared care information without editing it.',
+    };
+
+    const normalizedRole = input.role.trim().toLowerCase();
+    const roleDescription = roleDescriptions[normalizedRole] ?? 'Has shared access based on the selected role.';
+
+    await this.deliver({
+      to: input.to,
+      name: input.inviteeName,
+      link: input.inviteUrl,
+      subject: `${input.inviterName} invited you to ${this.env.appName}`,
+      heading: 'You have been invited to a care circle',
+      intro: `${input.inviterName} invited you to help care for ${input.elderName}. Your role will be ${normalizedRole || 'viewer'}.`,
+      actionText: 'Review invitation',
+      footerNote: `Role access: ${roleDescription} This invitation expires in 48 hours.`,
     });
   }
 }
