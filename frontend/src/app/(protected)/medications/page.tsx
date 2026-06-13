@@ -59,6 +59,18 @@ export default function MedicationsPage() {
               New medication
             </Link>
             <Link
+              href={medicationRoutes.import}
+              className="rounded-full border border-[#e6ddd3] px-4 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+            >
+              Import medications
+            </Link>
+            <Link
+              href={medicationRoutes.today}
+              className="rounded-full border border-[#e6ddd3] px-4 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+            >
+              Today&apos;s medications
+            </Link>
+            <Link
               href={profileRoutes.list}
               className="rounded-full border border-[#e6ddd3] px-4 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
             >

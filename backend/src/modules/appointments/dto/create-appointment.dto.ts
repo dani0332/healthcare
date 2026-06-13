@@ -1,5 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsDateString, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+
+function normalizeAppointmentDate(value: unknown, obj: { appointmentTime?: string }) {
+  if (typeof value !== 'string') {
+    return value;
+  }
+
+  const trimmedDate = value.trim();
+  if (!trimmedDate || trimmedDate.includes('T')) {
+    return trimmedDate;
+  }
+
+  const trimmedTime = obj?.appointmentTime?.trim() || '09:00';
+  return `${trimmedDate}T${trimmedTime}:00`;
+}
 
 export class CreateAppointmentDto {
   @ApiProperty({ format: 'uuid' })
@@ -31,8 +46,15 @@ export class CreateAppointmentDto {
   location?: string;
 
   @ApiProperty({ example: '2026-06-10T09:30:00.000Z' })
+  @Transform(({ value, obj }) => normalizeAppointmentDate(value, obj))
   @IsDateString()
   appointmentDate!: string;
+
+  @ApiPropertyOptional({ example: '09:30' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  appointmentTime?: string;
 
   @ApiPropertyOptional({ example: 'Bring latest lab results and medication list.' })
   @IsOptional()

@@ -176,7 +176,7 @@ export function ProfileDetailView({ profile }: Props) {
           <article className="rounded-[1.75rem] border border-[#7BAE8A]/20 bg-[#EBF4EE] p-6">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">HIPAA-aligned access</p>
             <p className="mt-3 text-sm leading-7 text-[#1a2e22]">
-              This profile is only visible behind authenticated, owner-checked routes. Photo storage uses Cloudinary once your settings are configured.
+              This profile is only visible to signed-in members of your account. Photos can be added whenever uploads are available.
             </p>
           </article>
         </aside>

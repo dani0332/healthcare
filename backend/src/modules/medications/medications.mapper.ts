@@ -14,6 +14,7 @@ export function mapMedicationEntity(entity: MedicationEntity & { profile?: { ful
     refillsRemaining: entity.refillsRemaining,
     uses: entity.uses,
     sideEffects: entity.sideEffects,
+    notes: entity.notes,
     isActive: entity.isActive,
     needsReview: entity.needsReview,
     createdAt: entity.createdAt,

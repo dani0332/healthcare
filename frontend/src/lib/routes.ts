@@ -14,14 +14,24 @@ export const authRoutes = {
   profiles: '/profiles',
   newProfile: '/profiles/new',
   appointments: '/appointments',
+  careFeed: '/care-feed',
+  checkin: '/checkin',
+  symptoms: '/symptoms',
+  preventiveCare: '/preventive-care',
   newAppointment: '/appointments/new',
+  documents: '/documents',
+  circle: '/circle',
+  resources: '/resources',
   todos: '/todos',
   newTodo: '/todos/new',
   medications: '/medications',
   newMedication: '/medications/new',
+  importMedication: '/medications/import',
+  todayMedications: '/medications/today',
   vitals: '/vitals',
   adminDashboard: '/admin/dashboard',
   settings: '/settings',
+  acceptInvite: '/accept-invite',
 } as const;
 
 export const authReturnTargets = {
@@ -39,12 +49,50 @@ export function normalizeAuthReturnTarget(value: string | null | undefined): Aut
   return 'dashboard';
 }
 
+function readInternalReturnPath(value: string | null | undefined) {
+  const trimmed = value?.trim();
+
+  if (!trimmed || !trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('://')) {
+    return null;
+  }
+
+  return trimmed;
+}
+
+export function normalizeAuthReturnValue(value: string | null | undefined) {
+  const internalPath = readInternalReturnPath(value);
+  if (internalPath) {
+    return internalPath;
+  }
+
+  if (value && value in authReturnTargets) {
+    return value as AuthReturnTarget;
+  }
+
+  return 'dashboard';
+}
+
 export function resolveAuthReturnPath(value: string | null | undefined) {
+  const internalPath = readInternalReturnPath(value);
+  if (internalPath) {
+    return internalPath;
+  }
+
   return authReturnTargets[normalizeAuthReturnTarget(value)];
 }
 
 export function resolveAuthLandingPath(isAdmin: boolean, value: string | null | undefined) {
+  const internalPath = readInternalReturnPath(value);
   const fallback: AuthReturnTarget = isAdmin ? 'adminDashboard' : 'dashboard';
+
+  if (internalPath) {
+    if (isAdmin) {
+      return internalPath.startsWith('/admin') ? internalPath : authReturnTargets[fallback];
+    }
+
+    return !internalPath.startsWith('/admin') ? internalPath : authReturnTargets[fallback];
+  }
+
   if (value && value in authReturnTargets) {
     const target = normalizeAuthReturnTarget(value);
     if ((isAdmin && target === 'adminDashboard') || (!isAdmin && target === 'dashboard')) {
@@ -79,6 +127,8 @@ export const profileRoutes = {
 export const medicationRoutes = {
   list: authRoutes.medications,
   create: authRoutes.newMedication,
+  import: authRoutes.importMedication,
+  today: authRoutes.todayMedications,
   detail: (medicationId: string) => `/medications/${encodeURIComponent(medicationId)}`,
   edit: (medicationId: string) => `/medications/${encodeURIComponent(medicationId)}/edit`,
 } as const;
@@ -88,6 +138,36 @@ export const appointmentRoutes = {
   create: authRoutes.newAppointment,
   detail: (appointmentId: string) => `/appointments/${encodeURIComponent(appointmentId)}`,
   edit: (appointmentId: string) => `/appointments/${encodeURIComponent(appointmentId)}/edit`,
+} as const;
+
+export const checkinRoutes = {
+  list: authRoutes.checkin,
+} as const;
+
+export const careFeedRoutes = {
+  list: authRoutes.careFeed,
+  publicDetail: (slug: string) => `/circle/${encodeURIComponent(slug)}`,
+} as const;
+
+export const symptomRoutes = {
+  list: authRoutes.symptoms,
+} as const;
+
+export const preventiveCareRoutes = {
+  list: authRoutes.preventiveCare,
+} as const;
+
+export const documentRoutes = {
+  list: authRoutes.documents,
+} as const;
+
+export const circleRoutes = {
+  list: authRoutes.circle,
+  acceptInvite: authRoutes.acceptInvite,
+} as const;
+
+export const caregiverGuideRoutes = {
+  list: authRoutes.resources,
 } as const;
 
 export const todoRoutes = {

@@ -2,12 +2,13 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { ProfilesModule } from '../profiles/profiles.module';
+import { MedicationDoseEntity } from './entities/medication-dose.entity';
 import { MedicationEntity } from './entities/medication.entity';
 import { MedicationsController } from './medications.controller';
 import { MedicationsService } from './medications.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([MedicationEntity, AuditLogEntity]), ProfilesModule],
+  imports: [TypeOrmModule.forFeature([MedicationEntity, MedicationDoseEntity, AuditLogEntity]), ProfilesModule],
   controllers: [MedicationsController],
   providers: [MedicationsService],
   exports: [MedicationsService],

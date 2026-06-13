@@ -1,3 +1,4 @@
+import { promises as dns } from 'node:dns';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleAsyncOptions, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { DataSourceOptions } from 'typeorm';
@@ -45,6 +46,81 @@ function normalizeDatabaseUrl(databaseUrl: string) {
   }
 }
 
+function withSearchParam(databaseUrl: string, key: string, value: string) {
+  try {
+    const url = new URL(databaseUrl);
+    url.searchParams.set(key, value);
+    return url.toString();
+  } catch {
+    return databaseUrl;
+  }
+}
+
+function buildPreferredDatabaseUrls(primaryUrl: string, fallbackUrl: string) {
+  const candidates: string[] = [];
+
+  if (primaryUrl) {
+    candidates.push(primaryUrl);
+
+    try {
+      const parsed = new URL(primaryUrl);
+      const isSupabasePooler = parsed.hostname.endsWith('.pooler.supabase.com');
+      const isSessionPooler = parsed.port === '5432';
+      const hasTransactionFlag = parsed.searchParams.get('pgbouncer') === 'true';
+
+      if (isSupabasePooler && isSessionPooler) {
+        const runtimePooler = new URL(primaryUrl);
+        runtimePooler.port = '6543';
+        if (!hasTransactionFlag) {
+          runtimePooler.searchParams.set('pgbouncer', 'true');
+        }
+        candidates.unshift(runtimePooler.toString());
+      }
+    } catch {
+      // Ignore malformed URLs here; validation happens elsewhere.
+    }
+  }
+
+  if (fallbackUrl) {
+    candidates.push(fallbackUrl);
+  }
+
+  return Array.from(new Set(candidates.map((candidate) => withSearchParam(candidate, 'connect_timeout', '10'))));
+}
+
+async function resolveDatabaseUrl(config: ConfigLike) {
+  const env = getEnvironment();
+  const primaryUrl = normalizeDatabaseUrl(config.get<string>('DATABASE_URL') ?? env.databaseUrl);
+  const fallbackUrl = normalizeDatabaseUrl(config.get<string>('DATABASE_URL_FALLBACK') ?? '');
+  const candidates = buildPreferredDatabaseUrls(primaryUrl, fallbackUrl);
+
+  if (!primaryUrl) {
+    return primaryUrl;
+  }
+
+  if (candidates.length === 1) {
+    return candidates[0];
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const host = new URL(candidate).hostname;
+      await dns.lookup(host);
+      return candidate;
+    } catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? String((error as { code?: string }).code) : '';
+
+      if (code === 'ENOTFOUND') {
+        continue;
+      }
+
+      throw error;
+    }
+  }
+
+  return candidates[0];
+}
+
 function createDatabaseCoreOptions(config: ConfigLike): DatabaseCoreOptions {
   assertDatabaseEnvironment(config);
 
@@ -80,11 +156,27 @@ export function buildDatabaseOptions(config: ConfigService): TypeOrmModuleOption
   };
 }
 
+export async function buildDatabaseOptionsAsync(config: ConfigService): Promise<TypeOrmModuleOptions> {
+  const { entities: _entities, url: _url, ...rest } = createDatabaseCoreOptions(config);
+  const resolvedUrl = await resolveDatabaseUrl(config);
+
+  return {
+    ...rest,
+    url: resolvedUrl || undefined,
+    host: resolvedUrl ? undefined : rest.host,
+    port: resolvedUrl ? undefined : rest.port,
+    username: resolvedUrl ? undefined : rest.username,
+    password: resolvedUrl ? undefined : rest.password,
+    database: resolvedUrl ? undefined : rest.database,
+    autoLoadEntities: true,
+  };
+}
+
 export function buildDataSourceOptions(config: ConfigLike): DataSourceOptions {
   return createDatabaseCoreOptions(config);
 }
 
 export const databaseConfig = (): TypeOrmModuleAsyncOptions => ({
   inject: [ConfigService],
-  useFactory: (config: ConfigService) => buildDatabaseOptions(config),
+  useFactory: async (config: ConfigService) => buildDatabaseOptionsAsync(config),
 });

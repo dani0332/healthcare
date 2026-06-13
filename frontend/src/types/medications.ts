@@ -11,6 +11,7 @@ export type Medication = {
   refillsRemaining: number | null;
   uses: string | null;
   sideEffects: string | null;
+  notes: string | null;
   isActive: boolean;
   needsReview: boolean;
   createdAt: string;
@@ -28,6 +29,7 @@ export type MedicationCreateInput = {
   refillsRemaining?: number | null;
   uses?: string;
   sideEffects?: string;
+  notes?: string;
   isActive?: boolean;
   needsReview?: boolean;
 };
@@ -41,4 +43,46 @@ export type MedicationStatusInput = {
 export type MedicationQuery = {
   profileId?: string;
   isActive?: boolean;
+};
+
+export type MedicationImportItem = {
+  name: string;
+  dosage: string | null;
+  frequency: string | null;
+  prescribingDoctor: string | null;
+  pharmacy: string | null;
+  refillDate: string | null;
+  notes: string | null;
+  needsReview: boolean;
+};
+
+export type MedicationImportInput = {
+  profileId: string;
+  medications: MedicationImportItem[];
+  csvSizeBytes?: number;
+};
+
+export type MedicationImportResponse = {
+  imported: number;
+  skippedDuplicates: number;
+  firstNeedsReviewMedicationId: string | null;
+};
+
+export type MedicationDose = {
+  id: string;
+  takenAt: string | null;
+  notes: string | null;
+};
+
+export type MedicationTodayDoseCountResponse = {
+  count: number;
+};
+
+export type MedicationTodayDosesResponse = {
+  doses: MedicationDose[];
+};
+
+export type MedicationDoseInput = {
+  takenAt: string;
+  notes?: string;
 };

@@ -10,6 +10,7 @@ import { forgotPasswordSchema, getAuthErrorMessage } from '@/lib/auth';
 import { consumeFlashMessage, flashKeys, setFlashMessage } from '@/lib/flash';
 import { useForgotPasswordMutation } from '@/store/api/authApi';
 import { InputField } from './auth-fields';
+import { BrandLogo } from '@/components/layout/brand-logo';
 import type { ForgotPasswordFormProps, ForgotPasswordFormValues } from '@/types/auth';
 
 export function ForgotPasswordForm({ initialEmail = '', initialMessage }: ForgotPasswordFormProps) {
@@ -48,10 +49,7 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage }: Forgot
 
   return (
     <div className="w-full max-w-md">
-      <Link href="/" className="mb-8 inline-block font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl tracking-[-0.02em] lg:hidden" aria-label="KinCare home">
-        <span className="font-semibold text-[#7BAE8A]">Kin</span>
-        <span className="font-normal text-[#1A2E22]">Care</span>
-      </Link>
+      <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
       <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
         Forgot password
@@ -66,7 +64,7 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage }: Forgot
           label="Email"
           type="email"
           autoComplete="email"
-          placeholder="fatima@example.com"
+          placeholder="Enter email here"
           error={formState.errors.email?.message as string | undefined}
           register={register}
         />

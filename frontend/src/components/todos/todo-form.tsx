@@ -12,20 +12,20 @@ import type { Todo, TodoPriority, TodoStatus } from '@/types/todos';
 const fieldClass =
   'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
 
-const PRIORITIES: TodoPriority[] = ['low', 'medium', 'high', 'urgent'];
-const STATUSES: TodoStatus[] = ['pending', 'in_progress', 'done'];
+const PRIORITIES: TodoPriority[] = ['low', 'medium', 'high'];
+const STATUSES: TodoStatus[] = ['pending', 'in_progress', 'completed', 'cancelled'];
 
 const PRIORITY_BUTTON_CLASSES: Record<TodoPriority, string> = {
   low: 'bg-[#EBF4EE] text-[#2d5c3d]',
   medium: 'bg-[#FEF7E8] text-[#9b6a18]',
   high: 'bg-[#fdf4f2] text-[#9b4336]',
-  urgent: 'bg-[#1a2e22] text-white',
 };
 
 const STATUS_BUTTON_CLASSES: Record<TodoStatus, string> = {
   pending: 'bg-[#F3EEE8] text-[#5C6D5F]',
   in_progress: 'bg-[#EBF4EE] text-[#2d5c3d]',
-  done: 'bg-[#F0EEF8] text-[#4a3d7a]',
+  completed: 'bg-[#F0EEF8] text-[#4a3d7a]',
+  cancelled: 'bg-[#f4f1ec] text-[#6d6257]',
 };
 
 type TodoFormMode = 'create' | 'edit';
@@ -186,7 +186,7 @@ export function TodoForm({ mode, profileId, profileName, todo }: Props) {
           description={
             mode === 'create'
               ? `This task will be stored under ${profileName ?? 'the selected care profile'}.`
-              : 'Update the task details, responsibility, and timeline without leaving the secure workspace.'
+              : 'Update the task details, responsibility, and timeline in one place.'
           }
         />
 
@@ -337,7 +337,7 @@ export function TodoForm({ mode, profileId, profileName, todo }: Props) {
 
       <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs text-[#5c6d5f]">Tasks stay behind authenticated, owner-checked profile access and every change is audit logged.</p>
+          <p className="text-xs text-[#5c6d5f]">Tasks stay connected to the selected care profile so everyone can stay aligned.</p>
           {mode === 'edit' && hasUnsavedChanges && !busy ? (
             <p className="mt-1 text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
           ) : null}

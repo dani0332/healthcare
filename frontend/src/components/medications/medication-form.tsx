@@ -24,6 +24,7 @@ type MedicationEditorState = {
   refillsRemaining: string;
   uses: string;
   sideEffects: string;
+  notes: string;
   isActive: boolean;
   needsReview: boolean;
 };
@@ -46,6 +47,7 @@ function buildInitialState(medication?: Medication): MedicationEditorState {
     refillsRemaining: medication?.refillsRemaining != null ? String(medication.refillsRemaining) : '',
     uses: medication?.uses ?? '',
     sideEffects: medication?.sideEffects ?? '',
+    notes: medication?.notes ?? '',
     isActive: medication?.isActive ?? true,
     needsReview: medication?.needsReview ?? false,
   };
@@ -143,6 +145,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
       refillsRemaining,
       uses: state.uses.trim() || undefined,
       sideEffects: state.sideEffects.trim() || undefined,
+      notes: state.notes.trim() || undefined,
       isActive: state.isActive,
       needsReview: state.needsReview,
     };
@@ -180,7 +183,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           description={
             mode === 'create'
               ? `This medication will be stored under ${profileName ?? 'the selected care profile'}.`
-              : 'Update the medication details without leaving the secure workspace.'
+              : 'Update the medication details in one place.'
           }
         />
 
@@ -326,6 +329,20 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
             placeholder="Known side effects or caregiver reminders..."
           />
         </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-notes">
+            Notes
+          </label>
+          <textarea
+            id="med-notes"
+            rows={4}
+            value={state.notes}
+            onChange={(event) => setField('notes', event.target.value)}
+            className={fieldClass}
+            placeholder="Imported notes, handling instructions, or caregiver context..."
+          />
+        </div>
       </section>
 
       <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
@@ -375,7 +392,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
 
       <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs text-[#5c6d5f]">Medication data stays behind authenticated, owner-checked care profile access.</p>
+          <p className="text-xs text-[#5c6d5f]">Medication details stay connected to the selected care profile.</p>
           {mode === 'edit' && hasUnsavedChanges && !busy ? (
             <p className="mt-1 text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
           ) : null}

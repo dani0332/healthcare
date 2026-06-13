@@ -11,10 +11,20 @@ function parseDecimal(value: string | null) {
 }
 
 export function mapVitalEntity(vital: VitalEntity) {
+  const mappedVitalType = vital.vitalType === 'oxygen' ? 'spo2' : vital.vitalType;
+  const genericValue =
+    mappedVitalType === 'weight'
+      ? (parseDecimal(vital.weightValue) != null ? String(parseDecimal(vital.weightValue)) : null)
+      : mappedVitalType === 'temperature'
+        ? (parseDecimal(vital.temperatureValue) != null ? String(parseDecimal(vital.temperatureValue)) : null)
+        : mappedVitalType === 'spo2'
+          ? (vital.oxygenSaturation != null ? String(vital.oxygenSaturation) : null)
+          : null;
+
   const response = {
     id: vital.id,
     profileId: vital.profileId,
-    vitalType: vital.vitalType,
+    vitalType: mappedVitalType,
     measuredAt: vital.measuredAt.toISOString(),
     systolic: vital.systolic,
     diastolic: vital.diastolic,
@@ -27,6 +37,7 @@ export function mapVitalEntity(vital: VitalEntity) {
     temperatureValue: parseDecimal(vital.temperatureValue),
     temperatureUnit: vital.temperatureUnit,
     oxygenSaturation: vital.oxygenSaturation,
+    genericValue,
     notes: vital.notes,
     loggedById: vital.loggedById,
     loggedByName: vital.loggedByName,

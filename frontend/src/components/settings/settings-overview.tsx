@@ -15,7 +15,6 @@ export function SettingsOverview() {
       { label: 'Full name', value: user?.fullName?.trim() || 'Not set' },
       { label: 'Email address', value: user?.email ?? 'Not set' },
       { label: 'Email verified', value: user?.emailVerified ? 'Yes' : 'No' },
-      { label: 'MFA enabled', value: user?.mfaEnabled ? 'Yes' : 'No' },
       { label: 'Account tier', value: user?.plan ?? 'essential' },
       { label: 'Credentials updated', value: formatDisplayDate(user?.credentialsUpdatedAt ?? null) },
     ],
@@ -46,18 +45,12 @@ export function SettingsOverview() {
             Login protection
           </h3>
           <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">
-            Keep your password and two-factor authentication current to protect the account and session cookies.
+            Keep your password current to protect the account and session cookies.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
-              href={authRoutes.userMfa}
-              className="rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
-            >
-              Manage MFA
-            </Link>
-            <Link
               href={authRoutes.userForgotPassword}
-              className="rounded-full border border-[#e6ddd3] px-4 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+              className="rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
             >
               Reset password
             </Link>
@@ -74,8 +67,8 @@ export function SettingsOverview() {
           </p>
           <ul className="mt-5 space-y-3 text-sm leading-6 text-[#5c6d5f]">
             <li className="rounded-2xl bg-white px-4 py-3">HTTP-only cookies stay off the JavaScript layer.</li>
-            <li className="rounded-2xl bg-white px-4 py-3">Activity resets the timer across the protected shell.</li>
-            <li className="rounded-2xl bg-white px-4 py-3">Sign out is always available from the shell and mobile nav.</li>
+            <li className="rounded-2xl bg-white px-4 py-3">Any activity keeps your session active while you are using the app.</li>
+            <li className="rounded-2xl bg-white px-4 py-3">Sign out is always available from the main navigation.</li>
           </ul>
         </article>
       </section>

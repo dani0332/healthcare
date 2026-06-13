@@ -1,5 +1,9 @@
 import 'dotenv/config';
 import 'reflect-metadata';
+<<<<<<< HEAD
+=======
+
+>>>>>>> 7a56963c14dd17027b5fb2eba2da00e17b773b34
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
@@ -8,6 +12,10 @@ import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+<<<<<<< HEAD
+=======
+
+>>>>>>> 7a56963c14dd17027b5fb2eba2da00e17b773b34
 import { AppModule } from '../src/app.module';
 import { getEnvironment } from '../src/config/environment';
 
@@ -53,10 +61,17 @@ async function bootstrap() {
   app.getHttpAdapter().getInstance().get('/health', (_request: Request, response: Response) => {
     response.status(200).json({ status: 'ok' });
   });
+<<<<<<< HEAD
 // Swagger setup
   const swaggerConfig = new DocumentBuilder()
     .setTitle('KinCare API')
     .setDescription('KinCare backend API for secure healthcare coordination.')
+=======
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('WellunaCare API')
+    .setDescription('WellunaCare backend API for secure healthcare coordination.')
+>>>>>>> 7a56963c14dd17027b5fb2eba2da00e17b773b34
     .setVersion('v1')
     .addBearerAuth(
       {
@@ -69,6 +84,7 @@ async function bootstrap() {
     .build();
 
   const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+<<<<<<< HEAD
 
   expressApp.get('/docs-json', (_request: Request, response: Response) => {
     response.status(200).json(swaggerDocument);
@@ -106,6 +122,9 @@ async function bootstrap() {
 </body>
 </html>`);
   });
+=======
+  SwaggerModule.setup('docs', app, swaggerDocument);
+>>>>>>> 7a56963c14dd17027b5fb2eba2da00e17b773b34
 
   await app.init();
   server = expressApp;

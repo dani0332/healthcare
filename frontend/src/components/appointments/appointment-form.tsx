@@ -167,7 +167,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
           description={
             mode === 'create'
               ? `This appointment will be stored under ${profileName ?? 'the selected care profile'}.`
-              : 'Update the visit details without leaving the secure workspace.'
+              : 'Update the visit details in one place.'
           }
         />
 
@@ -254,7 +254,6 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
               value={state.appointmentTime}
               onChange={(event) => setField('appointmentTime', event.target.value)}
               className={fieldClass}
-              required
             />
           </div>
         </div>
@@ -280,7 +279,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
 
       <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs text-[#5c6d5f]">Appointment data stays behind authenticated, owner-checked care profile access.</p>
+          <p className="text-xs text-[#5c6d5f]">Appointment details stay connected to the selected care profile.</p>
           {mode === 'edit' && hasUnsavedChanges && !busy ? (
             <p className="mt-1 text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
           ) : null}

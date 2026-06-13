@@ -15,6 +15,7 @@ export class AuthTokenStoreService implements OnModuleDestroy {
   private readonly userFamilies = new Map<string, Set<string>>();
   private redis: Redis | null = null;
   private redisReady = false;
+  private redisUnavailableLogged = false;
 
   constructor() {
     const env = getEnvironment();
@@ -25,10 +26,6 @@ export class AuthTokenStoreService implements OnModuleDestroy {
         maxRetriesPerRequest: 1,
         retryStrategy: () => null,
         reconnectOnError: () => false,
-      });
-
-      this.redis.on('error', (error) => {
-        this.logger.warn(`Redis unavailable, using in-memory auth store: ${error.message}`);
       });
     }
   }
@@ -47,9 +44,10 @@ export class AuthTokenStoreService implements OnModuleDestroy {
     try {
       await this.redis.connect();
       this.redisReady = true;
+      this.redisUnavailableLogged = false;
       this.logger.log('Redis connected for auth session store.');
     } catch (error) {
-      this.logger.warn(`Redis unavailable, using in-memory auth store: ${(error as Error).message}`);
+      this.logRedisUnavailable((error as Error).message);
       this.redis.disconnect(false);
       this.redis = null;
       this.redisReady = false;
@@ -67,12 +65,21 @@ export class AuthTokenStoreService implements OnModuleDestroy {
     try {
       return await action(redis);
     } catch (error) {
-      this.logger.warn(`Redis auth store fallback triggered: ${(error as Error).message}`);
+      this.logRedisUnavailable((error as Error).message);
       redis.disconnect(false);
       this.redis = null;
       this.redisReady = false;
       return fallback();
     }
+  }
+
+  private logRedisUnavailable(message: string) {
+    if (this.redisUnavailableLogged) {
+      return;
+    }
+
+    this.redisUnavailableLogged = true;
+    this.logger.warn(`Redis unavailable, using in-memory auth store: ${message}`);
   }
 
   private memorySet(key: string, value: string, ttlSeconds: number) {

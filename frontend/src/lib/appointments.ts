@@ -6,9 +6,9 @@ export type AppointmentTimingTone = 'past' | 'today' | 'soon' | 'future';
 
 export function buildAppointmentTimestamp(date: string, time: string) {
   const trimmedDate = date.trim();
-  const trimmedTime = time.trim();
+  const trimmedTime = time.trim() || '09:00';
 
-  if (!trimmedDate || !trimmedTime) {
+  if (!trimmedDate) {
     return null;
   }
 

@@ -11,6 +11,7 @@ import { verifyEmailSchema, getAuthErrorMessage } from '@/lib/auth';
 import { authRoutes } from '@/lib/routes';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { useVerifyEmailMutation } from '@/store/api/authApi';
+import { BrandLogo } from '@/components/layout/brand-logo';
 import type { VerifyEmailFormValues, VerifyEmailPanelProps } from '@/types/auth';
 import { InputField } from './auth-fields';
 
@@ -95,10 +96,7 @@ export function VerifyEmailPanel({ code, token, initialMessage }: VerifyEmailPan
 
   return (
     <div className="w-full max-w-md">
-      <Link href="/" className="mb-8 inline-block font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl tracking-[-0.02em] lg:hidden" aria-label="KinCare home">
-        <span className="font-semibold text-[#7BAE8A]">Kin</span>
-        <span className="font-normal text-[#1A2E22]">Care</span>
-      </Link>
+      <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
       <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
         Verify email

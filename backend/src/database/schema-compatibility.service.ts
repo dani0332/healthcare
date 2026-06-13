@@ -1,0 +1,226 @@
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+
+@Injectable()
+export class SchemaCompatibilityService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(SchemaCompatibilityService.name);
+
+  constructor(private readonly dataSource: DataSource) {}
+
+  async onApplicationBootstrap() {
+    if (!this.dataSource.isInitialized) {
+      return;
+    }
+
+    try {
+      await this.dataSource.query(`
+        ALTER TABLE IF EXISTS "user_guide_progress"
+        ADD COLUMN IF NOT EXISTS "completed_items" jsonb NOT NULL DEFAULT '[]'::jsonb
+      `);
+
+      await this.dataSource.query(`
+        ALTER TABLE IF EXISTS "medications"
+        ADD COLUMN IF NOT EXISTS "notes" text
+      `);
+
+      await this.dataSource.query(`
+        ALTER TABLE IF EXISTS "todos"
+        ADD COLUMN IF NOT EXISTS "completed_at" timestamptz
+      `);
+
+      await this.dataSource.query(`
+        ALTER TABLE IF EXISTS "symptom_journal"
+        ADD COLUMN IF NOT EXISTS "photo_key" varchar(1000)
+      `);
+
+      await this.dataSource.query(`
+        ALTER TABLE IF EXISTS "notes"
+        ADD COLUMN IF NOT EXISTS "author_role" varchar(50) NOT NULL DEFAULT 'family'
+      `);
+
+      await this.dataSource.query(`
+        ALTER TABLE IF EXISTS "care_circle_members"
+        ADD COLUMN IF NOT EXISTS "status" varchar(20) NOT NULL DEFAULT 'pending',
+        ADD COLUMN IF NOT EXISTS "invite_accepted" boolean NOT NULL DEFAULT false
+      `);
+
+      await this.dataSource.query(`
+        DO $$
+        BEGIN
+          IF EXISTS (
+            SELECT 1
+            FROM pg_type
+            WHERE typname = 'daily_checkins_mood_enum'
+          ) THEN
+            IF NOT EXISTS (
+              SELECT 1
+              FROM pg_enum
+              WHERE enumlabel = 'anxious'
+                AND enumtypid = 'daily_checkins_mood_enum'::regtype
+            ) THEN
+              ALTER TYPE "daily_checkins_mood_enum" ADD VALUE 'anxious';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1
+              FROM pg_enum
+              WHERE enumlabel = 'calm'
+                AND enumtypid = 'daily_checkins_mood_enum'::regtype
+            ) THEN
+              ALTER TYPE "daily_checkins_mood_enum" ADD VALUE 'calm';
+            END IF;
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM pg_type
+            WHERE typname = 'todos_status_enum'
+          ) THEN
+            IF NOT EXISTS (
+              SELECT 1
+              FROM pg_enum
+              WHERE enumlabel = 'completed'
+                AND enumtypid = 'todos_status_enum'::regtype
+            ) THEN
+              ALTER TYPE "todos_status_enum" ADD VALUE 'completed';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1
+              FROM pg_enum
+              WHERE enumlabel = 'cancelled'
+                AND enumtypid = 'todos_status_enum'::regtype
+            ) THEN
+              ALTER TYPE "todos_status_enum" ADD VALUE 'cancelled';
+            END IF;
+          END IF;
+        END
+        $$;
+      `);
+
+      await this.dataSource.query(`
+        ALTER TABLE IF EXISTS "documents"
+        ADD COLUMN IF NOT EXISTS "file_path" varchar(1000),
+        ADD COLUMN IF NOT EXISTS "file_type" varchar(100),
+        ADD COLUMN IF NOT EXISTS "file_size" bigint,
+        ADD COLUMN IF NOT EXISTS "storage_provider" varchar(100) NOT NULL DEFAULT 'cloudinary_private',
+        ADD COLUMN IF NOT EXISTS "original_filename" varchar(300),
+        ADD COLUMN IF NOT EXISTS "file_extension" varchar(20)
+      `);
+
+      await this.dataSource.query(`
+        DO $$
+        BEGIN
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'documents' AND column_name = 's3_key'
+          ) THEN
+            EXECUTE 'ALTER TABLE "documents" ALTER COLUMN "s3_key" DROP NOT NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'documents' AND column_name = 's3_bucket'
+          ) THEN
+            EXECUTE 'ALTER TABLE "documents" ALTER COLUMN "s3_bucket" DROP NOT NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'documents' AND column_name = 's3_key'
+          ) THEN
+            EXECUTE 'UPDATE "documents"
+                     SET "file_path" = COALESCE("file_path", "s3_key")
+                     WHERE "file_path" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'documents' AND column_name = 's3_bucket'
+          ) THEN
+            EXECUTE 'UPDATE "documents"
+                     SET "s3_bucket" = COALESCE("s3_bucket", "storage_provider", ''cloudinary_private'')
+                     WHERE "s3_bucket" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'documents' AND column_name = 'mime_type'
+          ) THEN
+            EXECUTE 'UPDATE "documents"
+                     SET "file_type" = COALESCE("file_type", "mime_type")
+                     WHERE "file_type" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'documents' AND column_name = 'file_size_bytes'
+          ) THEN
+            EXECUTE 'UPDATE "documents"
+                     SET "file_size" = COALESCE("file_size", "file_size_bytes")
+                     WHERE "file_size" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'todos' AND column_name = 'completed_at'
+          ) THEN
+            EXECUTE 'UPDATE "todos"
+                     SET "completed_at" = COALESCE("completed_at", "updated_at")
+                     WHERE "status" IN (''completed'', ''done'')
+                       AND "completed_at" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'symptom_journal' AND column_name = 'photo_path'
+          ) THEN
+            EXECUTE 'UPDATE "symptom_journal"
+                     SET "photo_key" = COALESCE("photo_key", "photo_path")
+                     WHERE "photo_key" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'care_circle_members' AND column_name = 'status'
+          ) THEN
+            EXECUTE 'UPDATE "care_circle_members"
+                     SET "status" = CASE
+                       WHEN "status" IS NULL OR "status" = '''' THEN
+                         CASE
+                           WHEN "user_id" IS NOT NULL OR "invite_accepted_at" IS NOT NULL THEN ''active''
+                           ELSE ''pending''
+                         END
+                       ELSE "status"
+                     END';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'care_circle_members' AND column_name = 'invite_accepted'
+          ) THEN
+            EXECUTE 'UPDATE "care_circle_members"
+                     SET "invite_accepted" = CASE
+                       WHEN "invite_accepted_at" IS NOT NULL OR "user_id" IS NOT NULL THEN true
+                       ELSE COALESCE("invite_accepted", false)
+                     END';
+          END IF;
+        END
+        $$;
+      `);
+    } catch (error) {
+      this.logger.error('Schema compatibility repair failed.', error instanceof Error ? error.stack : String(error));
+      throw error;
+    }
+  }
+}

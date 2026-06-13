@@ -9,17 +9,39 @@ import { useMeQuery, useLogoutMutation } from '@/store/api/authApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectAuthStatus, selectAuthUser, selectIsAuthenticated } from '@/store/slices/authSlice';
 import type { ProtectedShellProps, NavItem } from '@/types/layout';
-import { appointmentRoutes, authRoutes, medicationRoutes, profileRoutes, todoRoutes, vitalRoutes } from '@/lib/routes';
+import {
+  appointmentRoutes,
+  authRoutes,
+  caregiverGuideRoutes,
+  careFeedRoutes,
+  circleRoutes,
+  checkinRoutes,
+  documentRoutes,
+  medicationRoutes,
+  preventiveCareRoutes,
+  profileRoutes,
+  symptomRoutes,
+  todoRoutes,
+  vitalRoutes,
+} from '@/lib/routes';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { ProfileSwitcher } from './profile-switcher';
 import { SidebarNav } from './sidebar-nav';
 import { MobileNav } from './mobile-nav';
 import { SessionTimeoutController } from './session-timeout-controller';
+import { BrandLogo } from './brand-logo';
 
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
   { href: profileRoutes.list, label: 'Profiles', hint: 'Care profiles and details' },
   { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes' },
+  { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Shared updates, notes, and replies' },
+  { href: checkinRoutes.list, label: 'Daily check-in', hint: 'Mood, sleep, appetite, and medication notes' },
+  { href: symptomRoutes.list, label: 'Symptoms', hint: 'Journal entries, severity, notes, and photos' },
+  { href: preventiveCareRoutes.list, label: 'Preventive care', hint: 'Recurring screenings and due reminders' },
+  { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads' },
+  { href: circleRoutes.list, label: 'Care circle', hint: 'Invites, shared access, and roles' },
+  { href: caregiverGuideRoutes.list, label: 'Guide', hint: 'Caregiver checklist and resources' },
   { href: todoRoutes.list, label: 'Tasks', hint: 'To-dos, ownership, and follow-up' },
   { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning' },
   { href: vitalRoutes.list, label: 'Vitals', hint: 'Trends, readings, and recent entries' },
@@ -70,6 +92,34 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
       return 'Appointments';
     }
 
+    if (pathname.startsWith(checkinRoutes.list)) {
+      return 'Daily check-in';
+    }
+
+    if (pathname.startsWith(careFeedRoutes.list)) {
+      return 'Care Feed';
+    }
+
+    if (pathname.startsWith(symptomRoutes.list)) {
+      return 'Symptoms';
+    }
+
+    if (pathname.startsWith(preventiveCareRoutes.list)) {
+      return 'Preventive care';
+    }
+
+    if (pathname.startsWith(documentRoutes.list)) {
+      return 'Documents';
+    }
+
+    if (pathname.startsWith(circleRoutes.list)) {
+      return 'Care circle';
+    }
+
+    if (pathname.startsWith(caregiverGuideRoutes.list)) {
+      return 'Caregiver guide';
+    }
+
     if (pathname.startsWith(todoRoutes.list)) {
       if (pathname.startsWith(todoRoutes.create)) return 'New task';
       if (pathname.match(/^\/todos\/[^/]+\/edit$/)) return 'Edit task';
@@ -114,10 +164,7 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
     <div className="min-h-screen bg-[#f3eee8]">
       <div className="mx-auto flex min-h-screen max-w-[1600px]">
         <aside className="hidden h-screen w-[21rem] shrink-0 flex-col border-r border-[#e8e0d8] bg-white/70 px-6 py-6 backdrop-blur lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
-          <Link href={authRoutes.dashboard} className="inline-flex w-fit text-[2rem] leading-none tracking-[-0.02em]" aria-label="KinCare home">
-            <span className="font-semibold text-[#7BAE8A]">Kin</span>
-            <span className="font-normal text-[#1A2E22]">Care</span>
-          </Link>
+          <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
 
           <div className="mt-8">
             {isResolvingSession ? (
@@ -133,11 +180,13 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
             <SidebarNav items={navItems} />
           </div>
 
-          <div className="mt-auto rounded-[1.35rem] border border-[#e8e0d8] bg-[#fbf8f4] p-4 text-sm leading-6 text-[#5c6d5f]">
-            <p className="font-semibold text-[#1a2e22]">Security first</p>
+          <div className="mt-auto pt-6">
+            <div className="rounded-[1.35rem] border border-[#e8e0d8] bg-[#fbf8f4] p-4 text-sm leading-6 text-[#5c6d5f]">
+            <p className="font-semibold text-[#1a2e22]">Session info</p>
             <p className="mt-1">
               Sessions are protected with HTTP-only cookies and automatically end after 30 minutes of inactivity.
             </p>
+            </div>
           </div>
         </aside>
 

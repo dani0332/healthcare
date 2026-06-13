@@ -50,7 +50,7 @@ export default function EditProfilePage() {
           Edit care profile
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
-          Update the profile details, emergency contacts, and health information without leaving the secure workspace.
+          Update the profile details, emergency contacts, and health information in one place.
         </p>
 
         <div className="mt-6 rounded-[1.5rem] border border-[#efe7de] bg-[#fbf8f4] p-5">

@@ -1,0 +1,188 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import {
+  useGetTodayDoseCountQuery,
+  useGetTodayDosesQuery,
+  useRecordDoseMutation,
+  useUndoDoseMutation,
+} from '@/store/api/medicationsApi';
+import { getMedicationErrorMessage } from '@/lib/medications';
+
+type Props = {
+  medicationId: string;
+  medicationName: string;
+  frequency: string | null;
+};
+
+function getMaxDailyDoses(frequency: string | null) {
+  if (!frequency) return 1;
+  const value = frequency.toLowerCase().trim();
+  if (value === 'once daily' || value.includes('once')) return 1;
+  if (value === 'twice daily' || value === 'bid' || value.includes('twice')) return 2;
+  if (value === 'three times daily' || value === 'tid' || value.includes('three')) return 3;
+  if (value === 'four times daily' || value === 'qid' || value.includes('four')) return 4;
+  if (value.includes('as needed') || value.includes('prn')) return 99;
+  return 1;
+}
+
+function toLocalDateTimeInput(value?: string | null) {
+  const date = value ? new Date(value) : new Date();
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+function formatTime(value: string | null) {
+  if (!value) return 'Unknown time';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+export function MedicationDoseTracker({ medicationId, medicationName, frequency }: Props) {
+  const [showModal, setShowModal] = useState(false);
+  const [dateTimeValue, setDateTimeValue] = useState(toLocalDateTimeInput());
+  const [confirmExtraDose, setConfirmExtraDose] = useState(false);
+  const [recordDose, recordState] = useRecordDoseMutation();
+  const [undoDose, undoState] = useUndoDoseMutation();
+  const { data: countData } = useGetTodayDoseCountQuery({ medicationId });
+  const { data: dosesData } = useGetTodayDosesQuery({ medicationId });
+
+  const doses = dosesData?.doses ?? [];
+  const dailyLimit = useMemo(() => getMaxDailyDoses(frequency), [frequency]);
+
+  async function submitDose(force = false) {
+    try {
+      if (!force && (countData?.count ?? 0) > 0 && (countData?.count ?? 0) < dailyLimit) {
+        setConfirmExtraDose(true);
+        return;
+      }
+
+      if ((countData?.count ?? 0) >= dailyLimit) {
+        toast.error(`Maximum doses for today reached (${dailyLimit}).`);
+        return;
+      }
+
+      await recordDose({
+        medicationId,
+        data: {
+          takenAt: new Date(dateTimeValue).toISOString(),
+        },
+      }).unwrap();
+
+      setConfirmExtraDose(false);
+      setShowModal(false);
+      setDateTimeValue(toLocalDateTimeInput());
+      toast.success('Dose recorded.');
+    } catch (error) {
+      toast.error(getMedicationErrorMessage(error, 'Could not record this dose.'));
+    }
+  }
+
+  async function handleUndo(doseId: string) {
+    try {
+      await undoDose({ medicationId, doseId }).unwrap();
+      toast.success('Dose removed.');
+    } catch (error) {
+      toast.error(getMedicationErrorMessage(error, 'Could not remove this dose.'));
+    }
+  }
+
+  return (
+    <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Dose tracker</p>
+          <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
+            {medicationName}
+          </h3>
+          <p className="mt-1 text-sm text-[#5c6d5f]">
+            {doses.length} dose{doses.length === 1 ? '' : 's'} logged today
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowModal(true)}
+          className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+        >
+          Mark as taken
+        </button>
+      </div>
+
+      <div className="mt-4 rounded-[1.25rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Today&apos;s doses</p>
+        {doses.length > 0 ? (
+          <ul className="mt-3 space-y-2">
+            {doses.map((dose, index) => (
+              <li key={dose.id} className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2">
+                <div className="flex items-center gap-2 text-sm text-[#1A2E22]">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#4A7A5C]">
+                    {index + 1}
+                  </span>
+                  <span>{formatTime(dose.takenAt)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleUndo(dose.id)}
+                  disabled={undoState.isLoading}
+                  className="rounded-full border border-[#c45c4a]/25 bg-white px-3 py-1 text-xs font-semibold text-[#9b4336]"
+                >
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-sm text-[#5c6d5f]">No dose logged yet for today.</p>
+        )}
+      </div>
+
+      {showModal ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a2e22]/45 px-4 py-8 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_24px_60px_rgba(26,46,34,0.2)]">
+            <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">Record dose</h3>
+            <p className="mt-2 text-sm text-[#5c6d5f]">Confirm the time this dose was taken.</p>
+            <label className="mt-4 block text-sm font-medium text-[#2d4a38]" htmlFor={`dose-${medicationId}`}>
+              Time taken
+            </label>
+            <input
+              id={`dose-${medicationId}`}
+              type="datetime-local"
+              value={dateTimeValue}
+              onChange={(event) => setDateTimeValue(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+            />
+
+            {confirmExtraDose ? (
+              <p className="mt-4 rounded-xl border border-[#F2A97E]/35 bg-[#fdf0e8] px-4 py-3 text-sm text-[#8b4a24]">
+                A dose is already logged today. Recording another one will add an additional dose entry.
+              </p>
+            ) : null}
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowModal(false);
+                  setConfirmExtraDose(false);
+                }}
+                className="rounded-full border border-[#e6ddd3] px-4 py-2 text-sm font-semibold text-[#5c6d5f]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => submitDose(confirmExtraDose)}
+                disabled={recordState.isLoading}
+                className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white"
+              >
+                {recordState.isLoading ? 'Saving…' : confirmExtraDose ? 'Record another dose' : 'Confirm'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}

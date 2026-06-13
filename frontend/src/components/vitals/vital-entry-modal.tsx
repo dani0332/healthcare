@@ -32,7 +32,7 @@ type VitalModalState = {
   weightUnit: string;
   temperatureValue: string;
   temperatureUnit: string;
-  oxygenSaturation: string;
+  genericValue: string;
 };
 
 type Props = {
@@ -59,7 +59,15 @@ function buildInitialState(selectedType: VitalType, vital?: Vital | null): Vital
     weightUnit: vital?.weightUnit ?? 'lbs',
     temperatureValue: vital?.temperatureValue != null ? String(vital.temperatureValue) : '',
     temperatureUnit: vital?.temperatureUnit ?? 'F',
-    oxygenSaturation: vital?.oxygenSaturation != null ? String(vital.oxygenSaturation) : '',
+    genericValue:
+      vital?.genericValue ??
+      (vital?.vitalType === 'weight' && vital.weightValue != null
+        ? String(vital.weightValue)
+        : vital?.vitalType === 'temperature' && vital.temperatureValue != null
+          ? String(vital.temperatureValue)
+          : vital?.oxygenSaturation != null
+            ? String(vital.oxygenSaturation)
+            : ''),
   };
 }
 
@@ -117,15 +125,16 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
         payload.bloodSugarContext = state.bloodSugarContext;
         break;
       case 'weight':
-        payload.weightValue = parseOptionalNumber(state.weightValue);
+        payload.genericValue = state.genericValue.trim() || undefined;
         payload.weightUnit = state.weightUnit;
         break;
       case 'temperature':
-        payload.temperatureValue = parseOptionalNumber(state.temperatureValue);
+        payload.genericValue = state.genericValue.trim() || undefined;
         payload.temperatureUnit = state.temperatureUnit;
         break;
+      case 'spo2':
       case 'oxygen':
-        payload.oxygenSaturation = parseOptionalNumber(state.oxygenSaturation);
+        payload.genericValue = state.genericValue.trim() || undefined;
         break;
       case 'heart_rate':
         payload.heartRate = parseOptionalNumber(state.heartRate);
@@ -155,7 +164,7 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
               {isEdit ? 'Edit vital reading' : 'Log a new vital'}
             </h2>
             <p className="mt-3 text-sm leading-7 text-[#5c6d5f]">
-              This reading will be attached to {profileName ?? 'the active care profile'} and stays inside the protected workspace.
+              This reading will be attached to {profileName ?? 'the active care profile'}.
             </p>
           </div>
           <button
@@ -280,7 +289,7 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
                   <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="weight-value">
                     Weight
                   </label>
-                  <input id="weight-value" type="number" step="0.01" value={state.weightValue} onChange={(event) => setField('weightValue', event.target.value)} className={inputClass} />
+                  <input id="weight-value" type="number" step="0.01" value={state.genericValue} onChange={(event) => setField('genericValue', event.target.value)} className={inputClass} />
                 </div>
                 <div>
                   <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="weight-unit">
@@ -307,8 +316,8 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
                     id="temperature-value"
                     type="number"
                     step="0.01"
-                    value={state.temperatureValue}
-                    onChange={(event) => setField('temperatureValue', event.target.value)}
+                    value={state.genericValue}
+                    onChange={(event) => setField('genericValue', event.target.value)}
                     className={inputClass}
                   />
                 </div>
@@ -332,7 +341,7 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
               </div>
             ) : null}
 
-            {state.vitalType === 'oxygen' ? (
+            {state.vitalType === 'spo2' || state.vitalType === 'oxygen' ? (
               <div>
                 <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="oxygen-saturation">
                   SpO2 percentage
@@ -340,8 +349,8 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
                 <input
                   id="oxygen-saturation"
                   type="number"
-                  value={state.oxygenSaturation}
-                  onChange={(event) => setField('oxygenSaturation', event.target.value)}
+                  value={state.genericValue}
+                  onChange={(event) => setField('genericValue', event.target.value)}
                   className={inputClass}
                 />
               </div>

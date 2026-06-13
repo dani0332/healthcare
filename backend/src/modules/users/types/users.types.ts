@@ -30,5 +30,6 @@ export interface UpdatePreferencesDtoInput {
 export interface UpdateGuideProgressDtoInput {
   currentStep?: string;
   completedSteps?: string[];
+  completedItems?: string[];
   lastRoute?: string | null;
 }

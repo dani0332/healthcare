@@ -4,9 +4,13 @@ import { IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { ProfilesService } from '../profiles/profiles.service';
 import { CreateMedicationDto } from './dto/create-medication.dto';
+import { ImportMedicationsDto } from './dto/import-medications.dto';
 import { ListMedicationsQueryDto } from './dto/list-medications-query.dto';
+import { RecordMedicationDoseDto } from './dto/record-medication-dose.dto';
+import { TodayDoseQueryDto } from './dto/today-dose-query.dto';
 import { UpdateMedicationStatusDto } from './dto/update-medication-status.dto';
 import { UpdateMedicationDto } from './dto/update-medication.dto';
+import { MedicationDoseEntity } from './entities/medication-dose.entity';
 import { MedicationEntity } from './entities/medication.entity';
 import { mapMedicationEntity } from './medications.mapper';
 
@@ -22,11 +26,30 @@ function normalizeText(value: string | undefined | null) {
   return trimmed && trimmed.length > 0 ? trimmed : null;
 }
 
+function normalizeImportField(value: string | undefined | null) {
+  return value?.replace(/^[=+\-@\t\r]/, '').trim() ?? '';
+}
+
+function resolveDoseDate(value?: string | null) {
+  const parsed = value ? new Date(value) : new Date();
+  if (Number.isNaN(parsed.getTime())) {
+    throw new BadRequestException('Dose time is invalid.');
+  }
+
+  return parsed;
+}
+
+function resolveDoseDay(value?: string | null) {
+  return resolveDoseDate(value).toISOString().slice(0, 10);
+}
+
 @Injectable()
 export class MedicationsService {
   constructor(
     @InjectRepository(MedicationEntity)
     private readonly medicationRepository: Repository<MedicationEntity>,
+    @InjectRepository(MedicationDoseEntity)
+    private readonly medicationDoseRepository: Repository<MedicationDoseEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
@@ -97,6 +120,7 @@ export class MedicationsService {
       refillsRemaining: dto.refillsRemaining ?? null,
       uses: normalizeText(dto.uses),
       sideEffects: normalizeText(dto.sideEffects),
+      notes: normalizeText(dto.notes),
       isActive: dto.isActive ?? true,
       needsReview: dto.needsReview ?? false,
     });
@@ -166,6 +190,10 @@ export class MedicationsService {
       medication.sideEffects = normalizeText(dto.sideEffects);
     }
 
+    if (dto.notes !== undefined) {
+      medication.notes = normalizeText(dto.notes);
+    }
+
     if (dto.isActive !== undefined) {
       medication.isActive = dto.isActive;
     }
@@ -189,6 +217,85 @@ export class MedicationsService {
     });
 
     return mapMedicationEntity(hydrated);
+  }
+
+  async importMedications(ownerId: string, dto: ImportMedicationsDto, context: MedicationAuditContext) {
+    await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+
+    const rows = dto.medications
+      .map((item) => ({
+        profileId: dto.profileId,
+        name: normalizeImportField(item.name),
+        dosage: normalizeImportField(item.dosage),
+        frequency: normalizeImportField(item.frequency),
+        prescribingDoctor: normalizeImportField(item.prescribingDoctor),
+        pharmacy: normalizeImportField(item.pharmacy),
+        refillDate: normalizeImportField(item.refillDate),
+        notes: normalizeImportField(item.notes),
+        needsReview: item.needsReview ?? false,
+      }))
+      .filter((item) => item.name);
+
+    if (rows.length === 0) {
+      throw new BadRequestException('No valid medications were supplied for import.');
+    }
+
+    const existing = await this.medicationRepository.find({
+      where: {
+        profileId: dto.profileId,
+        deletedAt: IsNull(),
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+    });
+
+    const existingNames = new Set(existing.map((item) => item.name.trim().toLowerCase()));
+    const importable = rows.filter((item) => !existingNames.has(item.name.toLowerCase()));
+
+    if (importable.length === 0) {
+      return { imported: 0, skippedDuplicates: rows.length, firstNeedsReviewMedicationId: null };
+    }
+
+    const created = await this.medicationRepository.save(
+      importable.map((item) =>
+        this.medicationRepository.create({
+          profileId: dto.profileId,
+          name: item.name,
+          dosage: normalizeText(item.dosage),
+          frequency: normalizeText(item.frequency),
+          prescribingDoctor: normalizeText(item.prescribingDoctor),
+          pharmacy: normalizeText(item.pharmacy),
+          refillDate: normalizeText(item.refillDate),
+          refillsRemaining: null,
+          uses: null,
+          sideEffects: null,
+          notes: item.needsReview ? `[Needs review] ${item.notes}`.trim() : normalizeText(item.notes),
+          isActive: true,
+          needsReview: item.needsReview,
+        }),
+      ),
+    );
+
+    const firstNeedsReviewMedicationId =
+      created.find((item) => item.needsReview)?.id ?? null;
+
+    await this.logAudit(context, {
+      action: 'import_medications',
+      resourceType: 'medication',
+      profileId: dto.profileId,
+      metadata: {
+        imported: created.length,
+        skippedDuplicates: rows.length - created.length,
+      },
+    });
+
+    return {
+      imported: created.length,
+      skippedDuplicates: rows.length - created.length,
+      firstNeedsReviewMedicationId,
+    };
   }
 
   async updateMedicationStatus(ownerId: string, medicationId: string, dto: UpdateMedicationStatusDto, context: MedicationAuditContext) {
@@ -225,6 +332,124 @@ export class MedicationsService {
     });
 
     return { message: 'Medication deleted successfully.' };
+  }
+
+  async getTodayDoseCount(ownerId: string, medicationId: string, query: TodayDoseQueryDto, context: MedicationAuditContext) {
+    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const scheduledDate = resolveDoseDay(query.date);
+
+    const count = await this.medicationDoseRepository.count({
+      where: {
+        medicationId: medication.id,
+        scheduledDate,
+        taken: true,
+      },
+    });
+
+    await this.logAudit(context, {
+      action: 'view_today_dose_count',
+      resourceType: 'dose',
+      resourceId: medication.id,
+      profileId: medication.profileId,
+      metadata: { count, scheduledDate },
+    });
+
+    return { count };
+  }
+
+  async getTodayDoses(ownerId: string, medicationId: string, query: TodayDoseQueryDto, context: MedicationAuditContext) {
+    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const scheduledDate = resolveDoseDay(query.date);
+
+    const doses = await this.medicationDoseRepository.find({
+      where: {
+        medicationId: medication.id,
+        scheduledDate,
+        taken: true,
+      },
+      order: {
+        takenAt: 'ASC',
+      },
+    });
+
+    await this.logAudit(context, {
+      action: 'view_today_doses',
+      resourceType: 'dose',
+      resourceId: medication.id,
+      profileId: medication.profileId,
+      metadata: { count: doses.length, scheduledDate },
+    });
+
+    return {
+      doses: doses.map((dose) => ({
+        id: dose.id,
+        takenAt: dose.takenAt?.toISOString() ?? null,
+        notes: dose.notes,
+      })),
+    };
+  }
+
+  async recordDose(ownerId: string, medicationId: string, dto: RecordMedicationDoseDto, context: MedicationAuditContext) {
+    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const takenAt = resolveDoseDate(dto.takenAt);
+
+    const dose = await this.medicationDoseRepository.save(
+      this.medicationDoseRepository.create({
+        medicationId: medication.id,
+        profileId: medication.profileId,
+        scheduledDate: takenAt.toISOString().slice(0, 10),
+        taken: true,
+        skipped: false,
+        notes: normalizeText(dto.notes),
+        takenAt,
+        loggedById: context.userId,
+      }),
+    );
+
+    await this.logAudit(context, {
+      action: 'log_dose',
+      resourceType: 'dose',
+      resourceId: dose.id,
+      profileId: medication.profileId,
+      metadata: {
+        medicationId: medication.id,
+        takenAt: dose.takenAt?.toISOString() ?? null,
+      },
+    });
+
+    return {
+      doseId: dose.id,
+      takenAt: dose.takenAt?.toISOString() ?? null,
+    };
+  }
+
+  async undoDose(ownerId: string, medicationId: string, doseId: string, context: MedicationAuditContext) {
+    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const dose = await this.medicationDoseRepository.findOne({
+      where: {
+        id: doseId,
+        medicationId: medication.id,
+        profileId: medication.profileId,
+      },
+    });
+
+    if (!dose) {
+      throw new NotFoundException('Dose not found.');
+    }
+
+    await this.medicationDoseRepository.delete(dose.id);
+
+    await this.logAudit(context, {
+      action: 'undo_dose',
+      resourceType: 'dose',
+      resourceId: dose.id,
+      profileId: medication.profileId,
+      metadata: {
+        medicationId: medication.id,
+      },
+    });
+
+    return { message: 'Dose removed successfully.' };
   }
 
   private async requireOwnedMedication(ownerId: string, medicationId: string) {

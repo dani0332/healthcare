@@ -1,6 +1,8 @@
 import { TodoEntity } from './entities/todo.entity';
 
 export function mapTodoEntity(entity: TodoEntity & { profile?: { fullName?: string | null } | null }) {
+  const mappedStatus = entity.status === 'done' ? 'completed' : entity.status;
+
   return {
     id: entity.id,
     profileId: entity.profileId,
@@ -8,11 +10,12 @@ export function mapTodoEntity(entity: TodoEntity & { profile?: { fullName?: stri
     title: entity.title,
     description: entity.description,
     priority: entity.priority,
-    status: entity.status,
+    status: mappedStatus,
     assignedToEmail: entity.assignedToEmail,
     assignedToName: entity.assignedToName,
     dueDate: entity.dueDate,
     notifyOnComplete: entity.notifyOnComplete,
+    completedAt: entity.completedAt?.toISOString() ?? null,
     createdById: entity.createdById,
     createdAt: entity.createdAt.toISOString(),
     updatedAt: entity.updatedAt.toISOString(),

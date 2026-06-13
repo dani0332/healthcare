@@ -95,7 +95,7 @@ export default function VitalsPage() {
               Vitals
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-7 text-[#5c6d5f]">
-              Log blood pressure, glucose, oxygen, temperature, weight, and heart-rate readings for the currently active care profile.
+              Log blood pressure, glucose, SpO2, temperature, weight, and heart-rate readings for the currently active care profile.
             </p>
             {activeProfileName ? <p className="mt-3 text-sm font-medium text-[#4A7A5C]">Active profile: {activeProfileName}</p> : null}
           </div>
@@ -197,7 +197,7 @@ export default function VitalsPage() {
                   Start the {getVitalTypeLabel(selectedType).toLowerCase()} log
                 </h2>
                 <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
-                  Capture the first reading for this profile so trend charts and recent history can start building inside the protected workspace.
+                  Capture the first reading for this profile so trend charts and recent history can start building.
                 </p>
                 <button
                   type="button"

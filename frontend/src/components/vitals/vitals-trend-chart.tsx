@@ -38,6 +38,7 @@ function extractValue(vital: Vital) {
       return vital.bloodSugarValue ?? null;
     case 'weight':
       return vital.weightValue ?? null;
+    case 'spo2':
     case 'oxygen':
       return vital.oxygenSaturation ?? null;
     case 'temperature':

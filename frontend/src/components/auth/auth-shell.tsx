@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import { DM_Sans, Lora } from 'next/font/google';
 import clsx from 'clsx';
 import type { AuthShellProps } from '@/types/auth';
+import { BrandLogo } from '@/components/layout/brand-logo';
 
 const lora = Lora({
   subsets: ['latin'],
@@ -117,10 +117,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
           <div className="pointer-events-none absolute -right-24 top-14 h-72 w-72 rounded-full bg-[#ece4db]" aria-hidden />
 
           <div className="relative z-10 flex h-full flex-col">
-            <Link href="/" className="w-fit font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl tracking-[-0.02em]">
-              <span className="font-semibold text-[#7BAE8A]">Kin</span>
-              <span className="font-normal text-[#1A2E22]">Care</span>
-            </Link>
+            <BrandLogo className="w-fit" ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
 
             <div className="mt-20 max-w-xl">
               <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">{content.eyebrow}</p>

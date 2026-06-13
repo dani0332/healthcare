@@ -2,9 +2,16 @@ import { configureStore } from '@reduxjs/toolkit';
 import { appointmentsApi } from './api/appointmentsApi';
 import { authApi } from './api/authApi';
 import { baseApi } from './api/baseApi';
+import { caregiverGuideApi } from './api/caregiverGuideApi';
+import { careFeedApi } from './api/careFeedApi';
+import { circleApi } from './api/circleApi';
+import { checkinsApi } from './api/checkinsApi';
+import { documentsApi } from './api/documentsApi';
 import { medicationsApi } from './api/medicationsApi';
 import { onboardingApi } from './api/onboardingApi';
+import { preventiveCareApi } from './api/preventiveCareApi';
 import { profilesApi } from './api/profilesApi';
+import { symptomsApi } from './api/symptomsApi';
 import { todosApi } from './api/todosApi';
 import { vitalsApi } from './api/vitalsApi';
 import { authSlice } from './slices/authSlice';
@@ -17,9 +24,16 @@ export const store = configureStore({
     [appointmentsApi.reducerPath]: appointmentsApi.reducer,
     [authApi.reducerPath]: authApi.reducer,
     [baseApi.reducerPath]: baseApi.reducer,
+    [caregiverGuideApi.reducerPath]: caregiverGuideApi.reducer,
+    [careFeedApi.reducerPath]: careFeedApi.reducer,
+    [circleApi.reducerPath]: circleApi.reducer,
+    [checkinsApi.reducerPath]: checkinsApi.reducer,
+    [documentsApi.reducerPath]: documentsApi.reducer,
     [medicationsApi.reducerPath]: medicationsApi.reducer,
     [onboardingApi.reducerPath]: onboardingApi.reducer,
+    [preventiveCareApi.reducerPath]: preventiveCareApi.reducer,
     [profilesApi.reducerPath]: profilesApi.reducer,
+    [symptomsApi.reducerPath]: symptomsApi.reducer,
     [todosApi.reducerPath]: todosApi.reducer,
     [vitalsApi.reducerPath]: vitalsApi.reducer,
   },
@@ -30,9 +44,16 @@ export const store = configureStore({
       appointmentsApi.middleware,
       authApi.middleware,
       baseApi.middleware,
+      caregiverGuideApi.middleware,
+      careFeedApi.middleware,
+      circleApi.middleware,
+      checkinsApi.middleware,
+      documentsApi.middleware,
       medicationsApi.middleware,
       onboardingApi.middleware,
+      preventiveCareApi.middleware,
       profilesApi.middleware,
+      symptomsApi.middleware,
       todosApi.middleware,
       vitalsApi.middleware,
     ),

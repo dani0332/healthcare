@@ -1,5 +1,5 @@
-export type TodoPriority = 'low' | 'medium' | 'high' | 'urgent';
-export type TodoStatus = 'pending' | 'in_progress' | 'done';
+export type TodoPriority = 'low' | 'medium' | 'high';
+export type TodoStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
 
 export type Todo = {
   id: string;
@@ -13,6 +13,7 @@ export type Todo = {
   assignedToName: string | null;
   dueDate: string | null;
   notifyOnComplete: boolean;
+  completedAt: string | null;
   createdById: string | null;
   createdAt: string;
   updatedAt: string;

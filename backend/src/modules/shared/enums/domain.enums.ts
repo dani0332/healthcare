@@ -74,7 +74,9 @@ export enum CheckinAppetite {
 
 export enum CheckinMood {
   SAD = 'sad',
+  ANXIOUS = 'anxious',
   NEUTRAL = 'neutral',
+  CALM = 'calm',
   CONTENT = 'content',
   HAPPY = 'happy',
 }
@@ -115,6 +117,12 @@ export enum CircleMemberRole {
   VIEWER = 'viewer',
 }
 
+export enum CircleMemberStatus {
+  PENDING = 'pending',
+  ACTIVE = 'active',
+  INACTIVE = 'inactive',
+}
+
 export enum TodoPriority {
   LOW = 'low',
   MEDIUM = 'medium',
@@ -125,6 +133,8 @@ export enum TodoPriority {
 export enum TodoStatus {
   PENDING = 'pending',
   IN_PROGRESS = 'in_progress',
+  COMPLETED = 'completed',
+  CANCELED = 'cancelled',
   DONE = 'done',
 }
 

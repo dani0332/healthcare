@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
@@ -17,6 +17,7 @@ export class CreateVitalDto {
   @IsUUID()
   profileId!: string;
 
+  @Transform(({ value }) => (value === 'spo2' ? VitalType.OXYGEN : value))
   @IsEnum(VitalType)
   vitalType!: VitalType;
 
@@ -89,6 +90,11 @@ export class CreateVitalDto {
   @Min(50)
   @Max(100)
   oxygenSaturation?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  genericValue?: string;
 
   @IsOptional()
   @IsString()

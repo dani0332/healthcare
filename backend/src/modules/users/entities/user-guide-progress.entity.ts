@@ -19,6 +19,9 @@ export class UserGuideProgressEntity {
   @Column({ name: 'completed_steps', type: 'jsonb', default: () => `'[]'::jsonb` })
   completedSteps!: string[];
 
+  @Column({ name: 'completed_items', type: 'jsonb', default: () => `'[]'::jsonb` })
+  completedItems!: string[];
+
   @Column({ name: 'last_route', type: 'varchar', length: 255, nullable: true })
   lastRoute!: string | null;
 
@@ -28,4 +31,3 @@ export class UserGuideProgressEntity {
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt!: Date;
 }
-

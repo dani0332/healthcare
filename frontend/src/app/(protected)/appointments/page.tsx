@@ -79,7 +79,7 @@ export default function AppointmentsPage() {
               Appointments
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-7 text-[#5c6d5f]">
-              Keep medical visits, doctor details, and preparation notes in one protected workspace for the currently active care profile.
+              Keep medical visits, doctor details, and preparation notes together for the currently active care profile.
             </p>
             {activeProfileName ? <p className="mt-3 text-sm font-medium text-[#4A7A5C]">Active profile: {activeProfileName}</p> : null}
           </div>

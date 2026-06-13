@@ -1,5 +1,5 @@
 import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn, Unique } from 'typeorm';
-import { CircleMemberRole } from '../../shared/enums/domain.enums';
+import { CircleMemberRole, CircleMemberStatus } from '../../shared/enums/domain.enums';
 import { CareProfileEntity } from '../../profiles/entities/care-profile.entity';
 import { UserEntity } from '../../users/entities/user.entity';
 
@@ -32,11 +32,17 @@ export class CareCircleMemberEntity {
   @Column({ type: 'enum', enum: CircleMemberRole })
   role!: CircleMemberRole;
 
+  @Column({ type: 'varchar', length: 20, default: CircleMemberStatus.PENDING })
+  status!: CircleMemberStatus;
+
   @Column({ name: 'invite_token', type: 'varchar', length: 500, nullable: true })
   inviteToken!: string | null;
 
   @Column({ name: 'invite_expires_at', type: 'timestamptz', nullable: true })
   inviteExpiresAt!: Date | null;
+
+  @Column({ name: 'invite_accepted', type: 'boolean', default: false })
+  inviteAccepted!: boolean;
 
   @Column({ name: 'invite_accepted_at', type: 'timestamptz', nullable: true })
   inviteAcceptedAt!: Date | null;

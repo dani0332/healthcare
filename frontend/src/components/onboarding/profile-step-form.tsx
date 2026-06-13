@@ -68,7 +68,7 @@ export function ProfileStepForm() {
     <OnboardingCard
       step={4}
       title={isSelf ? 'Create your health profile' : 'Create the care profile'}
-      description="Start with the basics so KinCare can anchor medications, reminders, and doctor information to the right person."
+      description="Start with the basics so WellunaCare can anchor medications, reminders, and doctor information to the right person."
       footer={
         <div className="space-y-3">
           <button

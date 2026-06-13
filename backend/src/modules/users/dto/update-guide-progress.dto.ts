@@ -12,6 +12,11 @@ export class UpdateGuideProgressDto {
   @IsArray()
   completedSteps?: string[];
 
+  @ApiPropertyOptional({ example: ['poa', 'medical_records'] })
+  @IsOptional()
+  @IsArray()
+  completedItems?: string[];
+
   @ApiPropertyOptional({ example: '/dashboard' })
   @IsOptional()
   @IsString()

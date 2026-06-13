@@ -1,7 +1,6 @@
 'use client';
-
-import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { BrandLogo } from '@/components/layout/brand-logo';
 
 type OnboardingCardProps = {
   step?: number;
@@ -25,11 +24,8 @@ export function OnboardingCard({
   return (
     <main className="min-h-screen bg-[#f3eee8] px-4 py-8 sm:py-12">
       <div className="mx-auto w-full max-w-[640px]">
-        <div className="mb-5 text-center font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl tracking-[-0.02em]">
-          <Link href="/" aria-label="KinCare home">
-            <span className="font-semibold text-[#7BAE8A]">Kin</span>
-            <span className="font-normal text-[#1A2E22]">Care</span>
-          </Link>
+        <div className="mb-5 flex justify-center">
+          <BrandLogo ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
         </div>
 
         <section className="rounded-[1.7rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">

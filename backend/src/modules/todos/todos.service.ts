@@ -35,6 +35,22 @@ function startOfToday() {
   return date.toISOString().slice(0, 10);
 }
 
+function normalizeTodoStatus(status: TodoStatus | undefined | null) {
+  if (!status) {
+    return undefined;
+  }
+
+  if (status === TodoStatus.DONE) {
+    return TodoStatus.COMPLETED;
+  }
+
+  return status;
+}
+
+function isClosedStatus(status: TodoStatus) {
+  return [TodoStatus.COMPLETED, TodoStatus.CANCELED, TodoStatus.DONE].includes(status);
+}
+
 @Injectable()
 export class TodosService {
   constructor(
@@ -56,8 +72,15 @@ export class TodosService {
       builder.andWhere('todo.profileId = :profileId', { profileId: query.profileId });
     }
 
-    if (query.status) {
-      builder.andWhere('todo.status = :status', { status: query.status });
+    const normalizedStatus = normalizeTodoStatus(query.status);
+    if (normalizedStatus) {
+      if (normalizedStatus === TodoStatus.COMPLETED) {
+        builder.andWhere('todo.status IN (:...closedStatuses)', {
+          closedStatuses: [TodoStatus.COMPLETED, TodoStatus.DONE],
+        });
+      } else {
+        builder.andWhere('todo.status = :status', { status: normalizedStatus });
+      }
     }
 
     if (query.priority) {
@@ -68,7 +91,9 @@ export class TodosService {
       builder
         .andWhere('todo.dueDate IS NOT NULL')
         .andWhere('todo.dueDate < :today', { today: startOfToday() })
-        .andWhere('todo.status != :done', { done: TodoStatus.DONE });
+        .andWhere('todo.status NOT IN (:...closedStatuses)', {
+          closedStatuses: [TodoStatus.COMPLETED, TodoStatus.CANCELED, TodoStatus.DONE],
+        });
     }
 
     const todos = await builder
@@ -76,7 +101,9 @@ export class TodosService {
         `CASE
           WHEN todo.status = '${TodoStatus.PENDING}' THEN 0
           WHEN todo.status = '${TodoStatus.IN_PROGRESS}' THEN 1
-          ELSE 2
+          WHEN todo.status = '${TodoStatus.COMPLETED}' THEN 2
+          WHEN todo.status = '${TodoStatus.DONE}' THEN 2
+          ELSE 3
         END`,
         'ASC',
       )
@@ -137,11 +164,12 @@ export class TodosService {
       title,
       description: normalizeText(dto.description),
       priority: dto.priority ?? TodoPriority.MEDIUM,
-      status: dto.status ?? TodoStatus.PENDING,
+      status: normalizeTodoStatus(dto.status) ?? TodoStatus.PENDING,
       assignedToEmail: normalizeText(dto.assignedToEmail),
       assignedToName: normalizeText(dto.assignedToName),
       dueDate: normalizeDate(dto.dueDate),
       notifyOnComplete: dto.notifyOnComplete ?? false,
+      completedAt: isClosedStatus(normalizeTodoStatus(dto.status) ?? TodoStatus.PENDING) ? new Date() : null,
       createdById: context.userId,
     });
 
@@ -188,7 +216,8 @@ export class TodosService {
     }
 
     if (dto.status !== undefined) {
-      todo.status = dto.status;
+      todo.status = normalizeTodoStatus(dto.status) ?? TodoStatus.PENDING;
+      todo.completedAt = isClosedStatus(todo.status) ? new Date() : null;
     }
 
     if (dto.assignedToEmail !== undefined) {
@@ -254,7 +283,9 @@ export class TodosService {
       .andWhere('todo.deletedAt IS NULL')
       .andWhere('todo.dueDate IS NOT NULL')
       .andWhere('todo.dueDate < :today', { today: startOfToday() })
-      .andWhere('todo.status != :done', { done: TodoStatus.DONE });
+      .andWhere('todo.status NOT IN (:...closedStatuses)', {
+        closedStatuses: [TodoStatus.COMPLETED, TodoStatus.CANCELED, TodoStatus.DONE],
+      });
 
     if (query.profileId) {
       builder.andWhere('todo.profileId = :profileId', { profileId: query.profileId });

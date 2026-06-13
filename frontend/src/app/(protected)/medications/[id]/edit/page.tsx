@@ -50,7 +50,7 @@ export default function EditMedicationPage() {
           Edit medication
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
-          Update the medication details, refill planning, and caregiver notes without leaving the secure workspace.
+          Update the medication details, refill planning, and caregiver notes in one place.
         </p>
 
         <div className="mt-6 rounded-[1.5rem] border border-[#efe7de] bg-[#fbf8f4] p-5">

@@ -7,6 +7,8 @@ export type Appointment = {
   specialty: string | null;
   location: string | null;
   appointmentDate: string;
+  appointmentDay?: string;
+  appointmentTime?: string;
   notes: string | null;
   reminderSent: boolean;
   createdAt: string;
@@ -20,6 +22,7 @@ export type AppointmentCreateInput = {
   specialty?: string;
   location?: string;
   appointmentDate: string;
+  appointmentTime?: string;
   notes?: string;
 };
 
