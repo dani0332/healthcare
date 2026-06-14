@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { randomBytes, randomInt } from 'crypto';
 import { getEnvironment } from '../../config/environment';
 import { SecurityTokenPurpose } from '../users/entities/user.enums';
@@ -15,6 +15,7 @@ import { AUTH_LOGIN_PORTALS, type AuthLoginPortal } from './auth.constants';
 @Injectable()
 export class AuthService {
   private readonly env = getEnvironment();
+  private readonly logger = new Logger(AuthService.name);
 
   constructor(
     private readonly usersService: UsersService,
@@ -81,6 +82,29 @@ export class AuthService {
     };
   }
 
+  private async deliverAuthEmailOrThrow(
+    context: string,
+    userMessage: string,
+    deliver: () => Promise<void>,
+  ) {
+    try {
+      await deliver();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown email delivery error.';
+      this.logger.error(`${context} failed: ${message}`);
+      throw new ServiceUnavailableException(userMessage);
+    }
+  }
+
+  private async deliverAuthEmailBestEffort(context: string, deliver: () => Promise<void>) {
+    try {
+      await deliver();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown email delivery error.';
+      this.logger.warn(`${context} failed after the main action succeeded: ${message}`);
+    }
+  }
+
   async register(dto: { email: string; password: string; fullName: string }, ipAddress?: string): Promise<AuthResponsePayload> {
     const passwordHash = await this.passwordService.hash(dto.password);
     const user = await this.usersService.createUser({
@@ -90,7 +114,11 @@ export class AuthService {
     });
 
     const verification = await this.buildEmailVerificationChallenge(user);
-    await this.emailService.sendVerificationEmail(user.email, user.fullName, verification.code, verification.link);
+    await this.deliverAuthEmailOrThrow(
+      'Registration verification email delivery',
+      'Your account was created, but we could not send the verification email right now. Please try signing in again in a few minutes.',
+      () => this.emailService.sendVerificationEmail(user.email, user.fullName, verification.code, verification.link),
+    );
 
     return {
       authenticated: false,
@@ -134,11 +162,16 @@ export class AuthService {
     }
 
     const loginVerification = await this.buildLoginVerificationChallenge(freshUser);
-    await this.emailService.sendLoginVerificationEmail(
-      freshUser.email,
-      freshUser.fullName,
-      loginVerification.code,
-      loginVerification.link,
+    await this.deliverAuthEmailOrThrow(
+      'Login verification email delivery',
+      'We could not send your sign-in code right now. Please try again in a few minutes.',
+      () =>
+        this.emailService.sendLoginVerificationEmail(
+          freshUser.email,
+          freshUser.fullName,
+          loginVerification.code,
+          loginVerification.link,
+        ),
     );
 
     return {
@@ -189,11 +222,16 @@ export class AuthService {
     }
 
     const loginVerification = await this.buildLoginVerificationChallenge(freshUser);
-    await this.emailService.sendLoginVerificationEmail(
-      freshUser.email,
-      freshUser.fullName,
-      loginVerification.code,
-      loginVerification.link,
+    await this.deliverAuthEmailOrThrow(
+      'Post-MFA login verification email delivery',
+      'MFA was accepted, but we could not send your sign-in code right now. Please try again in a few minutes.',
+      () =>
+        this.emailService.sendLoginVerificationEmail(
+          freshUser.email,
+          freshUser.fullName,
+          loginVerification.code,
+          loginVerification.link,
+        ),
     );
 
     return {
@@ -300,7 +338,11 @@ export class AuthService {
     }
 
     const resetToken = await this.buildSecurityToken(user, SecurityTokenPurpose.PASSWORD_RESET, '/auth/reset-password');
-    await this.emailService.sendPasswordResetEmail(user.email, user.fullName, resetToken.link);
+    await this.deliverAuthEmailOrThrow(
+      'Password reset email delivery',
+      'We could not send password reset instructions right now. Please try again in a few minutes.',
+      () => this.emailService.sendPasswordResetEmail(user.email, user.fullName, resetToken.link),
+    );
     return {
       authenticated: false,
       user: null,
@@ -328,7 +370,9 @@ export class AuthService {
       this.authSessionService.revokeAllUserSessions(user.id),
     ]);
 
-    await this.emailService.sendPasswordChangedEmail(user.email, user.fullName);
+    await this.deliverAuthEmailBestEffort('Password changed confirmation email delivery', () =>
+      this.emailService.sendPasswordChangedEmail(user.email, user.fullName),
+    );
 
     const updatedUser = await this.usersService.requireById(user.id);
     return {

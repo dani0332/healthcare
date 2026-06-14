@@ -1,6 +1,57 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const backendBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+function trimTrailingSlash(value: string) {
+  return value.replace(/\/+$/, '');
+}
+
+function isLocalUrl(value: string) {
+  return /\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/i.test(value);
+}
+
+function normalizeAbsoluteUrl(value: string | undefined, options?: { allowLocal?: boolean }) {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return '';
+  }
+
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  if (options?.allowLocal === false && isLocalUrl(candidate)) {
+    return '';
+  }
+
+  try {
+    return trimTrailingSlash(new URL(candidate).toString());
+  } catch {
+    return '';
+  }
+}
+
+function resolveBackendBaseUrl() {
+  const isHostedProduction = process.env.NODE_ENV === 'production' && process.env.VERCEL === '1';
+  const allowLocal = !isHostedProduction;
+  const directCandidates = [
+    process.env.API_URL,
+    process.env.BACKEND_URL,
+    process.env.NEXT_PUBLIC_API_URL,
+  ];
+
+  for (const candidate of directCandidates) {
+    const normalized = normalizeAbsoluteUrl(candidate, { allowLocal });
+    if (normalized) {
+      return normalized;
+    }
+  }
+
+  if (allowLocal) {
+    return 'http://localhost:4000/api/v1';
+  }
+
+  throw new Error(
+    'Backend API URL is not configured for production. Set API_URL, BACKEND_URL, or NEXT_PUBLIC_API_URL to your deployed backend /api/v1 base URL.',
+  );
+}
+
+const backendBaseUrl = resolveBackendBaseUrl();
 
 function buildTargetUrl(request: NextRequest, path: string[]) {
   const url = new URL(backendBaseUrl);

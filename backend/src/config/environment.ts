@@ -2,6 +2,64 @@ export interface ConfigLike {
   get<T = string>(key: string): T | undefined;
 }
 
+function trimTrailingSlash(value: string) {
+  return value.replace(/\/+$/, '');
+}
+
+function isLocalUrl(value: string) {
+  return /\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/i.test(value);
+}
+
+function normalizeAbsoluteUrl(value: string | undefined, options?: { allowLocal?: boolean }) {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return '';
+  }
+
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  if (options?.allowLocal === false && isLocalUrl(candidate)) {
+    return '';
+  }
+
+  try {
+    const normalized = new URL(candidate);
+    return trimTrailingSlash(normalized.toString());
+  } catch {
+    return '';
+  }
+}
+
+function resolveFrontendUrl() {
+  const allowLocal = (process.env.NODE_ENV ?? 'development') !== 'production';
+  const directCandidates = [
+    process.env.FRONTEND_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.APP_URL,
+  ];
+
+  for (const candidate of directCandidates) {
+    const normalized = normalizeAbsoluteUrl(candidate, { allowLocal });
+    if (normalized) {
+      return normalized;
+    }
+  }
+
+  const vercelCandidates = [
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_URL,
+  ];
+
+  for (const candidate of vercelCandidates) {
+    const normalized = normalizeAbsoluteUrl(candidate, { allowLocal: false });
+    if (normalized) {
+      return normalized;
+    }
+  }
+
+  return 'http://localhost:3000';
+}
+
 function parseBoolean(value: string | undefined, fallback = false) {
   if (value === undefined || value === null || value === '') {
     return fallback;
@@ -36,7 +94,7 @@ export function getEnvironment() {
   return {
     nodeEnv: process.env.NODE_ENV ?? 'development',
     port: Number(process.env.PORT ?? 4000),
-    frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+    frontendUrl: resolveFrontendUrl(),
     databaseUrl: process.env.DATABASE_URL ?? '',
     databaseHost: process.env.DATABASE_HOST ?? '',
     databasePort: Number(process.env.DATABASE_PORT ?? 5432),
