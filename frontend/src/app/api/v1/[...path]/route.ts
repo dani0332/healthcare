@@ -54,11 +54,14 @@ function resolveBackendBaseUrl() {
 const backendBaseUrl = resolveBackendBaseUrl();
 
 function buildTargetUrl(request: NextRequest, path: string[]) {
+  
   const url = new URL(backendBaseUrl);
+  console.log(`Backend request URL: ${request.url}`);
   const cleanBasePath = url.pathname.replace(/\/$/, '');
   const joinedPath = path.map((segment) => encodeURIComponent(segment)).join('/');
   url.pathname = `${cleanBasePath}/${joinedPath}`;
   url.search = request.nextUrl.search;
+  console.log(`Proxying request to: ${url.toString()}`);
   return url;
 }
 

@@ -1,6 +1,5 @@
 import 'dotenv/config';
 import 'reflect-metadata';
-
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
@@ -55,10 +54,11 @@ async function bootstrap() {
   app.getHttpAdapter().getInstance().get('/health', (_request: Request, response: Response) => {
     response.status(200).json({ status: 'ok' });
   });
-
+// Swagger setup
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('WellunaCare API')
-    .setDescription('WellunaCare backend API for secure healthcare coordination.')
+    .setTitle('KinCare API')
+    .setDescription('KinCare backend API for secure healthcare coordination.')
+
     .setVersion('v1')
     .addBearerAuth(
       {
@@ -71,7 +71,47 @@ async function bootstrap() {
     .build();
 
   const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+
+
+  expressApp.get('/docs-json', (_request: Request, response: Response) => {
+    response.status(200).json(swaggerDocument);
+  });
+
+  expressApp.get('/docs', (_request: Request, response: Response) => {
+    response.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; font-src 'self' https://cdn.jsdelivr.net; connect-src 'self'; frame-ancestors 'self';",
+    );
+    response.status(200).send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Swagger UI</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui.css" />
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui-bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui-standalone-preset.js"></script>
+  <script>
+    window.onload = function () {
+      SwaggerUIBundle({
+        url: '/docs-json',
+        dom_id: '#swagger-ui',
+        presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+        layout: 'StandaloneLayout',
+        deepLinking: true,
+        docExpansion: 'none',
+        persistAuthorization: true,
+      });
+    };
+  </script>
+</body>
+</html>`);
+  });
+
   SwaggerModule.setup('docs', app, swaggerDocument);
+
 
   await app.init();
   server = expressApp;
