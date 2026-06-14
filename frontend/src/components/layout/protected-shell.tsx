@@ -22,6 +22,7 @@ import {
   medicationRoutes,
   preventiveCareRoutes,
   profileRoutes,
+  qrRoutes,
   symptomRoutes,
   todoRoutes,
   vitalRoutes,
@@ -44,6 +45,7 @@ const navItems: NavItem[] = [
   { href: symptomRoutes.list, label: 'Symptoms', hint: 'Journal entries, severity, notes, and photos' },
   { href: preventiveCareRoutes.list, label: 'Preventive care', hint: 'Recurring screenings and due reminders' },
   { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads' },
+  { href: qrRoutes.list, label: 'QR card', hint: 'Emergency card preview and visibility' },
   { href: circleRoutes.list, label: 'Care circle', hint: 'Invites, shared access, and roles' },
   { href: caregiverGuideRoutes.list, label: 'Guide', hint: 'Caregiver checklist and resources' },
   { href: todoRoutes.list, label: 'Tasks', hint: 'To-dos, ownership, and follow-up' },
@@ -122,6 +124,10 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
 
     if (pathname.startsWith(documentRoutes.list)) {
       return 'Documents';
+    }
+
+    if (pathname.startsWith(qrRoutes.list)) {
+      return 'QR card';
     }
 
     if (pathname.startsWith(circleRoutes.list)) {

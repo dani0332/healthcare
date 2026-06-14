@@ -1,0 +1,172 @@
+import { formatQrDate, calculateAge, hasAnyQrPreviewSection } from '@/lib/qr-card';
+import type { QrEmergencyCardRecord } from '@/types/qr';
+
+function htmlEscape(value: string) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function notFoundHtml(message = 'Emergency card not found.') {
+  return `<html><body style="font-family:Arial,sans-serif;padding:24px;">${htmlEscape(message)}</body></html>`;
+}
+
+function buildEmergencyHtml(record: QrEmergencyCardRecord) {
+  const { elder_name, last_updated, medications, profile, visibility } = record;
+  const allergies = profile.allergies.filter(Boolean);
+  const conditions = profile.medical_conditions.filter(Boolean);
+  const age = calculateAge(profile.date_of_birth);
+  const dateOfBirth = formatQrDate(profile.date_of_birth);
+  const updatedAt = formatQrDate(last_updated, { month: 'long', day: 'numeric', year: 'numeric' }) ?? 'Unknown';
+
+  const medicationCards =
+    medications.length === 0
+      ? `<div style="padding:14px;background:#F9F6F2;border-radius:10px;color:#5C6D5F;font-size:15px;">No active medications listed.</div>`
+      : medications
+          .map((medication) => {
+            const lines = [
+              visibility.show_prescribing_doctors && medication.prescribing_doctor
+                ? `<p style="margin:6px 0 0 0;color:#8A9A8D;font-size:14px;">Prescriber: ${htmlEscape(medication.prescribing_doctor)}</p>`
+                : '',
+              visibility.show_pharmacy && medication.pharmacy
+                ? `<p style="margin:4px 0 0 0;color:#8A9A8D;font-size:14px;">Pharmacy: ${htmlEscape(medication.pharmacy)}</p>`
+                : '',
+            ]
+              .filter(Boolean)
+              .join('');
+
+            return `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;margin-bottom:10px;">
+              <div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(medication.name)}</div>
+              <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;">
+                <span style="background:#EBF4EE;color:#2d5c3d;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600;">${htmlEscape(medication.dosage ?? 'Dosage not listed')}</span>
+                <span style="background:#F3EEE8;color:#5C6D5F;padding:3px 10px;border-radius:20px;font-size:13px;">${htmlEscape(medication.frequency ?? 'Frequency not listed')}</span>
+              </div>
+              ${lines}
+            </div>`;
+          })
+          .join('');
+
+  const allergyChips =
+    allergies.length === 0
+      ? `<div style="padding:14px;background:#F9F6F2;border-radius:10px;color:#5C6D5F;font-size:15px;">No allergies listed.</div>`
+      : allergies
+          .map(
+            (allergy) =>
+              `<span style="display:inline-block;background:#FCEBEB;color:#A32D2D;border:1px solid #f0c0c0;padding:6px 14px;border-radius:20px;font-size:15px;font-weight:600;margin:0 6px 6px 0;">${htmlEscape(allergy)}</span>`,
+          )
+          .join('');
+
+  const conditionChips =
+    conditions.length === 0
+      ? `<div style="padding:14px;background:#F9F6F2;border-radius:10px;color:#5C6D5F;font-size:15px;">No medical conditions listed.</div>`
+      : conditions
+          .map(
+            (condition) =>
+              `<span style="display:inline-block;background:#EBF4EE;color:#2d5c3d;border:1px solid #cfe4d6;padding:6px 14px;border-radius:20px;font-size:15px;font-weight:600;margin:0 6px 6px 0;">${htmlEscape(condition)}</span>`,
+          )
+          .join('');
+
+  const emergencyContactName = visibility.show_emergency_contact_name ? profile.emergency_contact_name : null;
+  const emergencyContactPhone = visibility.show_emergency_contact_phone ? profile.emergency_contact_phone : null;
+  const hasEmergencyContact = emergencyContactName || emergencyContactPhone;
+
+  const emergencyContactCard = hasEmergencyContact
+    ? `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;">
+        ${emergencyContactName ? `<div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(emergencyContactName)}${profile.emergency_contact_relationship ? ` (${htmlEscape(profile.emergency_contact_relationship)})` : ''}</div>` : ''}
+        ${emergencyContactPhone ? `<div style="margin-top:4px;font-size:20px;font-weight:700;color:#1A5FA0;"><a href="tel:${htmlEscape(emergencyContactPhone)}" style="color:#1A5FA0;text-decoration:none;">${htmlEscape(emergencyContactPhone)}</a></div>` : ''}
+      </div>`
+    : '';
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WellunaCare Emergency Card — ${htmlEscape(elder_name)}</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #F3EEE8; color: #1A2E22; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
+      .card { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+      .section { background: #ffffff; border: 1px solid #E8E0D8; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+      .section-label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #7BAE8A; margin: 0 0 10px 0; }
+      h1 { margin: 6px 0 0 0; font-size: 32px; line-height: 1.15; color: #1A2E22; }
+      .blood-type { display: inline-block; background: #FCEBEB; color: #A32D2D; border: 1.5px solid #f0c0c0; padding: 6px 18px; border-radius: 20px; font-size: 20px; font-weight: 700; margin-top: 12px; }
+      .emergency-banner { background: #A32D2D; color: #ffffff; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+      .emergency-banner a { color: #ffffff; font-weight: 700; font-size: 20px; text-decoration: none; }
+      .footer { margin-top: 20px; padding-top: 14px; border-top: 1px solid #E8E0D8; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="emergency-banner">
+        <span style="font-size:22px;" aria-hidden>🚨</span>
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.85;">Emergency</div>
+          <a href="tel:911">Call 911</a>
+        </div>
+      </div>
+
+      <div class="section">
+        <p class="section-label">WellunaCare Emergency Card</p>
+        <h1>${htmlEscape(elder_name)}</h1>
+        ${visibility.show_blood_type && profile.blood_type ? `<div class="blood-type">Blood Type: ${htmlEscape(profile.blood_type)}</div>` : ''}
+        ${visibility.show_age && age !== null ? `<div style="margin-top:10px;font-size:15px;color:#1A2E22;"><strong>Age:</strong> ${age}</div>` : ''}
+        ${visibility.show_date_of_birth && dateOfBirth ? `<div style="margin-top:6px;font-size:15px;color:#1A2E22;"><strong>Date of birth:</strong> ${htmlEscape(dateOfBirth)}</div>` : ''}
+      </div>
+
+      ${hasEmergencyContact ? `<div class="section"><p class="section-label">Emergency Contact</p>${emergencyContactCard}</div>` : ''}
+      ${visibility.show_medical_conditions ? `<div class="section"><p class="section-label">Medical Conditions</p><div>${conditionChips}</div></div>` : ''}
+      ${visibility.show_allergies ? `<div class="section"><p class="section-label">Allergies &amp; Reactions</p><div>${allergyChips}</div></div>` : ''}
+      ${visibility.show_medications ? `<div class="section"><p class="section-label">Active Medications</p>${medicationCards}</div>` : ''}
+      ${visibility.show_primary_care_doctor && profile.primary_care_doctor ? `<div class="section"><p class="section-label">Primary Care Doctor</p><div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;"><div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(profile.primary_care_doctor)}</div>${profile.primary_care_doctor_phone ? `<div style="margin-top:4px;color:#5C6D5F;font-size:15px;">${htmlEscape(profile.primary_care_doctor_phone)}</div>` : ''}</div></div>` : ''}
+      ${visibility.show_insurance && profile.insurance_provider ? `<div class="section"><p class="section-label">Insurance</p><div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;"><div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(profile.insurance_provider)}</div>${profile.insurance_policy_number ? `<div style="margin-top:4px;color:#5C6D5F;font-size:15px;">Policy: ${htmlEscape(profile.insurance_policy_number)}</div>` : ''}</div></div>` : ''}
+      ${visibility.show_pinned_notes && profile.pinned_notes ? `<div class="section"><p class="section-label">Notes</p><div style="background:#FEF7E8;border:1px solid #E8B86D;border-radius:10px;padding:14px;color:#5C6D5F;font-size:15px;">${htmlEscape(profile.pinned_notes)}</div></div>` : ''}
+
+      <div class="footer">
+        <p style="margin:0;color:#5C6D5F;font-size:13px;">Last updated: ${htmlEscape(updatedAt)}</p>
+        <p style="margin:6px 0 0 0;color:#1A2E22;font-size:13px;font-weight:600;">Information provided by WellunaCare. For emergencies call 911.</p>
+      </div>
+    </div>
+  </body>
+</html>`;
+}
+
+export async function GET(request: Request, context: { params: Promise<{ token: string }> }) {
+  const { token } = await context.params;
+  const apiUrl = new URL(`/api/v1/qr/emergency/${encodeURIComponent(token)}`, request.url);
+  const response = await fetch(apiUrl, { cache: 'no-store' });
+
+  if (!response.ok) {
+    return new Response(notFoundHtml(response.status === 404 ? 'Emergency card not found.' : 'This emergency card is unavailable right now.'), {
+      status: response.status,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, private',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+    });
+  }
+
+  const record = (await response.json()) as QrEmergencyCardRecord;
+  if (!hasAnyQrPreviewSection(record)) {
+    return new Response(notFoundHtml('No information available.'), {
+      status: 404,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, private',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+    });
+  }
+
+  return new Response(buildEmergencyHtml(record), {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store, private',
+      'X-Robots-Tag': 'noindex, nofollow',
+    },
+  });
+}

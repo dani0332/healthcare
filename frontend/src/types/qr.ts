@@ -1,0 +1,66 @@
+export type QrVisibility = {
+  show_age: boolean;
+  show_date_of_birth: boolean;
+  show_blood_type: boolean;
+  show_medical_conditions: boolean;
+  show_allergies: boolean;
+  show_medications: boolean;
+  show_prescribing_doctors: boolean;
+  show_pharmacy: boolean;
+  show_emergency_contact_name: boolean;
+  show_emergency_contact_phone: boolean;
+  show_primary_care_doctor: boolean;
+  show_insurance: boolean;
+  show_pinned_notes: boolean;
+};
+
+export type QrProfileSnapshot = {
+  full_name: string;
+  date_of_birth: string | null;
+  blood_type: string | null;
+  medical_conditions: string[];
+  allergies: string[];
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+  emergency_contact_relationship: string | null;
+  primary_care_doctor: string | null;
+  primary_care_doctor_phone: string | null;
+  insurance_provider: string | null;
+  insurance_policy_number: string | null;
+  pinned_notes: string | null;
+};
+
+export type QrMedicationSnapshot = {
+  name: string;
+  dosage: string | null;
+  frequency: string | null;
+  prescribing_doctor: string | null;
+  pharmacy: string | null;
+};
+
+export type QrCardRecord = {
+  profile_id: string;
+  elder_name: string;
+  emergency_token: string;
+  emergency_path: string;
+  qr_url: string;
+  last_updated: string;
+  visibility: QrVisibility;
+  profile: QrProfileSnapshot;
+  medications: QrMedicationSnapshot[];
+};
+
+export type QrEmergencyCardRecord = {
+  profile_id: string;
+  elder_name: string;
+  last_updated: string;
+  visibility: QrVisibility;
+  profile: QrProfileSnapshot;
+  medications: QrMedicationSnapshot[];
+};
+
+export type QrTokenResponse = {
+  emergency_token: string;
+  emergency_path: string;
+  qr_url: string;
+};

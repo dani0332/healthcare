@@ -9,6 +9,7 @@ import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.en
 import { ProfilesService } from '../profiles/profiles.service';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { QrVisibilityEntity } from '../qr/entities/qr-visibility.entity';
+import { QR_VISIBILITY_DEFAULTS } from '../qr/qr.constants';
 import { CircleMemberStatus, WellWishStatus } from '../shared/enums/domain.enums';
 import { WellWishEntity } from '../well-wishes/entities/well-wish.entity';
 import { CareFeedNoteEntity } from './entities/care-feed-note.entity';
@@ -504,19 +505,19 @@ export class CareFeedService {
       this.qrRepository.create({
         profileId,
         emergencyToken: generateEmergencyToken(),
-        showAge: false,
-        showDateOfBirth: false,
-        showBloodType: false,
-        showMedicalConditions: false,
-        showAllergies: false,
-        showMedications: false,
-        showPrescribingDoctors: false,
-        showPharmacy: false,
-        showEmergencyContactName: false,
-        showEmergencyContactPhone: false,
-        showPrimaryCareDoctor: false,
-        showInsurance: false,
-        showPinnedNotes: false,
+        showAge: QR_VISIBILITY_DEFAULTS.showAge,
+        showDateOfBirth: QR_VISIBILITY_DEFAULTS.showDateOfBirth,
+        showBloodType: QR_VISIBILITY_DEFAULTS.showBloodType,
+        showMedicalConditions: QR_VISIBILITY_DEFAULTS.showMedicalConditions,
+        showAllergies: QR_VISIBILITY_DEFAULTS.showAllergies,
+        showMedications: QR_VISIBILITY_DEFAULTS.showMedications,
+        showPrescribingDoctors: QR_VISIBILITY_DEFAULTS.showPrescribingDoctors,
+        showPharmacy: QR_VISIBILITY_DEFAULTS.showPharmacy,
+        showEmergencyContactName: QR_VISIBILITY_DEFAULTS.showEmergencyContactName,
+        showEmergencyContactPhone: QR_VISIBILITY_DEFAULTS.showEmergencyContactPhone,
+        showPrimaryCareDoctor: QR_VISIBILITY_DEFAULTS.showPrimaryCareDoctor,
+        showInsurance: QR_VISIBILITY_DEFAULTS.showInsurance,
+        showPinnedNotes: QR_VISIBILITY_DEFAULTS.showPinnedNotes,
         wellWishesEnabled: false,
         publicSlug: null,
         publicPageBio: null,

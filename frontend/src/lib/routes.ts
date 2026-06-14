@@ -24,6 +24,7 @@ export const authRoutes = {
   documents: '/documents',
   circle: '/circle',
   resources: '/resources',
+  qrCard: '/qr-card',
   todos: '/todos',
   newTodo: '/todos/new',
   medications: '/medications',
@@ -178,6 +179,11 @@ export const circleRoutes = {
 
 export const caregiverGuideRoutes = {
   list: authRoutes.resources,
+} as const;
+
+export const qrRoutes = {
+  list: authRoutes.qrCard,
+  emergency: (token: string) => `/emergency/${encodeURIComponent(token)}`,
 } as const;
 
 export const todoRoutes = {

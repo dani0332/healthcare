@@ -1,0 +1,17 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { MedicationEntity } from '../medications/entities/medication.entity';
+import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { ProfilesModule } from '../profiles/profiles.module';
+import { QrVisibilityEntity } from './entities/qr-visibility.entity';
+import { QrController } from './qr.controller';
+import { QrService } from './qr.service';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([QrVisibilityEntity, CareProfileEntity, MedicationEntity, AuditLogEntity]), ProfilesModule],
+  controllers: [QrController],
+  providers: [QrService],
+  exports: [QrService],
+})
+export class QrModule {}

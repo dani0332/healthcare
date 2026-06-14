@@ -1,0 +1,272 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { randomBytes } from 'crypto';
+import { IsNull, Repository } from 'typeorm';
+import { getEnvironment } from '../../config/environment';
+import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { MedicationEntity } from '../medications/entities/medication.entity';
+import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { ProfilesService } from '../profiles/profiles.service';
+import { QrVisibilityEntity } from './entities/qr-visibility.entity';
+import { UpdateQrVisibilityDto } from './dto/update-qr-visibility.dto';
+import {
+  mapQrMedicationSnapshot,
+  mapQrProfileSnapshot,
+  mapQrVisibility,
+  type QrCardResponse,
+  type QrEmergencyCardResponse,
+  type QrVisibilityResponse,
+} from './qr.mapper';
+import { QR_VISIBILITY_DEFAULTS } from './qr.constants';
+
+type QrAuditContext = {
+  userId: string | null;
+  userEmail: string | null;
+  userFullName: string | null;
+  ipAddress: string | null | undefined;
+  userAgent: string | null | undefined;
+};
+
+function generateEmergencyToken() {
+  return randomBytes(32).toString('hex');
+}
+
+@Injectable()
+export class QrService {
+  private readonly env = getEnvironment();
+
+  constructor(
+    @InjectRepository(QrVisibilityEntity)
+    private readonly qrRepository: Repository<QrVisibilityEntity>,
+    @InjectRepository(CareProfileEntity)
+    private readonly profileRepository: Repository<CareProfileEntity>,
+    @InjectRepository(MedicationEntity)
+    private readonly medicationRepository: Repository<MedicationEntity>,
+    @InjectRepository(AuditLogEntity)
+    private readonly auditLogRepository: Repository<AuditLogEntity>,
+    private readonly profilesService: ProfilesService,
+  ) {}
+
+  async getVisibility(ownerId: string, profileId: string, context: QrAuditContext): Promise<QrVisibilityResponse> {
+    await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+    const visibility = await this.ensureVisibility(profileId);
+
+    await this.logAudit(context, {
+      action: 'view_qr_visibility',
+      resourceType: 'qr_card',
+      profileId,
+      resourceId: visibility.id,
+    });
+
+    return mapQrVisibility(visibility);
+  }
+
+  async updateVisibility(ownerId: string, profileId: string, dto: UpdateQrVisibilityDto, context: QrAuditContext): Promise<QrVisibilityResponse> {
+    await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+    const visibility = await this.ensureVisibility(profileId);
+
+    visibility.showAge = dto.showAge ?? visibility.showAge;
+    visibility.showDateOfBirth = dto.showDateOfBirth ?? visibility.showDateOfBirth;
+    visibility.showBloodType = dto.showBloodType ?? visibility.showBloodType;
+    visibility.showMedicalConditions = dto.showMedicalConditions ?? visibility.showMedicalConditions;
+    visibility.showAllergies = dto.showAllergies ?? visibility.showAllergies;
+    visibility.showMedications = dto.showMedications ?? visibility.showMedications;
+    visibility.showPrescribingDoctors = dto.showPrescribingDoctors ?? visibility.showPrescribingDoctors;
+    visibility.showPharmacy = dto.showPharmacy ?? visibility.showPharmacy;
+    visibility.showEmergencyContactName = dto.showEmergencyContactName ?? visibility.showEmergencyContactName;
+    visibility.showEmergencyContactPhone = dto.showEmergencyContactPhone ?? visibility.showEmergencyContactPhone;
+    visibility.showPrimaryCareDoctor = dto.showPrimaryCareDoctor ?? visibility.showPrimaryCareDoctor;
+    visibility.showInsurance = dto.showInsurance ?? visibility.showInsurance;
+    visibility.showPinnedNotes = dto.showPinnedNotes ?? visibility.showPinnedNotes;
+
+    const saved = await this.qrRepository.save(visibility);
+
+    await this.logAudit(context, {
+      action: 'update_qr_visibility',
+      resourceType: 'qr_card',
+      profileId,
+      resourceId: saved.id,
+      metadata: mapQrVisibility(saved),
+    });
+
+    return mapQrVisibility(saved);
+  }
+
+  async regenerateToken(ownerId: string, profileId: string, context: QrAuditContext) {
+    await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+    const visibility = await this.ensureVisibility(profileId);
+    visibility.emergencyToken = generateEmergencyToken();
+    const saved = await this.qrRepository.save(visibility);
+
+    await this.logAudit(context, {
+      action: 'regenerate_emergency_token',
+      resourceType: 'qr_card',
+      profileId,
+      resourceId: saved.id,
+    });
+
+    return {
+      emergency_token: saved.emergencyToken,
+      emergency_path: `/emergency/${encodeURIComponent(saved.emergencyToken)}`,
+      qr_url: `${this.env.frontendUrl}/emergency/${encodeURIComponent(saved.emergencyToken)}`,
+    };
+  }
+
+  async getCard(ownerId: string, profileId: string, context: QrAuditContext): Promise<QrCardResponse> {
+    const profile = await this.requireOwnedProfile(ownerId, profileId);
+    const visibility = await this.ensureVisibility(profileId);
+    const medications = await this.getActiveMedications(profileId);
+
+    await this.logAudit(context, {
+      action: 'view_qr_card',
+      resourceType: 'qr_card',
+      profileId,
+      resourceId: visibility.id,
+    });
+
+    const emergencyPath = `/emergency/${encodeURIComponent(visibility.emergencyToken)}`;
+
+    return {
+      profile_id: profile.id,
+      elder_name: profile.fullName.trim() || 'Care profile',
+      emergency_token: visibility.emergencyToken,
+      emergency_path: emergencyPath,
+      qr_url: `${this.env.frontendUrl}${emergencyPath}`,
+      last_updated: profile.updatedAt.toISOString(),
+      visibility: mapQrVisibility(visibility),
+      profile: mapQrProfileSnapshot(profile),
+      medications: medications.map((medication) => mapQrMedicationSnapshot(medication)),
+    };
+  }
+
+  async getEmergencyCard(token: string, context: QrAuditContext): Promise<QrEmergencyCardResponse> {
+    const trimmedToken = token.trim();
+    if (!trimmedToken) {
+      throw new NotFoundException('Emergency card not found.');
+    }
+
+    const visibility = await this.qrRepository.findOne({ where: { emergencyToken: trimmedToken } });
+    if (!visibility) {
+      throw new NotFoundException('Emergency card not found.');
+    }
+
+    const profile = await this.profileRepository.findOne({
+      where: {
+        id: visibility.profileId,
+        deletedAt: IsNull(),
+      },
+    });
+
+    if (!profile) {
+      throw new NotFoundException('Emergency card not found.');
+    }
+
+    const medications = await this.getActiveMedications(profile.id);
+
+    await this.logAudit(context, {
+      action: 'view_emergency_card',
+      resourceType: 'qr_card',
+      profileId: profile.id,
+      resourceId: visibility.id,
+      metadata: { publicAccess: true },
+    });
+
+    return {
+      profile_id: profile.id,
+      elder_name: profile.fullName.trim() || 'Care profile',
+      last_updated: profile.updatedAt.toISOString(),
+      visibility: mapQrVisibility(visibility),
+      profile: mapQrProfileSnapshot(profile),
+      medications: medications.map((medication) => mapQrMedicationSnapshot(medication)),
+    };
+  }
+
+  private async requireOwnedProfile(ownerId: string, profileId: string) {
+    return this.profileRepository.findOne({
+      where: {
+        id: profileId,
+        ownerId,
+        deletedAt: IsNull(),
+      },
+    }).then((profile) => {
+      if (!profile) {
+        throw new NotFoundException('Care profile not found.');
+      }
+
+      return profile;
+    });
+  }
+
+  private async getActiveMedications(profileId: string) {
+    return this.medicationRepository.find({
+      where: {
+        profileId,
+        isActive: true,
+        deletedAt: IsNull(),
+      },
+      order: {
+        name: 'ASC',
+      },
+    });
+  }
+
+  private async ensureVisibility(profileId: string) {
+    const existing = await this.qrRepository.findOne({ where: { profileId } });
+    if (existing) {
+      if (!existing.emergencyToken) {
+        existing.emergencyToken = generateEmergencyToken();
+        return this.qrRepository.save(existing);
+      }
+
+      return existing;
+    }
+
+    return this.qrRepository.save(
+      this.qrRepository.create({
+        profileId,
+        emergencyToken: generateEmergencyToken(),
+        showAge: QR_VISIBILITY_DEFAULTS.showAge,
+        showDateOfBirth: QR_VISIBILITY_DEFAULTS.showDateOfBirth,
+        showBloodType: QR_VISIBILITY_DEFAULTS.showBloodType,
+        showMedicalConditions: QR_VISIBILITY_DEFAULTS.showMedicalConditions,
+        showAllergies: QR_VISIBILITY_DEFAULTS.showAllergies,
+        showMedications: QR_VISIBILITY_DEFAULTS.showMedications,
+        showPrescribingDoctors: QR_VISIBILITY_DEFAULTS.showPrescribingDoctors,
+        showPharmacy: QR_VISIBILITY_DEFAULTS.showPharmacy,
+        showEmergencyContactName: QR_VISIBILITY_DEFAULTS.showEmergencyContactName,
+        showEmergencyContactPhone: QR_VISIBILITY_DEFAULTS.showEmergencyContactPhone,
+        showPrimaryCareDoctor: QR_VISIBILITY_DEFAULTS.showPrimaryCareDoctor,
+        showInsurance: QR_VISIBILITY_DEFAULTS.showInsurance,
+        showPinnedNotes: QR_VISIBILITY_DEFAULTS.showPinnedNotes,
+        wellWishesEnabled: false,
+        publicSlug: null,
+        publicPageBio: null,
+      }),
+    );
+  }
+
+  private async logAudit(
+    context: QrAuditContext,
+    payload: {
+      action: string;
+      resourceType: string;
+      resourceId?: string | null;
+      profileId?: string | null;
+      metadata?: Record<string, unknown>;
+    },
+  ) {
+    await this.auditLogRepository.save(
+      this.auditLogRepository.create({
+        userId: context.userId,
+        userEmail: context.userEmail,
+        action: payload.action,
+        resourceType: payload.resourceType,
+        resourceId: payload.resourceId ?? null,
+        profileId: payload.profileId ?? null,
+        ipAddress: context.ipAddress ?? null,
+        userAgent: context.userAgent ?? null,
+        metadata: payload.metadata ?? {},
+      }),
+    );
+  }
+}

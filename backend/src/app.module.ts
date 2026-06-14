@@ -15,6 +15,7 @@ import { MedicationsModule } from './modules/medications/medications.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { PreventiveCareModule } from './modules/preventive-care/preventive-care.module';
 import { ProfilesModule } from './modules/profiles/profiles.module';
+import { QrModule } from './modules/qr/qr.module';
 import { CheckinsModule } from './modules/checkins/checkins.module';
 import { CircleModule } from './modules/circle/circle.module';
 import { SymptomsModule } from './modules/symptoms/symptoms.module';
@@ -41,6 +42,7 @@ import { VitalsModule } from './modules/vitals/vitals.module';
     CheckinsModule,
     SymptomsModule,
     PreventiveCareModule,
+    QrModule,
     TodosModule,
     VitalsModule,
     CaregiverGuideModule,

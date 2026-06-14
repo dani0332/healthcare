@@ -1,1 +1,64 @@
+import { createApi } from '@reduxjs/toolkit/query/react';
+import { axiosBaseQuery } from './axios-base-query';
+import type { QrCardRecord, QrTokenResponse, QrVisibility } from '@/types/qr';
 
+export const qrApi = createApi({
+  reducerPath: 'qrApi',
+  baseQuery: axiosBaseQuery(),
+  tagTypes: ['QrCard'],
+  endpoints: (builder) => ({
+    getQrCard: builder.query<QrCardRecord, string>({
+      query: (profileId) => ({
+        url: `/qr/${encodeURIComponent(profileId)}/card`,
+        method: 'GET',
+      }),
+      providesTags: (_result, _error, profileId) => [{ type: 'QrCard', id: profileId }],
+    }),
+    getQrVisibility: builder.query<QrVisibility, string>({
+      query: (profileId) => ({
+        url: `/qr/${encodeURIComponent(profileId)}/visibility`,
+        method: 'GET',
+      }),
+      providesTags: (_result, _error, profileId) => [{ type: 'QrCard', id: `${profileId}:visibility` }],
+    }),
+    updateQrVisibility: builder.mutation<QrVisibility, { profileId: string; data: Partial<QrVisibility> }>({
+      query: ({ profileId, data }) => ({
+        url: `/qr/${encodeURIComponent(profileId)}/visibility`,
+        method: 'PATCH',
+        data: {
+          showAge: data.show_age,
+          showDateOfBirth: data.show_date_of_birth,
+          showBloodType: data.show_blood_type,
+          showMedicalConditions: data.show_medical_conditions,
+          showAllergies: data.show_allergies,
+          showMedications: data.show_medications,
+          showPrescribingDoctors: data.show_prescribing_doctors,
+          showPharmacy: data.show_pharmacy,
+          showEmergencyContactName: data.show_emergency_contact_name,
+          showEmergencyContactPhone: data.show_emergency_contact_phone,
+          showPrimaryCareDoctor: data.show_primary_care_doctor,
+          showInsurance: data.show_insurance,
+          showPinnedNotes: data.show_pinned_notes,
+        },
+      }),
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'QrCard', id: arg.profileId },
+        { type: 'QrCard', id: `${arg.profileId}:visibility` },
+      ],
+    }),
+    regenerateQrToken: builder.mutation<QrTokenResponse, string>({
+      query: (profileId) => ({
+        url: `/qr/${encodeURIComponent(profileId)}/regenerate-token`,
+        method: 'POST',
+      }),
+      invalidatesTags: (_result, _error, profileId) => [{ type: 'QrCard', id: profileId }],
+    }),
+  }),
+});
+
+export const {
+  useGetQrCardQuery,
+  useGetQrVisibilityQuery,
+  useRegenerateQrTokenMutation,
+  useUpdateQrVisibilityMutation,
+} = qrApi;
