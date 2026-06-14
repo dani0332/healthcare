@@ -1,0 +1,25 @@
+type EmptyBillsProps = {
+  onAdd: () => void;
+};
+
+export function EmptyBills({ onAdd }: EmptyBillsProps) {
+  return (
+    <div className="rounded-xl border border-[#7BAE8A]/25 bg-white px-5 py-10 text-center shadow-sm">
+      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EBF4EE]" aria-hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7BAE8A" strokeWidth="1.75">
+          <rect x="5" y="4" width="14" height="16" rx="2" />
+          <path d="M9 9h6M9 13h4M9 17h2" strokeLinecap="round" />
+        </svg>
+      </div>
+      <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-base font-medium text-[#1a2e22]">No bills tracked</p>
+      <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#5c6d5f]">Add medical bills and insurance claims to stay on top of healthcare costs.</p>
+      <button
+        type="button"
+        onClick={onAdd}
+        className="mt-5 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#6a9e7a]"
+      >
+        Add first bill
+      </button>
+    </div>
+  );
+}

@@ -2,10 +2,12 @@ import { configureStore } from '@reduxjs/toolkit';
 import { appointmentsApi } from './api/appointmentsApi';
 import { authApi } from './api/authApi';
 import { baseApi } from './api/baseApi';
+import { billsApi } from './api/billsApi';
 import { caregiverGuideApi } from './api/caregiverGuideApi';
 import { careFeedApi } from './api/careFeedApi';
 import { circleApi } from './api/circleApi';
 import { checkinsApi } from './api/checkinsApi';
+import { contactsApi } from './api/contactsApi';
 import { documentsApi } from './api/documentsApi';
 import { medicationsApi } from './api/medicationsApi';
 import { onboardingApi } from './api/onboardingApi';
@@ -24,10 +26,12 @@ export const store = configureStore({
     [appointmentsApi.reducerPath]: appointmentsApi.reducer,
     [authApi.reducerPath]: authApi.reducer,
     [baseApi.reducerPath]: baseApi.reducer,
+    [billsApi.reducerPath]: billsApi.reducer,
     [caregiverGuideApi.reducerPath]: caregiverGuideApi.reducer,
     [careFeedApi.reducerPath]: careFeedApi.reducer,
     [circleApi.reducerPath]: circleApi.reducer,
     [checkinsApi.reducerPath]: checkinsApi.reducer,
+    [contactsApi.reducerPath]: contactsApi.reducer,
     [documentsApi.reducerPath]: documentsApi.reducer,
     [medicationsApi.reducerPath]: medicationsApi.reducer,
     [onboardingApi.reducerPath]: onboardingApi.reducer,
@@ -44,10 +48,12 @@ export const store = configureStore({
       appointmentsApi.middleware,
       authApi.middleware,
       baseApi.middleware,
+      billsApi.middleware,
       caregiverGuideApi.middleware,
       careFeedApi.middleware,
       circleApi.middleware,
       checkinsApi.middleware,
+      contactsApi.middleware,
       documentsApi.middleware,
       medicationsApi.middleware,
       onboardingApi.middleware,

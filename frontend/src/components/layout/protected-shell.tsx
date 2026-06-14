@@ -12,10 +12,12 @@ import type { ProtectedShellProps, NavItem } from '@/types/layout';
 import {
   appointmentRoutes,
   authRoutes,
+  billRoutes,
   caregiverGuideRoutes,
   careFeedRoutes,
   circleRoutes,
   checkinRoutes,
+  contactRoutes,
   documentRoutes,
   medicationRoutes,
   preventiveCareRoutes,
@@ -35,8 +37,10 @@ const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
   { href: profileRoutes.list, label: 'Profiles', hint: 'Care profiles and details' },
   { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes' },
+  { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses' },
   { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Shared updates, notes, and replies' },
   { href: checkinRoutes.list, label: 'Daily check-in', hint: 'Mood, sleep, appetite, and medication notes' },
+  { href: contactRoutes.list, label: 'Contacts', hint: 'Providers, legal contacts, and helpers' },
   { href: symptomRoutes.list, label: 'Symptoms', hint: 'Journal entries, severity, notes, and photos' },
   { href: preventiveCareRoutes.list, label: 'Preventive care', hint: 'Recurring screenings and due reminders' },
   { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads' },
@@ -92,8 +96,16 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
       return 'Appointments';
     }
 
+    if (pathname.startsWith(billRoutes.list)) {
+      return 'Bills';
+    }
+
     if (pathname.startsWith(checkinRoutes.list)) {
       return 'Daily check-in';
+    }
+
+    if (pathname.startsWith(contactRoutes.list)) {
+      return 'Contacts';
     }
 
     if (pathname.startsWith(careFeedRoutes.list)) {

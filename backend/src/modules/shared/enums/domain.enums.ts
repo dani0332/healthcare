@@ -110,6 +110,13 @@ export enum BillStatus {
   OVERDUE = 'overdue',
 }
 
+export enum ContactCategory {
+  MEDICAL = 'medical',
+  CARE_CIRCLE = 'care_circle',
+  LEGAL = 'legal',
+  GENERAL = 'general',
+}
+
 export enum CircleMemberRole {
   ADMIN = 'admin',
   EDITOR = 'editor',

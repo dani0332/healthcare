@@ -38,6 +38,9 @@ export class BillEntity {
   @Column({ type: 'text', nullable: true })
   notes!: string | null;
 
+  @Column({ name: 'paid_date', type: 'date', nullable: true })
+  paidDate!: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

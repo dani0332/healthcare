@@ -39,6 +39,26 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
       `);
 
       await this.dataSource.query(`
+        ALTER TABLE IF EXISTS "contacts"
+        ADD COLUMN IF NOT EXISTS "owner_id" uuid,
+        ADD COLUMN IF NOT EXISTS "category" varchar(40) NOT NULL DEFAULT 'general',
+        ADD COLUMN IF NOT EXISTS "first_name" varchar(120),
+        ADD COLUMN IF NOT EXISTS "last_name" varchar(120),
+        ADD COLUMN IF NOT EXISTS "organization" varchar(200),
+        ADD COLUMN IF NOT EXISTS "title" varchar(120),
+        ADD COLUMN IF NOT EXISTS "phone_alt" varchar(50),
+        ADD COLUMN IF NOT EXISTS "city" varchar(120),
+        ADD COLUMN IF NOT EXISTS "state" varchar(120),
+        ADD COLUMN IF NOT EXISTS "zip" varchar(20),
+        ADD COLUMN IF NOT EXISTS "is_favorite" boolean NOT NULL DEFAULT false
+      `);
+
+      await this.dataSource.query(`
+        ALTER TABLE IF EXISTS "bills"
+        ADD COLUMN IF NOT EXISTS "paid_date" date
+      `);
+
+      await this.dataSource.query(`
         ALTER TABLE IF EXISTS "care_circle_members"
         ADD COLUMN IF NOT EXISTS "status" varchar(20) NOT NULL DEFAULT 'pending',
         ADD COLUMN IF NOT EXISTS "invite_accepted" boolean NOT NULL DEFAULT false
@@ -215,8 +235,113 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
                        ELSE COALESCE("invite_accepted", false)
                      END';
           END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'contacts' AND column_name = 'profile_id'
+          ) THEN
+            EXECUTE 'ALTER TABLE "contacts" ALTER COLUMN "profile_id" DROP NOT NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'contacts' AND column_name = 'owner_id'
+          ) THEN
+            EXECUTE 'UPDATE "contacts" AS contact
+                     SET "owner_id" = COALESCE(contact."owner_id", profile."owner_id")
+                     FROM "care_profiles" AS profile
+                     WHERE contact."profile_id" = profile."id"
+                       AND contact."owner_id" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'contacts' AND column_name = 'first_name'
+          ) THEN
+            EXECUTE 'UPDATE "contacts"
+                     SET "first_name" = COALESCE(
+                       "first_name",
+                       NULLIF(split_part(COALESCE("name", ''''), '' '', 1), ''''),
+                       ''Contact''
+                     )
+                     WHERE "first_name" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'contacts' AND column_name = 'last_name'
+          ) THEN
+            EXECUTE 'UPDATE "contacts"
+                     SET "last_name" = COALESCE(
+                       "last_name",
+                       NULLIF(btrim(substr(COALESCE("name", ''''), length(split_part(COALESCE("name", ''''), '' '', 1)) + 1)), '''')
+                     )
+                     WHERE "last_name" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'contacts' AND column_name = 'title'
+          ) THEN
+            EXECUTE 'UPDATE "contacts"
+                     SET "title" = COALESCE("title", NULLIF("relationship", ''''))
+                     WHERE "title" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'contacts' AND column_name = 'category'
+          ) THEN
+            EXECUTE 'UPDATE "contacts"
+                     SET "category" = COALESCE(NULLIF("category", ''''), ''general'')
+                     WHERE "category" IS NULL OR "category" = ''''';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'contacts' AND column_name = 'is_favorite'
+          ) THEN
+            EXECUTE 'UPDATE "contacts"
+                     SET "is_favorite" = COALESCE("is_favorite", false)
+                     WHERE "is_favorite" IS NULL';
+          END IF;
+
+          IF EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_name = 'contacts' AND column_name = 'first_name'
+          ) THEN
+            EXECUTE 'ALTER TABLE "contacts" ALTER COLUMN "first_name" SET NOT NULL';
+          END IF;
         END
         $$;
+      `);
+
+      await this.dataSource.query(`
+        CREATE INDEX IF NOT EXISTS "IDX_contacts_owner_category_favorite"
+        ON "contacts" ("owner_id", "category", "is_favorite")
+      `);
+
+      await this.dataSource.query(`
+        CREATE INDEX IF NOT EXISTS "IDX_contacts_profile_favorite"
+        ON "contacts" ("profile_id", "is_favorite", "created_at")
+      `);
+
+      await this.dataSource.query(`
+        CREATE INDEX IF NOT EXISTS "IDX_bills_profile_due_status"
+        ON "bills" ("profile_id", "due_date", "status")
+      `);
+
+      await this.dataSource.query(`
+        CREATE INDEX IF NOT EXISTS "IDX_bills_profile_paid_date"
+        ON "bills" ("profile_id", "paid_date")
       `);
     } catch (error) {
       this.logger.error('Schema compatibility repair failed.', error instanceof Error ? error.stack : String(error));

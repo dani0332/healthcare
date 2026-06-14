@@ -1,0 +1,292 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { IsNull, Repository } from 'typeorm';
+import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { ProfilesService } from '../profiles/profiles.service';
+import { BillCategory, BillStatus } from '../shared/enums/domain.enums';
+import { CreateBillDto } from './dto/create-bill.dto';
+import { ListBillsQueryDto } from './dto/list-bills-query.dto';
+import { UpdateBillStatusDto } from './dto/update-bill-status.dto';
+import { UpdateBillDto } from './dto/update-bill.dto';
+import { BillEntity } from './entities/bill.entity';
+import { mapBillEntity } from './bills.mapper';
+
+type BillAuditContext = {
+  userId: string;
+  userEmail: string;
+  userFullName: string | null;
+  ipAddress: string | null | undefined;
+  userAgent: string | null | undefined;
+};
+
+function normalizeText(value: string | undefined | null) {
+  const trimmed = value?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : null;
+}
+
+function normalizeDateOnly(value: string, field: string) {
+  const trimmed = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    throw new BadRequestException(`${field} is invalid.`);
+  }
+
+  return trimmed;
+}
+
+function normalizeAmount(value: string | undefined | null) {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  const parsed = Number.parseFloat(trimmed);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw new BadRequestException('Please enter a valid amount, or leave it blank.');
+  }
+
+  return parsed.toFixed(2);
+}
+
+@Injectable()
+export class BillsService {
+  constructor(
+    @InjectRepository(BillEntity)
+    private readonly billRepository: Repository<BillEntity>,
+    @InjectRepository(AuditLogEntity)
+    private readonly auditLogRepository: Repository<AuditLogEntity>,
+    private readonly profilesService: ProfilesService,
+  ) {}
+
+  async listBills(ownerId: string, query: ListBillsQueryDto, context: BillAuditContext) {
+    const builder = this.billRepository
+      .createQueryBuilder('bill')
+      .leftJoin('bill.profile', 'profile')
+      .where('profile.ownerId = :ownerId', { ownerId })
+      .andWhere('bill.deletedAt IS NULL');
+
+    if (query.profileId) {
+      builder.andWhere('bill.profileId = :profileId', { profileId: query.profileId });
+    }
+
+    const bills = await builder
+      .orderBy('bill.dueDate', 'ASC')
+      .addOrderBy('bill.createdAt', 'DESC')
+      .getMany();
+
+    await this.logAudit(context, {
+      action: 'view_bills',
+      resourceType: 'bill',
+      profileId: query.profileId ?? null,
+      metadata: { count: bills.length },
+    });
+
+    return bills.map((bill) => mapBillEntity(bill));
+  }
+
+  async getBill(ownerId: string, billId: string, context: BillAuditContext) {
+    const bill = await this.requireOwnedBill(ownerId, billId);
+
+    await this.logAudit(context, {
+      action: 'view_bill',
+      resourceType: 'bill',
+      resourceId: bill.id,
+      profileId: bill.profileId,
+    });
+
+    return mapBillEntity(bill);
+  }
+
+  async createBill(ownerId: string, dto: CreateBillDto, context: BillAuditContext) {
+    await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+
+    const name = dto.name.trim();
+    if (!name) {
+      throw new BadRequestException('Please enter a bill name.');
+    }
+
+    const dueDate = normalizeDateOnly(dto.dueDate, 'dueDate');
+    const amount = normalizeAmount(dto.amount);
+    const isRecurring = Boolean(dto.isRecurring);
+    const recurrence = this.resolveRecurrence(dto.recurrence ?? null, isRecurring);
+
+    const bill = this.billRepository.create({
+      profileId: dto.profileId,
+      name,
+      category: dto.category ?? BillCategory.OTHER,
+      amount,
+      dueDate,
+      isRecurring,
+      recurrence,
+      status: BillStatus.DUE,
+      notes: normalizeText(dto.notes),
+      paidDate: null,
+    });
+
+    const saved = await this.billRepository.save(bill);
+    const hydrated = await this.requireOwnedBill(ownerId, saved.id);
+
+    await this.logAudit(context, {
+      action: 'create_bill',
+      resourceType: 'bill',
+      resourceId: hydrated.id,
+      profileId: hydrated.profileId,
+      metadata: {
+        name: hydrated.name,
+        amount,
+        dueDate,
+      },
+    });
+
+    return mapBillEntity(hydrated);
+  }
+
+  async updateBill(ownerId: string, billId: string, dto: UpdateBillDto, context: BillAuditContext) {
+    const bill = await this.requireOwnedBill(ownerId, billId);
+
+    if (dto.profileId && dto.profileId !== bill.profileId) {
+      await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+      bill.profileId = dto.profileId;
+    }
+
+    if (dto.name !== undefined) {
+      const name = dto.name.trim();
+      if (!name) {
+        throw new BadRequestException('Please enter a bill name.');
+      }
+      bill.name = name;
+    }
+
+    if (dto.category !== undefined) {
+      bill.category = dto.category;
+    }
+
+    if (dto.amount !== undefined) {
+      bill.amount = normalizeAmount(dto.amount);
+    }
+
+    if (dto.dueDate !== undefined) {
+      bill.dueDate = normalizeDateOnly(dto.dueDate, 'dueDate');
+    }
+
+    const nextRecurring = dto.isRecurring !== undefined ? dto.isRecurring : bill.isRecurring;
+    const nextRecurrenceInput = dto.recurrence !== undefined ? dto.recurrence : bill.recurrence;
+    if (dto.isRecurring !== undefined || dto.recurrence !== undefined) {
+      bill.isRecurring = Boolean(nextRecurring);
+      bill.recurrence = this.resolveRecurrence(nextRecurrenceInput ?? null, bill.isRecurring);
+    }
+
+    if (dto.notes !== undefined) {
+      bill.notes = normalizeText(dto.notes);
+    }
+
+    const saved = await this.billRepository.save(bill);
+    const hydrated = await this.requireOwnedBill(ownerId, saved.id);
+
+    await this.logAudit(context, {
+      action: 'update_bill',
+      resourceType: 'bill',
+      resourceId: hydrated.id,
+      profileId: hydrated.profileId,
+      metadata: {
+        name: hydrated.name,
+        status: hydrated.status,
+      },
+    });
+
+    return mapBillEntity(hydrated);
+  }
+
+  async updateBillStatus(ownerId: string, billId: string, dto: UpdateBillStatusDto, context: BillAuditContext) {
+    const bill = await this.requireOwnedBill(ownerId, billId);
+    bill.status = dto.status;
+    bill.paidDate = dto.status === BillStatus.PAID ? normalizeDateOnly(dto.paidDate ?? new Date().toISOString().slice(0, 10), 'paidDate') : null;
+
+    const saved = await this.billRepository.save(bill);
+
+    await this.logAudit(context, {
+      action: 'update_bill',
+      resourceType: 'bill',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: {
+        status: saved.status,
+        paidDate: saved.paidDate,
+      },
+    });
+
+    return mapBillEntity(saved);
+  }
+
+  async deleteBill(ownerId: string, billId: string, context: BillAuditContext) {
+    const bill = await this.requireOwnedBill(ownerId, billId);
+    await this.billRepository.softDelete(bill.id);
+
+    await this.logAudit(context, {
+      action: 'delete_bill',
+      resourceType: 'bill',
+      resourceId: bill.id,
+      profileId: bill.profileId,
+      metadata: { name: bill.name },
+    });
+
+    return { message: 'Bill deleted.' };
+  }
+
+  private resolveRecurrence(recurrence: BillEntity['recurrence'], isRecurring: boolean) {
+    if (!isRecurring) {
+      return null;
+    }
+
+    if (!recurrence) {
+      throw new BadRequestException('Please choose how often this bill repeats.');
+    }
+
+    return recurrence;
+  }
+
+  private async requireOwnedBill(ownerId: string, billId: string) {
+    const bill = await this.billRepository.findOne({
+      where: {
+        id: billId,
+        deletedAt: IsNull(),
+        profile: {
+          ownerId,
+        },
+      },
+      relations: {
+        profile: true,
+      },
+    });
+
+    if (!bill) {
+      throw new NotFoundException('Bill not found.');
+    }
+
+    return bill;
+  }
+
+  private async logAudit(
+    context: BillAuditContext,
+    payload: {
+      action: string;
+      resourceType: string;
+      resourceId?: string | null;
+      profileId?: string | null;
+      metadata?: Record<string, unknown>;
+    },
+  ) {
+    await this.auditLogRepository.save(
+      this.auditLogRepository.create({
+        userId: context.userId,
+        userEmail: context.userEmail,
+        action: payload.action,
+        resourceType: payload.resourceType,
+        resourceId: payload.resourceId ?? null,
+        profileId: payload.profileId ?? null,
+        ipAddress: context.ipAddress ?? null,
+        userAgent: context.userAgent ?? null,
+        metadata: payload.metadata ?? {},
+      }),
+    );
+  }
+}

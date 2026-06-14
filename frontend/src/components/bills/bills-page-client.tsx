@@ -1,0 +1,222 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useRef } from 'react';
+import { toast } from 'sonner';
+import { authRoutes, profileRoutes } from '@/lib/routes';
+import { getBillBucket, isInCalendarMonth, formatBillCurrency } from '@/lib/bills';
+import { useCreateBillMutation, useGetBillsQuery } from '@/store/api/billsApi';
+import { useGetProfilesQuery } from '@/store/api/profilesApi';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
+import { EmptyBills } from '@/components/empty-states/empty-bills';
+import { BillCard } from './bill-card';
+import { BillForm } from './bill-form';
+
+export function BillsPageClient() {
+  const dispatch = useAppDispatch();
+  const formRef = useRef<HTMLDivElement | null>(null);
+  const activeProfileId = useAppSelector(selectActiveProfileId);
+  const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
+  const [createBill, { isLoading: isCreating }] = useCreateBillMutation();
+
+  useEffect(() => {
+    if (!activeProfileId && profiles[0]) {
+      dispatch(setActiveProfileId(profiles[0].id));
+    }
+  }, [activeProfileId, dispatch, profiles]);
+
+  const activeProfile = useMemo(
+    () => profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null,
+    [activeProfileId, profiles],
+  );
+
+  const { data: bills = [], isLoading, isFetching, isError } = useGetBillsQuery(
+    activeProfile?.id
+      ? {
+          profileId: activeProfile.id,
+        }
+      : undefined,
+    {
+      skip: !activeProfile?.id,
+    },
+  );
+
+  const now = new Date();
+  const overdue = bills.filter((bill) => getBillBucket(bill, now) === 'overdue');
+  const dueSoon = bills.filter((bill) => getBillBucket(bill, now) === 'dueSoon');
+  const upcoming = bills.filter((bill) => getBillBucket(bill, now) === 'upcoming');
+  const paid = bills.filter((bill) => getBillBucket(bill, now) === 'paid');
+  const totalDueThisMonth = bills.reduce((sum, bill) => {
+    if (bill.status !== 'paid' && bill.amount != null && isInCalendarMonth(bill.due_date, now)) {
+      return sum + bill.amount;
+    }
+
+    return sum;
+  }, 0);
+  const paidThisMonthCount = paid.filter((bill) => bill.paid_date && isInCalendarMonth(bill.paid_date, now)).length;
+
+  async function handleCreateBill(data: Parameters<typeof createBill>[0]) {
+    try {
+      await createBill(data).unwrap();
+      toast.success('Bill added.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'We could not save this bill.');
+      throw error;
+    }
+  }
+
+  if (isProfilesLoading) {
+    return (
+      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+        Loading profiles...
+      </section>
+    );
+  }
+
+  if (!profiles.length) {
+    return (
+      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+        <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1a2e22]">Create a care profile first</h2>
+        <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">Bills are attached to care profiles. Create a profile first, then return here to track premiums and healthcare costs.</p>
+        <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]">
+          Create profile
+        </Link>
+      </section>
+    );
+  }
+
+  const elderName = activeProfile?.fullName?.trim() || 'This profile';
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
+        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">{elderName}&apos;s Bills</h1>
+        <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">Stay ahead of premiums, utilities, and care-related expenses in one calm place.</p>
+
+        {profiles.length > 1 ? (
+          <div className="mt-6 flex flex-wrap gap-2">
+            {profiles.map((profile) => {
+              const isActive = profile.id === activeProfile?.id;
+              return (
+                <button
+                  key={profile.id}
+                  type="button"
+                  onClick={() => dispatch(setActiveProfileId(profile.id))}
+                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                    isActive ? 'border-[#7BAE8A] bg-[#EBF4EE] text-[#2d6a4f]' : 'border-[#e8e0d8] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]'
+                  }`}
+                >
+                  {profile.fullName}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </section>
+
+      <section className="rounded-[1.75rem] border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
+          <button
+            type="button"
+            onClick={() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="inline-flex items-center justify-center rounded-lg bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
+          >
+            Add bill
+          </button>
+        </div>
+
+        {isError ? (
+          <p className="rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">We could not load bills. Please refresh and try again.</p>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-xl border border-[#7BAE8A]/30 bg-white px-4 py-4 shadow-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#45785A]">Due this month</p>
+                <p className="mt-1 text-2xl font-bold text-[#1a2e22]">{formatBillCurrency(totalDueThisMonth)}</p>
+                <p className="mt-1 text-xs text-[#5c6d5f]">Unpaid bills with a due date this month</p>
+              </div>
+              <div className="rounded-xl border border-[#c45c4a]/35 bg-[#fdf4f2] px-4 py-4 shadow-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#9b4336]">Overdue</p>
+                <p className="mt-1 text-2xl font-bold text-[#7a3d32]">{overdue.length}</p>
+                <p className="mt-1 text-xs text-[#7a3d32]">Needs attention</p>
+              </div>
+              <div className="rounded-xl border border-[#F2A97E]/40 bg-[#F2A97E]/12 px-4 py-4 shadow-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#8b4a24]">Paid this month</p>
+                <p className="mt-1 text-2xl font-bold text-[#1a2e22]">{paidThisMonthCount}</p>
+                <p className="mt-1 text-xs text-[#5c6d5f]">Bills marked paid (by paid date)</p>
+              </div>
+            </div>
+
+            <div ref={formRef} className="mt-10 rounded-xl border border-[#7BAE8A]/20 bg-white/90 p-5 shadow-sm">
+              <h2 className="text-lg font-semibold text-[#1a2e22]">Add a bill</h2>
+              <p className="mt-1 text-sm text-[#5c6d5f]">Amount is optional; you can still track due dates.</p>
+              <div className="mt-4">
+                {activeProfile ? <BillForm profileId={activeProfile.id} isSaving={isCreating} onSubmit={handleCreateBill} /> : null}
+              </div>
+            </div>
+
+            <div className="mt-10 space-y-10">
+              {isLoading || isFetching ? (
+                <div className="rounded-xl border border-[#E8E0D8] bg-white px-6 py-10 text-center text-[#5C6D5F]">Loading bills...</div>
+              ) : bills.length === 0 ? (
+                <EmptyBills onAdd={() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+              ) : (
+                <>
+                  {overdue.length > 0 ? (
+                    <section>
+                      <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-[#c45c4a]">Overdue</h2>
+                      <ul className="mt-3 space-y-3">
+                        {overdue.map((bill) => (
+                          <BillCard key={bill.id} bill={bill} variant="overdue" />
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
+                  {dueSoon.length > 0 ? (
+                    <section>
+                      <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-[#F2A97E]">Due soon (next 7 days)</h2>
+                      <ul className="mt-3 space-y-3">
+                        {dueSoon.map((bill) => (
+                          <BillCard key={bill.id} bill={bill} variant="dueSoon" />
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
+                  {upcoming.length > 0 ? (
+                    <section>
+                      <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-[#45785A]">Upcoming</h2>
+                      <ul className="mt-3 space-y-3">
+                        {upcoming.map((bill) => (
+                          <BillCard key={bill.id} bill={bill} variant="upcoming" />
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
+                  {paid.length > 0 ? (
+                    <section>
+                      <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-[#5c6d5f]">Paid</h2>
+                      <ul className="mt-3 space-y-3">
+                        {paid.map((bill) => (
+                          <BillCard key={bill.id} bill={bill} variant="paid" />
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </>
+        )}
+
+        <p className="mt-6 text-center text-sm text-[#5c6d5f]">
+          <Link href={authRoutes.dashboard} className="font-medium text-[#45785A] underline-offset-2 hover:underline">
+            Back to dashboard
+          </Link>
+        </p>
+      </section>
+    </div>
+  );
+}
