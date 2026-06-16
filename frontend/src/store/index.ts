@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { appointmentsApi } from './api/appointmentsApi';
+import { adminApi } from './api/adminApi';
 import { authApi } from './api/authApi';
 import { baseApi } from './api/baseApi';
 import { billsApi } from './api/billsApi';
@@ -15,6 +16,8 @@ import { preventiveCareApi } from './api/preventiveCareApi';
 import { profilesApi } from './api/profilesApi';
 import { qrApi } from './api/qrApi';
 import { symptomsApi } from './api/symptomsApi';
+import { subscriptionApi } from './api/subscriptionApi';
+import { searchApi } from './api/searchApi';
 import { todosApi } from './api/todosApi';
 import { vitalsApi } from './api/vitalsApi';
 import { authSlice } from './slices/authSlice';
@@ -25,6 +28,7 @@ export const store = configureStore({
     auth: authSlice.reducer,
     profile: profileSlice.reducer,
     [appointmentsApi.reducerPath]: appointmentsApi.reducer,
+    [adminApi.reducerPath]: adminApi.reducer,
     [authApi.reducerPath]: authApi.reducer,
     [baseApi.reducerPath]: baseApi.reducer,
     [billsApi.reducerPath]: billsApi.reducer,
@@ -40,6 +44,8 @@ export const store = configureStore({
     [profilesApi.reducerPath]: profilesApi.reducer,
     [qrApi.reducerPath]: qrApi.reducer,
     [symptomsApi.reducerPath]: symptomsApi.reducer,
+    [subscriptionApi.reducerPath]: subscriptionApi.reducer,
+    [searchApi.reducerPath]: searchApi.reducer,
     [todosApi.reducerPath]: todosApi.reducer,
     [vitalsApi.reducerPath]: vitalsApi.reducer,
   },
@@ -48,6 +54,7 @@ export const store = configureStore({
       serializableCheck: false,
     }).concat(
       appointmentsApi.middleware,
+      adminApi.middleware,
       authApi.middleware,
       baseApi.middleware,
       billsApi.middleware,
@@ -63,6 +70,8 @@ export const store = configureStore({
       profilesApi.middleware,
       qrApi.middleware,
       symptomsApi.middleware,
+      subscriptionApi.middleware,
+      searchApi.middleware,
       todosApi.middleware,
       vitalsApi.middleware,
     ),

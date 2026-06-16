@@ -36,6 +36,7 @@ import { BrandLogo } from './brand-logo';
 
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
+  { href: '/search', label: 'Search', hint: 'Find care records across modules' },
   { href: profileRoutes.list, label: 'Profiles', hint: 'Care profiles and details' },
   { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes' },
   { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses' },
@@ -89,6 +90,10 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
       if (pathname.match(/^\/profiles\/[^/]+\/edit$/)) return 'Edit profile';
       if (pathname.match(/^\/profiles\/[^/]+$/)) return 'Care profile';
       return 'Profiles';
+    }
+
+    if (pathname.startsWith('/search')) {
+      return 'Search';
     }
 
     if (pathname.startsWith(appointmentRoutes.list)) {

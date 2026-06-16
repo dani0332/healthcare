@@ -6,6 +6,7 @@ import { formatDisplayDate } from '@/lib/date';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthUser } from '@/store/slices/authSlice';
 import { authRoutes } from '@/lib/routes';
+import { SubscriptionSection } from '@/components/subscription/subscription-section';
 
 export function SettingsOverview() {
   const user = useAppSelector(selectAuthUser);
@@ -37,6 +38,8 @@ export function SettingsOverview() {
           ))}
         </div>
       </section>
+
+      <SubscriptionSection />
 
       <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
         <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">

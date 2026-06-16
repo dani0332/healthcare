@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { SchemaCompatibilityService } from './database/schema-compatibility.service';
 import { databaseConfig } from './config/database.config';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BillsModule } from './modules/bills/bills.module';
 import { CaregiverGuideModule } from './modules/caregiver-guide/caregiver-guide.module';
@@ -18,7 +19,9 @@ import { ProfilesModule } from './modules/profiles/profiles.module';
 import { QrModule } from './modules/qr/qr.module';
 import { CheckinsModule } from './modules/checkins/checkins.module';
 import { CircleModule } from './modules/circle/circle.module';
+import { SearchModule } from './modules/search/search.module';
 import { SymptomsModule } from './modules/symptoms/symptoms.module';
+import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 import { TodosModule } from './modules/todos/todos.module';
 import { UsersModule } from './modules/users/users.module';
 import { VitalsModule } from './modules/vitals/vitals.module';
@@ -30,6 +33,7 @@ import { VitalsModule } from './modules/vitals/vitals.module';
       envFilePath: '.env',
     }),
     TypeOrmModule.forRootAsync(databaseConfig()),
+    AdminModule,
     HealthModule,
     ProfilesModule,
     AppointmentsModule,
@@ -38,9 +42,11 @@ import { VitalsModule } from './modules/vitals/vitals.module';
     ContactsModule,
     DocumentsModule,
     CircleModule,
+    SearchModule,
     MedicationsModule,
     CheckinsModule,
     SymptomsModule,
+    SubscriptionsModule,
     PreventiveCareModule,
     QrModule,
     TodosModule,

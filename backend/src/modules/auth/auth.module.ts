@@ -31,6 +31,6 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
     LocalAuthGuard,
     JwtAuthGuard,
   ],
-  exports: [AuthService, JwtAuthGuard],
+  exports: [AuthService, AuthSessionService, JwtAuthGuard],
 })
 export class AuthModule {}
