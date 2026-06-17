@@ -19,6 +19,7 @@ type DatabaseCoreOptions = {
   entities: string[];
   subscribers: string[];
   ssl: false | { rejectUnauthorized: boolean };
+  extra: { connectionTimeoutMillis: number };
 };
 
 function useSourceRuntimeGlobs() {
@@ -27,6 +28,12 @@ function useSourceRuntimeGlobs() {
 
 function resolveGlobPattern(sourcePattern: string, distPattern: string) {
   return useSourceRuntimeGlobs() ? sourcePattern : distPattern;
+}
+
+function resolveMigrationPatterns() {
+  return useSourceRuntimeGlobs()
+    ? ['src/database/migrations/*.ts']
+    : ['dist/src/database/migrations/*.js'];
 }
 
 function normalizeDatabaseUrl(databaseUrl: string) {
@@ -140,10 +147,13 @@ function createDatabaseCoreOptions(config: ConfigLike): DatabaseCoreOptions {
     synchronize: false,
     logging: loggingEnabled,
     migrationsRun: true,
-    migrations: [resolveGlobPattern('src/database/migrations/*.ts', 'dist/database/migrations/*.js')],
+    migrations: resolveMigrationPatterns(),
     entities: [resolveGlobPattern('src/**/*.entity.ts', 'dist/**/*.entity.js')],
     subscribers: [resolveGlobPattern('src/**/*.subscriber.ts', 'dist/**/*.subscriber.js')],
     ssl: sslEnabled ? { rejectUnauthorized: false } : false,
+    extra: {
+      connectionTimeoutMillis: 30000,
+    },
   };
 }
 
@@ -153,6 +163,8 @@ export function buildDatabaseOptions(config: ConfigService): TypeOrmModuleOption
   return {
     ...rest,
     autoLoadEntities: true,
+    retryAttempts: 10,
+    retryDelay: 3000,
   };
 }
 
@@ -169,6 +181,8 @@ export async function buildDatabaseOptionsAsync(config: ConfigService): Promise<
     password: resolvedUrl ? undefined : rest.password,
     database: resolvedUrl ? undefined : rest.database,
     autoLoadEntities: true,
+    retryAttempts: 10,
+    retryDelay: 3000,
   };
 }
 

@@ -95,14 +95,14 @@ export function getEnvironment() {
     nodeEnv: process.env.NODE_ENV ?? 'development',
     port: Number(process.env.PORT ?? 4000),
     frontendUrl: resolveFrontendUrl(),
-    databaseUrl: process.env.DATABASE_URL ?? '',
-    databaseHost: process.env.DATABASE_HOST ?? '',
-    databasePort: Number(process.env.DATABASE_PORT ?? 5432),
-    databaseUsername: process.env.DATABASE_USERNAME ?? '',
-    databasePassword: process.env.DATABASE_PASSWORD ?? '',
-    databaseName: process.env.DATABASE_NAME ?? '',
-    databaseSsl: parseBoolean(process.env.DATABASE_SSL, true),
-    databaseLogging: parseBoolean(process.env.DATABASE_LOGGING, false),
+    databaseUrl: process.env.DATABASE_URL ?? process.env.DB_URL ?? '',
+    databaseHost: process.env.DATABASE_HOST ?? process.env.DB_HOST ?? '',
+    databasePort: Number(process.env.DATABASE_PORT ?? process.env.DB_PORT ?? 5432),
+    databaseUsername: process.env.DATABASE_USERNAME ?? process.env.DB_USERNAME ?? '',
+    databasePassword: process.env.DATABASE_PASSWORD ?? process.env.DB_PASSWORD ?? '',
+    databaseName: process.env.DATABASE_NAME ?? process.env.DB_NAME ?? '',
+    databaseSsl: parseBoolean(process.env.DATABASE_SSL ?? process.env.DB_SSL, true),
+    databaseLogging: parseBoolean(process.env.DATABASE_LOGGING ?? process.env.DB_LOGGING, false),
     redisUrl: process.env.REDIS_URL ?? '',
     jwtPrivateKey: readJwtKey(process.env.JWT_PRIVATE_KEY),
     jwtPublicKey: readJwtKey(process.env.JWT_PUBLIC_KEY),
@@ -137,11 +137,11 @@ export function getEnvironment() {
 }
 
 export function assertDatabaseEnvironment(config: ConfigLike = processEnvConfig) {
-  const databaseUrl = config.get<string>('DATABASE_URL') ?? '';
-  const databaseHost = config.get<string>('DATABASE_HOST') ?? '';
-  const databaseUsername = config.get<string>('DATABASE_USERNAME') ?? '';
-  const databasePassword = config.get<string>('DATABASE_PASSWORD') ?? '';
-  const databaseName = config.get<string>('DATABASE_NAME') ?? '';
+  const databaseUrl = config.get<string>('DATABASE_URL') ?? config.get<string>('DB_URL') ?? '';
+  const databaseHost = config.get<string>('DATABASE_HOST') ?? config.get<string>('DB_HOST') ?? '';
+  const databaseUsername = config.get<string>('DATABASE_USERNAME') ?? config.get<string>('DB_USERNAME') ?? '';
+  const databasePassword = config.get<string>('DATABASE_PASSWORD') ?? config.get<string>('DB_PASSWORD') ?? '';
+  const databaseName = config.get<string>('DATABASE_NAME') ?? config.get<string>('DB_NAME') ?? '';
 
   const hasUrl = databaseUrl.length > 0;
   const hasParts = databaseHost.length > 0 && databaseUsername.length > 0 && databasePassword.length > 0 && databaseName.length > 0;
