@@ -74,6 +74,20 @@ export type MedicationDose = {
   notes: string | null;
 };
 
+export type MedicationDoseHistoryRow = {
+  id: string;
+  medicationId: string;
+  profileId: string;
+  scheduledDate: string;
+  taken: boolean;
+  skipReason: string | null;
+  takenAt: string | null;
+};
+
+export type MedicationDoseHistoryResponse = {
+  doses: MedicationDoseHistoryRow[];
+};
+
 export type MedicationTodayDoseCountResponse = {
   count: number;
 };
@@ -85,4 +99,18 @@ export type MedicationTodayDosesResponse = {
 export type MedicationDoseInput = {
   takenAt: string;
   notes?: string;
+};
+
+export type MedicationInteractionWarning = {
+  medication1: string;
+  medication2: string;
+  medication1Id: string;
+  medication2Id: string;
+  severity: 'mild' | 'moderate' | 'severe';
+  description: string;
+  source: 'OpenFDA';
+};
+
+export type MedicationInteractionResponse = {
+  interactions: MedicationInteractionWarning[];
 };

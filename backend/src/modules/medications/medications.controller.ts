@@ -13,6 +13,16 @@ import { UpdateMedicationStatusDto } from './dto/update-medication-status.dto';
 import { UpdateMedicationDto } from './dto/update-medication.dto';
 import { MedicationsService } from './medications.service';
 
+type DoseHistoryQuery = {
+  profileId?: string;
+  startDate?: string;
+  endDate?: string;
+};
+
+type InteractionCheckBody = {
+  medications?: Array<{ id?: string; name?: string }>;
+};
+
 @ApiTags('medications')
 @ApiBearerAuth('access-token')
 @UseGuards(AuthGuard('jwt'))
@@ -43,6 +53,26 @@ export class MedicationsController {
   @Post('import')
   importMedications(@CurrentUser() user: AuthSessionUser, @Body() dto: ImportMedicationsDto, @Req() request: Request) {
     return this.medicationsService.importMedications(user.id, dto, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Get('dose-history')
+  getDoseHistory(@CurrentUser() user: AuthSessionUser, @Query() query: DoseHistoryQuery, @Req() request: Request) {
+    return this.medicationsService.getDoseHistory(user.id, query.profileId ?? '', query.startDate ?? '', query.endDate ?? '', {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Post('interactions')
+  checkInteractions(@CurrentUser() user: AuthSessionUser, @Body() body: InteractionCheckBody, @Req() request: Request) {
+    return this.medicationsService.checkInteractions(user.id, body.medications ?? [], {
       userId: user.id,
       userEmail: user.email,
       ipAddress: request.ip,

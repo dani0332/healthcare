@@ -4,8 +4,10 @@ import type {
   Medication,
   MedicationCreateInput,
   MedicationDoseInput,
+  MedicationDoseHistoryResponse,
   MedicationImportInput,
   MedicationImportResponse,
+  MedicationInteractionResponse,
   MedicationQuery,
   MedicationStatusInput,
   MedicationTodayDoseCountResponse,
@@ -107,6 +109,24 @@ export const medicationsApi = createApi({
       }),
       providesTags: (_result, _error, arg) => [{ type: 'Medications', id: `DOSES-${arg.medicationId}` }],
     }),
+    getDoseHistory: builder.query<MedicationDoseHistoryResponse, { profileId: string; startDate: string; endDate: string }>({
+      query: (params) => ({
+        url: '/medications/dose-history',
+        method: 'GET',
+        params,
+      }),
+      providesTags: (_result, _error, arg) => [
+        { type: 'Medications', id: 'DOSE-HISTORY' },
+        { type: 'Medications', id: `DOSE-HISTORY-${arg.profileId}` },
+      ],
+    }),
+    checkMedicationInteractions: builder.mutation<MedicationInteractionResponse, { medications: Array<{ id: string; name: string }> }>({
+      query: (body) => ({
+        url: '/medications/interactions',
+        method: 'POST',
+        data: body,
+      }),
+    }),
     recordDose: builder.mutation<{ doseId: string; takenAt: string | null }, { medicationId: string; data: MedicationDoseInput }>({
       query: ({ medicationId, data }) => ({
         url: `/medications/${encodeURIComponent(medicationId)}/doses`,
@@ -116,6 +136,8 @@ export const medicationsApi = createApi({
       invalidatesTags: (_result, _error, arg) => [
         { type: 'Medications', id: `DOSE-COUNT-${arg.medicationId}` },
         { type: 'Medications', id: `DOSES-${arg.medicationId}` },
+        { type: 'Medications', id: 'DOSE-HISTORY' },
+        { type: 'Medications', id: 'LIST' },
       ],
     }),
     undoDose: builder.mutation<{ message?: string }, { medicationId: string; doseId: string }>({
@@ -126,14 +148,18 @@ export const medicationsApi = createApi({
       invalidatesTags: (_result, _error, arg) => [
         { type: 'Medications', id: `DOSE-COUNT-${arg.medicationId}` },
         { type: 'Medications', id: `DOSES-${arg.medicationId}` },
+        { type: 'Medications', id: 'DOSE-HISTORY' },
+        { type: 'Medications', id: 'LIST' },
       ],
     }),
   }),
 });
 
 export const {
+  useCheckMedicationInteractionsMutation,
   useCreateMedicationMutation,
   useDeleteMedicationMutation,
+  useGetDoseHistoryQuery,
   useGetMedicationQuery,
   useGetMedicationsQuery,
   useGetTodayDoseCountQuery,

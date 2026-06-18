@@ -27,6 +27,16 @@ function getMaxDailyDoses(frequency: string | null) {
   return 1;
 }
 
+function getScheduledTimes(frequency: string | null): string[] {
+  if (!frequency) return [];
+  const value = frequency.toLowerCase().trim();
+  if (value === 'once daily' || value.includes('once')) return ['09:00'];
+  if (value === 'twice daily' || value === 'bid' || value.includes('twice')) return ['09:00', '21:00'];
+  if (value === 'three times daily' || value === 'tid' || value.includes('three')) return ['08:00', '14:00', '20:00'];
+  if (value === 'four times daily' || value === 'qid' || value.includes('four')) return ['08:00', '12:00', '16:00', '20:00'];
+  return [];
+}
+
 function toLocalDateTimeInput(value?: string | null) {
   const date = value ? new Date(value) : new Date();
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
@@ -51,6 +61,7 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
 
   const doses = dosesData?.doses ?? [];
   const dailyLimit = useMemo(() => getMaxDailyDoses(frequency), [frequency]);
+  const slots = useMemo(() => getScheduledTimes(frequency), [frequency]);
 
   async function submitDose(force = false) {
     try {
@@ -110,33 +121,81 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
         </button>
       </div>
 
-      <div className="mt-4 rounded-[1.25rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Today&apos;s doses</p>
-        {doses.length > 0 ? (
-          <ul className="mt-3 space-y-2">
-            {doses.map((dose, index) => (
-              <li key={dose.id} className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2">
-                <div className="flex items-center gap-2 text-sm text-[#1A2E22]">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#4A7A5C]">
-                    {index + 1}
-                  </span>
-                  <span>{formatTime(dose.takenAt)}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleUndo(dose.id)}
-                  disabled={undoState.isLoading}
-                  className="rounded-full border border-[#c45c4a]/25 bg-white px-3 py-1 text-xs font-semibold text-[#9b4336]"
-                >
-                  Delete
-                </button>
-              </li>
-            ))}
+      {slots.length > 0 ? (
+        <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] p-3">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Today&apos;s Schedule</p>
+          <ul className="space-y-2">
+            {slots.map((slotTime, index) => {
+              const dose = doses[index] ?? null;
+              const [hours, minutes] = slotTime.split(':').map(Number);
+              const slotDate = new Date();
+              slotDate.setHours(hours ?? 0, minutes ?? 0, 0, 0);
+              const label = slotDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+              const isPast = slotDate.getTime() < Date.now();
+
+              return (
+                <li key={slotTime} className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2">
+                  <div className="flex items-center gap-2.5">
+                    {dose ? (
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7BAE8A] text-[10px] font-bold text-white">OK</span>
+                    ) : (
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${isPast ? 'border-[#c45c4a] bg-[#fdf4f2]' : 'border-[#E8E0D8] bg-white'}`} />
+                    )}
+                    <div>
+                      <p className="text-sm font-medium text-[#1A2E22]">{label}</p>
+                      {dose ? (
+                        <p className="text-xs text-[#5C6D5F]">Taken at {formatTime(dose.takenAt)}</p>
+                      ) : (
+                        <p className={`text-xs ${isPast ? 'text-[#c45c4a]' : 'text-[#8A9A8D]'}`}>{isPast ? 'Missed' : 'Pending'}</p>
+                      )}
+                    </div>
+                  </div>
+                  {dose ? (
+                    <button
+                      type="button"
+                      onClick={() => handleUndo(dose.id)}
+                      disabled={undoState.isLoading}
+                      className="rounded-full border border-[#c45c4a]/30 bg-white px-2.5 py-1 text-xs font-semibold text-[#9b4336] transition hover:bg-[#fdf4f2] disabled:opacity-50"
+                    >
+                      Delete
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowModal(true)}
+                      disabled={recordState.isLoading}
+                      className="rounded-full border border-[#7BAE8A]/40 bg-white px-2.5 py-1 text-xs font-semibold text-[#45785A] transition hover:bg-[#EBF4EE] disabled:opacity-50"
+                    >
+                      Log
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
-        ) : (
-          <p className="mt-3 text-sm text-[#5c6d5f]">No dose logged yet for today.</p>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="mt-4 rounded-[1.25rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Today&apos;s doses</p>
+          {doses.length > 0 ? (
+            <ul className="mt-3 space-y-2">
+              {doses.map((dose, index) => (
+                <li key={dose.id} className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2">
+                  <div className="flex items-center gap-2 text-sm text-[#1A2E22]">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#4A7A5C]">{index + 1}</span>
+                    <span>{formatTime(dose.takenAt)}</span>
+                  </div>
+                  <button type="button" onClick={() => handleUndo(dose.id)} disabled={undoState.isLoading} className="rounded-full border border-[#c45c4a]/25 bg-white px-3 py-1 text-xs font-semibold text-[#9b4336]">
+                    Delete
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-[#5c6d5f]">No dose logged yet for today.</p>
+          )}
+        </div>
+      )}
 
       {showModal ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a2e22]/45 px-4 py-8 backdrop-blur-sm">

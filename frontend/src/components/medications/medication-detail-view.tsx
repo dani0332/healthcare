@@ -7,7 +7,9 @@ import { formatDisplayDate } from '@/lib/date';
 import { formatMedicationSchedule, getMedicationErrorMessage } from '@/lib/medications';
 import { medicationRoutes } from '@/lib/routes';
 import { useDeleteMedicationMutation, useUpdateMedicationStatusMutation } from '@/store/api/medicationsApi';
+import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
 import type { Medication } from '@/types/medications';
+import { MedicationInteractionChecker } from './medication-interaction-checker';
 import { MedicationRefillPanel } from './medication-refill-panel';
 import { MedicationDoseTracker } from './medication-dose-tracker';
 
@@ -19,6 +21,7 @@ export function MedicationDetailView({ medication }: Props) {
   const router = useRouter();
   const [deleteMedication, deleteState] = useDeleteMedicationMutation();
   const [updateStatus, statusState] = useUpdateMedicationStatusMutation();
+  const { data: activeMedications = [] } = useGetMedicationsQuery({ profileId: medication.profileId, isActive: true });
 
   async function handleDeleteMedication() {
     if (!window.confirm('Delete this medication? This action cannot be undone.')) {
@@ -149,6 +152,10 @@ export function MedicationDetailView({ medication }: Props) {
           <MedicationRefillPanel medication={medication} />
           {medication.isActive ? (
             <MedicationDoseTracker medicationId={medication.id} medicationName={medication.name} frequency={medication.frequency} />
+          ) : null}
+
+          {activeMedications.length >= 2 ? (
+            <MedicationInteractionChecker medications={activeMedications} onlyForMedicationId={medication.id} />
           ) : null}
 
           <article className="rounded-[1.75rem] border border-[#c45c4a]/20 bg-[#fdf4f2] p-6">

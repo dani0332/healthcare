@@ -21,6 +21,16 @@ type MedicationAuditContext = {
   userAgent: string | null | undefined;
 };
 
+export type InteractionWarning = {
+  medication1: string;
+  medication2: string;
+  medication1Id: string;
+  medication2Id: string;
+  severity: 'mild' | 'moderate' | 'severe';
+  description: string;
+  source: 'OpenFDA';
+};
+
 function normalizeText(value: string | undefined | null) {
   const trimmed = value?.trim();
   return trimmed && trimmed.length > 0 ? trimmed : null;
@@ -41,6 +51,35 @@ function resolveDoseDate(value?: string | null) {
 
 function resolveDoseDay(value?: string | null) {
   return resolveDoseDate(value).toISOString().slice(0, 10);
+}
+
+function extractInteractionText(result: { drug_interactions?: string[] | string } | undefined): string {
+  const raw = result?.drug_interactions;
+  if (raw == null) return '';
+  if (Array.isArray(raw)) return raw.map((item) => String(item).trim()).filter(Boolean).join('\n\n');
+  return String(raw).trim();
+}
+
+function classifySeverity(text: string): InteractionWarning['severity'] {
+  const severe = /\b(serious|severe|fatal|contraindicated|avoid|death)\b/i;
+  const moderate = /\b(caution|monitor|increase|decrease|reduce|adjust)\b/i;
+  if (severe.test(text)) return 'severe';
+  if (moderate.test(text)) return 'moderate';
+  return 'mild';
+}
+
+function nameAppearsInText(haystackLower: string, drugName: string) {
+  const clean = drugName.trim().toLowerCase();
+  if (clean.length < 2) return false;
+  if (clean.length >= 4) {
+    const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${escaped}\\b`, 'i').test(haystackLower);
+  }
+  return haystackLower.includes(clean);
+}
+
+function pairKey(first: string, second: string) {
+  return first < second ? `${first}::${second}` : `${second}::${first}`;
 }
 
 @Injectable()
@@ -389,6 +428,109 @@ export class MedicationsService {
     };
   }
 
+  async getDoseHistory(ownerId: string, profileId: string, startDate: string, endDate: string, context: MedicationAuditContext) {
+    await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+
+    const start = resolveDoseDay(startDate);
+    const end = resolveDoseDay(endDate);
+    if (start > end) {
+      throw new BadRequestException('Dose history date range is invalid.');
+    }
+
+    const rows = await this.medicationDoseRepository
+      .createQueryBuilder('dose')
+      .select(['dose.id', 'dose.medicationId', 'dose.profileId', 'dose.scheduledDate', 'dose.taken', 'dose.skipReason', 'dose.takenAt'])
+      .where('dose.profileId = :profileId', { profileId })
+      .andWhere('dose.scheduledDate >= :start', { start })
+      .andWhere('dose.scheduledDate <= :end', { end })
+      .orderBy('dose.scheduledDate', 'DESC')
+      .addOrderBy('dose.takenAt', 'ASC')
+      .getMany();
+
+    await this.logAudit(context, {
+      action: 'view_medication_dose_history',
+      resourceType: 'dose',
+      profileId,
+      metadata: { startDate: start, endDate: end, count: rows.length },
+    });
+
+    return {
+      doses: rows.map((dose) => ({
+        id: dose.id,
+        medicationId: dose.medicationId,
+        profileId: dose.profileId,
+        scheduledDate: dose.scheduledDate,
+        taken: dose.taken,
+        skipReason: dose.skipReason,
+        takenAt: dose.takenAt?.toISOString() ?? null,
+      })),
+    };
+  }
+
+  async checkInteractions(
+    ownerId: string,
+    medications: Array<{ id?: string; name?: string }>,
+    context: MedicationAuditContext,
+  ): Promise<{ interactions: InteractionWarning[] }> {
+    const requested = medications
+      .slice(0, 8)
+      .map((medication) => ({
+        id: medication.id?.trim() ?? '',
+        name: medication.name?.trim() ?? '',
+      }))
+      .filter((medication) => medication.id && medication.name);
+
+    if (requested.length < 2) {
+      return { interactions: [] };
+    }
+
+    const owned = await this.medicationRepository.find({
+      where: requested.map((medication) => ({ id: medication.id, deletedAt: IsNull(), profile: { ownerId } })),
+      relations: { profile: true },
+      select: { id: true, name: true, profileId: true },
+    });
+    const ownedById = new Map(owned.map((medication) => [medication.id, medication]));
+    const list = requested.filter((medication) => ownedById.has(medication.id));
+    const warnings: InteractionWarning[] = [];
+    const seenPairs = new Set<string>();
+
+    for (const medication of list) {
+      const interactionText = await this.fetchOpenFdaInteractionText(medication.name);
+      if (!interactionText) continue;
+
+      const lower = interactionText.toLowerCase();
+      for (const other of list) {
+        if (other.id === medication.id || !nameAppearsInText(lower, other.name)) continue;
+        const key = pairKey(medication.id, other.id);
+        if (seenPairs.has(key)) continue;
+        seenPairs.add(key);
+
+        const [first, second] =
+          medication.name.localeCompare(other.name, undefined, { sensitivity: 'base' }) <= 0
+            ? [medication, other]
+            : [other, medication];
+
+        warnings.push({
+          medication1: first.name,
+          medication2: second.name,
+          medication1Id: first.id,
+          medication2Id: second.id,
+          severity: classifySeverity(interactionText),
+          description: interactionText,
+          source: 'OpenFDA',
+        });
+      }
+    }
+
+    await this.logAudit(context, {
+      action: 'check_medication_interactions',
+      resourceType: 'medication',
+      metadata: { checkedCount: list.length, warningCount: warnings.length },
+    });
+
+    return { interactions: warnings };
+  }
+
   async recordDose(ownerId: string, medicationId: string, dto: RecordMedicationDoseDto, context: MedicationAuditContext) {
     const medication = await this.requireOwnedMedication(ownerId, medicationId);
     const takenAt = resolveDoseDate(dto.takenAt);
@@ -471,6 +613,35 @@ export class MedicationsService {
     }
 
     return medication;
+  }
+
+  private async fetchOpenFdaInteractionText(drugName: string) {
+    const clean = drugName.trim();
+    if (!clean) return '';
+
+    const candidates = [
+      `openfda.brand_name:${clean}*`,
+      `openfda.generic_name:${clean}*`,
+    ];
+    const firstWord = clean.split(/\s+/)[0];
+    if (firstWord && firstWord !== clean && firstWord.length > 2) {
+      candidates.push(`openfda.brand_name:${firstWord}*`, `openfda.generic_name:${firstWord}*`);
+    }
+
+    for (const query of candidates) {
+      try {
+        const url = `https://api.fda.gov/drug/label.json?search=${encodeURIComponent(query)}&limit=1`;
+        const response = await fetch(url, { cache: 'no-store' });
+        if (!response.ok) continue;
+        const data = (await response.json()) as { results?: Array<{ drug_interactions?: string[] | string }> };
+        const text = extractInteractionText(data.results?.[0]);
+        if (text) return text;
+      } catch {
+        return '';
+      }
+    }
+
+    return '';
   }
 
   private async logAudit(

@@ -2,8 +2,17 @@
 
 import Link from 'next/link';
 import { MedicationDoseTracker } from '@/components/medications/medication-dose-tracker';
+import {
+  addDaysYmd,
+  adherenceForDay,
+  adherenceStreakEndingOn,
+  dotClass,
+  formatLocalYmd,
+  motivationalForStreak,
+  weekDatesContaining,
+} from '@/lib/medication-adherence';
 import { medicationRoutes, profileRoutes } from '@/lib/routes';
-import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
+import { useGetDoseHistoryQuery, useGetMedicationsQuery } from '@/store/api/medicationsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
@@ -28,6 +37,21 @@ export default function MedicationsTodayPage() {
       skip: !authInitialized || !isAuthenticated || !resolvedProfileId,
     },
   );
+  const today = new Date();
+  const todayYmd = formatLocalYmd(today);
+  const week = weekDatesContaining(today);
+  const streakStart = addDaysYmd(todayYmd, -120);
+  const { data: history, isLoading: isHistoryLoading } = useGetDoseHistoryQuery(
+    resolvedProfileId ? { profileId: resolvedProfileId, startDate: streakStart, endDate: todayYmd } : { profileId: '', startDate: streakStart, endDate: todayYmd },
+    { skip: !authInitialized || !isAuthenticated || !resolvedProfileId },
+  );
+  const doses = history?.doses ?? [];
+  const medicationIds = medications.map((medication) => medication.id);
+  const allTakenToday =
+    medicationIds.length > 0 &&
+    medicationIds.every((id) => doses.find((dose) => dose.medicationId === id && dose.scheduledDate === todayYmd)?.taken === true);
+  const streak = adherenceStreakEndingOn(todayYmd, todayYmd, medicationIds, doses);
+  const message = motivationalForStreak(streak, allTakenToday);
 
   if (!resolvedProfileId || !activeProfileName) {
     return (
@@ -71,16 +95,50 @@ export default function MedicationsTodayPage() {
           We could not load today&apos;s medications right now.
         </section>
       ) : medications.length > 0 ? (
-        <section className="space-y-4">
-          {medications.map((medication) => (
-            <MedicationDoseTracker
-              key={medication.id}
-              medicationId={medication.id}
-              medicationName={medication.name}
-              frequency={medication.frequency}
-            />
-          ))}
-        </section>
+        <>
+          <section className={`rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm sm:p-6 ${allTakenToday ? 'border-[#7BAE8A]/50 ring-1 ring-[#7BAE8A]/25' : ''}`}>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-3xl" aria-hidden>{allTakenToday ? '*' : '+'}</span>
+              <div>
+                <p className={`font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium ${allTakenToday ? 'text-[#2d5c3d]' : 'text-[#1A2E22]'}`}>
+                  {medicationIds.length === 0 ? 'No medications' : `${streak} day streak`}
+                </p>
+                <p className="mt-1 text-sm text-[#5C6D5F]">{isHistoryLoading ? 'Loading adherence...' : message}</p>
+              </div>
+            </div>
+
+            <div className="mt-6">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#8A9A8D]">This week</p>
+              <div className="mt-3 flex justify-between gap-1 sm:gap-2">
+                {week.map((ymd) => {
+                  const status = adherenceForDay(ymd, todayYmd, medicationIds, doses);
+                  const date = new Date(`${ymd}T12:00:00`);
+                  const label = date.toLocaleDateString(undefined, { weekday: 'short' });
+                  return (
+                    <div key={ymd} className="flex flex-1 flex-col items-center gap-1.5">
+                      <span className="text-[10px] font-medium uppercase text-[#8A9A8D]">{label}</span>
+                      <span
+                        className={`h-3.5 w-3.5 rounded-full ${dotClass(status)}`}
+                        title={status === 'future' ? 'Upcoming' : status === 'full' ? 'All taken' : status === 'partial' ? 'Some taken' : 'None taken'}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-4">
+            {medications.map((medication) => (
+              <MedicationDoseTracker
+                key={medication.id}
+                medicationId={medication.id}
+                medicationName={medication.name}
+                frequency={medication.frequency}
+              />
+            ))}
+          </section>
+        </>
       ) : (
         <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <p className="text-sm text-[#5c6d5f]">No active medications are available for this profile yet.</p>

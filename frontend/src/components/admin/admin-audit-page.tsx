@@ -28,10 +28,6 @@ function formatDateTime(iso: string) {
   });
 }
 
-function formatAction(action: string) {
-  return action.replace(/_/g, ' ').replace(/\b\w/g, (match) => match.toUpperCase());
-}
-
 function getActionClass(action: string) {
   const prefix = action.split('_')[0] ?? '';
   return ACTION_COLORS[prefix] ?? 'bg-[#F3EEE8] text-[#5C6D5F]';
@@ -66,12 +62,12 @@ export function AdminAuditPageClient() {
         <div className="mx-auto max-w-5xl space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+              <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1A2E22]">
                 Platform Audit Log
               </h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">{total} total events across all users</p>
             </div>
-            <Link href="/admin/dashboard" className="text-sm font-semibold text-[#45785A]">Back to admin</Link>
+            <Link href="/admin" className="text-sm text-[#5C6D5F] transition-colors hover:text-[#1A2E22]">Back to admin</Link>
           </div>
 
           <form
@@ -81,9 +77,9 @@ export function AdminAuditPageClient() {
               setPage(1);
             }}
           >
-            <input value={filterEmail} onChange={(event) => setFilterEmail(event.target.value)} placeholder="Filter by email or partial email..." className="w-64 rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm outline-none" />
-            <input value={action} onChange={(event) => setAction(event.target.value)} placeholder="Filter by action..." className="w-48 rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm outline-none" />
-            <button type="submit" className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-bold text-white">Filter</button>
+            <input value={filterEmail} onChange={(event) => setFilterEmail(event.target.value)} placeholder="Filter by email or partial email..." className="w-64 rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none placeholder:text-[#5C6D5F] focus:border-[#7BAE8A]" />
+            <input value={action} onChange={(event) => setAction(event.target.value)} placeholder="Filter by action..." className="w-48 rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none placeholder:text-[#5C6D5F] focus:border-[#7BAE8A]" />
+            <button type="submit" className="rounded-xl bg-[#7BAE8A] px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90">Filter</button>
             {filterEmail || action ? (
               <button
                 type="button"
@@ -92,16 +88,16 @@ export function AdminAuditPageClient() {
                   setAction('');
                   setPage(1);
                 }}
-                className="rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]"
+                className="rounded-xl border border-[#E8E0D8] bg-white px-4 py-2 text-sm text-[#5C6D5F] transition-colors hover:bg-[#F3EEE8]"
               >
                 Clear
               </button>
             ) : null}
           </form>
 
-          {error ? <div className="rounded-lg border border-[#A32D2D]/30 bg-[#FDF0F0] px-5 py-4 text-sm text-[#A32D2D]">{getApiErrorMessage(error)}</div> : null}
+          {error ? <div className="rounded-2xl border border-[#A32D2D]/30 bg-[#FDF0F0] px-5 py-4 text-sm text-[#A32D2D]">{getApiErrorMessage(error)}</div> : null}
 
-          <div className="overflow-hidden rounded-lg border border-[#E8E0D8] bg-white">
+          <div className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -129,7 +125,7 @@ export function AdminAuditPageClient() {
                         </td>
                         <td className="px-4 py-3">
                           <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${getActionClass(log.action)}`}>
-                            {formatAction(log.action)}
+                            {log.action}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-xs text-[#5C6D5F]">
@@ -149,8 +145,8 @@ export function AdminAuditPageClient() {
               <div className="flex items-center justify-between border-t border-[#E8E0D8] px-4 py-3">
                 <p className="text-xs text-[#5C6D5F]">Page {page} of {totalPages}</p>
                 <div className="flex gap-2">
-                  <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-lg border border-[#E8E0D8] px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Previous</button>
-                  <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-lg border border-[#E8E0D8] px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Next</button>
+                  <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs text-[#5C6D5F] transition-colors hover:bg-[#F3EEE8] disabled:opacity-40">Previous</button>
+                  <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs text-[#5C6D5F] transition-colors hover:bg-[#F3EEE8] disabled:opacity-40">Next</button>
                 </div>
               </div>
             ) : null}
