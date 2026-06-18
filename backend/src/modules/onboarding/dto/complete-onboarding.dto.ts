@@ -6,4 +6,9 @@ export class CompleteOnboardingDto {
   @IsOptional()
   @IsString()
   termsVersion?: string;
+
+  @ApiPropertyOptional({ example: '/medications?profileId=profile_123&onboarding=true' })
+  @IsOptional()
+  @IsString()
+  destination?: string;
 }

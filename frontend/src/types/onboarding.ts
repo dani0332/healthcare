@@ -9,6 +9,7 @@ export type OnboardingStepKey =
   | 'profile'
   | 'health-info'
   | 'medication'
+  | 'circle'
   | 'done';
 
 export type OnboardingStateResponse = {
@@ -33,6 +34,7 @@ export type UpdateOnboardingStateInput = {
 
 export type CompleteOnboardingInput = {
   termsVersion?: string;
+  destination?: string;
 };
 
 export type CompleteOnboardingResponse = {

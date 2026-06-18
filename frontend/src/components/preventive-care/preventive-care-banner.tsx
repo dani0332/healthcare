@@ -1,6 +1,4 @@
 import Link from 'next/link';
-import { preventiveCareRoutes } from '@/lib/routes';
-
 type PreventiveCareBannerProps = {
   overdueCount: number;
   dueSoonCount: number;
@@ -13,11 +11,11 @@ export function PreventiveCareBanner({ overdueCount, dueSoonCount, profileId }: 
     return null;
   }
 
-  const href = `${preventiveCareRoutes.list}?profileId=${encodeURIComponent(profileId)}`;
+  const href = `/appointments?profileId=${encodeURIComponent(profileId)}&tab=preventive`;
 
   return (
     <div
-      className={`flex items-center justify-between gap-4 rounded-2xl border px-5 py-4 ${
+      className={`mb-[14px] flex items-center justify-between gap-4 rounded-2xl border px-5 py-4 ${
         overdueCount > 0 ? 'border-[#c45c4a]/30 bg-[#fdf4f2]' : 'border-[#F2A97E]/40 bg-[#FDF3EC]'
       }`}
     >

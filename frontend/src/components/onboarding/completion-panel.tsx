@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { formatConcernLabel } from '@/lib/onboarding';
+import { formatConcernLabel, resolvePostOnboardingDestination } from '@/lib/onboarding';
 import { useCompleteOnboardingMutation } from '@/store/api/onboardingApi';
 import { useAppDispatch } from '@/store/hooks';
 import { authSlice } from '@/store/slices/authSlice';
@@ -30,6 +30,12 @@ export function CompletionPanel() {
 
   const profileCreated = useMemo(() => searchParams.get('profile') === 'created', [searchParams]);
   const medicationCreated = useMemo(() => searchParams.get('medication') === 'created', [searchParams]);
+  const circleInvited = useMemo(() => searchParams.get('circle') === 'invited', [searchParams]);
+  const profileId = useMemo(() => searchParams.get('profileId') ?? state?.latestProfile?.id ?? null, [searchParams, state?.latestProfile?.id]);
+  const destination = useMemo(
+    () => resolvePostOnboardingDestination(state?.preferences?.primaryConcern, profileId),
+    [profileId, state?.preferences?.primaryConcern],
+  );
 
   if (isLoading || !state) {
     return <OnboardingLoadingCard />;
@@ -43,7 +49,7 @@ export function CompletionPanel() {
 
     setError(null);
     try {
-      const response = await completeOnboarding({ termsVersion: state.currentTermsVersion }).unwrap();
+      const response = await completeOnboarding({ termsVersion: state.currentTermsVersion, destination }).unwrap();
       dispatch(authSlice.actions.setSession(response.state.user));
       toast.success(response.message);
       router.replace(response.redirectTo);
@@ -55,7 +61,7 @@ export function CompletionPanel() {
 
   return (
     <OnboardingCard
-      step={6}
+      step={7}
       title="You are ready to go"
       description={`Your onboarding is almost complete. ${formatConcernLabel(state.preferences?.primaryConcern)} will be easier to manage from here.`}
       footer={
@@ -66,7 +72,7 @@ export function CompletionPanel() {
             disabled={completeMeta.isLoading}
             className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-75"
           >
-            {completeMeta.isLoading ? 'Finalizing...' : 'Go to dashboard'}
+            {completeMeta.isLoading ? 'Finalizing...' : 'Continue'}
           </button>
         </div>
       }
@@ -86,6 +92,10 @@ export function CompletionPanel() {
           <div className="flex items-center justify-between rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3">
             <span className="text-sm text-[#1A2E22]">Medication added</span>
             {statusBadge(medicationCreated || state.medicationCount > 0)}
+          </div>
+          <div className="flex items-center justify-between rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3">
+            <span className="text-sm text-[#1A2E22]">Circle member invited</span>
+            {statusBadge(circleInvited)}
           </div>
           <div className="flex items-center justify-between rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3">
             <span className="text-sm text-[#1A2E22]">Email verified</span>

@@ -17,6 +17,14 @@ function mergeCompletedSteps(existing: string[] | undefined, additions: string[]
   return Array.from(new Set([...(existing ?? []), ...additions]));
 }
 
+function isSafeInternalDestination(destination: string | undefined) {
+  if (!destination) {
+    return false;
+  }
+
+  return destination.startsWith('/') && !destination.startsWith('//') && !destination.includes('://');
+}
+
 @Injectable()
 export class OnboardingService {
   constructor(
@@ -139,10 +147,17 @@ export class OnboardingService {
     });
 
     const primaryConcern = user.preferences?.primaryConcern;
-    const redirectTo =
+    const fallbackRedirect =
       primaryConcern === 'medications' && latestProfile
-        ? `/medications?profileId=${encodeURIComponent(latestProfile.id)}`
-        : '/dashboard';
+        ? `/medications?profileId=${encodeURIComponent(latestProfile.id)}&onboarding=true`
+        : primaryConcern === 'appointments' && latestProfile
+          ? `/appointments?profileId=${encodeURIComponent(latestProfile.id)}&onboarding=true`
+          : primaryConcern === 'emergency' && latestProfile
+            ? `/qr-card?profileId=${encodeURIComponent(latestProfile.id)}&onboarding=true`
+            : primaryConcern === 'coordination' && latestProfile
+              ? `/circle?profileId=${encodeURIComponent(latestProfile.id)}&onboarding=true`
+              : '/dashboard';
+    const redirectTo = isSafeInternalDestination(dto.destination) ? dto.destination! : fallbackRedirect;
 
     return {
       message: 'Onboarding completed successfully.',

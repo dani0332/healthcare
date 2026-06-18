@@ -50,18 +50,18 @@ export function MedicationStepForm() {
   const pending = isSaving || createMedicationMeta.isLoading;
 
   function finishFlow(medicationState: 'created' | 'skipped') {
+    const circleRoute = `${onboardingRoutes.circle}?profileId=${encodeURIComponent(profileId)}&profile=created&medication=${medicationState}`;
+
     saveStateInBackground(
       {
-        currentStep: 'done',
-        lastRoute: `${onboardingRoutes.done}?profileId=${encodeURIComponent(profileId)}&medication=${medicationState}`,
+        currentStep: 'circle',
+        lastRoute: circleRoute,
         completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'medication'),
       },
       'We could not save your onboarding progress right now.',
     );
 
-    router.push(
-      `${onboardingRoutes.done}?profileId=${encodeURIComponent(profileId)}&profile=created&medication=${medicationState}`,
-    );
+    router.push(circleRoute);
   }
 
   async function handleContinue() {

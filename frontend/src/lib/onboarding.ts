@@ -10,6 +10,7 @@ export const onboardingRoutes = {
   profile: '/onboarding/profile',
   healthInfo: '/onboarding/health-info',
   medication: '/onboarding/medication',
+  circle: '/onboarding/circle',
   done: '/onboarding/done',
 } as const;
 
@@ -20,6 +21,7 @@ export const onboardingStepRouteMap: Record<OnboardingStepKey, string> = {
   profile: onboardingRoutes.profile,
   'health-info': onboardingRoutes.healthInfo,
   medication: onboardingRoutes.medication,
+  circle: onboardingRoutes.circle,
   done: onboardingRoutes.done,
 };
 
@@ -30,6 +32,7 @@ export const onboardingSteps: OnboardingStepKey[] = [
   'profile',
   'health-info',
   'medication',
+  'circle',
   'done',
 ];
 
@@ -83,8 +86,26 @@ export function resolveOnboardingResumePath(user: AuthUser | null | undefined) {
 }
 
 export function resolvePostOnboardingDestination(concern: OnboardingPrimaryConcern | null | undefined, profileId?: string | null) {
-  if (concern === 'medications' && profileId) {
-    return `/medications?profileId=${encodeURIComponent(profileId)}`;
+  if (!profileId) {
+    return '/dashboard';
+  }
+
+  const encodedProfileId = encodeURIComponent(profileId);
+
+  if (concern === 'medications') {
+    return `/medications?profileId=${encodedProfileId}&onboarding=true`;
+  }
+
+  if (concern === 'appointments') {
+    return `/appointments?profileId=${encodedProfileId}&onboarding=true`;
+  }
+
+  if (concern === 'emergency') {
+    return `/qr-card?profileId=${encodedProfileId}&onboarding=true`;
+  }
+
+  if (concern === 'coordination') {
+    return `/circle?profileId=${encodedProfileId}&onboarding=true`;
   }
 
   return '/dashboard';
