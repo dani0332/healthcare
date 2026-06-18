@@ -32,7 +32,7 @@ export function PublicCarePageClient({ slug }: Props) {
             href="/"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-[#45785A] underline-offset-2 hover:underline"
           >
-            ← Back to home
+            Back to home
           </Link>
           <div className="mt-8 rounded-2xl border border-[#E8E0D8] bg-white p-6">
             <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg font-medium text-[#1A2E22]">
@@ -101,7 +101,7 @@ export function PublicCarePageClient({ slug }: Props) {
             href="/signup"
             className="mt-3 inline-block rounded-lg bg-[#7BAE8A] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#4A7A5C]"
           >
-            Create your free care page →
+            Create your free care page
           </Link>
         </section>
       </div>

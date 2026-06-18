@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { useCreateContactMutation, useDeleteContactMutation, useGetContactsQuery, useSetContactFavoriteMutation, useUpdateContactMutation } from '@/store/api/contactsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -38,11 +39,11 @@ function ContactCard({
       <div className="flex cursor-pointer items-start justify-between gap-3 p-5" onClick={() => setExpanded((value) => !value)}>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            {contact.is_favorite ? <span className="text-[#E8B86D]">★</span> : null}
+            {contact.is_favorite ? <span className="text-xs font-semibold text-[#E8B86D]">Favorite</span> : null}
             <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg font-medium text-[#1A2E22]">{fullName}</h3>
             <CategoryBadge category={contact.category} />
           </div>
-          {contact.title || contact.organization ? <p className="mt-1 text-sm text-[#5C6D5F]">{[contact.title, contact.organization].filter(Boolean).join(' · ')}</p> : null}
+          {contact.title || contact.organization ? <p className="mt-1 text-sm text-[#5C6D5F]">{[contact.title, contact.organization].filter(Boolean).join(' - ')}</p> : null}
           {contact.phone ? (
             <a href={`tel:${contact.phone}`} onClick={(event) => event.stopPropagation()} className="mt-1 block text-sm font-medium text-[#45785A] hover:underline">
               {contact.phone}
@@ -54,7 +55,7 @@ function ContactCard({
             </a>
           ) : null}
         </div>
-        <span className={`text-[#8A9A8D] transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}>▼</span>
+        <span className={`text-[#8A9A8D] transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}>v</span>
       </div>
 
       {expanded ? (
@@ -93,7 +94,7 @@ function ContactCard({
               onClick={() => onToggleFavorite(contact.id, !contact.is_favorite)}
               className="rounded-full border border-[#E8B86D]/50 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b6a18] hover:bg-[#FEF7E8] transition-colors"
             >
-              {contact.is_favorite ? '★ Unfavorite' : '☆ Favorite'}
+              {contact.is_favorite ? 'Unfavorite' : 'Favorite'}
             </button>
             <button type="button" onClick={() => onEdit(contact)} className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] hover:bg-[#F3EEE8] transition-colors">
               Edit
@@ -109,16 +110,71 @@ function ContactCard({
 }
 
 export function ContactsPageClient() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { data: profiles = [] } = useGetProfilesQuery();
   const { data: contacts = [], isLoading, isFetching, isError } = useGetContactsQuery();
   const [createContact, { isLoading: isCreating }] = useCreateContactMutation();
   const [updateContact, { isLoading: isUpdating }] = useUpdateContactMutation();
   const [deleteContact, { isLoading: isDeleting }] = useDeleteContactMutation();
   const [setContactFavorite, { isLoading: isTogglingFavorite }] = useSetContactFavoriteMutation();
-  const [categoryFilter, setCategoryFilter] = useState<ContactCategory | null>(null);
-  const [profileFilter, setProfileFilter] = useState('');
+  const initialCategory = searchParams.get('category') as ContactCategory | null;
+  const initialProfileId = searchParams.get('profileId') ?? '';
+  const [categoryFilter, setCategoryFilter] = useState<ContactCategory | null>(
+    categories.includes(initialCategory) ? initialCategory : null,
+  );
+  const [profileFilter, setProfileFilter] = useState(initialProfileId);
   const [showForm, setShowForm] = useState(false);
   const [editingContact, setEditingContact] = useState<ContactRecord | null>(null);
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const nextCategory = searchParams.get('category') as ContactCategory | null;
+    const nextProfile = searchParams.get('profileId') ?? '';
+    setCategoryFilter(categories.includes(nextCategory) ? nextCategory : null);
+    setProfileFilter(nextProfile);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!showForm) {
+      previousFocusRef.current?.focus();
+      return;
+    }
+
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const modal = modalRef.current;
+    if (!modal) return;
+
+    const focusable = modal.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    );
+    focusable[0]?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setShowForm(false);
+        setEditingContact(null);
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    modal.addEventListener('keydown', handleKeyDown);
+    return () => modal.removeEventListener('keydown', handleKeyDown);
+  }, [showForm]);
 
   const filteredContacts = useMemo(() => {
     return contacts.filter((contact) => {
@@ -172,6 +228,15 @@ export function ContactsPageClient() {
     }
   }
 
+  function updateFilters(nextCategory: ContactCategory | null, nextProfile: string) {
+    setCategoryFilter(nextCategory);
+    setProfileFilter(nextProfile);
+    const params = new URLSearchParams();
+    if (nextCategory) params.set('category', nextCategory);
+    if (nextProfile) params.set('profileId', nextProfile);
+    router.replace(params.toString() ? `/contacts?${params.toString()}` : '/contacts', { scroll: false });
+  }
+
   return (
     <div className="space-y-6">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
@@ -201,7 +266,7 @@ export function ContactsPageClient() {
               <button
                 key={category ?? 'all'}
                 type="button"
-                onClick={() => setCategoryFilter(category)}
+                onClick={() => updateFilters(category, profileFilter)}
                 className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                   categoryFilter === category ? 'bg-[#1A2E22] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F3EEE8]'
                 }`}
@@ -220,7 +285,7 @@ export function ContactsPageClient() {
             <select
               id="contacts-profile-filter"
               value={profileFilter}
-              onChange={(event) => setProfileFilter(event.target.value)}
+              onChange={(event) => updateFilters(categoryFilter, event.target.value)}
               className="rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
             >
               <option value="">All profiles</option>
@@ -270,7 +335,7 @@ export function ContactsPageClient() {
       </section>
 
       {showForm ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-black/30 backdrop-blur-sm"
             onClick={() => {
@@ -279,7 +344,7 @@ export function ContactsPageClient() {
             }}
             aria-hidden
           />
-          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
+          <div ref={modalRef} className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
             <h2 className="mb-5 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">{editingContact ? 'Edit contact' : 'Add contact'}</h2>
             <ContactForm
               profiles={profiles}

@@ -46,7 +46,7 @@ export function getBillBucket(bill: Pick<BillRecord, 'status' | 'due_date'>, ref
 
 export function formatBillCurrency(amount: number | null) {
   if (amount == null || Number.isNaN(amount)) {
-    return '—';
+    return '-';
   }
 
   return new Intl.NumberFormat(undefined, {

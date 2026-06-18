@@ -6,11 +6,11 @@ import { useUpsertCheckinMutation } from '@/store/api/checkinsApi';
 import type { Checkin, CheckinAppetite, CheckinMood, CheckinQuality } from '@/types/checkins';
 
 const FEELINGS = [
-  { score: 1, emoji: '😢', label: 'Very low' },
-  { score: 2, emoji: '😕', label: 'Low' },
-  { score: 3, emoji: '😐', label: 'Okay' },
-  { score: 4, emoji: '🙂', label: 'Good' },
-  { score: 5, emoji: '😊', label: 'Great' },
+  { score: 1, label: 'Very low' },
+  { score: 2, label: 'Low' },
+  { score: 3, label: 'Okay' },
+  { score: 4, label: 'Good' },
+  { score: 5, label: 'Great' },
 ] as const;
 
 const MED_TOGGLES = ['Yes', 'No'] as const;
@@ -94,7 +94,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               }`}
               aria-label={item.label}
             >
-              <span aria-hidden>{item.emoji}</span>
+              <span aria-hidden>{item.score}</span>
             </button>
           ))}
         </div>

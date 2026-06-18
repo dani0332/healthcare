@@ -61,8 +61,8 @@ export function ChecklistItemCard({ item, initialChecked, onToggle }: Props) {
           <p className="mt-1 text-sm text-[#5C6D5F]">{item.explanation}</p>
           <details className="group mt-2">
             <summary className="flex list-none items-center gap-1 cursor-pointer text-xs font-medium text-[#7BAE8A] hover:text-[#4A7A5C]">
-              <span className="group-open:hidden">▸ Why this matters</span>
-              <span className="hidden group-open:inline">▾ Why this matters</span>
+              <span className="group-open:hidden">Show why this matters</span>
+              <span className="hidden group-open:inline">Hide why this matters</span>
             </summary>
             <p className="mt-2 text-xs leading-relaxed text-[#5C6D5F]">{item.whyItMatters}</p>
           </details>
@@ -79,7 +79,7 @@ export function ChecklistItemCard({ item, initialChecked, onToggle }: Props) {
               href={featureHrefs[item.kinCareFeature]}
               className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#7BAE8A] hover:text-[#4A7A5C]"
             >
-              Do this in WellunaCare →
+              Do this in WellunaCare
             </Link>
           ) : null}
         </div>

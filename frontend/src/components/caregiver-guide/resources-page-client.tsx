@@ -56,7 +56,7 @@ function ResourceCard({ resource }: { resource: CaregiverGuideResource }) {
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold text-[#1A2E22]">{resource.name}</p>
-        <span className="shrink-0 text-xs text-[#5C6D5F]">↗</span>
+        <span className="shrink-0 text-xs text-[#5C6D5F]">Open</span>
       </div>
       <p className="mt-1 text-sm text-[#5C6D5F]">{resource.description}</p>
       <div className="mt-3 rounded-xl bg-[#F3EEE8] px-3 py-2">
@@ -143,9 +143,10 @@ export function ResourcesPageClient() {
 
       <div className="rounded-2xl border border-[#E8E0D8] bg-[#faf7f3] px-5 py-4">
         <p className="text-xs leading-relaxed text-[#5C6D5F]">
-          <span className="font-semibold text-[#1A2E22]">Important:</span> This information is for general educational
-          purposes only and does not constitute legal, medical, or financial advice. Consult a qualified professional
-          before making decisions that affect your loved one&apos;s health, finances, or legal affairs.
+          <span className="font-semibold text-[#1A2E22]">Important:</span> The information on this page is for general
+          educational purposes only and does not constitute legal, medical, or financial advice. Consult a qualified
+          professional before making decisions that affect your loved one&apos;s health, finances, or legal affairs.
+          External links are provided for convenience - WellunaCare does not control or endorse linked content.
         </p>
       </div>
 
@@ -191,17 +192,17 @@ export function ResourcesPageClient() {
       </div>
 
       <div className="rounded-2xl border border-[#E8E0D8] bg-[#faf7f3] p-5">
-        <h3 className="font-display text-base text-[#1A2E22]">How to evaluate external resources</h3>
+        <h3 className="font-display text-base text-[#1A2E22]">How to Evaluate External Resources</h3>
         <div className="mt-3 space-y-2">
           {[
             { label: 'Who published it?', text: 'Prefer government agencies (.gov), established nonprofits, and academic medical centers.' },
             { label: 'When was it updated?', text: 'Medicare rules and medical guidelines change frequently. Prefer resources updated within the last 24 months.' },
             { label: 'Does it cite sources?', text: 'Credible resources cite their underlying data, studies, or official regulations.' },
             { label: 'Does it sell something?', text: 'Resources that lead to product purchases should be evaluated with extra skepticism.' },
-            { label: 'Is it specific to your state?', text: 'Many programs vary significantly by state, especially Medicaid, legal requirements, and local services.' },
+            { label: 'Is it specific to your state?', text: 'Many programs - Medicaid, legal requirements, available services - vary significantly by state.' },
           ].map(({ label, text }) => (
             <div key={label} className="flex gap-2">
-              <span className="mt-0.5 text-[#7BAE8A]">✓</span>
+              <span className="mt-0.5 text-[#7BAE8A]">OK</span>
               <p className="text-sm text-[#5C6D5F]">
                 <span className="font-medium text-[#1A2E22]">{label}</span> {text}
               </p>
@@ -209,6 +210,11 @@ export function ResourcesPageClient() {
           ))}
         </div>
       </div>
+
+      <p className="pb-4 text-center text-xs text-[#5C6D5F]">
+        2026 WellunaCare, Inc. This guide is updated periodically. Always verify information with qualified
+        professionals.
+      </p>
     </main>
   );
 }

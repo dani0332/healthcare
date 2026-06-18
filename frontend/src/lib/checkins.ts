@@ -11,15 +11,7 @@ export function moodColor(mood: string | null | undefined): string {
 }
 
 export function feelingEmoji(score: number | null | undefined) {
-  const map: Record<number, string> = {
-    1: '😢',
-    2: '😕',
-    3: '😐',
-    4: '🙂',
-    5: '😊',
-  };
-
-  return map[score ?? 3] ?? '😐';
+  return String(score ?? 3);
 }
 
 export function formatLocalDateKey(date: Date) {

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { authRoutes, profileRoutes } from '@/lib/routes';
 import { getBillBucket, isInCalendarMonth, formatBillCurrency } from '@/lib/bills';
@@ -14,21 +15,37 @@ import { BillCard } from './bill-card';
 import { BillForm } from './bill-form';
 
 export function BillsPageClient() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const formRef = useRef<HTMLDivElement | null>(null);
   const activeProfileId = useAppSelector(selectActiveProfileId);
   const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
   const [createBill, { isLoading: isCreating }] = useCreateBillMutation();
+  const queryProfileId = searchParams.get('profileId');
 
   useEffect(() => {
+    if (!profiles.length) {
+      return;
+    }
+
+    if (queryProfileId && profiles.some((profile) => profile.id === queryProfileId) && queryProfileId !== activeProfileId) {
+      dispatch(setActiveProfileId(queryProfileId));
+      return;
+    }
+
     if (!activeProfileId && profiles[0]) {
       dispatch(setActiveProfileId(profiles[0].id));
     }
-  }, [activeProfileId, dispatch, profiles]);
+  }, [activeProfileId, dispatch, profiles, queryProfileId]);
 
   const activeProfile = useMemo(
-    () => profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null,
-    [activeProfileId, profiles],
+    () =>
+      profiles.find((profile) => profile.id === activeProfileId) ??
+      profiles.find((profile) => profile.id === queryProfileId) ??
+      profiles[0] ??
+      null,
+    [activeProfileId, profiles, queryProfileId],
   );
 
   const { data: bills = [], isLoading, isFetching, isError } = useGetBillsQuery(
@@ -65,6 +82,13 @@ export function BillsPageClient() {
       throw error;
     }
   }
+
+  function handleSelectProfile(profileId: string) {
+    dispatch(setActiveProfileId(profileId));
+    router.replace(`/bills?profileId=${encodeURIComponent(profileId)}`, { scroll: false });
+  }
+
+  const addBillHref = activeProfile ? `/bills?profileId=${encodeURIComponent(activeProfile.id)}#add-bill` : '#add-bill';
 
   if (isProfilesLoading) {
     return (
@@ -103,7 +127,7 @@ export function BillsPageClient() {
                 <button
                   key={profile.id}
                   type="button"
-                  onClick={() => dispatch(setActiveProfileId(profile.id))}
+                  onClick={() => handleSelectProfile(profile.id)}
                   className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
                     isActive ? 'border-[#7BAE8A] bg-[#EBF4EE] text-[#2d6a4f]' : 'border-[#e8e0d8] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]'
                   }`}
@@ -119,13 +143,12 @@ export function BillsPageClient() {
       <section className="rounded-[1.75rem] border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
-          <button
-            type="button"
-            onClick={() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          <a
+            href={addBillHref}
             className="inline-flex items-center justify-center rounded-lg bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
           >
             Add bill
-          </button>
+          </a>
         </div>
 
         {isError ? (
@@ -150,7 +173,7 @@ export function BillsPageClient() {
               </div>
             </div>
 
-            <div ref={formRef} className="mt-10 rounded-xl border border-[#7BAE8A]/20 bg-white/90 p-5 shadow-sm">
+            <div id="add-bill" ref={formRef} className="scroll-mt-8 mt-10 rounded-xl border border-[#7BAE8A]/20 bg-white/90 p-5 shadow-sm">
               <h2 className="text-lg font-semibold text-[#1a2e22]">Add a bill</h2>
               <p className="mt-1 text-sm text-[#5c6d5f]">Amount is optional; you can still track due dates.</p>
               <div className="mt-4">
@@ -162,7 +185,7 @@ export function BillsPageClient() {
               {isLoading || isFetching ? (
                 <div className="rounded-xl border border-[#E8E0D8] bg-white px-6 py-10 text-center text-[#5C6D5F]">Loading bills...</div>
               ) : bills.length === 0 ? (
-                <EmptyBills onAdd={() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
+                <EmptyBills scrollToForm={addBillHref} />
               ) : (
                 <>
                   {overdue.length > 0 ? (

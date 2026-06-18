@@ -52,8 +52,12 @@ export function CirclePageClient() {
   }, [activeProfileId, dispatch, profiles, queryProfileId]);
 
   const activeProfile = useMemo(
-    () => profiles.find((profile) => profile.id === activeProfileId) ?? null,
-    [activeProfileId, profiles],
+    () =>
+      profiles.find((profile) => profile.id === activeProfileId) ??
+      profiles.find((profile) => profile.id === queryProfileId) ??
+      profiles[0] ??
+      null,
+    [activeProfileId, profiles, queryProfileId],
   );
 
   const { data: members = [], isFetching, isError } = useGetCircleMembersQuery(activeProfile?.id ?? '', {
@@ -161,18 +165,18 @@ export function CirclePageClient() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="font-medium text-[#1a2e22]">{member.fullName?.trim() || 'Name not set'}</p>
-                    <p className="mt-0.5 text-sm text-[#5c6d5f]">{member.email?.trim() || '—'}</p>
+                    <p className="mt-0.5 text-sm text-[#5c6d5f]">{member.email?.trim() || '-'}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${roleBadgeClass(member.role)}`}
                     >
-                      {member.role ?? '—'}
+                      {member.role ?? '-'}
                     </span>
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${statusBadgeClass(member.status)}`}
                     >
-                      {member.status ?? '—'}
+                      {member.status ?? '-'}
                     </span>
                   </div>
                 </div>

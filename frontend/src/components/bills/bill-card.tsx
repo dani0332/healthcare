@@ -17,14 +17,18 @@ export function BillCard({ bill, variant }: { bill: BillRecord; variant: BillBuc
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            {variant === 'paid' ? <span className="text-lg text-[#45785A]">✓</span> : null}
+            {variant === 'paid' ? (
+              <span className="rounded-full border border-[#7BAE8A]/35 bg-white px-2 py-0.5 text-xs font-semibold text-[#45785A]">
+                Paid
+              </span>
+            ) : null}
             <h3 className="font-semibold text-[#1a2e22]">{bill.name}</h3>
             <span className="rounded-full border border-[#F2A97E]/45 bg-[#F2A97E]/15 px-2 py-0.5 text-xs font-semibold text-[#8b4a24]">
               {BILL_CATEGORY_LABELS[bill.category]}
             </span>
             {bill.is_recurring && bill.recurrence ? (
               <span className="rounded-full border border-[#7BAE8A]/40 bg-[#7BAE8A]/12 px-2 py-0.5 text-xs font-semibold text-[#45785A]">
-                Recurring · {BILL_RECURRENCE_LABELS[bill.recurrence]}
+                Recurring - {BILL_RECURRENCE_LABELS[bill.recurrence]}
               </span>
             ) : null}
           </div>

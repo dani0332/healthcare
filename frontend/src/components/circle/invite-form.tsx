@@ -139,7 +139,7 @@ export function InviteForm({ profileId }: Props) {
         >
           {ROLE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label} — {option.description}
+              {option.label} - {option.description}
             </option>
           ))}
         </select>
@@ -157,7 +157,7 @@ export function InviteForm({ profileId }: Props) {
           {isLoading ? (
             <span className="inline-flex items-center gap-2">
               <span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden />
-              Sending…
+              Sending...
             </span>
           ) : (
             'Send invitation'

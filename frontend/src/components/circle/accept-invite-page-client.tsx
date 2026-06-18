@@ -80,7 +80,7 @@ export function AcceptInvitePageClient({ token }: Props) {
               onClick={handleAccept}
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60 sm:w-auto"
             >
-              {isAccepting ? 'Joining care circle…' : 'Accept invitation'}
+              {isAccepting ? 'Joining care circle...' : 'Accept invitation'}
             </button>
           </div>
         )}

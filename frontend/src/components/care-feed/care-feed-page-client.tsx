@@ -160,7 +160,7 @@ function ThreadedPost({
               {isNew ? <span className="h-2 w-2 rounded-full bg-[#7BAE8A]" aria-hidden /> : null}
               {node.isPinned ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF4EE] px-2 py-0.5 text-[10px] font-semibold text-[#4A7A5C]">
-                  <span aria-hidden>📌</span> Pinned
+                  <span aria-hidden>Pin</span> Pinned
                 </span>
               ) : null}
             </div>
@@ -251,7 +251,7 @@ function ThreadedPost({
                 className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60"
                 disabled={replyPending}
               >
-                {replyPending ? 'Posting…' : 'Post'}
+                {replyPending ? 'Posting...' : 'Post'}
               </button>
               <button
                 type="button"
@@ -301,7 +301,7 @@ function ThreadedPost({
                   }}
                   className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60"
                 >
-                  {editPending ? 'Saving…' : 'Save'}
+                  {editPending ? 'Saving...' : 'Save'}
                 </button>
               </div>
             </div>
@@ -376,8 +376,12 @@ export function CareFeedPageClient() {
   }, [activeProfileId, dispatch, profiles, queryProfileId]);
 
   const activeProfile = useMemo(
-    () => profiles.find((profile) => profile.id === activeProfileId) ?? null,
-    [activeProfileId, profiles],
+    () =>
+      profiles.find((profile) => profile.id === activeProfileId) ??
+      profiles.find((profile) => profile.id === queryProfileId) ??
+      profiles[0] ??
+      null,
+    [activeProfileId, profiles, queryProfileId],
   );
 
   const {
@@ -431,7 +435,7 @@ export function CareFeedPageClient() {
       }).unwrap();
 
       setComposerError(null);
-      setComposerSuccess('✓ Posted to your Care Feed');
+      setComposerSuccess('Posted to your Care Feed');
       if (composerSuccessTimerRef.current) {
         clearTimeout(composerSuccessTimerRef.current);
       }
@@ -587,7 +591,7 @@ export function CareFeedPageClient() {
 
           {pinned.length > 0 ? (
             <section className="mb-5 rounded-xl border border-[#7BAE8A]/25 bg-[#EBF4EE] p-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#4A7A5C]">📌 Pinned</p>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#4A7A5C]">Pinned</p>
               <div className="space-y-3">
                 {[...pinned]
                   .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
@@ -644,7 +648,7 @@ export function CareFeedPageClient() {
                     }}
                     className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60"
                   >
-                    {isPosting ? 'Posting…' : 'Post'}
+                    {isPosting ? 'Posting...' : 'Post'}
                   </button>
                 </div>
                 {composerSuccess ? (
