@@ -6,6 +6,7 @@ const protectedPrefixes = [
   '/dashboard',
   '/admin/dashboard',
   '/settings',
+  '/audit-log',
   '/circle',
   '/profiles',
   '/medications',

@@ -17,6 +17,9 @@ export class AuditLogEntity {
   @Column({ name: 'user_email', type: 'varchar', length: 255, nullable: true })
   userEmail!: string | null;
 
+  @Column({ name: 'user_name', type: 'varchar', length: 255, nullable: true })
+  userName!: string | null;
+
   @Column({ type: 'varchar', length: 100 })
   action!: string;
 

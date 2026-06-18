@@ -5,6 +5,7 @@ import { SchemaCompatibilityService } from './database/schema-compatibility.serv
 import { databaseConfig } from './config/database.config';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BillsModule } from './modules/bills/bills.module';
 import { CaregiverGuideModule } from './modules/caregiver-guide/caregiver-guide.module';
@@ -34,6 +35,7 @@ import { VitalsModule } from './modules/vitals/vitals.module';
     }),
     TypeOrmModule.forRootAsync(databaseConfig()),
     AdminModule,
+    AuditModule,
     HealthModule,
     ProfilesModule,
     AppointmentsModule,

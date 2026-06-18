@@ -98,6 +98,7 @@ export class CaregiverGuideService {
       this.auditLogRepository.create({
         userId: context.userId,
         userEmail: context.userEmail,
+        userName: context.userEmail,
         action: payload.action,
         resourceType: payload.resourceType,
         ipAddress: context.ipAddress ?? null,

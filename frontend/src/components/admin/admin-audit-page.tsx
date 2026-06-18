@@ -6,6 +6,18 @@ import { getApiErrorMessage } from '@/lib/api-client';
 import { useGetAdminAuditQuery } from '@/store/api/adminApi';
 import { AdminGate } from './admin-dashboard';
 
+const ACTION_COLORS: Record<string, string> = {
+  view: 'bg-[#EBF4EE] text-[#2d5c3d]',
+  create: 'bg-[#F0EEF8] text-[#4a3d7a]',
+  update: 'bg-[#FEF7E8] text-[#9b6a18]',
+  delete: 'bg-[#fdf4f2] text-[#9b4336]',
+  log: 'bg-[#EBF4EE] text-[#2d5c3d]',
+  upload: 'bg-[#F0EEF8] text-[#4a3d7a]',
+  invite: 'bg-[#FEF7E8] text-[#9b6a18]',
+  export: 'bg-[#FEF7E8] text-[#9b6a18]',
+  admin: 'bg-[#F0EEF8] text-[#4a3d7a]',
+};
+
 function formatDateTime(iso: string) {
   return new Date(iso).toLocaleString('en-US', {
     month: 'short',
@@ -14,6 +26,21 @@ function formatDateTime(iso: string) {
     minute: '2-digit',
     hour12: true,
   });
+}
+
+function formatAction(action: string) {
+  return action.replace(/_/g, ' ').replace(/\b\w/g, (match) => match.toUpperCase());
+}
+
+function getActionClass(action: string) {
+  const prefix = action.split('_')[0] ?? '';
+  return ACTION_COLORS[prefix] ?? 'bg-[#F3EEE8] text-[#5C6D5F]';
+}
+
+function truncateJson(value: Record<string, unknown> | null, maxLength = 80) {
+  if (!value || Object.keys(value).length === 0) return null;
+  const json = JSON.stringify(value);
+  return json.length > maxLength ? `${json.slice(0, maxLength)}...` : json;
 }
 
 export function AdminAuditPageClient() {
@@ -54,7 +81,7 @@ export function AdminAuditPageClient() {
               setPage(1);
             }}
           >
-            <input value={filterEmail} onChange={(event) => setFilterEmail(event.target.value)} placeholder="Filter by email..." className="w-64 rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm outline-none" />
+            <input value={filterEmail} onChange={(event) => setFilterEmail(event.target.value)} placeholder="Filter by email or partial email..." className="w-64 rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm outline-none" />
             <input value={action} onChange={(event) => setAction(event.target.value)} placeholder="Filter by action..." className="w-48 rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm outline-none" />
             <button type="submit" className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-bold text-white">Filter</button>
             {filterEmail || action ? (
@@ -94,13 +121,23 @@ export function AdminAuditPageClient() {
                       <tr key={log.id} className="hover:bg-[#F3EEE8]">
                         <td className="whitespace-nowrap px-4 py-3 text-xs text-[#5C6D5F]">{formatDateTime(log.created_at)}</td>
                         <td className="max-w-[180px] px-4 py-3 text-xs text-[#1A2E22]">
-                          <p className="truncate">{log.user_email ?? 'Unknown'}</p>
+                          <p className="truncate">{log.user_name ?? log.user_email ?? 'Unknown'}</p>
+                          {log.user_name && log.user_email && log.user_name !== log.user_email ? (
+                            <p className="truncate text-[10px] text-[#5C6D5F]">{log.user_email}</p>
+                          ) : null}
                           <p className="truncate font-mono text-[10px] text-[#5C6D5F]">{log.user_id ? `${log.user_id.slice(0, 8)}...` : '-'}</p>
                         </td>
-                        <td className="px-4 py-3"><span className="rounded-full bg-[#EBF4EE] px-2 py-0.5 text-xs font-bold text-[#2D6A4F]">{log.action}</span></td>
-                        <td className="px-4 py-3 text-xs text-[#5C6D5F]">{log.resource_type ?? '-'}</td>
+                        <td className="px-4 py-3">
+                          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${getActionClass(log.action)}`}>
+                            {formatAction(log.action)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[#5C6D5F]">
+                          <p>{log.resource_type ?? '-'}</p>
+                          {log.resource_id ? <p className="mt-1 font-mono text-[10px] text-[#8A9A8D]">{log.resource_id.slice(0, 8)}...</p> : null}
+                        </td>
                         <td className="max-w-[240px] px-4 py-3 text-xs text-[#5C6D5F]">
-                          {log.metadata ? <span className="block truncate font-mono text-[10px]">{JSON.stringify(log.metadata)}</span> : '-'}
+                          {truncateJson(log.metadata) ? <span className="block truncate font-mono text-[10px]">{truncateJson(log.metadata)}</span> : '-'}
                         </td>
                       </tr>
                     ))

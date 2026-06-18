@@ -201,6 +201,7 @@ export class SearchService {
       this.auditLogRepository.create({
         userId: context.userId,
         userEmail: context.userEmail,
+        userName: context.userEmail,
         action: 'search',
         resourceType: 'profile',
         resourceId: null,

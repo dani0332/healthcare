@@ -279,6 +279,7 @@ export class DocumentsService {
       this.auditLogRepository.create({
         userId: context.userId,
         userEmail: context.userEmail,
+        userName: context.userEmail,
         action: payload.action,
         resourceType: payload.resourceType,
         resourceId: payload.resourceId ?? null,

@@ -338,6 +338,7 @@ export class TodosService {
       this.auditLogRepository.create({
         userId: context.userId,
         userEmail: context.userEmail,
+        userName: context.userFullName ?? context.userEmail,
         action: payload.action,
         resourceType: payload.resourceType,
         resourceId: payload.resourceId ?? null,

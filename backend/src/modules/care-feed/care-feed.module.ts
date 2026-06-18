@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { JwtModule } from '@nestjs/jwt';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { ProfilesModule } from '../profiles/profiles.module';
@@ -8,6 +9,8 @@ import { QrVisibilityEntity } from '../qr/entities/qr-visibility.entity';
 import { WellWishEntity } from '../well-wishes/entities/well-wish.entity';
 import { CareFeedController } from './care-feed.controller';
 import { CareFeedService } from './care-feed.service';
+import { CareFeedWebSocketGateway } from './care-feed-websocket.gateway';
+import { CareFeedWebSocketService } from './care-feed-websocket.service';
 import { CareFeedNoteEntity } from './entities/care-feed-note.entity';
 
 @Module({
@@ -21,9 +24,10 @@ import { CareFeedNoteEntity } from './entities/care-feed-note.entity';
       AuditLogEntity,
     ]),
     ProfilesModule,
+    JwtModule,
   ],
   controllers: [CareFeedController],
-  providers: [CareFeedService],
-  exports: [CareFeedService],
+  providers: [CareFeedService, CareFeedWebSocketGateway, CareFeedWebSocketService],
+  exports: [CareFeedService, CareFeedWebSocketService],
 })
 export class CareFeedModule {}

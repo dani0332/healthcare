@@ -266,6 +266,7 @@ export class AdminService {
       this.auditLogRepository.create({
         userId: context.userId,
         userEmail: context.userEmail,
+        userName: context.userEmail,
         action,
         resourceType: 'admin',
         resourceId: null,

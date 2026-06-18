@@ -299,7 +299,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
             disabled={busy}
             className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy ? 'Saving…' : mode === 'create' ? 'Save appointment' : 'Update appointment'}
+            {busy ? 'Saving...' : mode === 'create' ? 'Save appointment' : 'Update appointment'}
           </button>
         </div>
       </div>

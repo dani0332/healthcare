@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { AppointmentForm } from '@/components/appointments/appointment-form';
 import { appointmentRoutes, profileRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -9,16 +10,20 @@ import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/aut
 import { selectActiveProfile, selectActiveProfileId } from '@/store/slices/profileSlice';
 
 export default function NewAppointmentPage() {
+  const searchParams = useSearchParams();
   const authInitialized = useAppSelector(selectAuthInitialized);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const activeProfileId = useAppSelector(selectActiveProfileId);
   const activeProfile = useAppSelector(selectActiveProfile);
+  const queryProfileId = searchParams.get('profileId');
   const { data: profiles, isLoading } = useGetProfilesQuery(undefined, {
     skip: !authInitialized || !isAuthenticated,
   });
 
-  const resolvedProfileId = activeProfileId ?? profiles?.[0]?.id ?? null;
-  const resolvedProfileName = activeProfile?.label ?? profiles?.find((profile) => profile.id === resolvedProfileId)?.fullName ?? null;
+  const queryProfile = profiles?.find((profile) => profile.id === queryProfileId);
+  const activeStoreProfile = profiles?.find((profile) => profile.id === activeProfileId);
+  const resolvedProfileId = queryProfile?.id ?? activeStoreProfile?.id ?? profiles?.[0]?.id ?? null;
+  const resolvedProfileName = queryProfile?.fullName ?? activeProfile?.label ?? profiles?.find((profile) => profile.id === resolvedProfileId)?.fullName ?? null;
 
   if (!isLoading && !resolvedProfileId) {
     return (

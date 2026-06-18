@@ -127,7 +127,7 @@ export function AppointmentDetailView({ appointment }: Props) {
               disabled={deleteState.isLoading}
               className="mt-4 rounded-full border border-[#c45c4a]/30 bg-white px-4 py-2 text-sm font-semibold text-[#9b4336] transition hover:bg-[#fff7f5] disabled:opacity-60"
             >
-              {deleteState.isLoading ? 'Deleting…' : 'Delete appointment'}
+              {deleteState.isLoading ? 'Deleting...' : 'Delete appointment'}
             </button>
           </article>
         </div>

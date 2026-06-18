@@ -32,6 +32,7 @@ export type AdminAuditLogEntry = {
   metadata: Record<string, unknown> | null;
   created_at: string;
   user_email?: string | null;
+  user_name?: string | null;
 };
 
 export type AdminUsersResponse = {

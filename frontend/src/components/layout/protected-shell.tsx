@@ -11,6 +11,7 @@ import { selectAuthInitialized, selectAuthStatus, selectAuthUser, selectIsAuthen
 import type { ProtectedShellProps, NavItem } from '@/types/layout';
 import {
   appointmentRoutes,
+  auditRoutes,
   authRoutes,
   billRoutes,
   caregiverGuideRoutes,
@@ -53,6 +54,7 @@ const navItems: NavItem[] = [
   { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning' },
   { href: vitalRoutes.list, label: 'Vitals', hint: 'Trends, readings, and recent entries' },
   { href: authRoutes.settings, label: 'Settings', hint: 'Profile and preferences' },
+  { href: auditRoutes.list, label: 'Audit Log', hint: 'Account action history and HIPAA trail' },
 ];
 
 export function ProtectedShell({ children }: ProtectedShellProps) {
@@ -163,6 +165,10 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
 
     if (pathname.startsWith(authRoutes.settings)) {
       return 'Account settings';
+    }
+
+    if (pathname.startsWith(auditRoutes.list)) {
+      return 'Audit Log';
     }
 
     return 'Dashboard';

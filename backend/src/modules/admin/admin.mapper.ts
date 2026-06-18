@@ -27,6 +27,7 @@ export type AdminAuditLogEntry = {
   metadata: Record<string, unknown> | null;
   created_at: string;
   user_email?: string | null;
+  user_name?: string | null;
 };
 
 export function mapAdminUser(
@@ -61,5 +62,6 @@ export function mapAuditLog(log: AuditLogEntity): AdminAuditLogEntry {
     metadata: log.metadata ?? {},
     created_at: log.createdAt.toISOString(),
     user_email: log.userEmail,
+    user_name: log.userName,
   };
 }
