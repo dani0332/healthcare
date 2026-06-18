@@ -18,6 +18,15 @@ export type UserPreferences = {
   updatedAt?: string;
 };
 
+export type NotificationPreferenceKey =
+  | 'notify_medication_reminders'
+  | 'notify_refill_alerts'
+  | 'notify_appointment_reminders'
+  | 'notify_bill_alerts'
+  | 'notify_checkin_reminder';
+
+export type NotificationPreferences = Record<NotificationPreferenceKey, boolean>;
+
 export type UserGuideProgress = {
   id?: string;
   userId?: string;

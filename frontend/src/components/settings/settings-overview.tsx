@@ -7,6 +7,7 @@ import { useAppSelector } from '@/store/hooks';
 import { selectAuthUser } from '@/store/slices/authSlice';
 import { auditRoutes, authRoutes } from '@/lib/routes';
 import { SubscriptionSection } from '@/components/subscription/subscription-section';
+import { NotificationsForm } from './notifications-form';
 
 export function SettingsOverview() {
   const user = useAppSelector(selectAuthUser);
@@ -40,6 +41,19 @@ export function SettingsOverview() {
       </section>
 
       <SubscriptionSection />
+
+      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Notifications</p>
+        <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
+          Reminder preferences
+        </h3>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5c6d5f]">
+          Choose which care reminders WellunaCare should send for medications, refills, appointments, bills, and check-ins.
+        </p>
+        <div className="mt-6">
+          <NotificationsForm />
+        </div>
+      </section>
 
       <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
         <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">

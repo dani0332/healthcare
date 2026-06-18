@@ -20,6 +20,7 @@ import { symptomsApi } from './api/symptomsApi';
 import { subscriptionApi } from './api/subscriptionApi';
 import { searchApi } from './api/searchApi';
 import { todosApi } from './api/todosApi';
+import { usersApi } from './api/usersApi';
 import { vitalsApi } from './api/vitalsApi';
 import { authSlice } from './slices/authSlice';
 import { profileSlice } from './slices/profileSlice';
@@ -49,6 +50,7 @@ export const store = configureStore({
     [subscriptionApi.reducerPath]: subscriptionApi.reducer,
     [searchApi.reducerPath]: searchApi.reducer,
     [todosApi.reducerPath]: todosApi.reducer,
+    [usersApi.reducerPath]: usersApi.reducer,
     [vitalsApi.reducerPath]: vitalsApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
@@ -76,6 +78,7 @@ export const store = configureStore({
       subscriptionApi.middleware,
       searchApi.middleware,
       todosApi.middleware,
+      usersApi.middleware,
       vitalsApi.middleware,
     ),
   devTools: process.env.NODE_ENV !== 'production',
