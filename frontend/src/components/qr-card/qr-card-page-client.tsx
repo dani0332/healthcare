@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { authRoutes } from '@/lib/routes';
 import { formatQrDate } from '@/lib/qr-card';
 import { getApiErrorMessage } from '@/lib/api-client';
+import { ProfileSelectorNav } from '@/components/shared/profile-selector';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useGetQrCardQuery, useRegenerateQrTokenMutation } from '@/store/api/qrApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -20,19 +21,23 @@ export function QrCardPageClient() {
   const dispatch = useAppDispatch();
   const searchParams = useSearchParams();
   const activeProfileId = useAppSelector(selectActiveProfileId);
+  const queryProfileId = searchParams.get('profileId');
   const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
   const [previewVisibility, setPreviewVisibility] = useState<QrVisibility | null>(null);
   const [regenerateQrToken, { isLoading: isRegenerating }] = useRegenerateQrTokenMutation();
 
   useEffect(() => {
-    if (!activeProfileId && profiles[0]) {
-      dispatch(setActiveProfileId(profiles[0].id));
+    const queryProfile = profiles.find((profile) => profile.id === queryProfileId);
+    const nextProfile = queryProfile ?? profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null;
+
+    if (nextProfile && nextProfile.id !== activeProfileId) {
+      dispatch(setActiveProfileId(nextProfile.id));
     }
-  }, [activeProfileId, dispatch, profiles]);
+  }, [activeProfileId, dispatch, profiles, queryProfileId]);
 
   const activeProfile = useMemo(
-    () => profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null,
-    [activeProfileId, profiles],
+    () => profiles.find((profile) => profile.id === queryProfileId) ?? profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null,
+    [activeProfileId, profiles, queryProfileId],
   );
 
   const { data: qrCard, isLoading, isFetching, isError, refetch } = useGetQrCardQuery(activeProfile?.id ?? '', {
@@ -102,22 +107,15 @@ export function QrCardPageClient() {
         ) : null}
 
         {profiles.length > 1 ? (
-          <div className="mt-6 flex flex-wrap gap-2">
-            {profiles.map((profile) => {
-              const isActive = profile.id === activeProfile?.id;
-              return (
-                <button
-                  key={profile.id}
-                  type="button"
-                  onClick={() => dispatch(setActiveProfileId(profile.id))}
-                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                    isActive ? 'border-[#7BAE8A] bg-[#EBF4EE] text-[#2d6a4f]' : 'border-[#e8e0d8] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]'
-                  }`}
-                >
-                  {profile.fullName}
-                </button>
-              );
-            })}
+          <div className="mt-6">
+            <ProfileSelectorNav
+              profiles={profiles.map((profile) => ({
+                id: profile.id,
+                full_name: profile.fullName,
+                date_of_birth: profile.dateOfBirth,
+              }))}
+              selectedProfileId={activeProfile?.id ?? ''}
+            />
           </div>
         ) : null}
       </section>

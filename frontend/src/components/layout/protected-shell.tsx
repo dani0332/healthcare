@@ -34,6 +34,7 @@ import { SidebarNav } from './sidebar-nav';
 import { MobileNav } from './mobile-nav';
 import { SessionTimeoutController } from './session-timeout-controller';
 import { BrandLogo } from './brand-logo';
+import { SearchBar } from '@/components/search/search-bar';
 
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
@@ -196,6 +197,10 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
           <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
 
           <div className="mt-8">
+            <SearchBar />
+          </div>
+
+          <div className="mt-6">
             {isResolvingSession ? (
               <div className="rounded-[1.35rem] border border-[#e8e0d8] bg-white/90 p-4 text-sm text-[#5c6d5f] shadow-[0_16px_30px_rgba(26,46,34,0.06)]">
                 Restoring your secure session...

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { EmptySymptoms } from '@/components/empty-states/empty-symptoms';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { authRoutes, profileRoutes } from '@/lib/routes';
+import { authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
 import { useAppSelector } from '@/store/hooks';
 import { useDeleteSymptomMutation, useGetSymptomsQuery } from '@/store/api/symptomsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -213,14 +213,22 @@ export function SymptomsPageClient() {
       {resolvedProfileId ? <SymptomForm profileId={resolvedProfileId} /> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => openSymptomReport(profileName, flatRows)}
-          disabled={flatRows.length === 0}
-          className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-50"
-        >
-          Doctor visit report (symptoms)
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`${reportRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId ?? '')}`}
+            className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]"
+          >
+            Generate report (all health)
+          </Link>
+          <button
+            type="button"
+            onClick={() => openSymptomReport(profileName, flatRows)}
+            disabled={flatRows.length === 0}
+            className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-50"
+          >
+            Doctor visit report (symptoms)
+          </button>
+        </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <label className="text-sm font-medium text-[#2d4a38]" htmlFor="symptoms-filter">

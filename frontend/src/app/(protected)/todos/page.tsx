@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { TodoCard } from '@/components/todos/todo-card';
 import { profileRoutes, todoRoutes } from '@/lib/routes';
-import { TODO_PRIORITY_LABELS, TODO_STATUS_LABELS } from '@/lib/todos';
+import { getTodoErrorMessage, TODO_PRIORITY_LABELS, TODO_STATUS_LABELS } from '@/lib/todos';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
-import { useGetOverdueTodoCountQuery, useGetTodosQuery } from '@/store/api/todosApi';
+import { useDeleteTodoMutation, useGetOverdueTodoCountQuery, useGetTodosQuery, useUpdateTodoMutation } from '@/store/api/todosApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
 import { selectActiveProfile, selectActiveProfileId } from '@/store/slices/profileSlice';
@@ -35,6 +36,8 @@ export default function TodosPage() {
   const [statusFilter, setStatusFilter] = useState<'' | TodoStatus>('');
   const [priorityFilter, setPriorityFilter] = useState<'' | TodoPriority>('');
   const [overdueOnly, setOverdueOnly] = useState(false);
+  const [updateTodo, updateState] = useUpdateTodoMutation();
+  const [deleteTodo, deleteState] = useDeleteTodoMutation();
 
   const { data: profiles, isLoading: isProfilesLoading } = useGetProfilesQuery(undefined, {
     skip: !authInitialized || !isAuthenticated,
@@ -74,16 +77,37 @@ export default function TodosPage() {
   const assignedCount = todos?.filter((todo) => Boolean(todo.assignedToName)).length ?? 0;
   const overdueCount = overdueData?.count ?? 0;
 
+  async function handleStatusChange(todoId: string, status: TodoStatus) {
+    try {
+      await updateTodo({ todoId, data: { status } }).unwrap();
+      toast.success('Task updated.');
+    } catch (error) {
+      toast.error(getTodoErrorMessage(error, 'Could not update this task.'));
+    }
+  }
+
+  async function handleDelete(todoId: string) {
+    if (!window.confirm('Delete this task?')) return;
+
+    try {
+      await deleteTodo(todoId).unwrap();
+      toast.success('Task deleted.');
+    } catch (error) {
+      toast.error(getTodoErrorMessage(error, 'Could not delete this task.'));
+    }
+  }
+
   return (
     <div className="space-y-6">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22] sm:text-4xl">
-              Tasks & follow-up
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
+            <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22] sm:text-4xl">
+              To-Dos
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-7 text-[#5c6d5f]">
-              Keep caregiver tasks, due dates, and next steps in one secure workflow for the currently active care profile.
+              Coordinate tasks across your care circle.
             </p>
             {activeProfileName ? <p className="mt-3 text-sm font-medium text-[#4A7A5C]">Active profile: {activeProfileName}</p> : null}
           </div>
@@ -150,11 +174,36 @@ export default function TodosPage() {
 
           {overdueCount > 0 ? (
             <section className="rounded-[1.5rem] border border-[#c45c4a]/25 bg-[#fdf4f2] px-5 py-4 text-sm text-[#7a3d32] shadow-[0_18px_40px_rgba(26,46,34,0.06)]">
-              {overdueCount} task{overdueCount === 1 ? '' : 's'} past the due date still need attention for this profile.
+              Warning: {overdueCount} overdue task{overdueCount === 1 ? '' : 's'} need review and updates.
             </section>
           ) : null}
 
           <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-5 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2">
+                {STATUS_FILTERS.map((option) => (
+                  <button
+                    key={option.label}
+                    type="button"
+                    onClick={() => setStatusFilter(option.value)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      statusFilter === option.value
+                        ? 'bg-[#1A2E22] text-white'
+                        : 'border border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F3EEE8]'
+                    }`}
+                  >
+                    {option.value ? option.label : 'All'}
+                  </button>
+                ))}
+              </div>
+              <Link
+                href={todoRoutes.create}
+                className="inline-flex items-center gap-1.5 rounded-2xl bg-[#F2A97E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:opacity-95"
+              >
+                + Add task
+              </Link>
+            </div>
+
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               <div>
                 <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-status-filter">
@@ -231,9 +280,14 @@ export default function TodosPage() {
               We could not load tasks right now.
             </section>
           ) : todos && todos.length > 0 ? (
-            <section className="grid gap-4 xl:grid-cols-2">
+            <section className="mx-auto grid max-w-3xl gap-3">
               {todos.map((todo) => (
-                <TodoCard key={todo.id} todo={todo} />
+                <TodoCard
+                  key={todo.id}
+                  todo={todo}
+                  onDelete={deleteState.isLoading ? undefined : handleDelete}
+                  onStatusChange={updateState.isLoading ? undefined : handleStatusChange}
+                />
               ))}
             </section>
           ) : (

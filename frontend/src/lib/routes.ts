@@ -35,6 +35,7 @@ export const authRoutes = {
   adminDashboard: '/admin/dashboard',
   settings: '/settings',
   auditLog: '/audit-log',
+  report: '/report',
   acceptInvite: '/accept-invite',
 } as const;
 
@@ -200,4 +201,8 @@ export const vitalRoutes = {
 
 export const auditRoutes = {
   list: authRoutes.auditLog,
+} as const;
+
+export const reportRoutes = {
+  list: authRoutes.report,
 } as const;

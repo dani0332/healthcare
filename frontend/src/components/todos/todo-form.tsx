@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { getTodoErrorMessage, TODO_PRIORITY_LABELS, TODO_STATUS_LABELS } from '@/lib/todos';
 import { todoRoutes } from '@/lib/routes';
+import { useGetCircleMembersQuery } from '@/store/api/circleApi';
 import { useCreateTodoMutation, useUpdateTodoMutation } from '@/store/api/todosApi';
 import type { Todo, TodoPriority, TodoStatus } from '@/types/todos';
 
@@ -74,6 +75,7 @@ export function TodoForm({ mode, profileId, profileName, todo }: Props) {
   const router = useRouter();
   const [createTodo, createState] = useCreateTodoMutation();
   const [updateTodo, updateState] = useUpdateTodoMutation();
+  const { data: circleMembers = [] } = useGetCircleMembersQuery(profileId, { skip: !profileId });
   const [state, setState] = useState<TodoEditorState>(() => buildInitialState(todo));
 
   const busy = createState.isLoading || updateState.isLoading;
@@ -123,6 +125,18 @@ export function TodoForm({ mode, profileId, profileName, todo }: Props) {
 
   function setField<K extends keyof TodoEditorState>(key: K, value: TodoEditorState[K]) {
     setState((current) => ({ ...current, [key]: value }));
+  }
+
+  function handleMemberSelect(value: string) {
+    if (!value) {
+      setState((current) => ({ ...current, assignedToName: '', assignedToEmail: '' }));
+      return;
+    }
+
+    const member = circleMembers.find((item) => item.email === value);
+    if (member) {
+      setState((current) => ({ ...current, assignedToName: member.fullName, assignedToEmail: member.email }));
+    }
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -268,6 +282,33 @@ export function TodoForm({ mode, profileId, profileName, todo }: Props) {
 
       <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
         <SectionTitle title="Assignment & timing" description="Record who owns the task and when it should be done." />
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assigned-member">
+            Assign to
+          </label>
+          {circleMembers.length > 0 ? (
+            <select
+              id="todo-assigned-member"
+              value={state.assignedToEmail}
+              onChange={(event) => handleMemberSelect(event.target.value)}
+              className={fieldClass}
+            >
+              <option value="">Unassigned</option>
+              {circleMembers
+                .filter((member) => member.status === 'active')
+                .map((member) => (
+                  <option key={member.id} value={member.email}>
+                    {member.fullName} ({member.email})
+                  </option>
+                ))}
+            </select>
+          ) : (
+            <p className="rounded-2xl border border-[#E8E0D8] bg-[#F3EEE8] px-4 py-3 text-sm text-[#8A9A8D]">
+              No care circle members yet. Invite members from the Care Circle page.
+            </p>
+          )}
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

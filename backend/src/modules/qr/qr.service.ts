@@ -107,8 +107,8 @@ export class QrService {
 
     return {
       emergency_token: saved.emergencyToken,
-      emergency_path: `/emergency/${encodeURIComponent(saved.emergencyToken)}`,
-      qr_url: `${this.env.frontendUrl}/emergency/${encodeURIComponent(saved.emergencyToken)}`,
+      emergency_path: `/api/emergency/${encodeURIComponent(saved.emergencyToken)}`,
+      qr_url: `${this.env.frontendUrl}/api/emergency/${encodeURIComponent(saved.emergencyToken)}`,
     };
   }
 
@@ -124,7 +124,7 @@ export class QrService {
       resourceId: visibility.id,
     });
 
-    const emergencyPath = `/emergency/${encodeURIComponent(visibility.emergencyToken)}`;
+    const emergencyPath = `/api/emergency/${encodeURIComponent(visibility.emergencyToken)}`;
 
     return {
       profile_id: profile.id,
