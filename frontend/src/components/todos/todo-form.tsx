@@ -320,7 +320,7 @@ export function TodoForm({ mode, profileId, profileName, todo }: Props) {
               value={state.assignedToName}
               onChange={(event) => setField('assignedToName', event.target.value)}
               className={fieldClass}
-              placeholder="e.g. Fatima Khan"
+              placeholder="e.g. Care coordinator"
             />
           </div>
           <div>

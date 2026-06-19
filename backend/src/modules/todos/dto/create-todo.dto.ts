@@ -35,7 +35,7 @@ export class CreateTodoDto {
   @MaxLength(255)
   assignedToEmail?: string;
 
-  @ApiPropertyOptional({ example: 'Fatima Khan' })
+  @ApiPropertyOptional({ example: 'Care coordinator' })
   @IsOptional()
   @IsString()
   @MaxLength(200)

@@ -13,7 +13,7 @@ import {
 import { BloodType, CareProfileGender, CareProfileRelationship, CareSituation } from '../../shared/enums/domain.enums';
 
 export class CreateCareProfileDto {
-  @ApiProperty({ example: 'Fatima Khan' })
+  @ApiProperty({ example: 'Alex Morgan' })
   @IsString()
   @MinLength(2)
   @MaxLength(200)

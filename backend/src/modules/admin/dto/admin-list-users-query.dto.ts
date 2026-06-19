@@ -3,7 +3,7 @@ import { IsOptional, IsString, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class AdminListUsersQueryDto {
-  @ApiPropertyOptional({ example: 'fatima@example.com' })
+  @ApiPropertyOptional({ example: 'caregiver@example.com' })
   @IsOptional()
   @IsString()
   search?: string;

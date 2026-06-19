@@ -16,7 +16,7 @@ export class AdminAuditQueryDto {
   @Max(100)
   limit?: number = 50;
 
-  @ApiPropertyOptional({ example: 'fatima@example.com' })
+  @ApiPropertyOptional({ example: 'caregiver@example.com' })
   @IsOptional()
   @IsString()
   filterEmail?: string;

@@ -3,7 +3,7 @@ import { IsEmail, IsIn, IsString, MaxLength } from 'class-validator';
 import { AUTH_LOGIN_PORTALS } from '../auth.constants';
 
 export class LoginDto {
-  @ApiProperty({ example: 'fatima@example.com' })
+  @ApiProperty({ example: 'caregiver@example.com' })
   @IsEmail()
   email!: string;
 

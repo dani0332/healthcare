@@ -185,7 +185,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
             label="Full name"
             type="text"
             autoComplete="name"
-            placeholder="Fatima Khan"
+            placeholder="Your full name"
             error={formState.errors.fullName?.message as string | undefined}
             register={register}
           />
