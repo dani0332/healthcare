@@ -27,7 +27,7 @@ export class DocumentEntity {
   @Column({ name: 'file_path', type: 'varchar', length: 1000 })
   filePath!: string;
 
-  @Column({ name: 'storage_provider', type: 'varchar', length: 100, default: 'cloudinary_private' })
+  @Column({ name: 'storage_provider', type: 'varchar', length: 100, default: 'aws_s3_private' })
   storageProvider!: string;
 
   @Column({ name: 'file_size', type: 'bigint', nullable: true })

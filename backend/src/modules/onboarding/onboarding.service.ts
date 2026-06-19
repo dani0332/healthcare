@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { getEnvironment } from '../../config/environment';
-import { CloudinaryService } from '../cloudinary/cloudinary.service';
+import { S3StorageService } from '../storage/storage.service';
 import { MedicationEntity } from '../medications/entities/medication.entity';
 import { mapCareProfileEntity } from '../profiles/profiles.mapper';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
@@ -33,7 +33,7 @@ export class OnboardingService {
     private readonly profilesRepository: Repository<CareProfileEntity>,
     @InjectRepository(MedicationEntity)
     private readonly medicationsRepository: Repository<MedicationEntity>,
-    private readonly cloudinaryService: CloudinaryService,
+    private readonly storageService: S3StorageService,
   ) {}
 
   async getState(userId: string) {
@@ -77,7 +77,7 @@ export class OnboardingService {
       guideProgress: user.guideProgress,
       currentTermsVersion,
       hasAcceptedCurrentTerms,
-      latestProfile: latestProfile ? mapCareProfileEntity(latestProfile, this.cloudinaryService) : null,
+      latestProfile: latestProfile ? mapCareProfileEntity(latestProfile, this.storageService) : null,
       profileCount,
       medicationCount,
     };

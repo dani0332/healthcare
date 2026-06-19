@@ -7,12 +7,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { CareProfileGender, CareProfileRelationship, CareSituation, BloodType } from '../shared/enums/domain.enums';
-import { CloudinaryService } from '../cloudinary/cloudinary.service';
+import { S3StorageService } from '../storage/storage.service';
 import { CareProfileEntity } from './entities/care-profile.entity';
 import { CreateCareProfileDto } from './dto/create-care-profile.dto';
 import { UpdateCareProfileDto } from './dto/update-care-profile.dto';
 import { CareProfileResponse, ProfileAuditContext } from './types/profiles.types';
-import { CloudinaryUploadFile } from '../cloudinary/types';
+import { StorageUploadFile } from '../storage/types';
 import { mapCareProfileEntity } from './profiles.mapper';
 
 function normalizeText(value: string | undefined | null) {
@@ -37,7 +37,7 @@ export class ProfilesService {
     private readonly profileRepository: Repository<CareProfileEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
-    private readonly photoStorage: CloudinaryService,
+    private readonly photoStorage: S3StorageService,
   ) {}
 
   async listProfiles(ownerId: string, context: ProfileAuditContext): Promise<CareProfileResponse[]> {
@@ -244,7 +244,7 @@ export class ProfilesService {
   async uploadProfilePhoto(
     ownerId: string,
     profileId: string,
-    file: CloudinaryUploadFile,
+    file: StorageUploadFile,
     context: ProfileAuditContext,
   ): Promise<CareProfileResponse> {
     const profile = await this.requireOwnedProfile(ownerId, profileId);

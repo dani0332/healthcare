@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
-import { CloudinaryModule } from '../cloudinary/cloudinary.module';
 import { ProfilesModule } from '../profiles/profiles.module';
+import { StorageModule } from '../storage/storage.module';
 import { SymptomJournalEntryEntity } from './entities/symptom-journal-entry.entity';
 import { SymptomsController } from './symptoms.controller';
 import { SymptomsService } from './symptoms.service';
@@ -11,7 +11,7 @@ import { SymptomsService } from './symptoms.service';
   imports: [
     TypeOrmModule.forFeature([SymptomJournalEntryEntity, AuditLogEntity]),
     ProfilesModule,
-    CloudinaryModule,
+    StorageModule,
   ],
   controllers: [SymptomsController],
   providers: [SymptomsService],

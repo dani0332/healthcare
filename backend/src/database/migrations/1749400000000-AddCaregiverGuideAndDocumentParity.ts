@@ -14,7 +14,7 @@ export class AddCaregiverGuideAndDocumentParity1749400000000 implements Migratio
       ADD COLUMN IF NOT EXISTS "file_path" varchar(1000),
       ADD COLUMN IF NOT EXISTS "file_type" varchar(100),
       ADD COLUMN IF NOT EXISTS "file_size" bigint,
-      ADD COLUMN IF NOT EXISTS "storage_provider" varchar(100) NOT NULL DEFAULT 'cloudinary_private',
+      ADD COLUMN IF NOT EXISTS "storage_provider" varchar(100) NOT NULL DEFAULT 'aws_s3_private',
       ADD COLUMN IF NOT EXISTS "original_filename" varchar(300),
       ADD COLUMN IF NOT EXISTS "file_extension" varchar(20)
     `);

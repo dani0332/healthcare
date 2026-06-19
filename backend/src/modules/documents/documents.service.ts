@@ -6,11 +6,11 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
-import { CloudinaryService } from '../cloudinary/cloudinary.service';
-import { BufferedUploadFile } from '../cloudinary/types';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { DocumentCategory } from '../shared/enums/domain.enums';
+import { S3StorageService } from '../storage/storage.service';
+import { BufferedUploadFile } from '../storage/types';
 import { DocumentResponse, mapDocumentEntity } from './documents.mapper';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
@@ -30,7 +30,7 @@ const ALLOWED_SIGNATURES: Record<string, number[][]> = {
 };
 const SUSPICIOUS_TEXT_PATTERNS = ['<script', '<html', '<iframe', '<?php', 'javascript:', 'data:text/html'];
 const PRIVATE_DOWNLOAD_TTL_SECONDS = 300;
-const STORAGE_PROVIDER = 'cloudinary_private';
+const STORAGE_PROVIDER = 'aws_s3_private';
 
 type DocumentsAuditContext = {
   userId: string;
@@ -63,7 +63,7 @@ export class DocumentsService {
     private readonly profileRepository: Repository<CareProfileEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
-    private readonly cloudinaryService: CloudinaryService,
+    private readonly storageService: S3StorageService,
   ) {}
 
   async listDocuments(
@@ -106,7 +106,7 @@ export class DocumentsService {
     const profile = await this.requireOwnedProfile(ownerId, dto.profileId);
     this.validateDocumentFile(file);
 
-    if (!this.cloudinaryService.isConfigured()) {
+    if (!this.storageService.isConfigured()) {
       throw new ServiceUnavailableException('Document storage is not configured.');
     }
 
@@ -114,7 +114,7 @@ export class DocumentsService {
     const fileExtension = getFileExtension(file);
     const publicIdPrefix = `document-${profile.id}`;
 
-    const uploadResult = await this.cloudinaryService.uploadPrivateRawFile(
+    const uploadResult = await this.storageService.uploadPrivateRawFile(
       {
         ...file,
         originalname: safeOriginalName,
@@ -162,7 +162,7 @@ export class DocumentsService {
     }
 
     const expiresAt = new Date(Date.now() + PRIVATE_DOWNLOAD_TTL_SECONDS * 1000);
-    const downloadUrl = this.cloudinaryService.buildPrivateRawDownloadUrl(
+    const downloadUrl = this.storageService.buildPrivateRawDownloadUrl(
       document.filePath,
       document.fileExtension,
       document.originalFilename ?? document.name,
@@ -185,7 +185,7 @@ export class DocumentsService {
   async deleteDocument(ownerId: string, documentId: string, context: DocumentsAuditContext) {
     const document = await this.requireOwnedDocument(ownerId, documentId);
 
-    await this.cloudinaryService.destroyRawFile(document.filePath);
+    await this.storageService.destroyRawFile(document.filePath);
     await this.documentRepository.softDelete(document.id);
 
     await this.logAudit(context, {

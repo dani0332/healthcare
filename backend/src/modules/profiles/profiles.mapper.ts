@@ -1,5 +1,5 @@
 import { CareProfileEntity } from './entities/care-profile.entity';
-import { CloudinaryService } from '../cloudinary/cloudinary.service';
+import { S3StorageService } from '../storage/storage.service';
 import { CareProfileResponse } from './types/profiles.types';
 
 function normalizeArray(values: string[] | null | undefined) {
@@ -8,7 +8,7 @@ function normalizeArray(values: string[] | null | undefined) {
 
 export function mapCareProfileEntity(
   profile: CareProfileEntity,
-  photoStorage?: CloudinaryService,
+  photoStorage?: S3StorageService,
 ): CareProfileResponse {
   const photoUrl = profile.photoKey ? photoStorage?.buildImageUrl(profile.photoKey) ?? null : null;
 

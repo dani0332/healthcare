@@ -58,10 +58,12 @@ function describeDatabaseTarget(dataSource: DataSource) {
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const environment = getEnvironment();
-  const app = await NestFactory.create(AppModule, { cors: false });
+  const app = await NestFactory.create(AppModule, { cors: false, rawBody: true });
   const publicBaseUrl = describePublicBaseUrl(environment.port);
 
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', {
+    exclude: [{ path: 'subscriptions/webhook', method: RequestMethod.POST }],
+  });
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.use(helmet());
   app.use(compression());

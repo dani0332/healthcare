@@ -18,7 +18,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
-import { BufferedUploadFile } from '../cloudinary/types';
+import { BufferedUploadFile } from '../storage/types';
 import { CreateSymptomDto } from './dto/create-symptom.dto';
 import { ListSymptomsQueryDto } from './dto/list-symptoms-query.dto';
 import { UpdateSymptomDto } from './dto/update-symptom.dto';

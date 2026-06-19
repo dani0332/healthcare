@@ -13,6 +13,8 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
     }
 
     try {
+      await this.dataSource.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+
       await this.dataSource.query(`
         ALTER TABLE IF EXISTS "user_guide_progress"
         ADD COLUMN IF NOT EXISTS "completed_items" jsonb NOT NULL DEFAULT '[]'::jsonb
@@ -123,7 +125,7 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
         ADD COLUMN IF NOT EXISTS "file_path" varchar(1000),
         ADD COLUMN IF NOT EXISTS "file_type" varchar(100),
         ADD COLUMN IF NOT EXISTS "file_size" bigint,
-        ADD COLUMN IF NOT EXISTS "storage_provider" varchar(100) NOT NULL DEFAULT 'cloudinary_private',
+        ADD COLUMN IF NOT EXISTS "storage_provider" varchar(100) NOT NULL DEFAULT 'aws_s3_private',
         ADD COLUMN IF NOT EXISTS "original_filename" varchar(300),
         ADD COLUMN IF NOT EXISTS "file_extension" varchar(20)
       `);
@@ -163,7 +165,7 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
             WHERE table_name = 'documents' AND column_name = 's3_bucket'
           ) THEN
             EXECUTE 'UPDATE "documents"
-                     SET "s3_bucket" = COALESCE("s3_bucket", "storage_provider", ''cloudinary_private'')
+                     SET "s3_bucket" = COALESCE("s3_bucket", "storage_provider", ''aws_s3_private'')
                      WHERE "s3_bucket" IS NULL';
           END IF;
 
@@ -342,6 +344,50 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
       await this.dataSource.query(`
         CREATE INDEX IF NOT EXISTS "IDX_bills_profile_paid_date"
         ON "bills" ("profile_id", "paid_date")
+      `);
+
+      await this.dataSource.query(`
+        CREATE TABLE IF NOT EXISTS "ai_conversations" (
+          "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+          "profile_id" uuid NOT NULL,
+          "user_id" uuid NOT NULL,
+          "role" varchar(20) NOT NULL,
+          "content" text NOT NULL,
+          "created_at" timestamptz NOT NULL DEFAULT now(),
+          CONSTRAINT "PK_ai_conversations_id" PRIMARY KEY ("id")
+        )
+      `);
+
+      await this.dataSource.query(`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint WHERE conname = 'FK_ai_conversations_profile'
+          ) THEN
+            ALTER TABLE "ai_conversations"
+            ADD CONSTRAINT "FK_ai_conversations_profile"
+            FOREIGN KEY ("profile_id") REFERENCES "care_profiles"("id") ON DELETE CASCADE;
+          END IF;
+
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint WHERE conname = 'FK_ai_conversations_user'
+          ) THEN
+            ALTER TABLE "ai_conversations"
+            ADD CONSTRAINT "FK_ai_conversations_user"
+            FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;
+          END IF;
+        END
+        $$;
+      `);
+
+      await this.dataSource.query(`
+        CREATE INDEX IF NOT EXISTS "IDX_ai_conversations_user_role_created"
+        ON "ai_conversations" ("user_id", "role", "created_at")
+      `);
+
+      await this.dataSource.query(`
+        CREATE INDEX IF NOT EXISTS "IDX_ai_conversations_profile_created"
+        ON "ai_conversations" ("profile_id", "created_at")
       `);
     } catch (error) {
       this.logger.error('Schema compatibility repair failed.', error instanceof Error ? error.stack : String(error));

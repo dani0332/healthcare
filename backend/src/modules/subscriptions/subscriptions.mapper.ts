@@ -1,6 +1,7 @@
 import { SubscriptionStatus } from '../shared/enums/domain.enums';
 import { UserEntity } from '../users/entities/user.entity';
 import { UserPlan } from '../users/entities/user.enums';
+import { BillingPeriod } from './dto/update-subscription.dto';
 import { SubscriptionEntity } from './entities/subscription.entity';
 import { getSubscriptionPlanDefinition, SUBSCRIPTION_PLANS } from './subscription-plans';
 
@@ -35,6 +36,25 @@ function toIso(value: Date | null | undefined) {
   return value ? value.toISOString() : null;
 }
 
+function getBillingPeriod(priceId: string | null | undefined): BillingPeriod | null {
+  if (!priceId) return null;
+  if (
+    priceId === process.env.STRIPE_SOLO_ANNUAL_PRICE_ID ||
+    priceId === process.env.STRIPE_DUO_ANNUAL_PRICE_ID ||
+    priceId === process.env.STRIPE_FAMILY_ANNUAL_PRICE_ID
+  ) {
+    return BillingPeriod.ANNUAL;
+  }
+  if (
+    priceId === process.env.STRIPE_SOLO_MONTHLY_PRICE_ID ||
+    priceId === process.env.STRIPE_DUO_MONTHLY_PRICE_ID ||
+    priceId === process.env.STRIPE_FAMILY_MONTHLY_PRICE_ID
+  ) {
+    return BillingPeriod.MONTHLY;
+  }
+  return null;
+}
+
 export function mapSubscriptionPlan(plan: (typeof SUBSCRIPTION_PLANS)[number]): SubscriptionPlanResponse {
   return {
     key: plan.key,
@@ -62,7 +82,7 @@ export function mapSubscriptionEntity(subscription: SubscriptionEntity | null, u
     id: subscription?.id ?? null,
     plan,
     status,
-    billing_period: null,
+    billing_period: getBillingPeriod(subscription?.stripePriceId),
     next_billing_date: currentPeriodEnd ? currentPeriodEnd.toISOString() : null,
     trial_ends_at: toIso(subscription?.trialEndsAt),
     current_period_start: toIso(subscription?.currentPeriodStart),

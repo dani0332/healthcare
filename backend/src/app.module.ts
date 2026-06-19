@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SchemaCompatibilityService } from './database/schema-compatibility.service';
 import { databaseConfig } from './config/database.config';
+import { AiModule } from './modules/ai/ai.module';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { AuditModule } from './modules/audit/audit.module';
@@ -35,6 +36,7 @@ import { VitalsModule } from './modules/vitals/vitals.module';
     }),
     TypeOrmModule.forRootAsync(databaseConfig()),
     AdminModule,
+    AiModule,
     AuditModule,
     HealthModule,
     ProfilesModule,

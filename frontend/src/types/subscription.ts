@@ -35,3 +35,13 @@ export type SubscriptionUpdateInput = {
   plan: SubscriptionPlanKey;
   billingPeriod?: BillingPeriod;
 };
+
+export type CreateCheckoutSessionInput = {
+  plan: Exclude<SubscriptionPlanKey, 'essential'>;
+  billingPeriod: BillingPeriod;
+};
+
+export type CreateCheckoutSessionResponse = {
+  clientSecret: string;
+  sessionId: string;
+};

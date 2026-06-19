@@ -1,12 +1,15 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { getEnvironment } from '../../config/environment';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { SubscriptionStatus } from '../shared/enums/domain.enums';
 import { UserEntity } from '../users/entities/user.entity';
 import { UserPlan } from '../users/entities/user.enums';
+import { CreateCheckoutSessionDto } from './dto/create-checkout-session.dto';
 import { SubscriptionEntity } from './entities/subscription.entity';
-import { UpdateSubscriptionDto } from './dto/update-subscription.dto';
+import { BillingPeriod, UpdateSubscriptionDto } from './dto/update-subscription.dto';
 import { mapSubscriptionEntity, mapSubscriptionPlans } from './subscriptions.mapper';
 
 type SubscriptionAuditContext = {
@@ -15,6 +18,31 @@ type SubscriptionAuditContext = {
   userFullName: string | null;
   ipAddress: string | null | undefined;
   userAgent: string | null | undefined;
+};
+
+type StripeCheckoutSession = {
+  id: string;
+  client_secret: string | null;
+  customer: string | null;
+  subscription: string | null;
+  metadata?: Record<string, string>;
+};
+
+type StripeSubscription = {
+  id: string;
+  customer: string;
+  status: string;
+  cancel_at_period_end?: boolean;
+  current_period_start?: number;
+  current_period_end?: number;
+  trial_end?: number | null;
+  metadata?: Record<string, string>;
+  items?: { data?: Array<{ price?: { id?: string; recurring?: { interval?: string } } }> };
+};
+
+type StripeEvent = {
+  type: string;
+  data: { object: unknown };
 };
 
 @Injectable()
@@ -30,6 +58,47 @@ export class SubscriptionsService {
 
   getPlans() {
     return mapSubscriptionPlans();
+  }
+
+  async createEmbeddedCheckoutSession(userId: string, userEmail: string, dto: CreateCheckoutSessionDto, context: SubscriptionAuditContext) {
+    if (dto.plan === UserPlan.ESSENTIAL) {
+      throw new BadRequestException('The Essential plan does not require checkout.');
+    }
+
+    const { user } = await this.loadUserAndSubscription(userId);
+    const priceId = this.getPriceId(dto.plan, dto.billingPeriod);
+    const customerId = await this.ensureStripeCustomer(user, userEmail);
+    const env = getEnvironment();
+    const returnUrl = `${env.frontendUrl.replace(/\/+$/, '')}/settings?billing=return&session_id={CHECKOUT_SESSION_ID}`;
+
+    const body = new URLSearchParams();
+    body.set('mode', 'subscription');
+    body.set('ui_mode', 'embedded');
+    body.set('customer', customerId);
+    body.set('line_items[0][price]', priceId);
+    body.set('line_items[0][quantity]', '1');
+    body.set('return_url', returnUrl);
+    body.set('metadata[userId]', userId);
+    body.set('metadata[plan]', dto.plan);
+    body.set('metadata[billingPeriod]', dto.billingPeriod);
+    body.set('subscription_data[metadata][userId]', userId);
+    body.set('subscription_data[metadata][plan]', dto.plan);
+    body.set('subscription_data[metadata][billingPeriod]', dto.billingPeriod);
+    body.set('allow_promotion_codes', 'true');
+
+    const session = await this.stripeRequest<StripeCheckoutSession>('POST', '/checkout/sessions', body);
+    if (!session.client_secret) {
+      throw new InternalServerErrorException('Stripe did not return an embedded checkout client secret.');
+    }
+
+    await this.logAudit(context, {
+      action: 'create_checkout_session',
+      resourceType: 'subscription',
+      resourceId: null,
+      metadata: { plan: dto.plan, billingPeriod: dto.billingPeriod, priceId, stripeSessionId: session.id },
+    });
+
+    return { clientSecret: session.client_secret, sessionId: session.id };
   }
 
   async getCurrentSubscription(userId: string, context: SubscriptionAuditContext) {
@@ -114,10 +183,213 @@ export class SubscriptionsService {
     return mapSubscriptionEntity(saved, user);
   }
 
+  async handleWebhook(rawBody: Buffer | undefined, signature: string | undefined) {
+    if (!rawBody || !signature) {
+      throw new UnauthorizedException('Missing Stripe webhook signature.');
+    }
+
+    const event = this.verifyWebhookEvent(rawBody, signature);
+
+    if (event.type === 'checkout.session.completed') {
+      await this.handleCheckoutCompleted(event.data.object as StripeCheckoutSession);
+      return { received: true };
+    }
+
+    if (event.type.startsWith('customer.subscription.')) {
+      await this.syncStripeSubscription(event.data.object as StripeSubscription);
+      return { received: true };
+    }
+
+    if (event.type === 'invoice.payment_failed') {
+      await this.markInvoiceSubscription(event.data.object, SubscriptionStatus.PAST_DUE);
+      return { received: true };
+    }
+
+    if (event.type === 'invoice.payment_succeeded') {
+      await this.markInvoiceSubscription(event.data.object, SubscriptionStatus.ACTIVE);
+      return { received: true };
+    }
+
+    return { received: true };
+  }
+
   private addDays(date: Date, days: number) {
     const next = new Date(date);
     next.setUTCDate(next.getUTCDate() + days);
     return next;
+  }
+
+  private getPriceId(plan: UserPlan, billingPeriod: BillingPeriod) {
+    const env = getEnvironment();
+    const prices: Record<string, string> = {
+      [`${UserPlan.SOLO}:${BillingPeriod.MONTHLY}`]: env.stripeSoloMonthlyPriceId,
+      [`${UserPlan.SOLO}:${BillingPeriod.ANNUAL}`]: env.stripeSoloAnnualPriceId,
+      [`${UserPlan.DUO}:${BillingPeriod.MONTHLY}`]: env.stripeDuoMonthlyPriceId,
+      [`${UserPlan.DUO}:${BillingPeriod.ANNUAL}`]: env.stripeDuoAnnualPriceId,
+      [`${UserPlan.FAMILY}:${BillingPeriod.MONTHLY}`]: env.stripeFamilyMonthlyPriceId,
+      [`${UserPlan.FAMILY}:${BillingPeriod.ANNUAL}`]: env.stripeFamilyAnnualPriceId,
+    };
+
+    const priceId = prices[`${plan}:${billingPeriod}`];
+    if (!priceId) {
+      throw new BadRequestException('Stripe price is not configured for this plan.');
+    }
+    return priceId;
+  }
+
+  private getPlanForPriceId(priceId: string | null | undefined) {
+    if (!priceId) return UserPlan.ESSENTIAL;
+    const env = getEnvironment();
+    const mapping: Record<string, UserPlan> = {
+      [env.stripeSoloMonthlyPriceId]: UserPlan.SOLO,
+      [env.stripeSoloAnnualPriceId]: UserPlan.SOLO,
+      [env.stripeDuoMonthlyPriceId]: UserPlan.DUO,
+      [env.stripeDuoAnnualPriceId]: UserPlan.DUO,
+      [env.stripeFamilyMonthlyPriceId]: UserPlan.FAMILY,
+      [env.stripeFamilyAnnualPriceId]: UserPlan.FAMILY,
+    };
+    return mapping[priceId] ?? UserPlan.ESSENTIAL;
+  }
+
+  private toSubscriptionStatus(status: string) {
+    if (status === 'trialing') return SubscriptionStatus.TRIALING;
+    if (status === 'past_due') return SubscriptionStatus.PAST_DUE;
+    if (status === 'canceled') return SubscriptionStatus.CANCELED;
+    if (status === 'unpaid') return SubscriptionStatus.UNPAID;
+    return SubscriptionStatus.ACTIVE;
+  }
+
+  private fromUnix(value: number | null | undefined) {
+    return typeof value === 'number' ? new Date(value * 1000) : null;
+  }
+
+  private async ensureStripeCustomer(user: UserEntity, userEmail: string) {
+    if (user.stripeCustomerId) {
+      return user.stripeCustomerId;
+    }
+
+    const body = new URLSearchParams();
+    body.set('email', userEmail);
+    if (user.fullName) body.set('name', user.fullName);
+    body.set('metadata[userId]', user.id);
+
+    const customer = await this.stripeRequest<{ id: string }>('POST', '/customers', body);
+    user.stripeCustomerId = customer.id;
+    await this.userRepository.save(user);
+    return customer.id;
+  }
+
+  private async stripeRequest<T>(method: 'GET' | 'POST', path: string, body?: URLSearchParams) {
+    const env = getEnvironment();
+    if (!env.stripeSecretKey) {
+      throw new InternalServerErrorException('Stripe is not configured on the server.');
+    }
+
+    const response = await fetch(`https://api.stripe.com/v1${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${env.stripeSecretKey}`,
+        ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
+      },
+      body,
+    });
+    const data = (await response.json().catch(() => ({}))) as T & { error?: { message?: string } };
+
+    if (!response.ok) {
+      throw new BadRequestException(data.error?.message || 'Stripe request failed.');
+    }
+
+    return data as T;
+  }
+
+  private verifyWebhookEvent(rawBody: Buffer, signature: string) {
+    const env = getEnvironment();
+    if (!env.stripeWebhookSecret) {
+      throw new InternalServerErrorException('Stripe webhook secret is not configured.');
+    }
+
+    const parts = Object.fromEntries(
+      signature.split(',').map((part) => {
+        const [key, value] = part.split('=');
+        return [key, value];
+      }),
+    );
+    const timestamp = parts.t;
+    const expected = parts.v1;
+    if (!timestamp || !expected) {
+      throw new UnauthorizedException('Invalid Stripe webhook signature.');
+    }
+
+    const payload = `${timestamp}.${rawBody.toString('utf8')}`;
+    const actual = createHmac('sha256', env.stripeWebhookSecret).update(payload).digest('hex');
+    const actualBuffer = Buffer.from(actual);
+    const expectedBuffer = Buffer.from(expected);
+
+    if (actualBuffer.length !== expectedBuffer.length || !timingSafeEqual(actualBuffer, expectedBuffer)) {
+      throw new UnauthorizedException('Invalid Stripe webhook signature.');
+    }
+
+    return JSON.parse(rawBody.toString('utf8')) as StripeEvent;
+  }
+
+  private async handleCheckoutCompleted(session: StripeCheckoutSession) {
+    const userId = session.metadata?.userId;
+    if (!userId || !session.subscription) return;
+
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) return;
+
+    user.stripeCustomerId = session.customer ?? user.stripeCustomerId;
+    user.stripeSubscriptionId = session.subscription;
+    await this.userRepository.save(user);
+  }
+
+  private async syncStripeSubscription(stripeSubscription: StripeSubscription) {
+    const priceId = stripeSubscription.items?.data?.[0]?.price?.id ?? null;
+    const plan = this.getPlanForPriceId(priceId);
+    const user = await this.findUserForStripeSubscription(stripeSubscription);
+    if (!user) return;
+
+    const subscription =
+      (await this.subscriptionRepository.findOne({ where: { userId: user.id } })) ??
+      this.subscriptionRepository.create({ userId: user.id });
+
+    subscription.stripeCustomerId = stripeSubscription.customer;
+    subscription.stripeSubscriptionId = stripeSubscription.id;
+    subscription.stripePriceId = priceId;
+    subscription.plan = plan;
+    subscription.status = this.toSubscriptionStatus(stripeSubscription.status);
+    subscription.currentPeriodStart = this.fromUnix(stripeSubscription.current_period_start);
+    subscription.currentPeriodEnd = this.fromUnix(stripeSubscription.current_period_end);
+    subscription.trialEndsAt = this.fromUnix(stripeSubscription.trial_end);
+    subscription.cancelAtPeriodEnd = Boolean(stripeSubscription.cancel_at_period_end);
+
+    await this.subscriptionRepository.save(subscription);
+
+    user.plan = plan;
+    user.stripeCustomerId = stripeSubscription.customer;
+    user.stripeSubscriptionId = stripeSubscription.id;
+    await this.userRepository.save(user);
+  }
+
+  private async findUserForStripeSubscription(stripeSubscription: StripeSubscription) {
+    const userId = stripeSubscription.metadata?.userId;
+    if (userId) {
+      const user = await this.userRepository.findOne({ where: { id: userId } });
+      if (user) return user;
+    }
+
+    return this.userRepository.findOne({ where: { stripeCustomerId: stripeSubscription.customer } });
+  }
+
+  private async markInvoiceSubscription(invoice: unknown, status: SubscriptionStatus) {
+    const record = invoice as { subscription?: string | null };
+    if (!record.subscription) return;
+
+    const subscription = await this.subscriptionRepository.findOne({ where: { stripeSubscriptionId: record.subscription } });
+    if (!subscription) return;
+    subscription.status = status;
+    await this.subscriptionRepository.save(subscription);
   }
 
   private async loadUserAndSubscription(userId: string) {

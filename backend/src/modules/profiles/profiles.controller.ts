@@ -19,9 +19,9 @@ import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import {
   ALLOWED_PROFILE_PHOTO_MIME_TYPES,
-  CloudinaryUploadFile,
   MAX_PROFILE_PHOTO_BYTES,
-} from '../cloudinary/types';
+  StorageUploadFile,
+} from '../storage/types';
 import { AuthSessionUser } from '../auth/auth.types';
 import { CreateCareProfileDto } from './dto/create-care-profile.dto';
 import { UpdateCareProfileDto } from './dto/update-care-profile.dto';
@@ -119,7 +119,7 @@ export class ProfilesController {
   uploadPhoto(
     @CurrentUser() user: AuthSessionUser,
     @Param('id') id: string,
-    @UploadedFile() file: CloudinaryUploadFile,
+    @UploadedFile() file: StorageUploadFile,
     @Req() request: Request,
   ) {
     return this.profilesService.uploadProfilePhoto(user.id, id, file, {

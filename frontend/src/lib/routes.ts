@@ -16,6 +16,8 @@ export const authRoutes = {
   appointments: '/appointments',
   careFeed: '/care-feed',
   checkin: '/checkin',
+  checkout: '/checkout',
+  ask: '/ask',
   symptoms: '/symptoms',
   preventiveCare: '/preventive-care',
   bills: '/bills',
@@ -147,6 +149,14 @@ export const appointmentRoutes = {
 
 export const checkinRoutes = {
   list: authRoutes.checkin,
+} as const;
+
+export const askRoutes = {
+  list: authRoutes.ask,
+} as const;
+
+export const checkoutRoutes = {
+  list: authRoutes.checkout,
 } as const;
 
 export const careFeedRoutes = {

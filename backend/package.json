@@ -9,6 +9,7 @@
     "prestart:dev": "node scripts/cleanup-dev-port.js && node scripts/ensure-dev-postgres.js",
     "clean:dev": "node scripts/cleanup-dev-port.js",
     "db:check": "node scripts/check-aws-db.js",
+    "s3:check": "node scripts/check-s3-storage.js",
     "db:migrate": "node scripts/run-aws-migrations.js",
     "admin:create": "ts-node --project tsconfig.json scripts/create-admin.ts",
     "create:admin": "ts-node --project tsconfig.json scripts/create-admin.ts",

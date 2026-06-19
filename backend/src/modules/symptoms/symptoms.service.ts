@@ -7,9 +7,9 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
-import { CloudinaryService } from '../cloudinary/cloudinary.service';
-import { BufferedUploadFile } from '../cloudinary/types';
 import { ProfilesService } from '../profiles/profiles.service';
+import { S3StorageService } from '../storage/storage.service';
+import { BufferedUploadFile } from '../storage/types';
 import { CreateSymptomDto } from './dto/create-symptom.dto';
 import { ListSymptomsQueryDto } from './dto/list-symptoms-query.dto';
 import { UpdateSymptomDto } from './dto/update-symptom.dto';
@@ -85,7 +85,7 @@ export class SymptomsService {
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
-    private readonly cloudinaryService: CloudinaryService,
+    private readonly storageService: S3StorageService,
   ) {}
 
   async listSymptoms(ownerId: string, query: ListSymptomsQueryDto, context: SymptomsAuditContext) {
@@ -127,7 +127,7 @@ export class SymptomsService {
       },
     });
 
-    return symptoms.map((entry) => mapSymptomJournalEntry(entry, this.cloudinaryService));
+    return symptoms.map((entry) => mapSymptomJournalEntry(entry, this.storageService));
   }
 
   async createSymptom(ownerId: string, dto: CreateSymptomDto, context: SymptomsAuditContext) {
@@ -164,7 +164,7 @@ export class SymptomsService {
       },
     });
 
-    return mapSymptomJournalEntry(hydrated, this.cloudinaryService);
+    return mapSymptomJournalEntry(hydrated, this.storageService);
   }
 
   async getSymptom(ownerId: string, id: string, context: SymptomsAuditContext) {
@@ -177,7 +177,7 @@ export class SymptomsService {
       profileId: entry.profileId,
     });
 
-    return mapSymptomJournalEntry(entry, this.cloudinaryService);
+    return mapSymptomJournalEntry(entry, this.storageService);
   }
 
   async updateSymptom(ownerId: string, id: string, dto: UpdateSymptomDto, context: SymptomsAuditContext) {
@@ -230,7 +230,7 @@ export class SymptomsService {
       },
     });
 
-    return mapSymptomJournalEntry(hydrated, this.cloudinaryService);
+    return mapSymptomJournalEntry(hydrated, this.storageService);
   }
 
   async getSymptomPhotoUrl(ownerId: string, id: string, context: SymptomsAuditContext) {
@@ -239,7 +239,7 @@ export class SymptomsService {
       throw new NotFoundException('Symptom photo not found.');
     }
 
-    const photoUrl = this.cloudinaryService.buildPrivateImageUrl(entry.photoKey);
+    const photoUrl = this.storageService.buildPrivateImageUrl(entry.photoKey);
     if (!photoUrl) {
       throw new ServiceUnavailableException('Symptom photo storage is not configured.');
     }
@@ -266,15 +266,15 @@ export class SymptomsService {
     const entry = await this.requireOwnedSymptom(ownerId, id);
     this.validateSymptomPhoto(file);
 
-    if (!this.cloudinaryService.isConfigured()) {
+    if (!this.storageService.isConfigured()) {
       throw new ServiceUnavailableException('Symptom photo storage is not configured.');
     }
 
     if (entry.photoKey) {
-      await this.cloudinaryService.destroyPrivateImage(entry.photoKey);
+      await this.storageService.destroyPrivateImage(entry.photoKey);
     }
 
-    const upload = await this.cloudinaryService.uploadPrivateImage(
+    const upload = await this.storageService.uploadPrivateImage(
       {
         ...file,
         originalname: sanitizeFilename(file.originalname),
@@ -297,14 +297,14 @@ export class SymptomsService {
     });
 
     const hydrated = await this.requireOwnedSymptom(ownerId, saved.id);
-    return mapSymptomJournalEntry(hydrated, this.cloudinaryService);
+    return mapSymptomJournalEntry(hydrated, this.storageService);
   }
 
   async deleteSymptom(ownerId: string, id: string, context: SymptomsAuditContext) {
     const entry = await this.requireOwnedSymptom(ownerId, id);
 
     if (entry.photoKey) {
-      await this.cloudinaryService.destroyPrivateImage(entry.photoKey);
+      await this.storageService.destroyPrivateImage(entry.photoKey);
     }
 
     await this.symptomRepository.softDelete(entry.id);
@@ -328,7 +328,7 @@ export class SymptomsService {
       throw new NotFoundException('Symptom photo not found.');
     }
 
-    await this.cloudinaryService.destroyPrivateImage(entry.photoKey);
+    await this.storageService.destroyPrivateImage(entry.photoKey);
     entry.photoKey = null;
     const saved = await this.symptomRepository.save(entry);
 
@@ -340,7 +340,7 @@ export class SymptomsService {
     });
 
     const hydrated = await this.requireOwnedSymptom(ownerId, saved.id);
-    return mapSymptomJournalEntry(hydrated, this.cloudinaryService);
+    return mapSymptomJournalEntry(hydrated, this.storageService);
   }
 
   private async requireOwnedSymptom(ownerId: string, id: string) {

@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { appointmentsApi } from './api/appointmentsApi';
 import { adminApi } from './api/adminApi';
+import { aiApi } from './api/aiApi';
 import { auditApi } from './api/auditApi';
 import { authApi } from './api/authApi';
 import { baseApi } from './api/baseApi';
@@ -31,6 +32,7 @@ export const store = configureStore({
     profile: profileSlice.reducer,
     [appointmentsApi.reducerPath]: appointmentsApi.reducer,
     [adminApi.reducerPath]: adminApi.reducer,
+    [aiApi.reducerPath]: aiApi.reducer,
     [auditApi.reducerPath]: auditApi.reducer,
     [authApi.reducerPath]: authApi.reducer,
     [baseApi.reducerPath]: baseApi.reducer,
@@ -59,6 +61,7 @@ export const store = configureStore({
     }).concat(
       appointmentsApi.middleware,
       adminApi.middleware,
+      aiApi.middleware,
       auditApi.middleware,
       authApi.middleware,
       baseApi.middleware,

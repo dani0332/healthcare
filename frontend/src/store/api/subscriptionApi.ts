@@ -1,7 +1,13 @@
 
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { axiosBaseQuery } from './axios-base-query';
-import type { SubscriptionPlan, SubscriptionRecord, SubscriptionUpdateInput } from '@/types/subscription';
+import type {
+  CreateCheckoutSessionInput,
+  CreateCheckoutSessionResponse,
+  SubscriptionPlan,
+  SubscriptionRecord,
+  SubscriptionUpdateInput,
+} from '@/types/subscription';
 
 export const subscriptionApi = createApi({
   reducerPath: 'subscriptionApi',
@@ -30,6 +36,13 @@ export const subscriptionApi = createApi({
       }),
       invalidatesTags: [{ type: 'Subscription', id: 'CURRENT' }],
     }),
+    createCheckoutSession: builder.mutation<CreateCheckoutSessionResponse, CreateCheckoutSessionInput>({
+      query: (data) => ({
+        url: '/subscriptions/checkout-session',
+        method: 'POST',
+        data,
+      }),
+    }),
     cancelSubscription: builder.mutation<SubscriptionRecord, void>({
       query: () => ({
         url: '/subscriptions/me/cancel',
@@ -42,6 +55,7 @@ export const subscriptionApi = createApi({
 
 export const {
   useCancelSubscriptionMutation,
+  useCreateCheckoutSessionMutation,
   useGetCurrentSubscriptionQuery,
   useGetSubscriptionPlansQuery,
   useUpdateSubscriptionMutation,

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { formatDisplayDate } from '@/lib/date';
 import { FALLBACK_SUBSCRIPTION_PLANS, getPlan, PLAN_COLORS } from '@/lib/subscription';
@@ -20,6 +21,7 @@ function statusLabel(status: string) {
 }
 
 export function SubscriptionSection() {
+  const router = useRouter();
   const user = useAppSelector(selectAuthUser);
   const { data: planData } = useGetSubscriptionPlansQuery();
   const plans = planData && planData.length > 0 ? planData : FALLBACK_SUBSCRIPTION_PLANS;
@@ -43,10 +45,15 @@ export function SubscriptionSection() {
       return `Next billing date: ${formatDisplayDate(subscription.next_billing_date)}.`;
     }
 
-    return isFreePlan ? 'Free forever. No card is required.' : 'Billing setup is handled securely through support while Stripe is connected.';
+    return isFreePlan ? 'Free forever. No card is required.' : 'Payment details and invoices are managed securely through Stripe.';
   }, [isFreePlan, subscription]);
 
   const submitPlan = async (plan: SubscriptionPlanKey, billingPeriod: BillingPeriod) => {
+    if (plan !== 'essential') {
+      router.push(`/checkout?plan=${encodeURIComponent(plan)}&billing=${encodeURIComponent(billingPeriod)}`);
+      return;
+    }
+
     await updateSubscription({ plan, billingPeriod }).unwrap();
   };
 

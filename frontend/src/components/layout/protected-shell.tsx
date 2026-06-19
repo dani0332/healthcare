@@ -11,6 +11,7 @@ import { selectAuthInitialized, selectAuthStatus, selectAuthUser, selectIsAuthen
 import type { ProtectedShellProps, NavItem } from '@/types/layout';
 import {
   appointmentRoutes,
+  askRoutes,
   auditRoutes,
   authRoutes,
   billRoutes,
@@ -18,6 +19,7 @@ import {
   careFeedRoutes,
   circleRoutes,
   checkinRoutes,
+  checkoutRoutes,
   contactRoutes,
   documentRoutes,
   medicationRoutes,
@@ -40,6 +42,7 @@ const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
   { href: '/search', label: 'Search', hint: 'Find care records across modules' },
   { href: profileRoutes.list, label: 'Profiles', hint: 'Care profiles and details' },
+  { href: askRoutes.list, label: 'Ask AI', hint: 'Care questions with profile context' },
   { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes' },
   { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses' },
   { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Shared updates, notes, and replies' },
@@ -97,6 +100,14 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
 
     if (pathname.startsWith('/search')) {
       return 'Search';
+    }
+
+    if (pathname.startsWith(askRoutes.list)) {
+      return 'Ask AI';
+    }
+
+    if (pathname.startsWith(checkoutRoutes.list)) {
+      return 'Checkout';
     }
 
     if (pathname.startsWith(appointmentRoutes.list)) {
