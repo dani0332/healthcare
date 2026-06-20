@@ -31,6 +31,24 @@ export type InteractionWarning = {
   source: 'OpenFDA';
 };
 
+type OpenFdaNdcResult = {
+  brand_name?: unknown;
+  generic_name?: unknown;
+};
+
+function readFdaName(value: unknown) {
+  if (typeof value === 'string') return value.trim();
+  if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean).join(', ');
+  return '';
+}
+
+function formatMedicationSuggestion(result: OpenFdaNdcResult) {
+  const brand = readFdaName(result.brand_name);
+  const generic = readFdaName(result.generic_name);
+  if (brand && generic && brand.toLowerCase() !== generic.toLowerCase()) return `${brand} (${generic})`;
+  return brand || generic || null;
+}
+
 function normalizeText(value: string | undefined | null) {
   const trimmed = value?.trim();
   return trimmed && trimmed.length > 0 ? trimmed : null;
@@ -426,6 +444,47 @@ export class MedicationsService {
         notes: dose.notes,
       })),
     };
+  }
+
+  async searchMedicationNames(rawQuery: string) {
+    const query = rawQuery.trim().replace(/\s+/g, ' ');
+    if (query.length < 3) return { suggestions: [] };
+
+    const fetchResults = async (field: 'brand_name' | 'generic_name') => {
+      try {
+        const search = `${field}:${query}*`;
+        const url = `https://api.fda.gov/drug/ndc.json?search=${encodeURIComponent(search)}&limit=8`;
+        const response = await fetch(url, {
+          headers: { 'User-Agent': 'WellunaCare/1.0' },
+          signal: AbortSignal.timeout(5000),
+          cache: 'no-store',
+        });
+        if (!response.ok) return [];
+        const body = (await response.json()) as { results?: OpenFdaNdcResult[] };
+        return Array.isArray(body.results) ? body.results : [];
+      } catch {
+        return [];
+      }
+    };
+
+    const [brandResults, genericResults] = await Promise.all([
+      fetchResults('brand_name'),
+      fetchResults('generic_name'),
+    ]);
+    const seen = new Set<string>();
+    const suggestions = [...brandResults, ...genericResults]
+      .map(formatMedicationSuggestion)
+      .filter((name): name is string => Boolean(name))
+      .sort((first, second) => first.localeCompare(second, undefined, { sensitivity: 'base' }))
+      .filter((name) => {
+        const key = name.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 8);
+
+    return { suggestions };
   }
 
   async getDoseHistory(ownerId: string, profileId: string, startDate: string, endDate: string, context: MedicationAuditContext) {

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { MedicationImportWizard } from '@/components/medications/medication-import-wizard';
 import { medicationRoutes, profileRoutes } from '@/lib/routes';
 import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
@@ -10,6 +11,7 @@ import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/aut
 import { selectActiveProfile, selectActiveProfileId } from '@/store/slices/profileSlice';
 
 export default function MedicationImportPage() {
+  const searchParams = useSearchParams();
   const authInitialized = useAppSelector(selectAuthInitialized);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const activeProfileId = useAppSelector(selectActiveProfileId);
@@ -19,7 +21,10 @@ export default function MedicationImportPage() {
     skip: !authInitialized || !isAuthenticated,
   });
 
-  const resolvedProfileId = activeProfileId ?? profiles?.[0]?.id ?? undefined;
+  const requestedProfileId = searchParams.get('profileId');
+  const resolvedProfileId = requestedProfileId && profiles?.some((profile) => profile.id === requestedProfileId)
+    ? requestedProfileId
+    : activeProfileId ?? profiles?.[0]?.id ?? undefined;
   const activeProfileName = activeProfile?.label ?? profiles?.find((profile) => profile.id === resolvedProfileId)?.fullName ?? null;
 
   const { data: medications = [] } = useGetMedicationsQuery(

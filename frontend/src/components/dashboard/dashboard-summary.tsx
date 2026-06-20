@@ -7,9 +7,7 @@ import { toast } from 'sonner';
 import {
   appointmentRoutes,
   authRoutes,
-  billRoutes,
   careFeedRoutes,
-  checkinRoutes,
   circleRoutes,
   medicationRoutes,
   profileRoutes,
@@ -17,15 +15,10 @@ import {
   todoRoutes,
   vitalRoutes,
 } from '@/lib/routes';
-import { formatLocalDateKey } from '@/lib/checkins';
-import { getPreventiveCareStatus } from '@/lib/preventive-care';
 import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi';
-import { useGetBillsQuery } from '@/store/api/billsApi';
 import { useGetCareFeedQuery } from '@/store/api/careFeedApi';
-import { useGetCheckinsQuery } from '@/store/api/checkinsApi';
 import { useGetCircleMembersQuery } from '@/store/api/circleApi';
 import { useGetMedicationsQuery, useRecordDoseMutation } from '@/store/api/medicationsApi';
-import { useGetPreventiveCareAlertsQuery } from '@/store/api/preventiveCareApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useGetQrVisibilityQuery } from '@/store/api/qrApi';
 import { useGetVitalsQuery } from '@/store/api/vitalsApi';
@@ -33,7 +26,6 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthUser } from '@/store/slices/authSlice';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import type { Appointment } from '@/types/appointments';
-import type { BillRecord } from '@/types/bills';
 import type { CareFeedNote } from '@/types/care-feed';
 import type { Medication } from '@/types/medications';
 import type { CareProfile } from '@/types/profiles';
@@ -89,19 +81,6 @@ function sameDay(first: Date, second: Date) {
   );
 }
 
-function billBucket(bill: BillRecord, now = new Date()) {
-  if (bill.status === 'paid') return 'paid';
-  const due = new Date(`${bill.due_date}T12:00:00`);
-  if (Number.isNaN(due.getTime())) return 'upcoming';
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  const inSeven = new Date(today);
-  inSeven.setDate(inSeven.getDate() + 7);
-  if (due < today || bill.status === 'overdue') return 'overdue';
-  if (due <= inSeven) return 'dueSoon';
-  return 'upcoming';
-}
-
 function statusFromBloodPressure(vital: Vital | null) {
   const systolic = vital?.systolic;
   if (systolic == null) return { label: 'Tracking', tone: 'slate' as Tone, stroke: '#7BAE8A' };
@@ -151,8 +130,8 @@ function ProfileSwitcherBar({
   onSwitch: (profileId: string) => void;
 }) {
   return (
-    <div className="border-t border-white/10 bg-[#14251B] px-4 py-3">
-      <div className="flex gap-2 overflow-x-auto pb-1">
+    <div className="border-t border-white/10 bg-[#14251B] px-6 py-4">
+      <div className="flex items-stretch gap-2 overflow-x-auto">
         {profiles.map((profile) => {
           const active = profile.id === activeProfileId;
           return (
@@ -160,8 +139,8 @@ function ProfileSwitcherBar({
               key={profile.id}
               type="button"
               onClick={() => onSwitch(profile.id)}
-              className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition ${
-                active ? 'border-[#7BAE8A] bg-white text-[#1A2E22]' : 'border-white/10 bg-white/8 text-white/70 hover:bg-white/12'
+              className={`flex min-w-[220px] flex-1 items-center gap-3 rounded-xl border px-3 py-2 text-left text-xs transition ${
+                active ? 'border-[#7BAE8A]/40 bg-[#294936] text-white' : 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10'
               }`}
             >
               {profile.photoUrl ? (
@@ -172,126 +151,22 @@ function ProfileSwitcherBar({
                   {initials(profile.fullName)}
                 </span>
               )}
-              <span>{profile.fullName}</span>
+              <span className="min-w-0">
+                <span className="block truncate text-xs font-semibold underline decoration-white/30 underline-offset-2">{profile.fullName}</span>
+                <span className="mt-0.5 block text-[10px] font-normal text-white/45">{profile.isSelf ? 'Self' : 'Care profile'}</span>
+              </span>
             </button>
           );
         })}
+        <Link
+          href={profileRoutes.create}
+          aria-label="Add care profile"
+          className="flex w-12 shrink-0 items-center justify-center rounded-xl border border-dashed border-white/15 text-2xl font-light text-white/35 transition hover:border-[#7BAE8A] hover:text-[#7BAE8A]"
+        >
+          +
+        </Link>
       </div>
     </div>
-  );
-}
-
-function BillAlerts({ overdueCount, dueSoonCount }: { overdueCount: number; dueSoonCount: number }) {
-  if (overdueCount === 0 && dueSoonCount === 0) return null;
-  return (
-    <section className="rounded-2xl border border-[#F2A97E]/35 bg-[#FDF3EC] px-5 py-4">
-      <p className="text-sm font-semibold text-[#1A2E22]">
-        {overdueCount > 0
-          ? `${overdueCount} bill${overdueCount === 1 ? '' : 's'} overdue`
-          : `${dueSoonCount} bill${dueSoonCount === 1 ? '' : 's'} due soon`}
-      </p>
-      <p className="mt-1 text-sm text-[#5C6D5F]">Review upcoming care expenses and keep payment details current.</p>
-      <Link href={billRoutes.list} className="mt-3 inline-flex text-sm font-semibold text-[#8b4a24] hover:underline">
-        View bills
-      </Link>
-    </section>
-  );
-}
-
-function PreventiveCareBanner({
-  overdueCount,
-  dueSoonCount,
-  profileId,
-}: {
-  overdueCount: number;
-  dueSoonCount: number;
-  profileId: string;
-}) {
-  if (overdueCount === 0 && dueSoonCount === 0) return null;
-  return (
-    <section className="rounded-2xl border border-[#7BAE8A]/30 bg-[#EBF4EE] px-5 py-4">
-      <p className="text-sm font-semibold text-[#1A2E22]">
-        {overdueCount > 0
-          ? `${overdueCount} preventive care item${overdueCount === 1 ? '' : 's'} overdue`
-          : `${dueSoonCount} preventive care item${dueSoonCount === 1 ? '' : 's'} due soon`}
-      </p>
-      <p className="mt-1 text-sm text-[#5C6D5F]">Review screenings, checkups, and recurring preventive reminders.</p>
-      <Link
-        href={`${appointmentRoutes.list}?profileId=${encodeURIComponent(profileId)}&tab=preventive`}
-        className="mt-3 inline-flex text-sm font-semibold text-[#2d5c3d] hover:underline"
-      >
-        Review preventive care
-      </Link>
-    </section>
-  );
-}
-
-function HealthTrendAlerts({
-  bpTrend,
-  bsTrend,
-  adherencePercent,
-}: {
-  bpTrend: number[];
-  bsTrend: number[];
-  adherencePercent: number | null;
-}) {
-  const alerts: Array<{ title: string; detail: string; href: string; chip: string }> = [];
-  const latestBp = bpTrend.at(-1);
-  if (latestBp != null && latestBp >= 140) {
-    alerts.push({
-      title: 'Blood pressure is trending high',
-      detail: `Latest systolic reading is ${latestBp}. Consider reviewing recent vitals.`,
-      href: vitalRoutes.list,
-      chip: 'View vitals',
-    });
-  }
-  const latestBs = bsTrend.at(-1);
-  if (latestBs != null && latestBs >= 126) {
-    alerts.push({
-      title: 'Blood sugar needs attention',
-      detail: `Latest blood sugar reading is ${latestBs}. Review the trend before the next visit.`,
-      href: vitalRoutes.list,
-      chip: 'View vitals',
-    });
-  }
-  if (adherencePercent != null && adherencePercent < 80) {
-    alerts.push({
-      title: 'Medication adherence dipped',
-      detail: `${adherencePercent}% of expected doses are logged for the recent period.`,
-      href: medicationRoutes.list,
-      chip: 'View medications',
-    });
-  }
-  if (alerts.length === 0) return null;
-  return (
-    <section className="grid gap-3 md:grid-cols-3">
-      {alerts.map((alert) => (
-        <Link key={alert.title} href={alert.href} className="rounded-2xl border border-[#F2A97E]/35 bg-white px-5 py-4 shadow-sm transition hover:-translate-y-px">
-          <p className="text-sm font-semibold text-[#1A2E22]">{alert.title}</p>
-          <p className="mt-1 text-xs leading-5 text-[#5C6D5F]">{alert.detail}</p>
-          <span className="mt-3 inline-flex rounded-full bg-[#FDF3EC] px-2.5 py-1 text-[11px] font-semibold text-[#8b4a24]">
-            {alert.chip}
-          </span>
-        </Link>
-      ))}
-    </section>
-  );
-}
-
-function FirstUseBanner({ firstNameValue }: { firstNameValue: string }) {
-  return (
-    <section className="rounded-2xl border border-[#7BAE8A]/30 bg-white px-5 py-4 shadow-sm">
-      <p className="text-sm font-semibold text-[#1A2E22]">Welcome, {firstNameValue}. Your dashboard is ready.</p>
-      <p className="mt-1 text-sm text-[#5C6D5F]">Add a medication or upcoming appointment to see your care summary come to life.</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Link href={medicationRoutes.list} className="rounded-full bg-[#7BAE8A] px-3 py-1.5 text-xs font-semibold text-white">
-          Add a medication
-        </Link>
-        <Link href={appointmentRoutes.create} className="rounded-full border border-[#E8E0D8] px-3 py-1.5 text-xs font-semibold text-[#5C6D5F]">
-          Add an appointment
-        </Link>
-      </div>
-    </section>
   );
 }
 
@@ -327,16 +202,23 @@ function GettingStartedChecklist({
     { label: 'Invite a circle member', complete: hasCircleMember, href: circleRoutes.list },
   ];
   return (
-    <section className="rounded-[14px] border border-[#E2DAD2] bg-white p-4">
-      <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A9A8D]">Getting started</p>
-      <div className="grid gap-2 md:grid-cols-4">
+    <section className="rounded-[14px] border border-[#E2DAD2] bg-white p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-base font-semibold text-[#1A2E22]">Getting Started</h3>
+        <p className="text-xs text-[#5C6D5F]">{items.filter((item) => item.complete).length} of {items.length} complete</p>
+      </div>
+      <div className="mt-4 h-1.5 rounded-full bg-[#E8E0D8]">
+        <div className="h-1.5 rounded-full bg-[#7BAE8A]" style={{ width: `${(items.filter((item) => item.complete).length / items.length) * 100}%` }} />
+      </div>
+      <div className="mt-4 space-y-3">
         {items.map((item) => (
-          <Link key={item.label} href={item.href} className="rounded-xl border border-[#F0EAE4] px-3 py-3 text-sm transition hover:bg-[#F8F4EF]">
-            <span className={`mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${item.complete ? toneClass.green : toneClass.slate}`}>
-              {item.complete ? 'OK' : '-'}
+          <div key={item.label} className="flex items-center gap-3 text-sm">
+            <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-[11px] ${item.complete ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white' : 'border-[#E8E0D8] bg-white'}`}>
+              {item.complete ? <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="m5 12 4 4L19 6" strokeLinecap="round" strokeLinejoin="round" /></svg> : null}
             </span>
-            {item.label}
-          </Link>
+            <span className={`flex-1 ${item.complete ? 'text-[#5C6D5F] line-through' : 'text-[#1A2E22]'}`}>{item.label}</span>
+            {!item.complete ? <Link href={item.href} className="text-xs text-[#4A7A5C] hover:underline">{item.label === 'Add a medication' ? 'Add medication' : item.label === 'Set up your emergency card' ? 'Set up card' : 'Invite member'}</Link> : null}
+          </div>
         ))}
       </div>
     </section>
@@ -384,8 +266,12 @@ function MedicationPill({ med, profileId }: { med: Medication; profileId: string
 
 function EmptyNotes() {
   return (
-    <div className="rounded-xl border border-dashed border-[#E8E0D8] bg-[#FAFAF9] p-4 text-sm text-[#5C6D5F]">
-      No care feed updates yet.
+    <div className="flex min-h-[235px] flex-col items-center justify-center rounded-xl border border-[#E8E0D8] bg-white p-8 text-center shadow-sm">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EBF4EE] text-[#4A7A5C]">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M6 4h9l3 3v13H6V4Z" /><path d="M9 11h6M9 15h5" /></svg>
+      </span>
+      <h4 className="mt-5 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg font-medium text-[#1A2E22]">No notes yet</h4>
+      <p className="mt-3 max-w-sm text-sm leading-6 text-[#5C6D5F]">Post an update to keep the care circle informed. Notes refresh automatically every 30 seconds.</p>
     </div>
   );
 }
@@ -397,7 +283,6 @@ export function DashboardSummary() {
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectAuthUser);
   const activeProfileId = useAppSelector(selectActiveProfileId);
-  const todayYmd = formatLocalDateKey(new Date());
 
   const { data: profiles, isLoading: profilesLoading, isError: profilesError } = useGetProfilesQuery(undefined, {
     skip: user?.isAdmin === true,
@@ -435,18 +320,6 @@ export function DashboardSummary() {
   );
   const { data: appointments } = useGetAppointmentsQuery(
     resolvedProfileId ? { profileId: resolvedProfileId } : undefined,
-    { skip: user?.isAdmin === true || !resolvedProfileId },
-  );
-  const { data: bills } = useGetBillsQuery(
-    resolvedProfileId ? { profileId: resolvedProfileId } : undefined,
-    { skip: user?.isAdmin === true || !resolvedProfileId },
-  );
-  const { data: checkins } = useGetCheckinsQuery(
-    resolvedProfileId ? { profileId: resolvedProfileId, from: todayYmd, to: todayYmd } : undefined,
-    { skip: user?.isAdmin === true || !resolvedProfileId },
-  );
-  const { data: preventiveAlerts } = useGetPreventiveCareAlertsQuery(
-    resolvedProfileId ? { profileId: resolvedProfileId, windowDays: 60 } : ({ profileId: '' } as never),
     { skip: user?.isAdmin === true || !resolvedProfileId },
   );
   const { data: vitals } = useGetVitalsQuery(
@@ -502,33 +375,6 @@ export function DashboardSummary() {
     .filter((appointment) => new Date(appointment.appointmentDate) >= now)
     .sort((a, b) => a.appointmentDate.localeCompare(b.appointmentDate));
   const nextAppointment = upcomingAppointments[0] ?? null;
-  const appointments30Days = upcomingAppointments.filter((appointment) => {
-    const date = new Date(appointment.appointmentDate);
-    const in30 = new Date(now);
-    in30.setDate(in30.getDate() + 30);
-    return date <= in30;
-  }).length;
-
-  const billBuckets = (bills ?? []).reduce(
-    (summary, bill) => {
-      const bucket = billBucket(bill, now);
-      if (bucket === 'overdue') summary.overdue += 1;
-      if (bucket === 'dueSoon') summary.dueSoon += 1;
-      return summary;
-    },
-    { overdue: 0, dueSoon: 0 },
-  );
-
-  const preventiveCounts = (preventiveAlerts ?? []).reduce(
-    (summary, item) => {
-      const status = getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil, 60);
-      if (status === 'overdue') summary.overdue += 1;
-      if (status === 'due-soon') summary.dueSoon += 1;
-      return summary;
-    },
-    { overdue: 0, dueSoon: 0 },
-  );
-
   const vitalItems = vitals?.items ?? [];
   const latestBP = vitalItems.find((vital) => vital.vitalType === 'blood_pressure') ?? null;
   const latestBS = vitalItems.find((vital) => vital.vitalType === 'blood_sugar') ?? null;
@@ -553,8 +399,6 @@ export function DashboardSummary() {
   const unreadNotes = notes.filter((note) => note.authorId !== careFeed?.currentUserId && new Date(note.createdAt) >= sevenDaysAgo);
   const unreadFeedPostedBy = unreadNotes[0]?.authorName ?? null;
 
-  const isFirstUse = dueMedications.length === 0 && appointments30Days === 0 && vitalItems.length === 0;
-  const hasCheckinToday = (checkins ?? []).length > 0;
   const activeCircleMemberCount = circleMembers?.filter((member) => member.status === 'active').length ?? 0;
   const hasQrCard = Boolean(qrVisibility);
 
@@ -576,21 +420,6 @@ export function DashboardSummary() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-[14px]">
-      {!hasCheckinToday ? (
-        <section className="rounded-2xl border border-[#F2A97E]/35 bg-[#FDF3EC] px-5 py-4">
-          <p className="text-sm font-semibold text-[#1A2E22]">Daily check-in is still open for {activeProfile.fullName}</p>
-          <p className="mt-1 text-sm text-[#5C6D5F]">Log mood, appetite, sleep, and medication notes for today.</p>
-          <Link href={`${checkinRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="mt-3 inline-flex text-sm font-semibold text-[#8b4a24] hover:underline">
-            Complete check-in
-          </Link>
-        </section>
-      ) : null}
-
-      {isFirstUse ? <FirstUseBanner firstNameValue={firstName(activeProfile.fullName)} /> : null}
-      <BillAlerts overdueCount={billBuckets.overdue} dueSoonCount={billBuckets.dueSoon} />
-      <PreventiveCareBanner overdueCount={preventiveCounts.overdue} dueSoonCount={preventiveCounts.dueSoon} profileId={resolvedProfileId} />
-      <HealthTrendAlerts bpTrend={bpTrend} bsTrend={bsTrend} adherencePercent={adherencePercent} />
-
       <div className="overflow-hidden rounded-2xl bg-[#1A2E22]">
         <section className="flex items-end justify-between px-6 pb-5 pt-5">
           <div>
@@ -622,7 +451,7 @@ export function DashboardSummary() {
           <div className="border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
             <Link href={`${medicationRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="flex items-start gap-[14px]">
               <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#EBF4EE]">
-                <span className="text-lg text-[#4A7A5C]">+</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth="1.9" aria-hidden><path d="M8 8a4 4 0 0 1 6.8-2.8l4 4a4 4 0 0 1-5.6 5.6l-4-4A4 4 0 0 1 8 8Z" /><path d="m9.5 10.5 5-5" /></svg>
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-[#1A2E22]">
@@ -644,7 +473,7 @@ export function DashboardSummary() {
 
           <Link href={`${appointmentRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="flex items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
             <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#FDF3EC]">
-              <span className="text-lg text-[#C47A3A]">[]</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C47A3A" strokeWidth="1.9" aria-hidden><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 11h16" /></svg>
             </span>
             <div className="min-w-0 flex-1">
               {appointmentToday ? (
@@ -667,7 +496,7 @@ export function DashboardSummary() {
 
           <Link href={`${careFeedRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="flex items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
             <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#EBF1FB]">
-              <span className="text-lg text-[#2563A0]">..</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563A0" strokeWidth="1.9" aria-hidden><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-4 3v-3H7a3 3 0 0 1-3-3V7Z" /><circle cx="10" cy="10.5" r="1" fill="#2563A0" /><circle cx="14" cy="10.5" r="1" fill="#2563A0" /></svg>
             </span>
             <div className="min-w-0 flex-1">
               {unreadNotes.length > 0 ? (
@@ -689,7 +518,7 @@ export function DashboardSummary() {
 
           <Link href={`${vitalRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="flex items-start gap-[14px] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
             <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#F3EEE8]">
-              <span className="text-lg text-[#888780]">~</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#888780" strokeWidth="1.9" aria-hidden><path d="M4 16l5-5 4 3 7-8" /><circle cx="4" cy="16" r="1" fill="#888780" /><circle cx="9" cy="11" r="1" fill="#888780" /><circle cx="13" cy="14" r="1" fill="#888780" /><circle cx="20" cy="6" r="1" fill="#888780" /></svg>
             </span>
             <div className="min-w-0 flex-1">
               {!vitalsRecent ? (
@@ -722,7 +551,17 @@ export function DashboardSummary() {
             { href: `${careFeedRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`, label: 'View care feed', tone: 'blue' as Tone },
           ].map((action) => (
             <Link key={action.label} href={action.href} className="flex items-center gap-[10px] rounded-[12px] border border-[#E2DAD2] bg-white px-[14px] py-[12px] transition hover:border-[#7BAE8A] hover:shadow-sm">
-              <span className={`flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[8px] ${toneClass[action.tone]}`}>+</span>
+              <span className={`flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[8px] ${toneClass[action.tone]}`}>
+                {action.label === 'Add medication' ? (
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 5v14M5 12h14" strokeLinecap="round" /></svg>
+                ) : action.label === 'Log vitals' ? (
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M4 16l5-5 4 3 7-8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                ) : action.label === 'Add appointment' ? (
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 11h16" /></svg>
+                ) : (
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-4 3v-3H7a3 3 0 0 1-3-3V7Z" /></svg>
+                )}
+              </span>
               <span className="text-[12px] font-medium text-[#1A2E22]">{action.label}</span>
             </Link>
           ))}
@@ -834,21 +673,6 @@ export function DashboardSummary() {
             </Link>
           </div>
         </article>
-      </section>
-
-      <section className="grid gap-[14px] md:grid-cols-3">
-        <Link href={`${medicationRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="rounded-[14px] border border-[#E2DAD2] bg-white p-4 hover:bg-[#F8F4EF]">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A9A8D]">Active medications</p>
-          <p className="mt-2 text-2xl font-semibold text-[#1A2E22]">{dueMedications.length}</p>
-        </Link>
-        <Link href={`${appointmentRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="rounded-[14px] border border-[#E2DAD2] bg-white p-4 hover:bg-[#F8F4EF]">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A9A8D]">Appointments next 30 days</p>
-          <p className="mt-2 text-2xl font-semibold text-[#1A2E22]">{appointments30Days}</p>
-        </Link>
-        <Link href={`${circleRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="rounded-[14px] border border-[#E2DAD2] bg-white p-4 hover:bg-[#F8F4EF]">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A9A8D]">Care circle members</p>
-          <p className="mt-2 text-2xl font-semibold text-[#1A2E22]">{activeCircleMemberCount}</p>
-        </Link>
       </section>
 
       <Link href={`${todoRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="sr-only">

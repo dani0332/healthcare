@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
 import { OnboardingCard } from './onboarding-card';
@@ -14,6 +14,10 @@ export function ModeStep() {
   const [mode, setMode] = useState<UserMode | null>(state?.preferences?.mode ?? null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (state?.preferences?.mode) setMode(state.preferences.mode);
+  }, [state?.preferences?.mode]);
+
   if (isLoading || !state) {
     return <OnboardingLoadingCard />;
   }
@@ -25,16 +29,21 @@ export function ModeStep() {
     }
 
     setError(null);
+    const nextRoute = mode === 'caregiver' ? onboardingRoutes.profile : onboardingRoutes.preview;
+    const nextStep = mode === 'caregiver' ? 'profile' : 'preview';
+    const modeChanged = state.preferences?.mode !== mode;
+
     saveStateInBackground(
       {
         mode,
-        currentStep: 'preview',
-        lastRoute: onboardingRoutes.preview,
+        currentStep: nextStep,
+        lastRoute: nextRoute,
+        ...(modeChanged ? { activeProfileId: null } : {}),
         completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'mode'),
       },
       'We could not save your setup mode right now.',
     );
-    router.push(onboardingRoutes.preview);
+    router.push(nextRoute);
   }
 
   function cardClass(selected: boolean) {

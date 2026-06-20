@@ -1,0 +1,10 @@
+Date,Module,Task,Status,Notes
+2026-06-20,Authentication,"Remove admin links from signup and login pages",Done,"Dedicated admin authentication routes remain available"
+2026-06-20,Authentication,"Remove Create account link from post-login verification page",Done,"Back to login action remains available"
+2026-06-20,Onboarding,"Ask for the cared-for person's name immediately after selecting someone else",Done,"Name is stored as a care profile and displayed in the dashboard profile bar"
+2026-06-20,Onboarding,"Implement separate searchable medical condition and allergy catalogs with custom Add actions",Done,"Database-backed defaults; custom entries are owner-scoped and search terms are sent in authenticated request bodies"
+2026-06-20,Onboarding,"Preserve onboarding data and prevent duplicate care profiles during Back and Next navigation",Done,"Active profile ID is persisted server-side; profile and health basics forms rehydrate saved values and retries update the same profile"
+2026-06-20,Onboarding,"Show the active care profile person's name on the Health Basics step",Done,"Name is loaded from the authenticated active profile instead of inferred from the latest profile"
+2026-06-20,Onboarding,"Add medication name autocomplete to Step 6",Done,"Authenticated OpenFDA NDC search provides debounced brand and generic suggestions with keyboard and mouse selection; manual entry remains available"
+2026-06-20,Onboarding,"Require users to review and scroll through the full Terms of Service before final acceptance",Done,"Checkbox opens the complete terms reader; Save and continue appears only after the user reaches the end"
+2026-06-20,Appointments,"Replace appointment specialty text field with a database-backed searchable dropdown",Done,"Seeded specialty catalog with validated specialty foreign keys; create and edit forms support mouse and keyboard search selection"

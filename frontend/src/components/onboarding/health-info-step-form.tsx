@@ -1,10 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
-import { useUpdateProfileMutation } from '@/store/api/profilesApi';
+import { useGetProfileQuery, useUpdateProfileMutation } from '@/store/api/profilesApi';
 import { OnboardingCard } from './onboarding-card';
 import { OnboardingLoadingCard } from './onboarding-loading-card';
 import { useOnboardingStep } from './use-onboarding-step';
@@ -20,13 +20,24 @@ export function HealthInfoStepForm() {
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [bloodType, setBloodType] = useState<BloodType>('unknown');
   const [error, setError] = useState<string | null>(null);
+  const hydratedProfileIdRef = useRef<string | null>(null);
+  const submittingRef = useRef(false);
 
   const profileId = useMemo(
-    () => searchParams.get('profileId') ?? state?.latestProfile?.id ?? null,
-    [searchParams, state?.latestProfile?.id],
+    () => searchParams.get('profileId') ?? state?.guideProgress?.activeProfileId ?? state?.latestProfile?.id ?? null,
+    [searchParams, state?.guideProgress?.activeProfileId, state?.latestProfile?.id],
   );
+  const profileQuery = useGetProfileQuery(profileId ?? '', { skip: !profileId });
 
-  if (isLoading || !state) {
+  useEffect(() => {
+    const profile = profileQuery.data;
+    if (!profile || hydratedProfileIdRef.current === profile.id) return;
+    hydratedProfileIdRef.current = profile.id;
+    setDateOfBirth(profile.dateOfBirth ?? '');
+    setBloodType(profile.bloodType);
+  }, [profileQuery.data]);
+
+  if (isLoading || !state || (profileId && profileQuery.isLoading)) {
     return <OnboardingLoadingCard />;
   }
 
@@ -39,7 +50,13 @@ export function HealthInfoStepForm() {
   const today = new Date().toISOString().slice(0, 10);
 
   async function handleContinue() {
+    if (submittingRef.current) return;
     setError(null);
+    if (profileQuery.isError) {
+      setError('We could not load this care profile. Please refresh and try again.');
+      return;
+    }
+    submittingRef.current = true;
     try {
       await updateProfile({
         profileId,
@@ -52,6 +69,7 @@ export function HealthInfoStepForm() {
       saveStateInBackground(
         {
           currentStep: 'medication',
+          activeProfileId: profileId,
           lastRoute: `${onboardingRoutes.medication}?profileId=${encodeURIComponent(profileId)}`,
           completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'health-info'),
         },
@@ -62,13 +80,15 @@ export function HealthInfoStepForm() {
     } catch {
       setError('We could not save the health details right now.');
       toast.error('We could not save the health details right now.');
+    } finally {
+      submittingRef.current = false;
     }
   }
 
   return (
     <OnboardingCard
       step={5}
-      title="Add the health basics"
+      title={profileQuery.data?.fullName ? `Add health basics for ${profileQuery.data.fullName}` : 'Add the health basics'}
       description="These details help make medication history, emergency context, and doctor conversations more complete."
       footer={
         <div className="space-y-3">
@@ -82,7 +102,7 @@ export function HealthInfoStepForm() {
           </button>
           <button
             type="button"
-            onClick={() => router.push(onboardingRoutes.profile)}
+            onClick={() => router.push(`${onboardingRoutes.profile}?profileId=${encodeURIComponent(profileId)}`)}
             className="block w-full text-center text-sm font-medium text-[#45785A] transition hover:text-[#1A2E22]"
           >
             Back

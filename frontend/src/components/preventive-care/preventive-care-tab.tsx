@@ -489,7 +489,7 @@ function ModalFrame({
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
         ref={modalRef}
-        className={`relative rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl ${wide ? 'max-h-[90vh] w-full max-w-md overflow-y-auto' : 'w-full max-w-sm'}`}
+        className={`relative border border-[#E8E0D8] bg-white p-9 shadow-xl ${wide ? 'max-h-[90vh] w-full max-w-[670px] overflow-y-auto' : 'w-full max-w-sm rounded-2xl'}`}
       >
         {children}
       </div>

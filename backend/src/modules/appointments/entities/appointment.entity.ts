@@ -1,5 +1,6 @@
 import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { CareProfileEntity } from '../../profiles/entities/care-profile.entity';
+import { AppointmentSpecialtyEntity } from './appointment-specialty.entity';
 
 @Entity('appointments')
 export class AppointmentEntity {
@@ -21,6 +22,13 @@ export class AppointmentEntity {
 
   @Column({ type: 'varchar', length: 100, nullable: true })
   specialty!: string | null;
+
+  @Column({ name: 'specialty_id', type: 'uuid', nullable: true })
+  specialtyId!: string | null;
+
+  @ManyToOne(() => AppointmentSpecialtyEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'specialty_id' })
+  specialtyRecord!: AppointmentSpecialtyEntity | null;
 
   @Column({ type: 'varchar', length: 300, nullable: true })
   location!: string | null;

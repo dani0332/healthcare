@@ -109,6 +109,14 @@ export const medicationsApi = createApi({
       }),
       providesTags: (_result, _error, arg) => [{ type: 'Medications', id: `DOSES-${arg.medicationId}` }],
     }),
+    searchMedicationNames: builder.query<{ suggestions: string[] }, string>({
+      query: (q) => ({
+        url: '/medications/search',
+        method: 'POST',
+        data: { q },
+      }),
+      keepUnusedDataFor: 3600,
+    }),
     getDoseHistory: builder.query<MedicationDoseHistoryResponse, { profileId: string; startDate: string; endDate: string }>({
       query: (params) => ({
         url: '/medications/dose-history',
@@ -166,6 +174,7 @@ export const {
   useGetTodayDosesQuery,
   useImportMedicationsMutation,
   useRecordDoseMutation,
+  useSearchMedicationNamesQuery,
   useUndoDoseMutation,
   useUpdateMedicationMutation,
   useUpdateMedicationStatusMutation,

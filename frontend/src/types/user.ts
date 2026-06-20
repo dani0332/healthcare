@@ -33,6 +33,7 @@ export type UserGuideProgress = {
   currentStep: string;
   completedSteps: string[];
   lastRoute: string | null;
+  activeProfileId?: string | null;
   createdAt?: string;
   updatedAt?: string;
 };

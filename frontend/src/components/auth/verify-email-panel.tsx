@@ -138,18 +138,12 @@ export function VerifyEmailPanel({ code, token, initialMessage }: VerifyEmailPan
         </button>
       </form>
 
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-5">
         <Link
           href={authRoutes.userLogin}
-          className="inline-flex h-12 items-center justify-center rounded-full bg-[#7BAE8A] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#6a9d79]"
+          className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#7BAE8A] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#6a9d79]"
         >
           Back to login
-        </Link>
-        <Link
-          href={authRoutes.userSignup}
-          className="inline-flex h-12 items-center justify-center rounded-full border border-[#e6ddd3] px-5 text-sm font-semibold text-[#1A2E22] transition hover:bg-[#faf7f3]"
-        >
-          Create account
         </Link>
       </div>
     </div>

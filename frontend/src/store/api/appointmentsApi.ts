@@ -46,6 +46,14 @@ export const appointmentsApi = createApi({
       }),
       providesTags: (_result, _error, appointmentId) => [{ type: 'Appointments', id: appointmentId }],
     }),
+    searchAppointmentSpecialties: builder.query<{ items: Array<{ id: string; name: string }> }, string>({
+      query: (q) => ({
+        url: '/appointments/specialties/search',
+        method: 'POST',
+        data: q ? { q } : {},
+      }),
+      keepUnusedDataFor: 3600,
+    }),
     createAppointment: builder.mutation<Appointment, AppointmentCreateInput>({
       query: (body) => ({
         url: '/appointments',
@@ -89,5 +97,6 @@ export const {
   useGetAppointmentQuery,
   useGetAppointmentsQuery,
   useGetUpcomingAppointmentsQuery,
+  useSearchAppointmentSpecialtiesQuery,
   useUpdateAppointmentMutation,
 } = appointmentsApi;

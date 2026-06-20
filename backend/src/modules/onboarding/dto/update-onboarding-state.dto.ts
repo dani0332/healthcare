@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsBoolean, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
 import { OnboardingPrimaryConcern, UserMode } from '../../users/entities/user.enums';
 
 export class UpdateOnboardingStateDto {
@@ -33,4 +33,9 @@ export class UpdateOnboardingStateDto {
   @IsOptional()
   @IsString()
   lastRoute?: string | null;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @IsOptional()
+  @IsUUID()
+  activeProfileId?: string | null;
 }

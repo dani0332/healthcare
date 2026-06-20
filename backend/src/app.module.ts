@@ -14,6 +14,7 @@ import { CareFeedModule } from './modules/care-feed/care-feed.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { HealthModule } from './modules/health/health.module';
+import { HealthCatalogModule } from './modules/health-catalog/health-catalog.module';
 import { MedicationsModule } from './modules/medications/medications.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
 import { PreventiveCareModule } from './modules/preventive-care/preventive-care.module';
@@ -39,6 +40,7 @@ import { VitalsModule } from './modules/vitals/vitals.module';
     AiModule,
     AuditModule,
     HealthModule,
+    HealthCatalogModule,
     ProfilesModule,
     AppointmentsModule,
     BillsModule,

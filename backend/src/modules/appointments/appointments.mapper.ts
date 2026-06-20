@@ -15,6 +15,7 @@ export function mapAppointmentEntity(entity: AppointmentEntity & { profile?: { f
     title: entity.title,
     doctorName: entity.doctorName,
     specialty: entity.specialty,
+    specialtyId: entity.specialtyId,
     location: entity.location,
     appointmentDate,
     appointmentDay: `${localYear}-${localMonth}-${localDay}`,

@@ -47,6 +47,7 @@ type Props = {
   profileId: string;
   profileName?: string | null;
   todo?: Todo;
+  onSaved?: () => void;
 };
 
 function buildInitialState(todo?: Todo): TodoEditorState {
@@ -71,7 +72,7 @@ function SectionTitle({ title, description }: { title: string; description?: str
   );
 }
 
-export function TodoForm({ mode, profileId, profileName, todo }: Props) {
+export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props) {
   const router = useRouter();
   const [createTodo, createState] = useCreateTodoMutation();
   const [updateTodo, updateState] = useUpdateTodoMutation();
@@ -171,6 +172,10 @@ export function TodoForm({ mode, profileId, profileName, todo }: Props) {
       if (mode === 'create') {
         const created = await createTodo(payload).unwrap();
         toast.success('Task saved.');
+        if (onSaved) {
+          onSaved();
+          return;
+        }
         router.push(todoRoutes.detail(created.id));
         return;
       }
@@ -192,16 +197,33 @@ export function TodoForm({ mode, profileId, profileName, todo }: Props) {
     }
   }
 
+  if (mode === 'create') {
+    const labelClass = 'mb-1.5 block text-sm font-medium text-[#2d4a38]';
+    return (
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div><label className={labelClass} htmlFor="todo-title">Task title <span className="text-[#b85a2c]">*</span></label><input id="todo-title" value={state.title} onChange={(event) => setField('title', event.target.value)} className={fieldClass} placeholder="e.g. Schedule cardiology appointment" required /></div>
+        <div><label className={labelClass} htmlFor="todo-description">Description</label><textarea id="todo-description" rows={4} value={state.description} onChange={(event) => setField('description', event.target.value)} className={fieldClass} placeholder="Additional details or instructions..." /></div>
+        <div>
+          <p className={labelClass}>Priority</p>
+          <div className="flex gap-2">{PRIORITIES.map((priority) => <button key={priority} type="button" onClick={() => setField('priority', priority)} className={`rounded-full border px-5 py-2 text-sm font-semibold ${state.priority === priority ? `${PRIORITY_BUTTON_CLASSES[priority]} border-transparent` : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'}`}>{TODO_PRIORITY_LABELS[priority]}</button>)}</div>
+        </div>
+        <div><label className={labelClass} htmlFor="todo-due-date">Due date</label><input id="todo-due-date" type="date" value={state.dueDate} onChange={(event) => setField('dueDate', event.target.value)} className={fieldClass} /></div>
+        <div>
+          <label className={labelClass} htmlFor="todo-assigned-member">Assign to</label>
+          {circleMembers.filter((member) => member.status === 'active').length ? <select id="todo-assigned-member" value={state.assignedToEmail} onChange={(event) => handleMemberSelect(event.target.value)} className={fieldClass}><option value="">Unassigned</option>{circleMembers.filter((member) => member.status === 'active').map((member) => <option key={member.id} value={member.email}>{member.fullName}</option>)}</select> : <p className="text-sm text-[#8A9A8D]">No care circle members yet. Invite members from the Care Circle page.</p>}
+        </div>
+        <div className="flex items-center gap-3"><button type="button" role="switch" aria-checked={state.notifyOnComplete} onClick={() => setField('notifyOnComplete', !state.notifyOnComplete)} className={`relative h-6 w-11 rounded-full ${state.notifyOnComplete ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${state.notifyOnComplete ? 'left-5' : 'left-0.5'}`} /></button><span className="text-sm text-[#5C6D5F]">Notify when completed</span></div>
+        <div className="flex justify-end gap-3 border-t border-[#E8E0D8] pt-5"><button type="button" onClick={onSaved} className="rounded-full border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F]">Cancel</button><button type="submit" disabled={busy} className="rounded-full bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Saving...' : 'Add task'}</button></div>
+      </form>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
       <section className="space-y-4">
         <SectionTitle
           title="Task details"
-          description={
-            mode === 'create'
-              ? `This task will be stored under ${profileName ?? 'the selected care profile'}.`
-              : 'Update the task details, responsibility, and timeline in one place.'
-          }
+          description="Update the task details, responsibility, and timeline in one place."
         />
 
         <div>
@@ -398,7 +420,7 @@ export function TodoForm({ mode, profileId, profileName, todo }: Props) {
             disabled={busy}
             className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy ? 'Saving…' : mode === 'create' ? 'Save task' : 'Update task'}
+            {busy ? 'Saving...' : 'Update task'}
           </button>
         </div>
       </div>

@@ -8,6 +8,7 @@ import { CreateMedicationDto } from './dto/create-medication.dto';
 import { ImportMedicationsDto } from './dto/import-medications.dto';
 import { ListMedicationsQueryDto } from './dto/list-medications-query.dto';
 import { RecordMedicationDoseDto } from './dto/record-medication-dose.dto';
+import { SearchMedicationsDto } from './dto/search-medications.dto';
 import { TodayDoseQueryDto } from './dto/today-dose-query.dto';
 import { UpdateMedicationStatusDto } from './dto/update-medication-status.dto';
 import { UpdateMedicationDto } from './dto/update-medication.dto';
@@ -78,6 +79,11 @@ export class MedicationsController {
       ipAddress: request.ip,
       userAgent: request.headers['user-agent'] ?? null,
     });
+  }
+
+  @Post('search')
+  searchMedicationNames(@Body() dto: SearchMedicationsDto) {
+    return this.medicationsService.searchMedicationNames(dto.q);
   }
 
   @Get(':id')

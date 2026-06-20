@@ -253,13 +253,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
           </Link>
         </p>
       ) : isSignup ? (
-        <div className="mt-5 space-y-3">
-          <p className="text-center text-sm leading-6 text-[#5C6D5F]">
-            Need admin access?{' '}
-            <Link href={authRoutes.adminLogin} className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4">
-              Sign in as admin
-            </Link>
-          </p>
+        <div className="mt-5">
           <p className="text-center text-xs leading-6 text-[#8A9A8D]">
             By continuing you agree to our{' '}
             <Link href="/terms" className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4">
@@ -273,13 +267,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
           </p>
         </div>
       ) : (
-        <div className="mt-5 space-y-3">
-          <p className="text-center text-sm leading-6 text-[#5C6D5F]">
-            Need admin access?{' '}
-            <Link href={authRoutes.adminLogin} className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4">
-              Sign in as admin
-            </Link>
-          </p>
+        <div className="mt-5">
           <p className="text-center text-xs leading-6 text-[#8A9A8D]">
             By continuing you agree to our{' '}
             <Link href="/terms" className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4">

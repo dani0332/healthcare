@@ -79,6 +79,7 @@ export class UsersService {
           completedSteps: [],
           completedItems: [],
           lastRoute: null,
+          activeProfileId: null,
         }),
       );
 
@@ -214,6 +215,7 @@ export class UsersService {
           completedSteps: dto.completedSteps ?? [],
           completedItems: dto.completedItems ?? [],
           lastRoute: dto.lastRoute ?? null,
+          activeProfileId: dto.activeProfileId ?? null,
         }),
       );
     }
@@ -232,6 +234,10 @@ export class UsersService {
 
     if (dto.lastRoute !== undefined) {
       progress.lastRoute = dto.lastRoute;
+    }
+
+    if (dto.activeProfileId !== undefined) {
+      progress.activeProfileId = dto.activeProfileId;
     }
 
     return this.guideProgressRepository.save(progress);

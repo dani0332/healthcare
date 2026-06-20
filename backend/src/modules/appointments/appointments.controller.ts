@@ -9,6 +9,7 @@ import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { ListAppointmentsQueryDto } from './dto/list-appointments-query.dto';
 import { UpcomingAppointmentsQueryDto } from './dto/upcoming-appointments-query.dto';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto';
+import { SearchSpecialtiesDto } from './dto/search-specialties.dto';
 
 @ApiTags('appointments')
 @ApiBearerAuth('access-token')
@@ -48,6 +49,11 @@ export class AppointmentsController {
       ipAddress: request.ip,
       userAgent: request.headers['user-agent'] ?? null,
     });
+  }
+
+  @Post('specialties/search')
+  searchSpecialties(@Body() dto: SearchSpecialtiesDto) {
+    return this.appointmentsService.searchSpecialties(dto.q);
   }
 
   @Get(':id')

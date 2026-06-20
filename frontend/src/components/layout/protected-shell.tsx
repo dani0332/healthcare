@@ -31,7 +31,6 @@ import {
   vitalRoutes,
 } from '@/lib/routes';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
-import { ProfileSwitcher } from './profile-switcher';
 import { SidebarNav } from './sidebar-nav';
 import { MobileNav } from './mobile-nav';
 import { SessionTimeoutController } from './session-timeout-controller';
@@ -39,26 +38,23 @@ import { BrandLogo } from './brand-logo';
 import { SearchBar } from '@/components/search/search-bar';
 
 const navItems: NavItem[] = [
-  { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
-  { href: '/search', label: 'Search', hint: 'Find care records across modules' },
-  { href: profileRoutes.list, label: 'Profiles', hint: 'Care profiles and details' },
-  { href: askRoutes.list, label: 'Ask AI', hint: 'Care questions with profile context' },
-  { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes' },
-  { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses' },
-  { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Shared updates, notes, and replies' },
-  { href: checkinRoutes.list, label: 'Daily check-in', hint: 'Mood, sleep, appetite, and medication notes' },
-  { href: contactRoutes.list, label: 'Contacts', hint: 'Providers, legal contacts, and helpers' },
-  { href: symptomRoutes.list, label: 'Symptoms', hint: 'Journal entries, severity, notes, and photos' },
-  { href: preventiveCareRoutes.list, label: 'Preventive care', hint: 'Recurring screenings and due reminders' },
-  { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads' },
-  { href: qrRoutes.list, label: 'QR card', hint: 'Emergency card preview and visibility' },
-  { href: circleRoutes.list, label: 'Care circle', hint: 'Invites, shared access, and roles' },
-  { href: caregiverGuideRoutes.list, label: 'Guide', hint: 'Caregiver checklist and resources' },
-  { href: todoRoutes.list, label: 'Tasks', hint: 'To-dos, ownership, and follow-up' },
-  { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning' },
-  { href: vitalRoutes.list, label: 'Vitals', hint: 'Trends, readings, and recent entries' },
-  { href: authRoutes.settings, label: 'Settings', hint: 'Profile and preferences' },
-  { href: auditRoutes.list, label: 'Audit Log', hint: 'Account action history and HIPAA trail' },
+  { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview', section: 'Care' },
+  { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning', section: 'Care' },
+  { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes', section: 'Care' },
+  { href: todoRoutes.list, label: 'To-Dos', hint: 'To-dos, ownership, and follow-up', section: 'Care' },
+  { href: vitalRoutes.list, label: 'Health Vitals', hint: 'Trends, readings, and recent entries', section: 'Care' },
+  { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads', section: 'Care' },
+  { href: caregiverGuideRoutes.list, label: 'Caregiver Guide', hint: 'Caregiver checklist and resources', section: 'Care' },
+  { href: checkinRoutes.list, label: 'Daily Check-in', hint: 'Mood, sleep, appetite, and medication notes', section: 'Wellness' },
+  { href: preventiveCareRoutes.list, label: 'Preventive Care', hint: 'Screenings and due reminders', section: 'Wellness' },
+  { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Wellness' },
+  { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Shared updates, notes, and replies', section: 'Wellness' },
+  { href: askRoutes.list, label: 'Ask AI', hint: 'Care questions with profile context', section: 'Wellness' },
+  { href: circleRoutes.list, label: 'Care Circle', hint: 'Invites, shared access, and roles', section: 'Manage' },
+  { href: contactRoutes.list, label: 'Contacts', hint: 'Providers, legal contacts, and helpers', section: 'Manage' },
+  { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses', section: 'Manage' },
+  { href: authRoutes.settings, label: 'Settings', hint: 'Profile and preferences', section: 'Manage' },
+  { href: auditRoutes.list, label: 'Audit Log', hint: 'Account action history and HIPAA trail', section: 'Manage' },
 ];
 
 export function ProtectedShell({ children }: ProtectedShellProps) {
@@ -111,9 +107,6 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
     }
 
     if (pathname.startsWith(appointmentRoutes.list)) {
-      if (pathname.startsWith(appointmentRoutes.create)) return 'New appointment';
-      if (pathname.match(/^\/appointments\/[^/]+\/edit$/)) return 'Edit appointment';
-      if (pathname.match(/^\/appointments\/[^/]+$/)) return 'Appointment detail';
       return 'Appointments';
     }
 
@@ -165,9 +158,6 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
     }
 
     if (pathname.startsWith(medicationRoutes.list)) {
-      if (pathname.startsWith(medicationRoutes.create)) return 'New medication';
-      if (pathname.match(/^\/medications\/[^/]+\/edit$/)) return 'Edit medication';
-      if (pathname.match(/^\/medications\/[^/]+$/)) return 'Medication detail';
       return 'Medications';
     }
 
@@ -186,6 +176,11 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
     return 'Dashboard';
   }, [pathname]);
 
+  const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const userFirstName = user?.fullName?.trim().split(/\s+/)[0] || user?.email?.split('@')[0] || 'Caregiver';
+
   const handleSignOut = async () => {
     try {
       await logout().unwrap();
@@ -203,55 +198,61 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
 
   return (
     <div className="min-h-screen bg-[#f3eee8]">
-      <div className="mx-auto flex min-h-screen max-w-[1600px]">
-        <aside className="hidden h-screen w-[21rem] shrink-0 flex-col border-r border-[#e8e0d8] bg-white/70 px-6 py-6 backdrop-blur lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
-          <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
+      <div className="flex min-h-screen">
+        <aside className="hidden h-screen w-[220px] shrink-0 flex-col border-r border-white/10 bg-[#1A2E22] lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
+          <div className="border-b border-white/10 px-5 py-6">
+            <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
+          </div>
 
-          <div className="mt-8">
+          <div className="px-3 pt-7">
             <SearchBar />
           </div>
 
-          <div className="mt-6">
-            {isResolvingSession ? (
-              <div className="rounded-[1.35rem] border border-[#e8e0d8] bg-white/90 p-4 text-sm text-[#5c6d5f] shadow-[0_16px_30px_rgba(26,46,34,0.06)]">
-                Restoring your secure session...
-              </div>
-            ) : (
-              <ProfileSwitcher />
-            )}
-          </div>
+          <Link
+            href={qrRoutes.list}
+            className="mx-3 mt-4 flex items-center gap-3 rounded-xl border border-[#F2A97E]/45 bg-[#FDF3EC] px-3 py-3 text-[#C47A3A] transition hover:bg-[#F9E8DB]"
+          >
+            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <rect x="5" y="3" width="14" height="18" rx="2" />
+              <path d="M8 8h3v3H8zM13 8h3M13 12h3M8 16h8" />
+            </svg>
+            <span className="text-sm font-semibold">Emergency Card</span>
+            <span className="ml-auto rounded-full bg-[#F2A97E]/20 px-1.5 py-0.5 text-[10px] font-semibold">QR</span>
+          </Link>
 
-          <div className="mt-8">
-            <SidebarNav items={navItems} />
-          </div>
+          <div className="mx-3 mt-2 border-t border-white/45" />
 
-          <div className="mt-auto pt-6">
-            <div className="rounded-[1.35rem] border border-[#e8e0d8] bg-[#fbf8f4] p-4 text-sm leading-6 text-[#5c6d5f]">
-            <p className="font-semibold text-[#1a2e22]">Session info</p>
-            <p className="mt-1">
-              Sessions are protected with HTTP-only cookies and automatically end after 30 minutes of inactivity.
-            </p>
-            </div>
+          <div className="mt-3">
+            <SidebarNav
+              items={user?.isAdmin
+                ? [...navItems, { href: '/admin', label: 'Admin', hint: 'Administration dashboard', section: 'Manage' }]
+                : navItems}
+            />
           </div>
         </aside>
 
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-[#e8e0d8] bg-white/80 px-4 py-4 backdrop-blur sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between gap-4">
+          <header className="sticky top-0 z-30 border-b border-[#e8e0d8] bg-white px-4 py-3 sm:px-6 lg:min-h-[58px] lg:px-8">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
               <div>
+                {!isDashboard ? (
                 <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
                   {pageTitle}
                 </h1>
+                ) : null}
               </div>
 
-              <div className="hidden items-center gap-3 lg:flex">
-                <div className="rounded-full bg-[#ebf4ee] px-3 py-1.5 text-sm font-semibold text-[#4a7a5c]">
-                  {user?.emailVerified ? 'Verified' : 'Unverified'}
+              <p className="hidden text-sm text-[#5C6D5F] lg:block">{greeting}, {userFirstName}</p>
+
+              <div className="hidden items-center justify-end gap-3 lg:flex">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#7BAE8A]/25 bg-[#EBF4EE] px-3 py-1.5 text-xs font-semibold text-[#4A7A5C]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#7BAE8A]" />
+                  HIPAA Secure
                 </div>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="rounded-full border border-[#e6ddd3] px-4 py-2 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+                  className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-4 py-2 text-sm font-semibold text-[#1A2E22] transition hover:bg-[#E8E0D8]"
                 >
                   Sign out
                 </button>
@@ -261,20 +262,11 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
 
           <main
             className={clsx(
-              'flex-1 px-4 py-6 pb-24 sm:px-6 sm:pb-24 lg:px-8 lg:pb-6',
+              'flex-1 px-4 py-6 pb-24 sm:px-6 sm:pb-24 lg:px-6 lg:pb-6',
               authStatus === 'loading' && !isAuthenticated ? 'opacity-80' : '',
             )}
           >
             <div className="flex w-full flex-col gap-6">
-              <div className="lg:hidden">
-                {isResolvingSession ? (
-                  <div className="rounded-[1.35rem] border border-[#e8e0d8] bg-white/90 p-4 text-sm text-[#5c6d5f] shadow-[0_16px_30px_rgba(26,46,34,0.06)]">
-                    Restoring your secure session...
-                  </div>
-                ) : (
-                  <ProfileSwitcher />
-                )}
-              </div>
               {isResolvingSession ? (
                 <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
                   Checking your secure session...
@@ -287,7 +279,7 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
         </div>
       </div>
 
-      <MobileNav items={navItems} onSignOut={handleSignOut} />
+      <MobileNav items={navItems.slice(0, 7)} onSignOut={handleSignOut} />
       {isAuthenticated ? <SessionTimeoutController /> : null}
     </div>
   );

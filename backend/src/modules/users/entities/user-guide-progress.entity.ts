@@ -25,6 +25,9 @@ export class UserGuideProgressEntity {
   @Column({ name: 'last_route', type: 'varchar', length: 255, nullable: true })
   lastRoute!: string | null;
 
+  @Column({ name: 'active_profile_id', type: 'uuid', nullable: true })
+  activeProfileId!: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

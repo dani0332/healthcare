@@ -5,6 +5,7 @@ export type Appointment = {
   title: string;
   doctorName: string | null;
   specialty: string | null;
+  specialtyId: string | null;
   location: string | null;
   appointmentDate: string;
   appointmentDay?: string;
@@ -20,6 +21,7 @@ export type AppointmentCreateInput = {
   title: string;
   doctorName?: string;
   specialty?: string;
+  specialtyId?: string;
   location?: string;
   appointmentDate: string;
   appointmentTime?: string;

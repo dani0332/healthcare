@@ -80,7 +80,12 @@ export function useOnboardingStep(step: OnboardingStepKey, route: string, option
           };
         }
 
-        if (payload.currentStep !== undefined || payload.completedSteps !== undefined || payload.lastRoute !== undefined) {
+        if (
+          payload.currentStep !== undefined ||
+          payload.completedSteps !== undefined ||
+          payload.lastRoute !== undefined ||
+          payload.activeProfileId !== undefined
+        ) {
           draft.guideProgress = {
             ...(draft.guideProgress ?? {
               currentStep: 'concern',
@@ -90,6 +95,7 @@ export function useOnboardingStep(step: OnboardingStepKey, route: string, option
             ...(payload.currentStep !== undefined ? { currentStep: payload.currentStep } : {}),
             ...(payload.completedSteps !== undefined ? { completedSteps: payload.completedSteps } : {}),
             ...(payload.lastRoute !== undefined ? { lastRoute: payload.lastRoute } : {}),
+            ...(payload.activeProfileId !== undefined ? { activeProfileId: payload.activeProfileId } : {}),
           };
         }
       }),

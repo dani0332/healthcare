@@ -32,4 +32,5 @@ export interface UpdateGuideProgressDtoInput {
   completedSteps?: string[];
   completedItems?: string[];
   lastRoute?: string | null;
+  activeProfileId?: string | null;
 }

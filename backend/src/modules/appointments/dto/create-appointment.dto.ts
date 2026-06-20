@@ -39,6 +39,11 @@ export class CreateAppointmentDto {
   @MaxLength(100)
   specialty?: string;
 
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  specialtyId?: string;
+
   @ApiPropertyOptional({ example: 'City Heart Center, Suite 200' })
   @IsOptional()
   @IsString()

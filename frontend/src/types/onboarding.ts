@@ -30,6 +30,7 @@ export type UpdateOnboardingStateInput = {
   currentStep?: OnboardingStepKey;
   completedSteps?: string[];
   lastRoute?: string | null;
+  activeProfileId?: string | null;
 };
 
 export type CompleteOnboardingInput = {

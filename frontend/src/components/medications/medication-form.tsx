@@ -175,16 +175,75 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
     }
   }
 
+  if (mode === 'create') {
+    const labelClass = 'mb-1.5 block text-sm font-medium text-[#2d4a38]';
+    return (
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div>
+          <label className={labelClass} htmlFor="med-name">Medication name <span className="text-[#b85a2c]">*</span></label>
+          <input id="med-name" value={state.name} onChange={(event) => setField('name', event.target.value)} className={fieldClass} placeholder="e.g. Lisinopril" autoComplete="off" required />
+        </div>
+
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div>
+            <label className={labelClass} htmlFor="med-dosage">Dosage</label>
+            <input id="med-dosage" value={state.dosage} onChange={(event) => setField('dosage', event.target.value)} className={fieldClass} placeholder="e.g. 10 mg" />
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="med-frequency">Frequency</label>
+            <select id="med-frequency" value={state.frequency} onChange={(event) => setField('frequency', event.target.value)} className={fieldClass}>
+              <option value="">Select frequency...</option>
+              {medicationFrequencyOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div>
+            <label className={labelClass} htmlFor="med-doctor">Prescribing doctor</label>
+            <input id="med-doctor" value={state.prescribingDoctor} onChange={(event) => setField('prescribingDoctor', event.target.value)} className={fieldClass} placeholder="Dr. name" />
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="med-pharmacy">Pharmacy</label>
+            <input id="med-pharmacy" value={state.pharmacy} onChange={(event) => setField('pharmacy', event.target.value)} className={fieldClass} placeholder="Pharmacy name" />
+          </div>
+        </div>
+
+        <div>
+          <label className={labelClass} htmlFor="med-refill-date">Refill date</label>
+          <input id="med-refill-date" type="date" value={state.refillDate} onChange={(event) => setField('refillDate', event.target.value)} className={fieldClass} />
+        </div>
+
+        <div>
+          <label className={labelClass} htmlFor="med-refills-remaining">Refills remaining</label>
+          <input id="med-refills-remaining" type="number" min={0} max={99} step={1} value={state.refillsRemaining} onChange={(event) => setField('refillsRemaining', event.target.value)} className={fieldClass} placeholder="e.g. 3" />
+          <p className="mt-1 text-xs text-[#5C6D5F]">How many refills are left on this prescription</p>
+        </div>
+
+        <div>
+          <label className={labelClass} htmlFor="med-uses">Uses</label>
+          <textarea id="med-uses" rows={3} value={state.uses} onChange={(event) => setField('uses', event.target.value)} className={fieldClass} placeholder="What this medication is for..." />
+        </div>
+
+        <div>
+          <label className={labelClass} htmlFor="med-side-effects">Side effects</label>
+          <textarea id="med-side-effects" rows={3} value={state.sideEffects} onChange={(event) => setField('sideEffects', event.target.value)} className={fieldClass} placeholder="Known or observed side effects..." />
+        </div>
+
+        <div className="flex flex-col gap-4 border-t border-[#7BAE8A]/20 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-sm text-sm leading-5 text-[#5C6D5F]">Fields marked with <span className="text-[#b85a2c]">*</span> are required. You can edit or add a photo later from your records.</p>
+          <button type="submit" disabled={busy} className="inline-flex min-h-[52px] min-w-[150px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6a9e7a] disabled:opacity-60">{busy ? 'Saving...' : 'Save medication'}</button>
+        </div>
+      </form>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
       <section className="space-y-4">
         <SectionTitle
           title="Medication basics"
-          description={
-            mode === 'create'
-              ? `This medication will be stored under ${profileName ?? 'the selected care profile'}.`
-              : 'Update the medication details in one place.'
-          }
+          description="Update the medication details in one place."
         />
 
         <div>
@@ -412,7 +471,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
             disabled={busy}
             className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy ? 'Saving…' : mode === 'create' ? 'Save medication' : 'Update medication'}
+            {busy ? 'Saving...' : 'Update medication'}
           </button>
         </div>
       </div>

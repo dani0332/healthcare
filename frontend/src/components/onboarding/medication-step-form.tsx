@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
 import { medicationRoutes } from '@/lib/routes';
 import { useCreateMedicationMutation } from '@/store/api/medicationsApi';
+import { MedicationNameCombobox } from '@/components/medications/medication-name-combobox';
 import { OnboardingCard } from './onboarding-card';
 import { OnboardingLoadingCard } from './onboarding-loading-card';
 import { useOnboardingStep } from './use-onboarding-step';
@@ -148,17 +149,15 @@ export function MedicationStepForm() {
                 <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor={`onboarding-med-name-${index}`}>
                   Medication name
                 </label>
-                <input
+                <MedicationNameCombobox
                   id={`onboarding-med-name-${index}`}
-                  type="text"
                   value={medication.name}
-                  onChange={(event) => {
+                  disabled={pending}
+                  onChange={(value) => {
                     const next = [...medications];
-                    next[index] = { ...next[index], name: event.target.value };
+                    next[index] = { ...next[index], name: value };
                     setMedications(next);
                   }}
-                  className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-                  placeholder="e.g. Metformin"
                 />
               </div>
 

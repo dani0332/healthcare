@@ -26,6 +26,7 @@ type DraftRow = {
 };
 
 type ReviewStatus = 'ready' | 'needs-review' | 'duplicate' | 'error';
+type ImportMethod = 'csv' | 'manual';
 
 const emptyRow: DraftRow = {
   name: '',
@@ -55,6 +56,8 @@ function toImportItem(row: DraftRow, needsReview: boolean): MedicationImportItem
 }
 
 export function MedicationImportWizard({ profileId, profileName, existingMedicationNames }: Props) {
+  const [method, setMethod] = useState<ImportMethod>('manual');
+  const [started, setStarted] = useState(false);
   const [rows, setRows] = useState<DraftRow[]>([{ ...emptyRow }]);
   const [csvSizeBytes, setCsvSizeBytes] = useState<number | undefined>(undefined);
   const [reviewMode, setReviewMode] = useState(false);
@@ -113,6 +116,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
         }
 
         setRows(parsedRows);
+        setStarted(true);
       },
       error: () => {
         toast.error('This CSV could not be read.');
@@ -143,6 +147,52 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
     } catch (error) {
       toast.error(getMedicationErrorMessage(error, 'Could not import these medications.'));
     }
+  }
+
+  if (!started) {
+    return (
+      <main className="mx-auto w-full max-w-[1180px] pb-12">
+        <Link href={medicationRoutes.list} className="inline-flex items-center gap-2 text-sm font-medium text-[#45785A] hover:text-[#1A2E22]"><span aria-hidden>‹</span> Back to medications</Link>
+        <p className="mt-10 text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Medication import</p>
+        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium text-[#1A2E22]">Import medications for {profileName}</h1>
+
+        <section className="mt-10 rounded-2xl border border-[#E8E0D8] bg-white p-10 shadow-sm">
+          <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
+            {['Choose method', 'Add medications', 'Review & confirm', 'Done'].map((label, index) => (
+              <div key={label} className="flex items-center gap-3">
+                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold ${index === 0 ? 'border-[#7BAE8A] text-[#4A7A5C]' : 'border-[#E8E0D8] bg-[#FAFAF9] text-[#9CA89E]'}`}>{index + 1}</span>
+                <span className="text-sm text-[#5C6D5F]">{label}</span>
+              </div>
+            ))}
+          </div>
+
+          <h2 className="mt-12 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1A2E22]">Choose import method</h2>
+          <div className="mt-7 grid gap-4 md:grid-cols-3">
+            <button type="button" onClick={() => setMethod('csv')} className={`min-h-[180px] rounded-2xl border p-6 text-left transition ${method === 'csv' ? 'border-[#7BAE8A] bg-[#EBF4EE]' : 'border-[#E8E0D8] bg-white hover:border-[#7BAE8A]'}`}>
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F3EEE8] text-[#8B7D9D]"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M6 3h8l4 4v14H6V3Z" /><path d="M14 3v5h5M9 12h6M9 16h6" /></svg></span>
+              <span className="mt-4 block font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">Upload CSV</span>
+              <span className="mt-2 block text-sm leading-6 text-[#5C6D5F]">From Medisafe, CareZone export, or any spreadsheet</span>
+            </button>
+
+            <div className="relative min-h-[180px] rounded-2xl border border-[#E8E0D8] bg-[#FAFAF9] p-6 opacity-70">
+              <span className="absolute right-5 top-5 rounded-full bg-[#FDF3EC] px-3 py-1 text-xs font-semibold text-[#B06A2A]">Coming soon</span>
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F3EEE8] text-[#8A9A8D]"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M4 8h16v10H4V8Z" /><circle cx="12" cy="13" r="3" /><path d="m8 8 1.5-2h5L16 8" /></svg></span>
+              <span className="mt-4 block font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#5C6D5F]">Scan bottle</span>
+              <span className="mt-2 block text-sm text-[#8A9A8D]">Photo of prescription label</span>
+            </div>
+
+            <button type="button" onClick={() => setMethod('manual')} className={`min-h-[180px] rounded-2xl border p-6 text-left transition ${method === 'manual' ? 'border-[#7BAE8A] bg-[#EBF4EE]' : 'border-[#E8E0D8] bg-white hover:border-[#7BAE8A]'}`}>
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#FDF3EC] text-[#F28B68]"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="m4 20 4.5-1L19 8.5 15.5 5 5 15.5 4 20Z" /><path d="m13.5 7 3.5 3.5" /></svg></span>
+              <span className="mt-4 block font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">Type manually</span>
+              <span className="mt-2 block text-sm text-[#5C6D5F]">Enter each medication</span>
+            </button>
+          </div>
+
+          <button type="button" onClick={() => method === 'csv' ? fileInputRef.current?.click() : setStarted(true)} className="mt-7 rounded-full bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#6A9E7A]">Continue</button>
+          <input ref={fileInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) handleCsvFile(file); }} />
+        </section>
+      </main>
+    );
   }
 
   return (

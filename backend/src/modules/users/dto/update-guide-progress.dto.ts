@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class UpdateGuideProgressDto {
   @ApiPropertyOptional({ example: 'onboarding' })
@@ -21,4 +21,9 @@ export class UpdateGuideProgressDto {
   @IsOptional()
   @IsString()
   lastRoute?: string | null;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @IsOptional()
+  @IsUUID()
+  activeProfileId?: string | null;
 }

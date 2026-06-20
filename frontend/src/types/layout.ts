@@ -12,6 +12,7 @@ export type NavItem = {
   href: string;
   label: string;
   hint: string;
+  section?: 'Care' | 'Wellness' | 'Manage';
 };
 
 export type ProfileOption = {

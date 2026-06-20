@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
-import { useCreateProfileMutation } from '@/store/api/profilesApi';
-import { TagEditor } from './tag-editor';
+import { useCreateProfileMutation, useGetProfileQuery, useUpdateProfileMutation } from '@/store/api/profilesApi';
+import { CatalogTagEditor } from './catalog-tag-editor';
 import { OnboardingCard } from './onboarding-card';
 import { OnboardingLoadingCard } from './onboarding-loading-card';
 import { useOnboardingStep } from './use-onboarding-step';
@@ -15,22 +15,46 @@ const relationships: CareProfileRelationship[] = ['parent', 'spouse', 'sibling',
 
 export function ProfileStepForm() {
   const router = useRouter();
-  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('profile', onboardingRoutes.profile);
+  const searchParams = useSearchParams();
+  const { state, isLoading, isSaving, saveState } = useOnboardingStep('profile', onboardingRoutes.profile);
   const [createProfile, createProfileMeta] = useCreateProfileMutation();
+  const [updateProfile, updateProfileMeta] = useUpdateProfileMutation();
   const [fullName, setFullName] = useState('');
   const [relationship, setRelationship] = useState<CareProfileRelationship>('other');
   const [medicalConditions, setMedicalConditions] = useState<string[]>([]);
   const [allergies, setAllergies] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const hydratedProfileIdRef = useRef<string | null>(null);
+  const savedProfileIdRef = useRef<string | null>(null);
+  const submittingRef = useRef(false);
 
-  if (isLoading || !state) {
+  const profileId = useMemo(() => {
+    const requestedId = searchParams.get('profileId');
+    if (requestedId) return requestedId;
+    if (state?.guideProgress?.activeProfileId) return state.guideProgress.activeProfileId;
+    return state?.guideProgress?.completedSteps?.includes('profile') ? state.latestProfile?.id ?? null : null;
+  }, [searchParams, state?.guideProgress?.activeProfileId, state?.guideProgress?.completedSteps, state?.latestProfile?.id]);
+  const profileQuery = useGetProfileQuery(profileId ?? '', { skip: !profileId });
+
+  useEffect(() => {
+    const profile = profileQuery.data;
+    if (!profile || hydratedProfileIdRef.current === profile.id) return;
+    hydratedProfileIdRef.current = profile.id;
+    setFullName(profile.fullName);
+    setRelationship(profile.relationship);
+    setMedicalConditions(profile.medicalConditions);
+    setAllergies(profile.allergies);
+  }, [profileQuery.data]);
+
+  if (isLoading || !state || (profileId && profileQuery.isLoading)) {
     return <OnboardingLoadingCard />;
   }
 
   const isSelf = state.preferences?.mode === 'self';
-  const pending = isSaving || createProfileMeta.isLoading;
+  const pending = isSaving || createProfileMeta.isLoading || updateProfileMeta.isLoading;
 
   async function handleContinue() {
+    if (submittingRef.current) return;
     setError(null);
 
     if (fullName.trim().length < 2) {
@@ -38,37 +62,51 @@ export function ProfileStepForm() {
       return;
     }
 
+    if (profileId && profileQuery.isError) {
+      setError('We could not load this care profile. Please refresh and try again.');
+      return;
+    }
+
+    submittingRef.current = true;
     try {
-      const profile = await createProfile({
+      const existingProfileId = profileId ?? savedProfileIdRef.current;
+      const profileData = {
         fullName: fullName.trim(),
         isSelf,
         relationship: isSelf ? 'self' : relationship,
         medicalConditions,
         allergies,
-      }).unwrap();
+      } as const;
+      const profile = existingProfileId
+        ? await updateProfile({ profileId: existingProfileId, data: profileData }).unwrap()
+        : await createProfile(profileData).unwrap();
+      savedProfileIdRef.current = profile.id;
+      const healthInfoRoute = `${onboardingRoutes.healthInfo}?profileId=${encodeURIComponent(profile.id)}`;
 
-      saveStateInBackground(
-        {
-          currentStep: 'health-info',
-          lastRoute: `${onboardingRoutes.healthInfo}?profileId=${encodeURIComponent(profile.id)}`,
-          completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'profile'),
-        },
-        'We could not save your onboarding progress right now.',
-      );
+      await saveState({
+        activeProfileId: profile.id,
+        currentStep: 'health-info',
+        lastRoute: healthInfoRoute,
+        completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'profile'),
+      });
 
-      toast.success('Care profile created.');
-      router.push(`${onboardingRoutes.healthInfo}?profileId=${encodeURIComponent(profile.id)}&profile=created`);
+      toast.success(existingProfileId ? 'Care profile updated.' : 'Care profile created.');
+      router.push(`${healthInfoRoute}&profile=${existingProfileId ? 'updated' : 'created'}`);
     } catch {
-      setError('We could not create the care profile right now.');
-      toast.error('We could not create the care profile right now.');
+      setError('We could not save the care profile right now.');
+      toast.error('We could not save the care profile right now.');
+    } finally {
+      submittingRef.current = false;
     }
   }
 
   return (
     <OnboardingCard
-      step={4}
-      title={isSelf ? 'Create your health profile' : 'Create the care profile'}
-      description="Start with the basics so WellunaCare can anchor medications, reminders, and doctor information to the right person."
+      step={isSelf ? 4 : 3}
+      title={isSelf ? 'Create your health profile' : "What is the name of the person you're caring for?"}
+      description={isSelf
+        ? 'Start with the basics so WellunaCare can anchor medications, reminders, and doctor information to the right person.'
+        : 'Enter their name so their care information is saved under the correct profile and shown on your dashboard.'}
       footer={
         <div className="space-y-3">
           <button
@@ -81,7 +119,7 @@ export function ProfileStepForm() {
           </button>
           <button
             type="button"
-            onClick={() => router.push(onboardingRoutes.preview)}
+            onClick={() => router.push(isSelf ? onboardingRoutes.preview : onboardingRoutes.mode)}
             className="block w-full text-center text-sm font-medium text-[#45785A] transition hover:text-[#1A2E22]"
           >
             Back
@@ -130,14 +168,16 @@ export function ProfileStepForm() {
           ) : null}
         </div>
 
-        <TagEditor
+        <CatalogTagEditor
+          catalogType="medical-condition"
           label="Medical conditions"
           placeholder="e.g. Type 2 diabetes"
           tags={medicalConditions}
           onChange={setMedicalConditions}
         />
 
-        <TagEditor
+        <CatalogTagEditor
+          catalogType="allergy"
           label="Allergies"
           placeholder="e.g. Penicillin"
           tags={allergies}

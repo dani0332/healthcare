@@ -8,6 +8,7 @@ import { ListAppointmentsQueryDto } from './dto/list-appointments-query.dto';
 import { UpcomingAppointmentsQueryDto } from './dto/upcoming-appointments-query.dto';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto';
 import { AppointmentEntity } from './entities/appointment.entity';
+import { AppointmentSpecialtyEntity } from './entities/appointment-specialty.entity';
 import { mapAppointmentEntity } from './appointments.mapper';
 
 type AppointmentAuditContext = {
@@ -37,6 +38,8 @@ export class AppointmentsService {
   constructor(
     @InjectRepository(AppointmentEntity)
     private readonly appointmentRepository: Repository<AppointmentEntity>,
+    @InjectRepository(AppointmentSpecialtyEntity)
+    private readonly specialtyRepository: Repository<AppointmentSpecialtyEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
@@ -78,6 +81,16 @@ export class AppointmentsService {
     });
 
     return appointments.map((appointment) => mapAppointmentEntity(appointment));
+  }
+
+  async searchSpecialties(rawQuery?: string) {
+    const query = rawQuery?.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-US') ?? '';
+    const builder = this.specialtyRepository.createQueryBuilder('specialty');
+    if (query) {
+      builder.where('specialty.normalized_name ILIKE :query', { query: `%${query.replace(/[\\%_]/g, '\\$&')}%` });
+    }
+    const records = await builder.orderBy('specialty.name', 'ASC').limit(30).getMany();
+    return { items: records.map((record) => ({ id: record.id, name: record.name })) };
   }
 
   async getUpcomingAppointments(ownerId: string, query: UpcomingAppointmentsQueryDto, context: AppointmentAuditContext) {
@@ -137,11 +150,13 @@ export class AppointmentsService {
       throw new BadRequestException('Please enter an appointment title.');
     }
 
+    const specialty = dto.specialtyId ? await this.requireSpecialty(dto.specialtyId) : null;
     const appointment = this.appointmentRepository.create({
       profileId: dto.profileId,
       title,
       doctorName: normalizeText(dto.doctorName),
-      specialty: normalizeText(dto.specialty),
+      specialty: specialty?.name ?? normalizeText(dto.specialty),
+      specialtyId: specialty?.id ?? null,
       location: normalizeText(dto.location),
       appointmentDate: parseIsoDate(dto.appointmentDate, 'appointmentDate'),
       notes: normalizeText(dto.notes),
@@ -185,7 +200,12 @@ export class AppointmentsService {
       appointment.doctorName = normalizeText(dto.doctorName);
     }
 
-    if (dto.specialty !== undefined) {
+    if (dto.specialtyId !== undefined) {
+      const specialty = await this.requireSpecialty(dto.specialtyId);
+      appointment.specialtyId = specialty.id;
+      appointment.specialty = specialty.name;
+    } else if (dto.specialty !== undefined) {
+      appointment.specialtyId = null;
       appointment.specialty = normalizeText(dto.specialty);
     }
 
@@ -256,6 +276,12 @@ export class AppointmentsService {
     }
 
     return appointment;
+  }
+
+  private async requireSpecialty(specialtyId: string) {
+    const specialty = await this.specialtyRepository.findOne({ where: { id: specialtyId } });
+    if (!specialty) throw new BadRequestException('Please select a valid specialty.');
+    return specialty;
   }
 
   private async logAudit(

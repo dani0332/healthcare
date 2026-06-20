@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { getEnvironment } from '../../config/environment';
@@ -38,8 +38,12 @@ export class OnboardingService {
 
   async getState(userId: string) {
     const currentTermsVersion = getEnvironment().appTermsVersion;
-    const [user, latestProfile, profileCount] = await Promise.all([
-      this.usersService.requireById(userId),
+    const user = await this.usersService.requireById(userId);
+    const activeProfileId = user.guideProgress?.activeProfileId;
+    const [activeProfile, latestProfile, profileCount] = await Promise.all([
+      activeProfileId
+        ? this.profilesRepository.findOne({ where: { id: activeProfileId, ownerId: userId, deletedAt: IsNull() } })
+        : Promise.resolve(null),
       this.profilesRepository.findOne({
         where: {
           ownerId: userId,
@@ -57,11 +61,12 @@ export class OnboardingService {
         },
       }),
     ]);
+    const selectedProfile = activeProfile ?? latestProfile;
 
-    const medicationCount = latestProfile
+    const medicationCount = selectedProfile
       ? await this.medicationsRepository.count({
           where: {
-            profileId: latestProfile.id,
+            profileId: selectedProfile.id,
             deletedAt: IsNull(),
           },
         })
@@ -77,13 +82,23 @@ export class OnboardingService {
       guideProgress: user.guideProgress,
       currentTermsVersion,
       hasAcceptedCurrentTerms,
-      latestProfile: latestProfile ? mapCareProfileEntity(latestProfile, this.storageService) : null,
+      latestProfile: selectedProfile ? mapCareProfileEntity(selectedProfile, this.storageService) : null,
       profileCount,
       medicationCount,
     };
   }
 
   async updateState(userId: string, dto: UpdateOnboardingStateDto) {
+    if (dto.activeProfileId) {
+      const ownedProfile = await this.profilesRepository.findOne({
+        where: { id: dto.activeProfileId, ownerId: userId, deletedAt: IsNull() },
+        select: { id: true },
+      });
+      if (!ownedProfile) {
+        throw new NotFoundException('Care profile not found.');
+      }
+    }
+
     const preferencePatch =
       dto.mode !== undefined ||
       dto.primaryConcern !== undefined ||
@@ -96,11 +111,15 @@ export class OnboardingService {
         : null;
 
     const guidePatch =
-      dto.currentStep !== undefined || dto.completedSteps !== undefined || dto.lastRoute !== undefined
+      dto.currentStep !== undefined ||
+      dto.completedSteps !== undefined ||
+      dto.lastRoute !== undefined ||
+      dto.activeProfileId !== undefined
         ? {
             currentStep: dto.currentStep,
             completedSteps: dto.completedSteps,
             lastRoute: dto.lastRoute,
+            activeProfileId: dto.activeProfileId,
           }
         : null;
 

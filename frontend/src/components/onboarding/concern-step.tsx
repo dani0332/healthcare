@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { appendCompletedOnboardingStep, onboardingPrimaryConcernOptions, onboardingRoutes } from '@/lib/onboarding';
 import { OnboardingCard } from './onboarding-card';
@@ -12,6 +12,10 @@ export function ConcernStep() {
   const router = useRouter();
   const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('concern', onboardingRoutes.concern);
   const [selected, setSelected] = useState<OnboardingPrimaryConcern | null>(state?.preferences?.primaryConcern ?? null);
+
+  useEffect(() => {
+    setSelected(state?.preferences?.primaryConcern ?? null);
+  }, [state?.preferences?.primaryConcern]);
 
   if (isLoading || !state) {
     return <OnboardingLoadingCard />;
