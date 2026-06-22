@@ -156,6 +156,35 @@ export class UsersService {
     return mapUserProfile(await this.requireById(saved.id));
   }
 
+  async getDeletionStatus(userId: string) {
+    const user = await this.requireById(userId);
+    return {
+      isScheduled: Boolean(user.deletionDueAt),
+      deletionRequestedAt: user.deletionRequestedAt,
+      deletionDueAt: user.deletionDueAt,
+    };
+  }
+
+  async scheduleDeletion(userId: string) {
+    const user = await this.requireById(userId);
+    if (user.deletionDueAt) {
+      throw new ConflictException('Account deletion is already scheduled.');
+    }
+
+    user.deletionRequestedAt = new Date();
+    user.deletionDueAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    await this.userRepository.save(user);
+    return this.getDeletionStatus(userId);
+  }
+
+  async cancelDeletion(userId: string) {
+    const user = await this.requireById(userId);
+    user.deletionRequestedAt = null;
+    user.deletionDueAt = null;
+    await this.userRepository.save(user);
+    return this.getDeletionStatus(userId);
+  }
+
   async getPreferences(userId: string) {
     const user = await this.requireById(userId);
     return user.preferences;

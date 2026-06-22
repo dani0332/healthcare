@@ -52,6 +52,7 @@ export function mapAdminUser(
 }
 
 export function mapAuditLog(log: AuditLogEntity): AdminAuditLogEntry {
+  const persistedName = log.userName?.trim() || null;
   return {
     id: log.id,
     user_id: log.userId,
@@ -62,6 +63,8 @@ export function mapAuditLog(log: AuditLogEntity): AdminAuditLogEntry {
     metadata: log.metadata ?? {},
     created_at: log.createdAt.toISOString(),
     user_email: log.userEmail,
-    user_name: log.userName,
+    user_name: persistedName && persistedName !== log.userEmail
+      ? persistedName
+      : log.user?.fullName?.trim() || persistedName || log.userEmail,
   };
 }

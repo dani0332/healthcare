@@ -1,0 +1,85 @@
+'use client';
+
+import { formatVitalDateTime, getVitalToneClass, getVitalTypeLabel } from '@/lib/vitals';
+import type { Vital, VitalType } from '@/types/vitals';
+
+type Props = {
+  type: VitalType;
+  vitals: Vital[];
+  onEdit: (vital: Vital) => void;
+  onDelete: (vitalId: string) => void;
+  isDeleting?: boolean;
+};
+
+function formatContext(value: Vital['bloodSugarContext']) {
+  if (value === 'fasting') return 'Fasting';
+  if (value === 'post_meal') return 'After meal';
+  if (value === 'random') return 'Random';
+  return '-';
+}
+
+export function VitalsReadingsTable({ type, vitals, onEdit, onDelete, isDeleting = false }: Props) {
+  const rows = [...vitals].sort((first, second) => new Date(second.measuredAt).getTime() - new Date(first.measuredAt).getTime());
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
+      <div className="flex items-center justify-between border-b border-[#E8E0D8] px-5 py-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#7BAE8A]">Reading history</p>
+          <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
+            {getVitalTypeLabel(type)} readings
+          </h2>
+        </div>
+        <span className="rounded-full bg-[#F3EEE8] px-3 py-1 text-xs font-semibold text-[#5C6D5F]">
+          Newest first
+        </span>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[960px] border-collapse text-left text-sm">
+          <thead className="bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
+            <tr>
+              <th className="px-5 py-3">Date and time</th>
+              <th className="px-4 py-3">Reading</th>
+              <th className="px-4 py-3">Context</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Logged by</th>
+              <th className="px-4 py-3">Notes</th>
+              <th className="px-5 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E8E0D8]">
+            {rows.map((vital) => (
+              <tr key={vital.id} className="align-top transition-colors hover:bg-[#FDF8F4]">
+                <td className="whitespace-nowrap px-5 py-4 font-medium text-[#1A2E22]">{formatVitalDateTime(vital.measuredAt)}</td>
+                <td className="whitespace-nowrap px-4 py-4 font-semibold text-[#1A2E22]">
+                  {vital.displayValue}
+                </td>
+                <td className="whitespace-nowrap px-4 py-4 text-[#5C6D5F]">
+                  {type === 'blood_pressure' ? (vital.heartRate != null ? `${vital.heartRate} BPM` : '-') : type === 'blood_sugar' ? formatContext(vital.bloodSugarContext) : '-'}
+                </td>
+                <td className="px-4 py-4">
+                  {vital.classification ? (
+                    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${getVitalToneClass(vital.classification.tone)}`}>
+                      {vital.classification.label}
+                    </span>
+                  ) : <span className="text-[#8A9A8D]">-</span>}
+                </td>
+                <td className="whitespace-nowrap px-4 py-4 text-[#5C6D5F]">{vital.loggedByName ?? 'Caregiver'}</td>
+                <td className="max-w-[260px] px-4 py-4 leading-6 text-[#5C6D5F]">{vital.notes?.trim() || '-'}</td>
+                <td className="px-5 py-4">
+                  <div className="flex justify-end gap-3">
+                    <button type="button" onClick={() => onEdit(vital)} className="font-semibold text-[#45785A] hover:underline">Edit</button>
+                    <button type="button" onClick={() => onDelete(vital.id)} disabled={isDeleting} className="font-semibold text-[#A32D2D] hover:underline disabled:opacity-50">
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}

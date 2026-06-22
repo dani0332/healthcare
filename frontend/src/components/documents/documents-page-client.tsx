@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { EmptyDocuments } from '@/components/empty-states/empty-documents';
@@ -11,7 +10,6 @@ import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import type { CareDocument, DocumentCategory } from '@/types/documents';
-import { profileRoutes } from '@/lib/routes';
 
 const CATEGORY_TO_GROUP: Record<DocumentCategory, string> = {
   general: 'General',
@@ -102,7 +100,7 @@ export function DocumentsPageClient() {
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const activeProfileId = useAppSelector(selectActiveProfileId);
-  const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
+  const { data: profiles = [], isLoading: isProfilesLoading, isError: isProfilesError } = useGetProfilesQuery();
   const queryProfileId = searchParams.get('profileId');
 
   useEffect(() => {
@@ -121,7 +119,7 @@ export function DocumentsPageClient() {
   }, [activeProfileId, dispatch, profiles, queryProfileId]);
 
   const activeProfile = useMemo(
-    () => profiles.find((profile) => profile.id === activeProfileId) ?? null,
+    () => profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null,
     [activeProfileId, profiles],
   );
 
@@ -148,45 +146,33 @@ export function DocumentsPageClient() {
     router.replace(`/documents?profileId=${encodeURIComponent(profileId)}`, { scroll: false });
   };
 
-  if (isProfilesLoading) {
+  if (isProfilesLoading || (!isProfilesError && !activeProfile)) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        Loading profiles...
+      <section className="mx-auto w-full max-w-3xl rounded-2xl border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-sm">
+        Preparing your care profile...
       </section>
     );
   }
 
-  if (!profiles.length) {
+  if (isProfilesError) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1a2e22]">
-          No profile selected yet
-        </h2>
-        <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">
-          Create a care profile first so documents can be stored against the right person.
-        </p>
-        <Link
-          href={profileRoutes.create}
-          className="mt-5 inline-flex rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
-        >
-          Create profile
-        </Link>
+      <section className="mx-auto w-full max-w-3xl rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] p-6 text-sm text-[#7a3d32] shadow-sm">
+        We could not load the active care profile. Please refresh and try again.
       </section>
     );
   }
 
   return (
-    <main className="space-y-6">
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
-        <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-          Document vault
-        </h2>
-        <p className="mt-3 text-sm leading-7 text-[#5c6d5f]">
-          Store insurance cards, prescriptions, and records in one secure place for the right care profile.
+    <main className="mx-auto w-full max-w-3xl space-y-6 pb-12">
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
+        <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Your Documents</h1>
+        <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">
+          Store insurance cards, prescriptions, and other records securely. Downloads use a short-lived private link - file paths are never shown on this page.
         </p>
 
         {profiles.length > 1 ? (
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2">
             {profiles.map((profile) => {
               const isActive = profile.id === activeProfile?.id;
               return (
@@ -207,9 +193,9 @@ export function DocumentsPageClient() {
             })}
           </div>
         ) : null}
-      </section>
+      </header>
 
-      <section className="rounded-[1.75rem] border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
+      <section className="rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
           <a
@@ -245,7 +231,16 @@ export function DocumentsPageClient() {
               firstName={firstName}
             />
           ) : (
-            <div className="mt-6 space-y-10">
+            <div className="mt-6 overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[900px] text-left text-sm">
+                  <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]"><tr><th className="px-5 py-3">Document</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Uploaded</th><th className="px-4 py-3">Size</th><th className="px-4 py-3">Description</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
+                  <tbody className="divide-y divide-[#E8E0D8]">{documents.map((document) => <tr key={document.id} className="align-top hover:bg-[#FDF8F4]">
+                    <td className="px-5 py-4"><div className="flex items-center gap-3"><FileIcon document={document} /><span className="font-semibold text-[#1A2E22]">{document.name}</span></div></td><td className="px-4 py-4"><span className="rounded-full border border-[#F2A97E]/45 bg-[#F2A97E]/12 px-2.5 py-1 text-xs font-semibold text-[#8B4A24]">{groupForCategory(document.category)}</span></td><td className="whitespace-nowrap px-4 py-4 text-[#5C6D5F]">{formatUploadedAt(document.createdAt)}</td><td className="px-4 py-4 text-[#5C6D5F]">{formatFileSize(document.fileSize)}</td><td className="max-w-[260px] px-4 py-4 text-[#5C6D5F]">{document.description || '-'}</td><td className="px-5 py-4"><DocumentRowActions documentId={document.id} profileId={document.profileId} /></td>
+                  </tr>)}</tbody>
+                </table>
+              </div>
+              <div className="hidden">
               {orderedGroups.map((groupName) => {
                 const items = grouped.get(groupName) ?? [];
                 return (
@@ -281,6 +276,7 @@ export function DocumentsPageClient() {
                   </section>
                 );
               })}
+              </div>
             </div>
           )}
         </div>

@@ -9,6 +9,20 @@ import { appointmentRoutes } from '@/lib/routes';
 import { useDeleteAppointmentMutation } from '@/store/api/appointmentsApi';
 import type { Appointment } from '@/types/appointments';
 
+const statusLabel = {
+  upcoming: 'Upcoming',
+  pending: 'Pending',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+} as const;
+
+const statusClass = {
+  upcoming: 'bg-[#EBF4EE] text-[#2D6A4F]',
+  pending: 'bg-[#FDF4E3] text-[#854F0B]',
+  completed: 'bg-[#F0EEF8] text-[#4A3D7A]',
+  cancelled: 'bg-[#F3EEE8] text-[#8A6D66]',
+} as const;
+
 type Props = {
   appointment: Appointment;
 };
@@ -42,6 +56,9 @@ export function AppointmentDetailView({ appointment }: Props) {
             </h1>
             <p className="mt-2 text-sm font-medium text-[#4A7A5C]">{formatAppointmentWhen(appointment.appointmentDate)}</p>
             <div className="mt-3 flex flex-wrap gap-2">
+              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass[appointment.status]}`}>
+                {statusLabel[appointment.status]}
+              </span>
               <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${getAppointmentTimingClasses(appointment.appointmentDate)}`}>
                 {getAppointmentTimingLabel(appointment.appointmentDate)}
               </span>

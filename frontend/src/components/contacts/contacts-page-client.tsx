@@ -109,6 +109,46 @@ function ContactCard({
   );
 }
 
+function ContactsTable({
+  contacts,
+  onEdit,
+  onDelete,
+  onToggleFavorite,
+}: {
+  contacts: ContactRecord[];
+  onEdit: (contact: ContactRecord) => void;
+  onDelete: (contactId: string) => void;
+  onToggleFavorite: (contactId: string, isFavorite: boolean) => void;
+}) {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[1050px] text-left text-sm">
+          <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
+            <tr><th className="px-5 py-3">Name</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Organization / role</th><th className="px-4 py-3">Phone</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Location</th><th className="px-5 py-3 text-right">Actions</th></tr>
+          </thead>
+          <tbody className="divide-y divide-[#E8E0D8]">
+            {contacts.map((contact) => {
+              const fullName = [contact.first_name, contact.last_name].filter(Boolean).join(' ');
+              return (
+                <tr key={contact.id} className="align-top hover:bg-[#FDF8F4]">
+                  <td className="px-5 py-4 font-semibold text-[#1A2E22]">{contact.is_favorite ? <span className="mr-2 text-[#C28B2C]" title="Favorite">*</span> : null}{fullName}</td>
+                  <td className="px-4 py-4"><CategoryBadge category={contact.category} /></td>
+                  <td className="px-4 py-4 text-[#5C6D5F]">{[contact.organization, contact.title].filter(Boolean).join(' - ') || '-'}</td>
+                  <td className="px-4 py-4">{contact.phone ? <a href={`tel:${contact.phone}`} className="font-medium text-[#45785A] hover:underline">{contact.phone}</a> : '-'}</td>
+                  <td className="px-4 py-4">{contact.email ? <a href={`mailto:${contact.email}`} className="text-[#45785A] hover:underline">{contact.email}</a> : '-'}</td>
+                  <td className="max-w-[220px] px-4 py-4 text-[#5C6D5F]">{[contact.city, contact.state, contact.zip].filter(Boolean).join(', ') || contact.address || '-'}</td>
+                  <td className="px-5 py-4"><div className="flex justify-end gap-3"><button type="button" onClick={() => onToggleFavorite(contact.id, !contact.is_favorite)} className="font-semibold text-[#9B6A18] hover:underline">{contact.is_favorite ? 'Unfavorite' : 'Favorite'}</button><button type="button" onClick={() => onEdit(contact)} className="font-semibold text-[#45785A] hover:underline">Edit</button><button type="button" onClick={() => onDelete(contact.id)} className="font-semibold text-[#9B4336] hover:underline">Delete</button></div></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 export function ContactsPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -317,20 +357,15 @@ export function ContactsPageClient() {
             </button>
           </div>
         ) : (
-          <div className="space-y-3">
-            {filteredContacts.map((contact) => (
-              <ContactCard
-                key={contact.id}
-                contact={contact}
-                onEdit={(selected) => {
-                  setEditingContact(selected);
-                  setShowForm(true);
-                }}
-                onDelete={handleDelete}
-                onToggleFavorite={handleToggleFavorite}
-              />
-            ))}
-          </div>
+          <ContactsTable
+            contacts={filteredContacts}
+            onEdit={(selected) => {
+              setEditingContact(selected);
+              setShowForm(true);
+            }}
+            onDelete={handleDelete}
+            onToggleFavorite={handleToggleFavorite}
+          />
         )}
       </section>
 

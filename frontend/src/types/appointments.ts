@@ -1,3 +1,5 @@
+export type AppointmentStatus = 'upcoming' | 'pending' | 'completed' | 'cancelled';
+
 export type Appointment = {
   id: string;
   profileId: string;
@@ -12,6 +14,7 @@ export type Appointment = {
   appointmentTime?: string;
   notes: string | null;
   reminderSent: boolean;
+  status: AppointmentStatus;
   createdAt: string;
   updatedAt: string;
 };
@@ -26,6 +29,7 @@ export type AppointmentCreateInput = {
   appointmentDate: string;
   appointmentTime?: string;
   notes?: string;
+  status?: AppointmentStatus;
 };
 
 export type AppointmentUpdateInput = Partial<AppointmentCreateInput>;

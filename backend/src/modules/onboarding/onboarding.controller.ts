@@ -27,6 +27,6 @@ export class OnboardingController {
 
   @Post('complete')
   complete(@CurrentUser() user: AuthSessionUser, @Body() dto: CompleteOnboardingDto, @Req() request: Request) {
-    return this.onboardingService.completeOnboarding(user.id, dto, request.ip);
+    return this.onboardingService.completeOnboarding(user.id, dto, request.ip, request.headers['user-agent'] ?? null);
   }
 }

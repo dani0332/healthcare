@@ -8,9 +8,11 @@ import { UserPreferencesEntity } from './entities/user-preferences.entity';
 import { UserSecurityTokenEntity } from './entities/user-security-token.entity';
 import { UserEntity } from './entities/user.entity';
 import { SubscriptionEntity } from '../subscriptions/entities/subscription.entity';
+import { AuditModule } from '../audit/audit.module';
 
 @Module({
   imports: [
+    AuditModule,
     TypeOrmModule.forFeature([
       UserEntity,
       UserPreferencesEntity,

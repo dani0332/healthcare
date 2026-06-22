@@ -288,7 +288,15 @@ export function SymptomsPageClient() {
           No symptom entries match this filter yet.
         </section>
       ) : (
-        <div className="space-y-8">
+        <div className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
+          <div className="overflow-x-auto"><table className="w-full min-w-[940px] text-left text-sm">
+            <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]"><tr><th className="px-5 py-3">Date and time</th><th className="px-4 py-3">Symptom</th><th className="px-4 py-3">Severity</th><th className="px-4 py-3">Duration</th><th className="px-4 py-3">Notes</th><th className="px-4 py-3">Photo</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
+            <tbody className="divide-y divide-[#E8E0D8]">{filteredGroups.flatMap((group) => group.items).map((entry) => {
+              const photoUrl = entry.photoUrl ?? null;
+              return <tr key={entry.id} className="align-top hover:bg-[#FDF8F4]"><td className="whitespace-nowrap px-5 py-4 text-[#5C6D5F]">{formatWhen(entry.occurredAt)}</td><td className="px-4 py-4 font-semibold text-[#1A2E22]">{entry.symptom}</td><td className="px-4 py-4"><span className="rounded-full px-3 py-1 text-xs font-bold text-white" style={severityStyle(entry.severity)}>{entry.severity ?? 0}/10</span></td><td className="px-4 py-4 text-[#5C6D5F]">{entry.duration || '-'}</td><td className="max-w-[280px] px-4 py-4 text-[#5C6D5F]">{entry.notes || '-'}</td><td className="px-4 py-4">{photoUrl ? <button type="button" onClick={() => setSelectedPhotoUrl(photoUrl)} className="font-semibold text-[#45785A] hover:underline">View photo</button> : '-'}</td><td className="px-5 py-4 text-right"><button type="button" disabled={deleteState.isLoading} onClick={() => handleDelete(entry.id)} className="font-semibold text-[#C45C4A] hover:underline disabled:opacity-50">Delete</button></td></tr>;
+            })}</tbody>
+          </table></div>
+          <div className="hidden">
           {filteredGroups.map((group) => (
             <section key={group.ymd} className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
               <h2 className="font-display text-lg text-[#1A2E22]">{group.dateLabel}</h2>
@@ -337,6 +345,7 @@ export function SymptomsPageClient() {
               </ul>
             </section>
           ))}
+          </div>
         </div>
       )}
     </main>

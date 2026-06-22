@@ -15,6 +15,8 @@ export type AuthUser = {
   preferences: UserPreferences | null;
   guideProgress: UserGuideProgress | null;
   credentialsUpdatedAt: string;
+  deletionRequestedAt?: string | null;
+  deletionDueAt?: string | null;
 };
 
 export type AuthResponse = {
@@ -77,6 +79,11 @@ export type ForgotPasswordFormValues = {
 
 export type ResetPasswordFormValues = {
   token: string;
+  newPassword: string;
+};
+
+export type ChangePasswordFormValues = {
+  currentPassword: string;
   newPassword: string;
 };
 

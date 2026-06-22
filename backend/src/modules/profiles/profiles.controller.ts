@@ -41,7 +41,7 @@ export class ProfilesController {
       userEmail: user.email,
       ipAddress: request.ip,
       userAgent: request.headers['user-agent'] ?? null,
-    });
+    }, user.fullName);
   }
 
   @Post()

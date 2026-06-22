@@ -1,8 +1,6 @@
 'use client';
 
-import Link from 'next/link';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { authRoutes } from '@/lib/routes';
 import { useGetAuditLogQuery } from '@/store/api/auditApi';
 import type { AuditLogEntry } from '@/types/audit';
 
@@ -43,7 +41,6 @@ function formatMetadata(metadata: AuditLogEntry['metadata']) {
   if (!metadata || Object.keys(metadata).length === 0) return null;
 
   return Object.entries(metadata)
-    .filter(([key]) => !['userFullName'].includes(key))
     .map(([key, value]) => `${key}: ${String(value)}`)
     .join(' · ');
 }
@@ -83,16 +80,17 @@ export default function AuditLogPage() {
   const logs = data?.logs ?? [];
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
+    <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+      <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
+      <div className="mb-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">
           Audit Log
         </h1>
         <p className="mt-1 text-sm text-[#5C6D5F]">
           A record of all actions taken in your account. Retained for 6 years per HIPAA requirements.
         </p>
-      </section>
+      </div>
 
       {error ? (
         <section className="rounded-2xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-6 py-4 text-sm text-[#7a3d32]">
@@ -114,12 +112,10 @@ export default function AuditLogPage() {
         </section>
       )}
 
-      <div className="text-center">
+      <div className="mt-6 text-center">
         <p className="text-xs text-[#8A9A8D]">Showing the 200 most recent events. Full log retained per HIPAA requirements.</p>
-        <Link href={authRoutes.settings} className="mt-3 inline-flex text-sm font-medium text-[#45785A] underline-offset-2 hover:underline">
-          Back to settings
-        </Link>
       </div>
-    </div>
+      </div>
+    </main>
   );
 }

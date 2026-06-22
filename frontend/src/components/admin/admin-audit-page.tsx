@@ -6,18 +6,6 @@ import { getApiErrorMessage } from '@/lib/api-client';
 import { useGetAdminAuditQuery } from '@/store/api/adminApi';
 import { AdminGate } from './admin-dashboard';
 
-const ACTION_COLORS: Record<string, string> = {
-  view: 'bg-[#EBF4EE] text-[#2d5c3d]',
-  create: 'bg-[#F0EEF8] text-[#4a3d7a]',
-  update: 'bg-[#FEF7E8] text-[#9b6a18]',
-  delete: 'bg-[#fdf4f2] text-[#9b4336]',
-  log: 'bg-[#EBF4EE] text-[#2d5c3d]',
-  upload: 'bg-[#F0EEF8] text-[#4a3d7a]',
-  invite: 'bg-[#FEF7E8] text-[#9b6a18]',
-  export: 'bg-[#FEF7E8] text-[#9b6a18]',
-  admin: 'bg-[#F0EEF8] text-[#4a3d7a]',
-};
-
 function formatDateTime(iso: string) {
   return new Date(iso).toLocaleString('en-US', {
     month: 'short',
@@ -26,11 +14,6 @@ function formatDateTime(iso: string) {
     minute: '2-digit',
     hour12: true,
   });
-}
-
-function getActionClass(action: string) {
-  const prefix = action.split('_')[0] ?? '';
-  return ACTION_COLORS[prefix] ?? 'bg-[#F3EEE8] text-[#5C6D5F]';
 }
 
 function truncateJson(value: Record<string, unknown> | null, maxLength = 80) {
@@ -43,14 +26,16 @@ export function AdminAuditPageClient() {
   const [page, setPage] = useState(1);
   const [filterEmail, setFilterEmail] = useState('');
   const [action, setAction] = useState('');
+  const [appliedEmail, setAppliedEmail] = useState('');
+  const [appliedAction, setAppliedAction] = useState('');
   const query = useMemo(
     () => ({
       page,
       limit: 50,
-      filterEmail: filterEmail.trim() || undefined,
-      action: action.trim() || undefined,
+      filterEmail: appliedEmail.trim() || undefined,
+      action: appliedAction.trim() || undefined,
     }),
-    [action, filterEmail, page],
+    [appliedAction, appliedEmail, page],
   );
   const { data, error, isLoading } = useGetAdminAuditQuery(query);
   const total = data?.total ?? 0;
@@ -67,13 +52,15 @@ export function AdminAuditPageClient() {
               </h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">{total} total events across all users</p>
             </div>
-            <Link href="/admin" className="text-sm text-[#5C6D5F] transition-colors hover:text-[#1A2E22]">Back to admin</Link>
+            <Link href="/admin" className="text-sm text-[#5C6D5F] transition-colors hover:text-[#1A2E22]">&larr; Back to admin</Link>
           </div>
 
           <form
             className="flex flex-wrap gap-3"
             onSubmit={(event) => {
               event.preventDefault();
+              setAppliedEmail(filterEmail);
+              setAppliedAction(action);
               setPage(1);
             }}
           >
@@ -86,6 +73,8 @@ export function AdminAuditPageClient() {
                 onClick={() => {
                   setFilterEmail('');
                   setAction('');
+                  setAppliedEmail('');
+                  setAppliedAction('');
                   setPage(1);
                 }}
                 className="rounded-xl border border-[#E8E0D8] bg-white px-4 py-2 text-sm text-[#5C6D5F] transition-colors hover:bg-[#F3EEE8]"
@@ -97,13 +86,13 @@ export function AdminAuditPageClient() {
 
           {error ? <div className="rounded-2xl border border-[#A32D2D]/30 bg-[#FDF0F0] px-5 py-4 text-sm text-[#A32D2D]">{getApiErrorMessage(error)}</div> : null}
 
-          <div className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white">
+          {!error ? <div className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[#E8E0D8] bg-[#F3EEE8]">
                     {['Time', 'User', 'Action', 'Resource', 'Details'].map((heading) => (
-                      <th key={heading} className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-[#5C6D5F]">{heading}</th>
+                      <th key={heading} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-[#5C6D5F]">{heading}</th>
                     ))}
                   </tr>
                 </thead>
@@ -114,25 +103,21 @@ export function AdminAuditPageClient() {
                     <tr><td colSpan={5} className="px-4 py-8 text-center text-sm text-[#5C6D5F]">No audit log entries found.</td></tr>
                   ) : (
                     (data?.logs ?? []).map((log) => (
-                      <tr key={log.id} className="hover:bg-[#F3EEE8]">
+                      <tr key={log.id} className="transition-colors hover:bg-[#F3EEE8]">
                         <td className="whitespace-nowrap px-4 py-3 text-xs text-[#5C6D5F]">{formatDateTime(log.created_at)}</td>
                         <td className="max-w-[180px] px-4 py-3 text-xs text-[#1A2E22]">
-                          <p className="truncate">{log.user_name ?? log.user_email ?? 'Unknown'}</p>
-                          {log.user_name && log.user_email && log.user_name !== log.user_email ? (
-                            <p className="truncate text-[10px] text-[#5C6D5F]">{log.user_email}</p>
-                          ) : null}
+                          <p className="truncate">{log.user_email ?? 'Unknown'}</p>
                           <p className="truncate font-mono text-[10px] text-[#5C6D5F]">{log.user_id ? `${log.user_id.slice(0, 8)}...` : '-'}</p>
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${getActionClass(log.action)}`}>
+                          <span className="rounded-full bg-[#EBF4EE] px-2 py-0.5 text-xs font-medium text-[#2D6A4F]">
                             {log.action}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-xs text-[#5C6D5F]">
-                          <p>{log.resource_type ?? '-'}</p>
-                          {log.resource_id ? <p className="mt-1 font-mono text-[10px] text-[#8A9A8D]">{log.resource_id.slice(0, 8)}...</p> : null}
+                          {log.resource_type ?? '-'}
                         </td>
-                        <td className="max-w-[240px] px-4 py-3 text-xs text-[#5C6D5F]">
+                        <td className="max-w-[200px] px-4 py-3 text-xs text-[#5C6D5F]">
                           {truncateJson(log.metadata) ? <span className="block truncate font-mono text-[10px]">{truncateJson(log.metadata)}</span> : '-'}
                         </td>
                       </tr>
@@ -145,12 +130,12 @@ export function AdminAuditPageClient() {
               <div className="flex items-center justify-between border-t border-[#E8E0D8] px-4 py-3">
                 <p className="text-xs text-[#5C6D5F]">Page {page} of {totalPages}</p>
                 <div className="flex gap-2">
-                  <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs text-[#5C6D5F] transition-colors hover:bg-[#F3EEE8] disabled:opacity-40">Previous</button>
-                  <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs text-[#5C6D5F] transition-colors hover:bg-[#F3EEE8] disabled:opacity-40">Next</button>
+                  <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs text-[#5C6D5F] transition-colors hover:bg-[#F3EEE8] disabled:opacity-40">&larr; Previous</button>
+                  <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs text-[#5C6D5F] transition-colors hover:bg-[#F3EEE8] disabled:opacity-40">Next &rarr;</button>
                 </div>
               </div>
             ) : null}
-          </div>
+          </div> : null}
         </div>
       </main>
     </AdminGate>

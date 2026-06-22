@@ -10,6 +10,7 @@ import { UpdateAppointmentDto } from './dto/update-appointment.dto';
 import { AppointmentEntity } from './entities/appointment.entity';
 import { AppointmentSpecialtyEntity } from './entities/appointment-specialty.entity';
 import { mapAppointmentEntity } from './appointments.mapper';
+import { AppointmentStatus } from './appointment-status.enum';
 
 type AppointmentAuditContext = {
   userId: string;
@@ -100,6 +101,9 @@ export class AppointmentsService {
       .leftJoinAndSelect('appointment.profile', 'profile')
       .where('profile.ownerId = :ownerId', { ownerId })
       .andWhere('appointment.deletedAt IS NULL')
+      .andWhere('appointment.status IN (:...activeStatuses)', {
+        activeStatuses: [AppointmentStatus.UPCOMING, AppointmentStatus.PENDING],
+      })
       .andWhere('appointment.appointmentDate >= :from', { from: nowIso });
 
     if (query.profileId) {
@@ -161,6 +165,7 @@ export class AppointmentsService {
       appointmentDate: parseIsoDate(dto.appointmentDate, 'appointmentDate'),
       notes: normalizeText(dto.notes),
       reminderSent: false,
+      status: dto.status ?? AppointmentStatus.UPCOMING,
     });
 
     const saved = await this.appointmentRepository.save(appointment);
@@ -174,6 +179,7 @@ export class AppointmentsService {
       metadata: {
         title: hydrated.title,
         appointmentDate: hydrated.appointmentDate.toISOString(),
+        status: hydrated.status,
       },
     });
 
@@ -222,6 +228,10 @@ export class AppointmentsService {
       appointment.notes = normalizeText(dto.notes);
     }
 
+    if (dto.status !== undefined) {
+      appointment.status = dto.status;
+    }
+
     const saved = await this.appointmentRepository.save(appointment);
     const hydrated = await this.requireOwnedAppointment(ownerId, saved.id);
 
@@ -233,6 +243,7 @@ export class AppointmentsService {
       metadata: {
         title: hydrated.title,
         appointmentDate: hydrated.appointmentDate.toISOString(),
+        status: hydrated.status,
       },
     });
 

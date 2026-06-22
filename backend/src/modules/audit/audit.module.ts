@@ -8,5 +8,6 @@ import { AuditLogEntity } from './entities/audit-log.entity';
   imports: [TypeOrmModule.forFeature([AuditLogEntity])],
   controllers: [AuditController],
   providers: [AuditService],
+  exports: [AuditService],
 })
 export class AuditModule {}

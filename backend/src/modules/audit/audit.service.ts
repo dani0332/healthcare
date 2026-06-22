@@ -12,10 +12,41 @@ export class AuditService {
     private readonly auditLogRepository: Repository<AuditLogEntity>,
   ) {}
 
+  async record(input: {
+    userId: string | null;
+    userEmail: string | null;
+    userName: string | null;
+    action: string;
+    resourceType: string;
+    resourceId?: string | null;
+    profileId?: string | null;
+    ipAddress?: string | null;
+    userAgent?: string | null;
+    metadata?: Record<string, unknown>;
+  }) {
+    try {
+      await this.auditLogRepository.save(this.auditLogRepository.create({
+        userId: input.userId,
+        userEmail: input.userEmail,
+        userName: input.userName,
+        action: input.action,
+        resourceType: input.resourceType,
+        resourceId: input.resourceId ?? null,
+        profileId: input.profileId ?? null,
+        ipAddress: input.ipAddress ?? null,
+        userAgent: input.userAgent ?? null,
+        metadata: input.metadata ?? {},
+      }));
+    } catch {
+      // Audit persistence must not interrupt the primary user action.
+    }
+  }
+
   async listCurrentUserLogs(userId: string, query: ListAuditLogsQueryDto) {
     const limit = Math.min(200, Math.max(1, query.limit ?? 200));
     const builder = this.auditLogRepository
       .createQueryBuilder('audit')
+      .leftJoinAndSelect('audit.user', 'user')
       .where('audit.userId = :userId', { userId })
       .orderBy('audit.createdAt', 'DESC')
       .take(limit);

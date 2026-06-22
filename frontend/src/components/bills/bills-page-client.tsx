@@ -12,6 +12,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import { EmptyBills } from '@/components/empty-states/empty-bills';
 import { BillCard } from './bill-card';
+import { BillsTable } from './bills-table';
 import { BillForm } from './bill-form';
 
 export function BillsPageClient() {
@@ -187,7 +188,7 @@ export function BillsPageClient() {
               ) : bills.length === 0 ? (
                 <EmptyBills scrollToForm={addBillHref} />
               ) : (
-                <>
+                <><BillsTable bills={bills} /><div className="hidden">
                   {overdue.length > 0 ? (
                     <section>
                       <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-[#c45c4a]">Overdue</h2>
@@ -228,7 +229,7 @@ export function BillsPageClient() {
                       </ul>
                     </section>
                   ) : null}
-                </>
+                </div></>
               )}
             </div>
           </>

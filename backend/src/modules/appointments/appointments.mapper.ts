@@ -22,6 +22,7 @@ export function mapAppointmentEntity(entity: AppointmentEntity & { profile?: { f
     appointmentTime: `${localHours}:${localMinutes}`,
     notes: entity.notes,
     reminderSent: entity.reminderSent,
+    status: entity.status,
     createdAt: entity.createdAt.toISOString(),
     updatedAt: entity.updatedAt.toISOString(),
   };

@@ -382,6 +382,30 @@ export class AuthService {
     };
   }
 
+  async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<AuthResponsePayload> {
+    const user = await this.usersService.requireById(userId, { includeSensitive: true });
+    const currentPasswordValid = await this.passwordService.compare(currentPassword, user.passwordHash);
+
+    if (!currentPasswordValid) {
+      throw new UnauthorizedException('Current password is incorrect.');
+    }
+
+    if (await this.passwordService.compare(newPassword, user.passwordHash)) {
+      throw new BadRequestException('New password must be different from your current password.');
+    }
+
+    await this.usersService.updatePassword(user.id, await this.passwordService.hash(newPassword));
+    await this.deliverAuthEmailBestEffort('Password changed confirmation email delivery', () =>
+      this.emailService.sendPasswordChangedEmail(user.email, user.fullName),
+    );
+
+    return {
+      authenticated: true,
+      user: mapUserToAuthResponse(await this.usersService.requireById(user.id)),
+      message: 'Password updated successfully.',
+    };
+  }
+
   async me(userId: string): Promise<AuthResponsePayload> {
     const user = await this.usersService.requireById(userId);
     return {

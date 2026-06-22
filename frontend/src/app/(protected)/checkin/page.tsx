@@ -170,28 +170,15 @@ export default function CheckinPage() {
 
           <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
             <h2 className="font-display text-lg text-[#1A2E22]">Last 7 days</h2>
-            <ul className="mt-4 space-y-4">
+            <div className="mt-4 overflow-x-auto">
               {history.length === 0 ? (
-                <li>
+                <div>
                   <EmptyCheckin />
-                </li>
+                </div>
               ) : (
-                history.map((item) => (
-                  <li key={item.checkinDate} className="flex gap-4 border-b border-[#F3EEE8] pb-4 last:border-0">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl" style={{ backgroundColor: `${moodColor(item.mood)}33` }}>
-                      {feelingEmoji(item.feelingScore)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-[#8A9A8D]">{item.checkinDate}</p>
-                      <p className="text-sm font-medium text-[#1A2E22]">
-                        Mood: <span style={{ color: moodColor(item.mood) }}>{item.mood ?? 'Unknown'}</span>
-                      </p>
-                      {item.notes?.trim() ? <p className="mt-1 line-clamp-2 text-sm text-[#5C6D5F]">{item.notes.trim()}</p> : null}
-                    </div>
-                  </li>
-                ))
+                <table className="w-full min-w-[760px] text-left text-sm"><thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]"><tr><th className="px-5 py-3">Date</th><th className="px-4 py-3">Feeling</th><th className="px-4 py-3">Mood</th><th className="px-4 py-3">Sleep</th><th className="px-4 py-3">Appetite</th><th className="px-5 py-3">Notes</th></tr></thead><tbody className="divide-y divide-[#E8E0D8]">{history.map((item) => <tr key={item.checkinDate} className="hover:bg-[#FDF8F4]"><td className="px-5 py-4 font-medium text-[#1A2E22]">{item.checkinDate}</td><td className="px-4 py-4 text-xl">{feelingEmoji(item.feelingScore)}</td><td className="px-4 py-4 font-medium" style={{ color: moodColor(item.mood) }}>{item.mood ?? 'Unknown'}</td><td className="px-4 py-4 text-[#5C6D5F]">{item.sleepQuality ?? '-'}</td><td className="px-4 py-4 text-[#5C6D5F]">{item.appetite ?? '-'}</td><td className="max-w-[300px] px-5 py-4 text-[#5C6D5F]">{item.notes?.trim() || '-'}</td></tr>)}</tbody></table>
               )}
-            </ul>
+            </div>
           </section>
 
           <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">

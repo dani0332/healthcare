@@ -3,6 +3,7 @@ import { axiosBaseQuery } from './axios-base-query';
 import { authSlice } from '@/store/slices/authSlice';
 import type {
   AuthResponse,
+  ChangePasswordFormValues,
   ForgotPasswordFormValues,
   LoginFormValues,
   MfaVerifyFormValues,
@@ -148,6 +149,21 @@ export const authApi = createApi({
         data: body,
       }),
     }),
+    changePassword: builder.mutation<AuthResponse, ChangePasswordFormValues>({
+      query: (body) => ({
+        url: '/auth/change-password',
+        method: 'POST',
+        data: body,
+      }),
+      async onQueryStarted(_, { queryFulfilled, dispatch }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (hasUser(data)) dispatch(authSlice.actions.setSession(data.user));
+        } catch {
+          // handled by the caller
+        }
+      },
+    }),
     mfaSetup: builder.mutation<AuthResponse, void>({
       query: () => ({
         url: '/auth/mfa/setup',
@@ -185,6 +201,7 @@ export const authApi = createApi({
 });
 
 export const {
+  useChangePasswordMutation,
   useForgotPasswordMutation,
   useLoginMutation,
   useLogoutMutation,

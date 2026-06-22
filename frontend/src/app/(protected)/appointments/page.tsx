@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { AppointmentsCalendar } from '@/components/appointments/appointments-calendar';
+import { AppointmentsTable } from '@/components/appointments/appointments-table';
 import { PreventiveCareTab } from '@/components/preventive-care/preventive-care-tab';
-import { TodoCard } from '@/components/todos/todo-card';
+import { TodosTable } from '@/components/todos/todos-table';
 import { TodoForm } from '@/components/todos/todo-form';
-import { appointmentRoutes, profileRoutes } from '@/lib/routes';
+import { appointmentRoutes } from '@/lib/routes';
 import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi';
 import { useGetPreventiveCareQuery } from '@/store/api/preventiveCareApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -51,7 +51,7 @@ export default function AppointmentsPage() {
   const [todoFilter, setTodoFilter] = useState<TodoFilter>('all');
   const [taskModalOpen, setTaskModalOpen] = useState(false);
 
-  const { data: profiles, isLoading: profilesLoading } = useGetProfilesQuery(undefined, { skip: !authInitialized || !isAuthenticated });
+  const { data: profiles, isLoading: profilesLoading, isError: profilesError } = useGetProfilesQuery(undefined, { skip: !authInitialized || !isAuthenticated });
   const profileId = useMemo(() => {
     if (!profiles?.length) return null;
     if (queryProfileId && profiles.some((profile) => profile.id === queryProfileId)) return queryProfileId;
@@ -71,26 +71,25 @@ export default function AppointmentsPage() {
 
   const filteredTodos = todos.filter((todo) => todoFilter === 'all' || todo.status === todoFilter);
 
-  if (!profilesLoading && !profileId) {
-    return <section className="mx-auto max-w-3xl rounded-2xl border border-[#E8E0D8] bg-white p-8 text-center"><h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1A2E22]">Create a care profile first</h1><Link href={profileRoutes.create} className="mt-5 inline-flex rounded-xl bg-[#7BAE8A] px-5 py-3 text-sm font-semibold text-white">Create care profile</Link></section>;
-  }
-
   return (
-    <main className="mx-auto w-full max-w-[1080px] pb-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Kincare</p>
-      <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium text-[#1A2E22]">Your Appointments</h1>
-      <p className="mt-3 text-base text-[#5C6D5F]">Keep upcoming visits visible so everyone in the care circle can plan ahead.</p>
+    <main className="mx-auto w-full max-w-3xl pb-12">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
+      <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Your Appointments</h1>
+      <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Keep upcoming visits visible so everyone in the care circle can plan ahead.</p>
+
+      {profilesError ? <p className="mt-6 rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">We could not load the active care profile. Please refresh and try again.</p> : null}
+      {profilesLoading ? <p className="mt-6 rounded-xl bg-white px-4 py-3 text-sm text-[#5C6D5F]">Loading appointments...</p> : null}
 
       {profileId ? (
         <>
-          <nav className="mt-12 flex gap-1 rounded-2xl border border-[#E8E0D8] bg-white p-1.5 shadow-sm">
-            {([['upcoming', 'Upcoming'], ['todos', 'To-Dos'], ['preventive', 'Preventive Care']] as const).map(([tab, label]) => <Link key={tab} href={tabHref(profileId, tab)} className={`flex-1 rounded-xl py-3 text-center text-sm font-semibold transition ${activeTab === tab ? 'bg-[#7BAE8A] text-white shadow-sm' : 'text-[#5C6D5F] hover:bg-[#F3EEE8]'}`}>{label}</Link>)}
+          <nav className="mt-8 flex gap-1 rounded-2xl border border-[#E8E0D8] bg-white p-1.5 shadow-sm">
+            {([['upcoming', 'Upcoming'], ['todos', 'To-Dos'], ['preventive', 'Preventive Care']] as const).map(([tab, label]) => <Link key={tab} href={tabHref(profileId, tab)} className={`flex-1 rounded-xl py-2.5 text-center text-sm font-semibold transition ${activeTab === tab ? 'bg-[#7BAE8A] text-white shadow-sm' : 'text-[#5C6D5F] hover:bg-[#F3EEE8]'}`}>{label}</Link>)}
           </nav>
 
           {activeTab === 'upcoming' ? (
-            <section className="mt-7 rounded-2xl border border-[#7BAE8A]/25 bg-gradient-to-br from-white to-[#7BAE8A]/[0.06] p-10 shadow-sm">
-              <div className="mb-10 flex items-center justify-between"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm">Add appointment</Link></div>
-              {appointmentsError ? <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p> : appointmentsLoading || appointmentsFetching ? <p className="rounded-xl bg-white p-4 text-sm text-[#5C6D5F]">Loading appointments...</p> : appointments?.length ? <AppointmentsCalendar profileId={profileId} appointments={appointments} /> : <EmptyAppointments profileId={profileId} />}
+            <section className="mt-5 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
+              <div className="mb-8 flex items-center justify-between"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Add appointment</Link></div>
+              {appointmentsError ? <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p> : appointmentsLoading || appointmentsFetching ? <p className="rounded-xl bg-white p-4 text-sm text-[#5C6D5F]">Loading appointments...</p> : appointments?.length ? <AppointmentsTable appointments={appointments} /> : <EmptyAppointments profileId={profileId} />}
             </section>
           ) : null}
 
@@ -101,7 +100,7 @@ export default function AppointmentsPage() {
                 <button type="button" onClick={() => setTaskModalOpen(true)} className="rounded-2xl bg-[#F2A97E] px-6 py-3 text-sm font-semibold text-white shadow-sm">+ Add task</button>
               </div>
               <div className="mt-7 min-h-[265px] rounded-2xl border border-[#E8E0D8] bg-white p-8 shadow-sm">
-                {todosError ? <p className="text-sm text-[#9b4336]">We could not load tasks right now.</p> : todosLoading ? <p className="text-sm text-[#5C6D5F]">Loading tasks...</p> : filteredTodos.length ? <div className="grid gap-4 lg:grid-cols-2">{filteredTodos.map((todo) => <TodoCard key={todo.id} todo={todo} />)}</div> : <div className="flex min-h-[200px] flex-col items-center justify-center text-center"><p className="text-base text-[#5C6D5F]">No tasks yet.</p><button type="button" onClick={() => setTaskModalOpen(true)} className="mt-6 rounded-2xl bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white">Add first task</button></div>}
+                {todosError ? <p className="text-sm text-[#9b4336]">We could not load tasks right now.</p> : todosLoading ? <p className="text-sm text-[#5C6D5F]">Loading tasks...</p> : filteredTodos.length ? <TodosTable todos={filteredTodos} /> : <div className="flex min-h-[200px] flex-col items-center justify-center text-center"><p className="text-base text-[#5C6D5F]">No tasks yet.</p><button type="button" onClick={() => setTaskModalOpen(true)} className="mt-6 rounded-2xl bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white">Add first task</button></div>}
               </div>
             </section>
           ) : null}
@@ -109,7 +108,7 @@ export default function AppointmentsPage() {
           {activeTab === 'preventive' ? <section className="mt-7">{preventiveError ? <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load preventive care reminders.</p> : preventiveLoading ? <p className="rounded-xl bg-white p-4 text-sm text-[#5C6D5F]">Loading preventive care...</p> : <PreventiveCareTab profileId={profileId} initialData={preventiveCare} />}</section> : null}
           <p className="mt-9 text-center"><Link href="/dashboard" className="text-sm font-medium text-[#45785A] hover:underline">Back to dashboard</Link></p>
         </>
-      ) : <p className="mt-8 text-sm text-[#5C6D5F]">Loading the active profile...</p>}
+      ) : !profilesLoading && !profilesError ? <p className="mt-8 text-sm text-[#5C6D5F]">Preparing your care profile...</p> : null}
 
       {taskModalOpen && profileId ? <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4"><button type="button" aria-label="Close task form" onClick={() => setTaskModalOpen(false)} className="absolute inset-0 bg-black/30 backdrop-blur-sm" /><div className="relative max-h-[90vh] w-full max-w-[760px] overflow-y-auto bg-white p-9 shadow-2xl"><h2 className="mb-7 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">Add task</h2><TodoForm mode="create" profileId={profileId} onSaved={() => setTaskModalOpen(false)} /></div></div> : null}
     </main>

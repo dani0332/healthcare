@@ -3,263 +3,101 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { formatDisplayDate } from '@/lib/date';
-import { useAppSelector } from '@/store/hooks';
-import { selectAuthUser } from '@/store/slices/authSlice';
-import { auditRoutes, authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
 import { SubscriptionSection } from '@/components/subscription/subscription-section';
+import { auditRoutes, authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
-import { useUpdateMeMutation } from '@/store/api/usersApi';
+import { useUpdateMeMutation, useUpdateUserPreferencesMutation } from '@/store/api/usersApi';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { authSlice, selectAuthUser } from '@/store/slices/authSlice';
+import { DeleteAccountSection } from './delete-account-section';
 import { NotificationsForm } from './notifications-form';
+import { PasswordForm } from './password-form';
+
+const cardClass = 'rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm';
 
 export function SettingsOverview() {
+  const dispatch = useAppDispatch();
   const user = useAppSelector(selectAuthUser);
+  const { data: profiles = [] } = useGetProfilesQuery();
   const [fullName, setFullName] = useState(user?.fullName ?? '');
-  const [updateMe, updateMeState] = useUpdateMeMutation();
-  const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
+  const [updateMe, updateState] = useUpdateMeMutation();
+  const [updatePreferences, preferenceState] = useUpdateUserPreferencesMutation();
+  const [showModeDialog, setShowModeDialog] = useState(false);
+  const initials = useMemo(() => {
+    const source = user?.fullName?.trim() || user?.email || '';
+    return source.split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+  }, [user]);
 
-  useEffect(() => {
-    setFullName(user?.fullName ?? '');
-  }, [user?.fullName]);
+  useEffect(() => setFullName(user?.fullName ?? ''), [user?.fullName]);
 
-  const rows = useMemo(
-    () => [
-      { label: 'Full name', value: user?.fullName?.trim() || 'Not set' },
-      { label: 'Email address', value: user?.email ?? 'Not set' },
-      { label: 'Email verified', value: user?.emailVerified ? 'Yes' : 'No' },
-      { label: 'Account tier', value: user?.plan ?? 'essential' },
-      { label: 'Credentials updated', value: formatDisplayDate(user?.credentialsUpdatedAt ?? null) },
-    ],
-    [user],
-  );
-
-  async function handleAccountSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function saveName(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const trimmed = fullName.trim();
-    if (trimmed.length < 2) {
-      toast.error('Please enter your full name.');
-      return;
-    }
-
     try {
-      const updated = await updateMe({ fullName: trimmed }).unwrap();
-      setFullName(updated.fullName ?? '');
-      toast.success('Account details updated.');
+      await updateMe({ fullName: fullName.trim() }).unwrap();
+      toast.success('Name updated successfully.');
     } catch {
-      toast.error('Could not update account details.');
+      toast.error('Could not update your name.');
     }
   }
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Account details</p>
-        <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-          Signed-in account summary
-        </h2>
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-          {rows.map((row) => (
-            <div key={row.label} className="rounded-[1.35rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">{row.label}</p>
-              <p className="mt-2 text-base font-semibold text-[#1a2e22]">{row.value}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <SubscriptionSection />
-
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <div className="grid gap-6 lg:grid-cols-[1fr_0.9fr]">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Account</p>
-            <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-              Profile information
-            </h3>
-            <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">
-              Update your display name and keep account details recognizable for the care circle.
-            </p>
-          </div>
-
-          <form onSubmit={handleAccountSubmit} className="space-y-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="settings-full-name">
-                Full name
-              </label>
-              <input
-                id="settings-full-name"
-                value={fullName}
-                onChange={(event) => setFullName(event.target.value)}
-                className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2"
-                placeholder="Your name"
-              />
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Email</p>
-              <p className="mt-1 text-sm font-medium text-[#1A2E22]">{user?.email ?? 'Not set'}</p>
-            </div>
-            <button
-              type="submit"
-              disabled={updateMeState.isLoading}
-              className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60"
-            >
-              {updateMeState.isLoading ? 'Saving...' : 'Save account'}
-            </button>
-          </form>
-        </div>
-      </section>
-
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Care profiles</p>
-            <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-              People you care for
-            </h3>
-            <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">
-              Manage self and loved-one profiles connected to this account.
-            </p>
-          </div>
-          <Link
-            href={profileRoutes.create}
-            className="rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
-          >
-            Add profile
-          </Link>
+    <main className="-mx-4 -my-6 min-h-full bg-[#F3EEE8] px-4 pb-12 pt-6 sm:-mx-6 sm:px-6 sm:pb-16 sm:pt-8 lg:-mx-6">
+      <div className="mx-auto w-full max-w-2xl">
+        <div className="mb-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
+          <h1 className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">Settings</h1>
+          <p className="mt-1 text-sm text-[#5C6D5F]">Manage your account, security, and notification preferences.</p>
+          <Link href="/pricing" className="mt-2 inline-flex text-sm text-[#7BAE8A] underline underline-offset-2 hover:text-[#4A7A5C]">View all plans →</Link>
         </div>
 
-        <div className="mt-5 space-y-3">
-          {isProfilesLoading ? (
-            <p className="text-sm text-[#5C6D5F]">Loading care profiles...</p>
-          ) : profiles.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#e6ddd3] bg-[#fbf8f4] p-5">
-              <p className="text-sm text-[#5C6D5F]">No care profiles yet.</p>
-              <Link href={profileRoutes.create} className="mt-3 inline-flex text-sm font-semibold text-[#4A7A5C] hover:underline">
-                Create first profile
-              </Link>
-            </div>
-          ) : (
-            profiles.map((profile) => (
-              <div key={profile.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8E0D8] bg-[#fbf8f4] px-4 py-3">
-                <div>
-                  <p className="text-sm font-semibold text-[#1A2E22]">{profile.fullName}</p>
-                  <p className="mt-0.5 text-xs text-[#5C6D5F]">{profile.isSelf ? 'Self profile' : `${profile.relationship} profile`}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Link href={profileRoutes.detail(profile.id)} className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] hover:bg-[#F3EEE8]">
-                    View
-                  </Link>
-                  <Link href={profileRoutes.edit(profile.id)} className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] hover:bg-[#F3EEE8]">
-                    Edit
-                  </Link>
-                </div>
+        <div className="space-y-6">
+          <SubscriptionSection />
+
+          <section className={cardClass}>
+            <h2 className="font-display text-xl text-[#1A2E22]">Account</h2>
+            <p className="mt-1 text-sm text-[#5C6D5F]">Update your display name and view your account details.</p>
+            <div className="mt-6 space-y-6">
+              <div className="flex items-center gap-4">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#1A2E22] text-lg font-semibold text-[#7BAE8A]">{initials}</div>
+                <div><p className="text-sm font-medium text-[#1A2E22]">{user?.fullName || user?.email}</p><p className="text-sm text-[#8A9A8D]">{user?.email}</p><p className="mt-1 text-xs text-[#8A9A8D]">Signed in with email</p></div>
               </div>
-            ))
-          )}
+              <form onSubmit={saveName} className="space-y-4">
+                <div><label htmlFor="settings-name" className="mb-1 block text-sm font-medium text-[#2d4a38]">Display name</label><input id="settings-name" value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/30" placeholder="Your full name" /></div>
+                <div><label htmlFor="settings-email" className="mb-1 block text-sm font-medium text-[#2d4a38]">Email address</label><input id="settings-email" value={user?.email ?? ''} disabled className="w-full cursor-not-allowed rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] opacity-60" /><p className="mt-1 text-xs text-[#8A9A8D]">Contact support to change your email address.</p></div>
+                <button type="submit" disabled={updateState.isLoading || fullName.trim() === user?.fullName?.trim()} className="rounded-full bg-[#7BAE8A] px-5 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60">{updateState.isLoading ? 'Saving...' : 'Save name'}</button>
+              </form>
+
+              <div className="border-t border-[#E8E0D8] pt-6">
+                <h3 className="font-display text-lg text-[#1A2E22]">Care Profiles</h3>
+                <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-4"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Who are you managing care for?</p><p className="mt-2 text-sm font-medium text-[#1A2E22]">{user?.preferences?.mode === 'self' ? 'My Health' : 'Someone I care for'}</p></div>
+                <div className="mt-4 flex flex-wrap gap-2"><Link href={profileRoutes.create} className="rounded-xl border border-[#7BAE8A]/40 bg-white px-4 py-2 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]">+ Add a care profile</Link></div>
+                {profiles.length ? <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-white p-4"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Your profiles</p><ul className="mt-3 space-y-2">{profiles.map((profile) => <li key={profile.id} className="flex items-center justify-between gap-3"><span className="truncate text-sm text-[#1A2E22]">{profile.fullName}</span><Link href={profileRoutes.edit(profile.id)} className="text-xs font-medium text-[#7BAE8A] underline underline-offset-2 hover:text-[#4A7A5C]">Edit profile</Link></li>)}</ul></div> : null}
+                <button type="button" onClick={() => setShowModeDialog(true)} className="mt-4 text-sm font-medium text-[#45785A] underline-offset-2 hover:underline">Change who you're managing care for</button>
+                {showModeDialog ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"><div role="dialog" aria-modal="true" aria-labelledby="care-mode-title" className="w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-xl"><h4 id="care-mode-title" className="font-display text-xl text-[#1A2E22]">Change care mode</h4><p className="mt-2 text-sm text-[#5C6D5F]">Switching your primary mode won't affect your existing profiles.</p><div className="mt-5 flex gap-2"><button type="button" onClick={() => setShowModeDialog(false)} className="flex-1 rounded-xl border border-[#E8E0D8] px-4 py-2 text-sm font-semibold text-[#5C6D5F]">Cancel</button><button type="button" disabled={preferenceState.isLoading} onClick={async () => { try { const updated = await updatePreferences({ mode: user?.preferences?.mode === 'self' ? 'caregiver' : 'self' }).unwrap(); if (user) dispatch(authSlice.actions.setSession({ ...user, preferences: updated })); setShowModeDialog(false); toast.success('Care mode updated.'); } catch { toast.error('Could not update care mode.'); } }} className="flex-1 rounded-xl bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{preferenceState.isLoading ? 'Saving...' : `Switch to ${user?.preferences?.mode === 'self' ? 'caregiver' : 'my health'}`}</button></div></div></div> : null}
+              </div>
+            </div>
+          </section>
+
+          <section className={cardClass}>
+            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Data Export</p>
+            <p className="mb-4 text-sm text-[#5C6D5F]">Download a complete copy of your KinCare health data as a PDF report. This includes all care profiles, medications, vitals, appointments, documents, contacts, and care circle information. Required under HIPAA Right of Access.</p>
+            <Link href={reportRoutes.list} className="inline-flex items-center gap-2 rounded-2xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]">↓ Export my data</Link>
+          </section>
+
+          <section className={cardClass}><h2 className="font-display text-xl text-[#1A2E22]">Password</h2><p className="mt-1 text-sm text-[#5C6D5F]">Change your password. You will need your current password to make changes.</p><div className="mt-6"><PasswordForm /></div></section>
+
+          <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6">
+            <h2 className="font-display text-lg text-[#1A2E22]">Two-factor authentication</h2><p className="mt-1 text-sm text-[#5C6D5F]">Add an extra layer of security by requiring a verification code when you sign in.</p>
+            <div className="mt-4 flex items-center justify-between gap-4"><div><p className="text-sm font-medium text-[#1A2E22]">Two-factor authentication is {user?.mfaEnabled ? 'enabled' : 'disabled'}</p><p className="mt-0.5 text-xs text-[#5C6D5F]">{user?.mfaEnabled ? 'Your account is protected with an authenticator app.' : 'Protect your account with an authenticator app.'}</p></div><Link href={`${authRoutes.userMfa}?from=settings`} className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-4 py-2 text-sm font-medium text-[#1A2E22] hover:border-[#7BAE8A] hover:bg-white">{user?.mfaEnabled ? 'Manage' : 'Enable'}</Link></div>
+          </section>
+
+          <section className={cardClass}><p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Audit Log</p><p className="mb-4 text-sm text-[#5C6D5F]">View a complete record of all actions taken in your account including data access, changes, and deletions. Retained for 6 years per HIPAA requirements.</p><Link href={auditRoutes.list} className="inline-flex items-center gap-2 rounded-2xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]">View audit log</Link></section>
+
+          <section className={cardClass}><h2 className="font-display text-xl text-[#1A2E22]">Notifications</h2><p className="mt-1 text-sm text-[#5C6D5F]">Choose what you want to be reminded about.</p><div className="mt-6"><NotificationsForm /></div></section>
+
+          <section className={cardClass}><p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Danger Zone</p><DeleteAccountSection /></section>
         </div>
-      </section>
-
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Notifications</p>
-        <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-          Reminder preferences
-        </h3>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5c6d5f]">
-          Choose which care reminders WellunaCare should send for medications, refills, appointments, bills, and check-ins.
-        </p>
-        <div className="mt-6">
-          <NotificationsForm />
-        </div>
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Security</p>
-          <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-            Login protection
-          </h3>
-          <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">
-            Keep your password current to protect the account and session cookies.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link
-              href={authRoutes.userForgotPassword}
-              className="rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
-            >
-              Reset password
-            </Link>
-            <Link
-              href={`${authRoutes.userMfa}?from=settings`}
-              className="rounded-full border border-[#e6ddd3] bg-white px-4 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
-            >
-              {user?.mfaEnabled ? 'Manage MFA' : 'Enable MFA'}
-            </Link>
-          </div>
-        </article>
-
-        <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-[#fdfaf7] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Session</p>
-          <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-            Protected by idle timeout
-          </h3>
-          <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">
-            Your session signs out automatically after 30 minutes of inactivity. Move the mouse or type to keep it alive.
-          </p>
-          <ul className="mt-5 space-y-3 text-sm leading-6 text-[#5c6d5f]">
-            <li className="rounded-2xl bg-white px-4 py-3">HTTP-only cookies stay off the JavaScript layer.</li>
-            <li className="rounded-2xl bg-white px-4 py-3">Any activity keeps your session active while you are using the app.</li>
-            <li className="rounded-2xl bg-white px-4 py-3">Sign out is always available from the main navigation.</li>
-          </ul>
-        </article>
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-2">
-        <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Data Export</p>
-          <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-            HIPAA right of access
-          </h3>
-          <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">
-            Downloadable health reports should include care profiles, medications, vitals, appointments, documents, contacts, and care circle details.
-          </p>
-          <Link
-            href={reportRoutes.list}
-            className="mt-5 inline-flex rounded-full border border-[#7BAE8A] bg-white px-4 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
-          >
-            Export my data
-          </Link>
-        </article>
-
-        <article className="rounded-[1.75rem] border border-[#c45c4a]/25 bg-[#fffafa] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9b4336]">Danger Zone</p>
-          <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-            Account deletion
-          </h3>
-          <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">
-            Account deletion requires a protected retention workflow so audit and medical record obligations remain intact.
-          </p>
-          <p className="mt-4 rounded-2xl border border-[#c45c4a]/20 bg-white px-4 py-3 text-sm text-[#7a3d32]">
-            Backend deletion scheduling is not enabled yet. Keep this visible until the deletion workflow is wired to the API.
-          </p>
-        </article>
-      </section>
-
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Audit Log</p>
-        <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-          Account action history
-        </h3>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5c6d5f]">
-          Review account activity, record changes, and security events retained for HIPAA-aligned audit requirements.
-        </p>
-        <Link
-          href={auditRoutes.list}
-          className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
-        >
-          View audit log
-        </Link>
-      </section>
-    </div>
+      </div>
+    </main>
   );
 }

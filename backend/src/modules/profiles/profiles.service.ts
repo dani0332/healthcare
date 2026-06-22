@@ -14,6 +14,8 @@ import { UpdateCareProfileDto } from './dto/update-care-profile.dto';
 import { CareProfileResponse, ProfileAuditContext } from './types/profiles.types';
 import { StorageUploadFile } from '../storage/types';
 import { mapCareProfileEntity } from './profiles.mapper';
+import { UsersService } from '../users/users.service';
+import { UserMode } from '../users/entities/user.enums';
 
 function normalizeText(value: string | undefined | null) {
   const trimmed = value?.trim();
@@ -38,16 +40,54 @@ export class ProfilesService {
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly photoStorage: S3StorageService,
+    private readonly usersService: UsersService,
   ) {}
 
-  async listProfiles(ownerId: string, context: ProfileAuditContext): Promise<CareProfileResponse[]> {
-    const profiles = await this.profileRepository.find({
+  async listProfiles(ownerId: string, context: ProfileAuditContext, fallbackName?: string | null): Promise<CareProfileResponse[]> {
+    let profiles = await this.profileRepository.find({
       where: { ownerId, deletedAt: IsNull() },
       order: {
         isSelf: 'DESC',
         createdAt: 'DESC',
       },
     });
+
+    if (profiles.length === 0) {
+      const user = await this.usersService.requireById(ownerId);
+      const isSelf = user.preferences?.mode !== UserMode.CAREGIVER;
+      const recoveredName = fallbackName?.trim() || user.fullName?.trim() || user.email.split('@')[0] || 'Care Profile';
+      const recovered = await this.profileRepository.save(this.profileRepository.create({
+        ownerId,
+        fullName: recoveredName,
+        isSelf,
+        relationship: isSelf ? CareProfileRelationship.SELF : CareProfileRelationship.OTHER,
+        gender: CareProfileGender.PREFER_NOT_TO_SAY,
+        dateOfBirth: null,
+        bloodType: BloodType.UNKNOWN,
+        medicalConditions: [],
+        allergies: [],
+        notes: null,
+        zipCode: null,
+        careSituation: CareSituation.FAMILY,
+        emergencyContactName: null,
+        emergencyContactPhone: null,
+        emergencyContactRelationship: null,
+        primaryCareDoctor: null,
+        primaryCareDoctorPhone: null,
+        insuranceProvider: null,
+        insurancePolicyNumber: null,
+        pinnedNotes: null,
+        photoKey: null,
+      }));
+      profiles = [recovered];
+      await this.logAudit(context, {
+        action: 'recover_default_profile',
+        resourceType: 'care_profile',
+        resourceId: recovered.id,
+        profileId: recovered.id,
+        metadata: { fullName: recovered.fullName, isSelf: recovered.isSelf },
+      });
+    }
 
     await this.logAudit(context, {
       action: 'list_profiles',

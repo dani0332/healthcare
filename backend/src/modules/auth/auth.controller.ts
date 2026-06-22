@@ -16,11 +16,13 @@ import { VerifyLoginDto } from './dto/verify-login.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
 import { MfaDisableDto } from './dto/mfa-disable.dto';
 import { VerifyLoginMfaDto } from './dto/verify-login-mfa.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { AUTH_MFA_COOKIE, AUTH_REFRESH_COOKIE } from './auth.constants';
 import { buildSessionCookieOptions, clearAuthCookies, setAuthCookies } from './auth.utils';
 import { AuthSessionService } from './services/auth-session.service';
+import { AuditService } from '../audit/audit.service';
 
 @ApiTags('auth')
 @ApiBearerAuth('access-token')
@@ -40,6 +42,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly authSessionService: AuthSessionService,
+    private readonly auditService: AuditService,
   ) {}
 
   private formatResponse(payload: AuthResponsePayload) {
@@ -93,6 +96,16 @@ export class AuthController {
         },
         this.cookieOptions,
       );
+      const actor = request.user as UserEntity;
+      await this.auditService.record({
+        userId: actor.id,
+        userEmail: actor.email,
+        userName: actor.fullName,
+        action: 'login',
+        resourceType: 'auth',
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+      });
     }
 
     return this.formatResponse(result);
@@ -100,7 +113,16 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Post('logout')
-  async logout(@CurrentUser() user: AuthSessionUser, @Res({ passthrough: true }) response: Response) {
+  async logout(@CurrentUser() user: AuthSessionUser, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    await this.auditService.record({
+      userId: user.id,
+      userEmail: user.email,
+      userName: user.fullName,
+      action: 'logout',
+      resourceType: 'auth',
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
     const result = await this.authService.logout({
       id: user.id,
       sessionId: user.sessionId,
@@ -153,6 +175,26 @@ export class AuthController {
     return this.authService.resetPassword(dto.token, dto.newPassword);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Post('change-password')
+  async changePassword(
+    @CurrentUser() user: AuthSessionUser,
+    @Body() dto: ChangePasswordDto,
+    @Req() request: Request,
+  ) {
+    const result = await this.authService.changePassword(user.id, dto.currentPassword, dto.newPassword);
+    await this.auditService.record({
+      userId: user.id,
+      userEmail: user.email,
+      userName: user.fullName,
+      action: 'password_changed',
+      resourceType: 'auth',
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+    return this.formatResponse(result);
+  }
+
   @Post('verify-email')
   async verifyEmail(@Body() dto: VerifyEmailDto, @Res({ passthrough: true }) response: Response) {
     const result = await this.authService.verifyEmail(dto);
@@ -195,6 +237,15 @@ export class AuthController {
         },
         this.cookieOptions,
       );
+      await this.auditService.record({
+        userId: result.user?.id ?? null,
+        userEmail: result.user?.email ?? null,
+        userName: result.user?.fullName ?? null,
+        action: 'login',
+        resourceType: 'auth',
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+      });
     }
 
     return this.formatResponse(result);

@@ -13,5 +13,7 @@ export function mapUserProfile(user: UserEntity): UserProfileResponse {
     preferences: user.preferences ?? null,
     guideProgress: user.guideProgress ?? null,
     credentialsUpdatedAt: user.credentialsUpdatedAt,
+    deletionRequestedAt: user.deletionRequestedAt,
+    deletionDueAt: user.deletionDueAt,
   };
 }

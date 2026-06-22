@@ -28,6 +28,10 @@ export class ContactEntity {
   @Column({ name: 'first_name', type: 'varchar', length: 120 })
   firstName!: string;
 
+  // Kept write-only until every deployed database has relaxed the legacy column.
+  @Column({ name: 'name', type: 'varchar', length: 200, nullable: true, select: false })
+  legacyName!: string | null;
+
   @Column({ name: 'last_name', type: 'varchar', length: 120, nullable: true })
   lastName!: string | null;
 

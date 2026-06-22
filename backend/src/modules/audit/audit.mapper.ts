@@ -13,14 +13,29 @@ export type AuditLogEntry = {
   created_at: string;
 };
 
+const CANONICAL_ACTIONS: Record<string, string> = {
+  list_profiles: 'view_profile',
+  list_medications: 'view_medications',
+  list_appointments: 'view_appointments',
+  list_upcoming_appointments: 'view_appointments',
+  list_vitals: 'view_vitals',
+  create_vital: 'log_vital',
+  list_circle_members: 'view_circle',
+  list_todos: 'view_todos',
+};
+
 export function mapAuditLogEntry(log: AuditLogEntity): AuditLogEntry {
+  const persistedName = log.userName?.trim() || null;
+  const resolvedName = persistedName && persistedName !== log.userEmail
+    ? persistedName
+    : log.user?.fullName?.trim() || persistedName || log.userEmail;
   return {
     id: log.id,
     user_id: log.userId,
     user_email: log.userEmail,
-    user_name: log.userName ?? (typeof log.metadata?.userFullName === 'string' ? log.metadata.userFullName : log.userEmail),
-    action: log.action,
-    resource_type: log.resourceType,
+    user_name: resolvedName ?? (typeof log.metadata?.userFullName === 'string' ? log.metadata.userFullName : log.userEmail),
+    action: CANONICAL_ACTIONS[log.action] ?? log.action,
+    resource_type: log.resourceType === 'care_profile' ? 'profile' : log.resourceType,
     resource_id: log.resourceId,
     profile_id: log.profileId,
     metadata: log.metadata ?? {},

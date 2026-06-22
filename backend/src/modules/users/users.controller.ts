@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { Request } from 'express';
@@ -10,12 +10,13 @@ import { UpdatePreferencesDto } from './dto/update-preferences.dto';
 import { UpdateGuideProgressDto } from './dto/update-guide-progress.dto';
 import { AcceptTermsDto } from './dto/accept-terms.dto';
 import { AuthSessionUser } from '../auth/auth.types';
+import { AuditService } from '../audit/audit.service';
 
 @ApiTags('users')
 @ApiBearerAuth('access-token')
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(private readonly usersService: UsersService, private readonly auditService: AuditService) {}
 
   @Get('me')
   @UseGuards(AuthGuard('jwt'))
@@ -58,5 +59,48 @@ export class UsersController {
   acceptTerms(@CurrentUser() user: AuthSessionUser, @Body() dto: AcceptTermsDto, @Req() request: Request) {
     const termsVersion = dto.termsVersion ?? getEnvironment().appTermsVersion;
     return this.usersService.acceptTerms(user.id, termsVersion, request.ip);
+  }
+
+  @Get('me/deletion')
+  @UseGuards(AuthGuard('jwt'))
+  getDeletionStatus(@CurrentUser() user: AuthSessionUser) {
+    return this.usersService.getDeletionStatus(user.id);
+  }
+
+  @Post('me/deletion')
+  @UseGuards(AuthGuard('jwt'))
+  async scheduleDeletion(
+    @CurrentUser() user: AuthSessionUser,
+    @Body() body: { reason?: string },
+    @Req() request: Request,
+  ) {
+    const result = await this.usersService.scheduleDeletion(user.id);
+    await this.auditService.record({
+      userId: user.id,
+      userEmail: user.email,
+      userName: user.fullName,
+      action: 'account_deletion_scheduled',
+      resourceType: 'account',
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+      metadata: { reason: body.reason?.trim() || null, deletionDueAt: result.deletionDueAt },
+    });
+    return result;
+  }
+
+  @Delete('me/deletion')
+  @UseGuards(AuthGuard('jwt'))
+  async cancelDeletion(@CurrentUser() user: AuthSessionUser, @Req() request: Request) {
+    const result = await this.usersService.cancelDeletion(user.id);
+    await this.auditService.record({
+      userId: user.id,
+      userEmail: user.email,
+      userName: user.fullName,
+      action: 'account_deletion_cancelled',
+      resourceType: 'account',
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+    return result;
   }
 }

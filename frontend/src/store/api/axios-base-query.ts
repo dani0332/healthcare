@@ -47,8 +47,19 @@ function toError(error: unknown): AxiosBaseQueryError {
   return { status: 500, data: undefined, message: 'Request failed.' };
 }
 
+let refreshPromise: Promise<void> | null = null;
+
+export function refreshAuthSession() {
+  if (!refreshPromise) {
+    refreshPromise = apiClient.post('/auth/refresh').then(() => undefined).finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
 async function refreshSession(api: BaseQueryApi) {
-  await apiClient.post('/auth/refresh');
+  await refreshAuthSession();
 
   if (api.signal.aborted) {
     throw new Error('Request cancelled.');

@@ -13,6 +13,8 @@ export interface UserProfileResponse {
   preferences: UserPreferencesEntity | null;
   guideProgress: UserGuideProgressEntity | null;
   credentialsUpdatedAt: Date;
+  deletionRequestedAt: Date | null;
+  deletionDueAt: Date | null;
 }
 
 export interface UpdateMeDtoInput {

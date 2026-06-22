@@ -15,9 +15,10 @@ import { LocalStrategy } from './strategies/local.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { AuditModule } from '../audit/audit.module';
 
 @Module({
-  imports: [UsersModule, NotificationsModule, PassportModule.register({ session: false }), JwtModule.registerAsync(jwtConfig())],
+  imports: [UsersModule, NotificationsModule, AuditModule, PassportModule.register({ session: false }), JwtModule.registerAsync(jwtConfig())],
   controllers: [AuthController],
   providers: [
     AuthService,

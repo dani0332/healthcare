@@ -11,6 +11,12 @@ export type UpdateUserPreferencesInput = Partial<
   >
 >;
 
+export type AccountDeletionStatus = {
+  isScheduled: boolean;
+  deletionRequestedAt: string | null;
+  deletionDueAt: string | null;
+};
+
 export const usersApi = createApi({
   reducerPath: 'usersApi',
   baseQuery: axiosBaseQuery(),
@@ -60,7 +66,27 @@ export const usersApi = createApi({
       }),
       invalidatesTags: ['UserPreferences'],
     }),
+    getAccountDeletionStatus: builder.query<AccountDeletionStatus, void>({
+      query: () => ({ url: '/users/me/deletion', method: 'GET' }),
+      providesTags: ['UserPreferences'],
+    }),
+    scheduleAccountDeletion: builder.mutation<AccountDeletionStatus, { reason?: string }>({
+      query: (body) => ({ url: '/users/me/deletion', method: 'POST', data: body }),
+      invalidatesTags: ['UserPreferences'],
+    }),
+    cancelAccountDeletion: builder.mutation<AccountDeletionStatus, void>({
+      query: () => ({ url: '/users/me/deletion', method: 'DELETE' }),
+      invalidatesTags: ['UserPreferences'],
+    }),
   }),
 });
 
-export const { useGetMeQuery, useGetUserPreferencesQuery, useUpdateMeMutation, useUpdateUserPreferencesMutation } = usersApi;
+export const {
+  useCancelAccountDeletionMutation,
+  useGetAccountDeletionStatusQuery,
+  useGetMeQuery,
+  useGetUserPreferencesQuery,
+  useScheduleAccountDeletionMutation,
+  useUpdateMeMutation,
+  useUpdateUserPreferencesMutation,
+} = usersApi;

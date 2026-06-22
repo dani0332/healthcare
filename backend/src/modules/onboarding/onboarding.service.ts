@@ -10,6 +10,7 @@ import { mapUserProfile } from '../users/users.mapper';
 import { UsersService } from '../users/users.service';
 import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
 import { CompleteOnboardingDto } from './dto/complete-onboarding.dto';
+import { AuditService } from '../audit/audit.service';
 
 const ONBOARDING_DONE_STEP = 'done';
 
@@ -34,6 +35,7 @@ export class OnboardingService {
     @InjectRepository(MedicationEntity)
     private readonly medicationsRepository: Repository<MedicationEntity>,
     private readonly storageService: S3StorageService,
+    private readonly auditService: AuditService,
   ) {}
 
   async getState(userId: string) {
@@ -131,7 +133,7 @@ export class OnboardingService {
     return this.getState(userId);
   }
 
-  async completeOnboarding(userId: string, dto: CompleteOnboardingDto, ipAddress?: string | null) {
+  async completeOnboarding(userId: string, dto: CompleteOnboardingDto, ipAddress?: string | null, userAgent?: string | null) {
     const user = await this.usersService.requireById(userId);
     const termsVersion = dto.termsVersion ?? getEnvironment().appTermsVersion;
     const completedSteps = mergeCompletedSteps(user.guideProgress?.completedSteps, [ONBOARDING_DONE_STEP]);
@@ -153,6 +155,19 @@ export class OnboardingService {
         lastRoute: '/onboarding/done',
       }),
     ]);
+
+    if (!hasAcceptedCurrentTerms) {
+      await this.auditService.record({
+        userId: user.id,
+        userEmail: user.email,
+        userName: user.fullName,
+        action: 'accept_terms',
+        resourceType: 'auth',
+        ipAddress,
+        userAgent,
+        metadata: { termsVersion },
+      });
+    }
 
     const latestProfile = await this.profilesRepository.findOne({
       where: {

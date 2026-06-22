@@ -1,6 +1,7 @@
 import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { CareProfileEntity } from '../../profiles/entities/care-profile.entity';
 import { AppointmentSpecialtyEntity } from './appointment-specialty.entity';
+import { AppointmentStatus } from '../appointment-status.enum';
 
 @Entity('appointments')
 export class AppointmentEntity {
@@ -41,6 +42,9 @@ export class AppointmentEntity {
 
   @Column({ name: 'reminder_sent', type: 'boolean', default: false })
   reminderSent!: boolean;
+
+  @Column({ type: 'varchar', length: 20, default: AppointmentStatus.UPCOMING })
+  status!: AppointmentStatus;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

@@ -24,6 +24,10 @@ function normalizeText(value: string | undefined | null) {
   return trimmed && trimmed.length > 0 ? trimmed : null;
 }
 
+function buildLegacyName(firstName: string, lastName?: string | null, organization?: string | null) {
+  return [firstName, lastName].map((value) => value?.trim()).filter(Boolean).join(' ') || organization?.trim() || 'Contact';
+}
+
 @Injectable()
 export class ContactsService {
   constructor(
@@ -98,6 +102,7 @@ export class ContactsService {
       firstName,
       lastName: normalizeText(dto.lastName),
       organization: normalizeText(dto.organization),
+      legacyName: buildLegacyName(firstName, dto.lastName, dto.organization),
       title: normalizeText(dto.title),
       email: normalizeText(dto.email),
       phone: normalizeText(dto.phone),
@@ -199,6 +204,10 @@ export class ContactsService {
 
     if (dto.isFavorite !== undefined) {
       contact.isFavorite = dto.isFavorite;
+    }
+
+    if (dto.firstName !== undefined || dto.lastName !== undefined || dto.organization !== undefined) {
+      contact.legacyName = buildLegacyName(contact.firstName, contact.lastName, contact.organization);
     }
 
     const saved = await this.contactRepository.save(contact);

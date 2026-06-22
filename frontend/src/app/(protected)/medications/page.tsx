@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { MedicationCard } from '@/components/medications/medication-card';
+import { MedicationsTable } from '@/components/medications/medications-table';
 import { MedicationInteractionChecker } from '@/components/medications/medication-interaction-checker';
 import { medicationRoutes, profileRoutes } from '@/lib/routes';
 import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
@@ -33,7 +33,7 @@ export default function MedicationsPage() {
   const importHref = profileId ? `${medicationRoutes.import}?profileId=${encodeURIComponent(profileId)}` : medicationRoutes.import;
 
   return (
-    <main className="mx-auto w-full max-w-2xl pb-10">
+    <main className="mx-auto w-full pb-10">
       <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#45785A] transition-colors hover:text-[#1A2E22]">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         Back to dashboard
@@ -73,9 +73,8 @@ export default function MedicationsPage() {
         </section>
       ) : (
         <div className="mt-8 space-y-4">
-          {activeMedications.map((medication) => <MedicationCard key={medication.id} medication={medication} zipCode={zipCode} />)}
+          <MedicationsTable medications={medications} />
           {activeMedications.length >= 2 ? <section className="rounded-2xl border border-[#E8E0D8] bg-white p-5"><MedicationInteractionChecker medications={activeMedications} /></section> : null}
-          {inactiveMedications.length ? <details className="rounded-2xl border border-[#E8E0D8] bg-white p-4"><summary className="cursor-pointer text-sm font-semibold text-[#5C6D5F]">Inactive / discontinued ({inactiveMedications.length})</summary><div className="mt-4 space-y-4">{inactiveMedications.map((medication) => <MedicationCard key={medication.id} medication={medication} zipCode={zipCode} />)}</div></details> : null}
         </div>
       )}
     </main>

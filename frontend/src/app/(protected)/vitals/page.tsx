@@ -1,13 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { VitalEntryModal } from '@/components/vitals/vital-entry-modal';
-import { VitalRecordCard } from '@/components/vitals/vital-record-card';
 import { VitalsTrendChart } from '@/components/vitals/vitals-trend-chart';
+import { VitalsReadingsTable } from '@/components/vitals/vitals-readings-table';
 import { buildVitalStatCards, getVitalErrorMessage, getVitalTypeLabel, vitalTypeOptions } from '@/lib/vitals';
-import { profileRoutes } from '@/lib/routes';
 import { useDeleteVitalMutation, useGetVitalTrendsQuery, useGetVitalsQuery } from '@/store/api/vitalsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppSelector } from '@/store/hooks';
@@ -22,11 +21,12 @@ export default function VitalsPage() {
   const activeProfile = useAppSelector(selectActiveProfile);
 
   const [selectedType, setSelectedType] = useState<VitalType>('blood_pressure');
+  const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVital, setEditingVital] = useState<Vital | null>(null);
   const [deleteVital, deleteState] = useDeleteVitalMutation();
 
-  const { data: profiles, isLoading: isProfilesLoading } = useGetProfilesQuery(undefined, {
+  const { data: profiles, isLoading: isProfilesLoading, isError: isProfilesError } = useGetProfilesQuery(undefined, {
     skip: !authInitialized || !isAuthenticated,
   });
 
@@ -38,8 +38,8 @@ export default function VitalsPage() {
       ? {
           profileId: resolvedProfileId,
           type: selectedType,
-          page: 1,
-          limit: 24,
+          page,
+          limit: 25,
         }
       : undefined,
     {
@@ -61,6 +61,10 @@ export default function VitalsPage() {
 
   const vitals = vitalsResponse?.items ?? [];
   const statCards = useMemo(() => buildVitalStatCards(vitals), [vitals]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [resolvedProfileId, selectedType]);
 
   async function handleDelete(vitalId: string) {
     const confirmed = window.confirm('Delete this vital reading? This action cannot be undone.');
@@ -87,15 +91,14 @@ export default function VitalsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+    <main className="mx-auto w-full max-w-4xl space-y-6 pb-12">
+      <header>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22] sm:text-4xl">
-              Vitals
-            </h1>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-[#5c6d5f]">
-              Log blood pressure, glucose, SpO2, temperature, weight, and heart-rate readings for the currently active care profile.
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Health</p>
+            <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Health Vitals</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5C6D5F]">
+              Track health readings over time and keep the care circle informed.
             </p>
             {activeProfileName ? <p className="mt-3 text-sm font-medium text-[#4A7A5C]">Active profile: {activeProfileName}</p> : null}
           </div>
@@ -104,38 +107,20 @@ export default function VitalsPage() {
             <button
               type="button"
               onClick={openCreateModal}
-              className="rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
+              className="rounded-2xl bg-[#7BAE8A] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C]"
             >
               Log reading
             </button>
-            <Link
-              href={profileRoutes.list}
-              className="rounded-full border border-[#e6ddd3] px-4 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
-            >
-              View profiles
-            </Link>
           </div>
         </div>
-      </section>
+      </header>
 
-      {!isProfilesLoading && (profiles?.length ?? 0) === 0 ? (
-        <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <div className="rounded-[1.35rem] border border-dashed border-[#e6ddd3] bg-[#fbf8f4] p-6">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Profiles required</p>
-            <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
-              Create a care profile first
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
-              Vitals are attached to care profiles, not directly to the account. Create a profile first, then return here to log readings safely.
-            </p>
-            <Link
-              href={profileRoutes.create}
-              className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
-            >
-              Create care profile
-            </Link>
-          </div>
+      {isProfilesError ? (
+        <section className="rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] p-6 text-sm text-[#7a3d32] shadow-sm">
+          We could not load the active care profile. Please refresh and try again.
         </section>
+      ) : isProfilesLoading || !resolvedProfileId ? (
+        <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 text-sm text-[#5C6D5F] shadow-sm">Preparing your care profile...</section>
       ) : (
         <>
           <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
@@ -178,17 +163,35 @@ export default function VitalsPage() {
               We could not load vital readings right now.
             </section>
           ) : vitals.length > 0 ? (
-            <section className="grid gap-4 xl:grid-cols-2">
-              {vitals.map((vital) => (
-                <VitalRecordCard
-                  key={vital.id}
-                  vital={vital}
-                  onEdit={openEditModal}
-                  onDelete={handleDelete}
-                  isDeleting={deleteState.isLoading}
-                />
-              ))}
-            </section>
+            <>
+              <VitalsReadingsTable type={selectedType} vitals={vitals} onEdit={openEditModal} onDelete={handleDelete} isDeleting={deleteState.isLoading} />
+
+              {(vitalsResponse?.total ?? 0) > 25 ? (
+                <nav className="flex flex-col gap-3 rounded-2xl border border-[#E8E0D8] bg-white px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between" aria-label="Reading history pages">
+                  <p className="text-sm text-[#5C6D5F]">
+                    Showing {(page - 1) * 25 + 1}-{Math.min(page * 25, vitalsResponse?.total ?? 0)} of {vitalsResponse?.total ?? 0} readings
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPage((current) => Math.max(1, current - 1))}
+                      disabled={page === 1 || isFetching}
+                      className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] hover:bg-[#FDF8F4] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPage((current) => current + 1)}
+                      disabled={!vitalsResponse?.hasMore || isFetching}
+                      className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </nav>
+              ) : null}
+            </>
           ) : (
             <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
               <div className="rounded-[1.35rem] border border-dashed border-[#e6ddd3] bg-[#fbf8f4] p-6">
@@ -220,6 +223,6 @@ export default function VitalsPage() {
         selectedType={editingVital?.vitalType ?? selectedType}
         vital={editingVital}
       />
-    </div>
+    </main>
   );
 }

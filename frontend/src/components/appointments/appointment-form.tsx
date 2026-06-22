@@ -146,9 +146,9 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
 
     try {
       if (mode === 'create') {
-        const created = await createAppointment(payload).unwrap();
+        await createAppointment(payload).unwrap();
         toast.success('Appointment saved.');
-        router.push(appointmentRoutes.detail(created.id));
+        router.push(`${appointmentRoutes.list}?profileId=${encodeURIComponent(profileId)}`);
         return;
       }
 

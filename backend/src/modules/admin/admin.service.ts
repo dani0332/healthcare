@@ -113,6 +113,7 @@ export class AdminService {
     const limit = Math.min(100, Math.max(1, query.limit ?? 50));
     const builder = this.auditLogRepository
       .createQueryBuilder('audit')
+      .leftJoinAndSelect('audit.user', 'user')
       .orderBy('audit.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit);

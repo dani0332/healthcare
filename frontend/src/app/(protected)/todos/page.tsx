@@ -3,79 +3,42 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { TodoCard } from '@/components/todos/todo-card';
-import { profileRoutes, todoRoutes } from '@/lib/routes';
-import { getTodoErrorMessage, TODO_PRIORITY_LABELS, TODO_STATUS_LABELS } from '@/lib/todos';
+import { todoRoutes } from '@/lib/routes';
+import { formatTodoDueDate, getTodoErrorMessage, TODO_PRIORITY_LABELS, TODO_STATUS_LABELS } from '@/lib/todos';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
-import { useDeleteTodoMutation, useGetOverdueTodoCountQuery, useGetTodosQuery, useUpdateTodoMutation } from '@/store/api/todosApi';
+import { useDeleteTodoMutation, useGetTodosQuery, useUpdateTodoMutation } from '@/store/api/todosApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
-import { selectActiveProfile, selectActiveProfileId } from '@/store/slices/profileSlice';
-import type { TodoPriority, TodoStatus } from '@/types/todos';
+import { selectActiveProfileId } from '@/store/slices/profileSlice';
+import type { TodoStatus } from '@/types/todos';
 
-const STATUS_FILTERS: Array<{ value: '' | TodoStatus; label: string }> = [
-  { value: '', label: 'All statuses' },
-  { value: 'pending', label: TODO_STATUS_LABELS.pending },
-  { value: 'in_progress', label: TODO_STATUS_LABELS.in_progress },
-  { value: 'completed', label: TODO_STATUS_LABELS.completed },
-  { value: 'cancelled', label: TODO_STATUS_LABELS.cancelled },
-];
+type TodoFilter = 'all' | Exclude<TodoStatus, 'cancelled'>;
 
-const PRIORITY_FILTERS: Array<{ value: '' | TodoPriority; label: string }> = [
-  { value: '', label: 'All priorities' },
-  { value: 'low', label: TODO_PRIORITY_LABELS.low },
-  { value: 'medium', label: TODO_PRIORITY_LABELS.medium },
-  { value: 'high', label: TODO_PRIORITY_LABELS.high },
+const FILTERS: Array<{ value: TodoFilter; label: string }> = [
+  { value: 'all', label: 'All' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'in_progress', label: 'In Progress' },
+  { value: 'completed', label: 'Completed' },
 ];
 
 export default function TodosPage() {
   const authInitialized = useAppSelector(selectAuthInitialized);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const activeProfileId = useAppSelector(selectActiveProfileId);
-  const activeProfile = useAppSelector(selectActiveProfile);
-  const [statusFilter, setStatusFilter] = useState<'' | TodoStatus>('');
-  const [priorityFilter, setPriorityFilter] = useState<'' | TodoPriority>('');
-  const [overdueOnly, setOverdueOnly] = useState(false);
+  const [filter, setFilter] = useState<TodoFilter>('all');
   const [updateTodo, updateState] = useUpdateTodoMutation();
   const [deleteTodo, deleteState] = useDeleteTodoMutation();
-
-  const { data: profiles, isLoading: isProfilesLoading } = useGetProfilesQuery(undefined, {
+  const { data: profiles, isLoading: profilesLoading, isError: profilesError } = useGetProfilesQuery(undefined, {
     skip: !authInitialized || !isAuthenticated,
   });
-
-  const resolvedProfileId = activeProfileId ?? profiles?.[0]?.id ?? undefined;
-  const activeProfileName = activeProfile?.label ?? profiles?.find((profile) => profile.id === resolvedProfileId)?.fullName ?? null;
-
-  const { data: todos, isLoading, isFetching, isError } = useGetTodosQuery(
-    resolvedProfileId
-      ? {
-          profileId: resolvedProfileId,
-          status: statusFilter || undefined,
-          priority: priorityFilter || undefined,
-          overdueOnly,
-        }
-      : undefined,
-    {
-      skip: !authInitialized || !isAuthenticated || !resolvedProfileId,
-    },
+  const profileId = activeProfileId && profiles?.some((profile) => profile.id === activeProfileId)
+    ? activeProfileId
+    : profiles?.[0]?.id;
+  const { data: todos = [], isLoading, isFetching, isError } = useGetTodosQuery(
+    profileId ? { profileId } : undefined,
+    { skip: !profileId },
   );
-
-  const { data: overdueData } = useGetOverdueTodoCountQuery(
-    resolvedProfileId
-      ? {
-          profileId: resolvedProfileId,
-        }
-      : undefined,
-    {
-      skip: !authInitialized || !isAuthenticated || !resolvedProfileId,
-    },
-  );
-
-  const totalVisible = todos?.length ?? 0;
-  const inProgressCount = todos?.filter((todo) => todo.status === 'in_progress').length ?? 0;
-  const doneCount = todos?.filter((todo) => todo.status === 'completed').length ?? 0;
-  const assignedCount = todos?.filter((todo) => Boolean(todo.assignedToName)).length ?? 0;
-  const overdueCount = overdueData?.count ?? 0;
+  const visibleTodos = todos.filter((todo) => filter === 'all' || todo.status === filter);
 
   async function handleStatusChange(todoId: string, status: TodoStatus) {
     try {
@@ -88,7 +51,6 @@ export default function TodosPage() {
 
   async function handleDelete(todoId: string) {
     if (!window.confirm('Delete this task?')) return;
-
     try {
       await deleteTodo(todoId).unwrap();
       toast.success('Task deleted.');
@@ -98,219 +60,63 @@ export default function TodosPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
-            <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22] sm:text-4xl">
-              To-Dos
-            </h1>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-[#5c6d5f]">
-              Coordinate tasks across your care circle.
-            </p>
-            {activeProfileName ? <p className="mt-3 text-sm font-medium text-[#4A7A5C]">Active profile: {activeProfileName}</p> : null}
-          </div>
+    <main className="mx-auto w-full max-w-3xl pb-12">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
+      <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">To-Dos</h1>
+      <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Coordinate tasks across your care circle.</p>
 
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href={todoRoutes.create}
-              className="rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap gap-2">
+          {FILTERS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => setFilter(option.value)}
+              className={`rounded-full border px-5 py-2 text-sm font-semibold transition ${filter === option.value ? 'border-[#1A2E22] bg-[#1A2E22] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-white/70'}`}
             >
-              New task
-            </Link>
-            <Link
-              href={profileRoutes.list}
-              className="rounded-full border border-[#e6ddd3] px-4 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
-            >
-              View profiles
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <Link href={todoRoutes.create} className="rounded-2xl bg-[#F2A97E] px-6 py-3 text-sm font-semibold text-white shadow-sm">
+          + Add task
+        </Link>
+      </div>
+
+      <section className="mt-7 min-h-[265px] rounded-2xl border border-[#E8E0D8] bg-white p-8 shadow-sm">
+        {profilesError ? (
+          <p className="text-sm text-[#9B4336]">We could not load the active care profile. Please refresh and try again.</p>
+        ) : profilesLoading || !profileId ? (
+          <p className="text-sm text-[#5C6D5F]">Preparing your care profile...</p>
+        ) : isLoading || isFetching ? (
+          <p className="text-sm text-[#5C6D5F]">Loading tasks...</p>
+        ) : isError ? (
+          <p className="text-sm text-[#9B4336]">We could not load tasks right now.</p>
+        ) : visibleTodos.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[900px] text-left text-sm">
+              <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]"><tr><th className="px-5 py-3">Task</th><th className="px-4 py-3">Profile</th><th className="px-4 py-3">Priority</th><th className="px-4 py-3">Due date</th><th className="px-4 py-3">Assigned to</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
+              <tbody className="divide-y divide-[#E8E0D8]">{visibleTodos.map((todo) => <tr key={todo.id} className="align-top hover:bg-[#FDF8F4]">
+                <td className="px-5 py-4"><Link href={todoRoutes.detail(todo.id)} className="font-semibold text-[#1A2E22] hover:underline">{todo.title}</Link>{todo.description ? <span className="mt-1 block max-w-[260px] truncate text-xs text-[#8A9A8D]">{todo.description}</span> : null}</td>
+                <td className="px-4 py-4 text-[#5C6D5F]">{todo.profileName || '-'}</td><td className="px-4 py-4 text-[#5C6D5F]">{TODO_PRIORITY_LABELS[todo.priority]}</td><td className="px-4 py-4 text-[#5C6D5F]">{formatTodoDueDate(todo.dueDate)}</td><td className="px-4 py-4 text-[#5C6D5F]">{todo.assignedToName || 'Unassigned'}</td>
+                <td className="px-4 py-4"><select value={todo.status} disabled={updateState.isLoading} onChange={(event) => void handleStatusChange(todo.id, event.target.value as TodoStatus)} className="rounded-full border border-[#E8E0D8] bg-white px-3 py-2 text-xs font-semibold text-[#1A2E22]"><option value="pending">{TODO_STATUS_LABELS.pending}</option><option value="in_progress">{TODO_STATUS_LABELS.in_progress}</option><option value="completed">{TODO_STATUS_LABELS.completed}</option><option value="cancelled">{TODO_STATUS_LABELS.cancelled}</option></select></td>
+                <td className="px-5 py-4"><div className="flex justify-end gap-3"><Link href={todoRoutes.edit(todo.id)} className="font-semibold text-[#45785A] hover:underline">Edit</Link><button type="button" disabled={deleteState.isLoading} onClick={() => void handleDelete(todo.id)} className="font-semibold text-[#9B4336] hover:underline disabled:opacity-50">Delete</button></div></td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="flex min-h-[200px] flex-col items-center justify-center text-center">
+            <p className="text-base text-[#5C6D5F]">No tasks yet.</p>
+            <Link href={todoRoutes.create} className="mt-6 rounded-2xl bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white">
+              Add first task
             </Link>
           </div>
-        </div>
+        )}
       </section>
 
-      {!isProfilesLoading && (profiles?.length ?? 0) === 0 ? (
-        <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <div className="rounded-[1.35rem] border border-dashed border-[#e6ddd3] bg-[#fbf8f4] p-6">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Profiles required</p>
-            <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
-              Create a care profile first
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
-              Tasks are attached to care profiles, not directly to the account. Add a profile first, then return here to coordinate follow-up safely.
-            </p>
-            <Link
-              href={profileRoutes.create}
-              className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
-            >
-              Create care profile
-            </Link>
-          </div>
-        </section>
-      ) : (
-        <>
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-            <article className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Visible tasks</p>
-              <p className="mt-2 text-2xl font-semibold text-[#1a2e22]">{totalVisible}</p>
-            </article>
-            <article className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Overdue</p>
-              <p className="mt-2 text-2xl font-semibold text-[#1a2e22]">{overdueCount}</p>
-            </article>
-            <article className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">In progress</p>
-              <p className="mt-2 text-2xl font-semibold text-[#1a2e22]">{inProgressCount}</p>
-            </article>
-            <article className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Completed</p>
-              <p className="mt-2 text-2xl font-semibold text-[#1a2e22]">{doneCount}</p>
-            </article>
-            <article className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Assigned</p>
-              <p className="mt-2 text-2xl font-semibold text-[#1a2e22]">{assignedCount}</p>
-            </article>
-          </section>
-
-          {overdueCount > 0 ? (
-            <section className="rounded-[1.5rem] border border-[#c45c4a]/25 bg-[#fdf4f2] px-5 py-4 text-sm text-[#7a3d32] shadow-[0_18px_40px_rgba(26,46,34,0.06)]">
-              Warning: {overdueCount} overdue task{overdueCount === 1 ? '' : 's'} need review and updates.
-            </section>
-          ) : null}
-
-          <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-5 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-2">
-                {STATUS_FILTERS.map((option) => (
-                  <button
-                    key={option.label}
-                    type="button"
-                    onClick={() => setStatusFilter(option.value)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      statusFilter === option.value
-                        ? 'bg-[#1A2E22] text-white'
-                        : 'border border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F3EEE8]'
-                    }`}
-                  >
-                    {option.value ? option.label : 'All'}
-                  </button>
-                ))}
-              </div>
-              <Link
-                href={todoRoutes.create}
-                className="inline-flex items-center gap-1.5 rounded-2xl bg-[#F2A97E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:opacity-95"
-              >
-                + Add task
-              </Link>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-status-filter">
-                  Status
-                </label>
-                <select
-                  id="todo-status-filter"
-                  value={statusFilter}
-                  onChange={(event) => setStatusFilter(event.target.value as '' | TodoStatus)}
-                  className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-                >
-                  {STATUS_FILTERS.map((option) => (
-                    <option key={option.label} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-priority-filter">
-                  Priority
-                </label>
-                <select
-                  id="todo-priority-filter"
-                  value={priorityFilter}
-                  onChange={(event) => setPriorityFilter(event.target.value as '' | TodoPriority)}
-                  className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-                >
-                  {PRIORITY_FILTERS.map((option) => (
-                    <option key={option.label} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex items-end">
-                <button
-                  type="button"
-                  onClick={() => setOverdueOnly((current) => !current)}
-                  className={`w-full rounded-lg border px-4 py-2.5 text-sm font-semibold transition ${
-                    overdueOnly
-                      ? 'border-[#c45c4a]/30 bg-[#fdf4f2] text-[#9b4336]'
-                      : 'border-[#e6ddd3] bg-[#faf7f3] text-[#5c6d5f]'
-                  }`}
-                >
-                  {overdueOnly ? 'Showing overdue only' : 'Show overdue only'}
-                </button>
-              </div>
-
-              <div className="flex items-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter('');
-                    setPriorityFilter('');
-                    setOverdueOnly(false);
-                  }}
-                  className="w-full rounded-lg border border-[#e6ddd3] bg-white px-4 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
-                >
-                  Reset filters
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {isLoading || isFetching ? (
-            <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-              Loading tasks...
-            </section>
-          ) : isError ? (
-            <section className="rounded-[1.75rem] border border-[#c45c4a]/30 bg-[#fdf4f2] p-6 text-sm text-[#9b4336] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-              We could not load tasks right now.
-            </section>
-          ) : todos && todos.length > 0 ? (
-            <section className="mx-auto grid max-w-3xl gap-3">
-              {todos.map((todo) => (
-                <TodoCard
-                  key={todo.id}
-                  todo={todo}
-                  onDelete={deleteState.isLoading ? undefined : handleDelete}
-                  onStatusChange={updateState.isLoading ? undefined : handleStatusChange}
-                />
-              ))}
-            </section>
-          ) : (
-            <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-              <div className="rounded-[1.35rem] border border-dashed border-[#e6ddd3] bg-[#fbf8f4] p-6">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">No tasks yet</p>
-                <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
-                  Start the task list
-                </h2>
-                <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
-                  Add the first follow-up item for this profile so caregiver hand-offs and due dates stay visible in one protected place.
-                </p>
-                <Link
-                  href={todoRoutes.create}
-                  className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
-                >
-                  Add task
-                </Link>
-              </div>
-            </section>
-          )}
-        </>
-      )}
-    </div>
+      <p className="mt-9 text-center">
+        <Link href="/dashboard" className="text-sm font-medium text-[#45785A] hover:underline">Back to dashboard</Link>
+      </p>
+    </main>
   );
 }

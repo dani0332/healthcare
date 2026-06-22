@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsDateString, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { IsDateString, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { AppointmentStatus } from '../appointment-status.enum';
 
 function normalizeAppointmentDate(value: unknown, obj: { appointmentTime?: string }) {
   if (typeof value !== 'string') {
@@ -17,6 +18,11 @@ function normalizeAppointmentDate(value: unknown, obj: { appointmentTime?: strin
 }
 
 export class CreateAppointmentDto {
+  @ApiPropertyOptional({ enum: AppointmentStatus, default: AppointmentStatus.UPCOMING })
+  @IsOptional()
+  @IsEnum(AppointmentStatus)
+  status?: AppointmentStatus;
+
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   profileId!: string;
