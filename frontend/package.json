@@ -6,6 +6,7 @@
     "dev": "next dev",
     "prebuild": "node scripts/clean-next-cache.js",
     "build": "next build",
+    "postbuild": "node scripts/prepare-standalone.js",
     "start": "node .next/standalone/server.js",
     "lint": "next lint"
   },

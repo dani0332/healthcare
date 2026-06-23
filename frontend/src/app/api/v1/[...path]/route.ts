@@ -70,6 +70,9 @@ async function proxyRequest(request: NextRequest, path: string[]) {
   const headers = new Headers(request.headers);
   headers.delete('host');
   headers.delete('content-length');
+  headers.delete('expect');
+  headers.delete('connection');
+  headers.delete('transfer-encoding');
 
   const init: RequestInit = {
     method: request.method,

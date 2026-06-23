@@ -85,7 +85,10 @@ export function MedicationNameCombobox({ id, value, onChange, onSelected, disabl
 
       {open && debouncedValue.length >= 3 ? (
         <div id={listboxId} role="listbox" className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-[#7BAE8A]/35 bg-white p-1 shadow-xl">
-          {!search.isFetching && suggestions.length === 0 ? (
+          {search.isError ? (
+            <p className="px-3 py-2 text-sm text-[#9B4336]">Medication lookup is temporarily unavailable. Please refresh and try again, or enter the name manually.</p>
+          ) : null}
+          {!search.isFetching && !search.isError && suggestions.length === 0 ? (
             <p className="px-3 py-2 text-sm text-[#8A9A8D]">No matching medications found. You can still enter the name manually.</p>
           ) : null}
           {suggestions.map((suggestion, index) => (
