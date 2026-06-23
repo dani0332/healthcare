@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { SubscriptionSection } from '@/components/subscription/subscription-section';
-import { auditRoutes, authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
+import { authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useUpdateMeMutation, useUpdateUserPreferencesMutation } from '@/store/api/usersApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -42,7 +42,7 @@ export function SettingsOverview() {
 
   return (
     <main className="-mx-4 -my-6 min-h-full bg-[#F3EEE8] px-4 pb-12 pt-6 sm:-mx-6 sm:px-6 sm:pb-16 sm:pt-8 lg:-mx-6">
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="mx-auto w-full max-w-none">
         <div className="mb-8">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
           <h1 className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">Settings</h1>
@@ -90,8 +90,6 @@ export function SettingsOverview() {
             <h2 className="font-display text-lg text-[#1A2E22]">Two-factor authentication</h2><p className="mt-1 text-sm text-[#5C6D5F]">Add an extra layer of security by requiring a verification code when you sign in.</p>
             <div className="mt-4 flex items-center justify-between gap-4"><div><p className="text-sm font-medium text-[#1A2E22]">Two-factor authentication is {user?.mfaEnabled ? 'enabled' : 'disabled'}</p><p className="mt-0.5 text-xs text-[#5C6D5F]">{user?.mfaEnabled ? 'Your account is protected with an authenticator app.' : 'Protect your account with an authenticator app.'}</p></div><Link href={`${authRoutes.userMfa}?from=settings`} className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-4 py-2 text-sm font-medium text-[#1A2E22] hover:border-[#7BAE8A] hover:bg-white">{user?.mfaEnabled ? 'Manage' : 'Enable'}</Link></div>
           </section>
-
-          <section className={cardClass}><p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Audit Log</p><p className="mb-4 text-sm text-[#5C6D5F]">View a complete record of all actions taken in your account including data access, changes, and deletions. Retained for 6 years per HIPAA requirements.</p><Link href={auditRoutes.list} className="inline-flex items-center gap-2 rounded-2xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]">View audit log</Link></section>
 
           <section className={cardClass}><h2 className="font-display text-xl text-[#1A2E22]">Notifications</h2><p className="mt-1 text-sm text-[#5C6D5F]">Choose what you want to be reminded about.</p><div className="mt-6"><NotificationsForm /></div></section>
 

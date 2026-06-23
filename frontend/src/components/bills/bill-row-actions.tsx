@@ -3,6 +3,7 @@
 import { toast } from 'sonner';
 import { useDeleteBillMutation, useUpdateBillStatusMutation } from '@/store/api/billsApi';
 import type { BillStatus } from '@/types/bills';
+import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 
 type BillRowActionsProps = {
   billId: string;
@@ -53,23 +54,8 @@ export function BillRowActions({ billId, status }: BillRowActionsProps) {
     }
   }
 
-  return (
-    <div className="flex flex-col items-end gap-2">
-      <div className="flex flex-wrap justify-end gap-2">
-        {(status === 'due' || status === 'overdue') && (
-          <button type="button" onClick={handleMarkPaid} disabled={isPending} className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#6a9e7a] disabled:opacity-60">
-            Mark as Paid
-          </button>
-        )}
-        {status === 'paid' && (
-          <button type="button" onClick={handleMarkDue} disabled={isPending} className="rounded-lg border border-[#7BAE8A] bg-white px-3 py-1.5 text-sm font-semibold text-[#45785A] hover:bg-[#7BAE8A]/10 disabled:opacity-60">
-            Mark as Due
-          </button>
-        )}
-        <button type="button" onClick={handleDelete} disabled={isPending} className="rounded-lg border border-[#c45c4a]/35 bg-white px-3 py-1.5 text-sm font-semibold text-[#9b4336] hover:bg-[#fdf4f2] disabled:opacity-60">
-          Delete
-        </button>
-      </div>
-    </div>
-  );
+  return <TableActionsMenu label="Bill actions" items={[
+    ...(status === 'paid' ? [{ label: 'Mark as due', onSelect: handleMarkDue, disabled: isPending }] : [{ label: 'Mark as paid', onSelect: handleMarkPaid, disabled: isPending }]),
+    { label: 'Delete', onSelect: handleDelete, disabled: isPending, destructive: true },
+  ]} />;
 }

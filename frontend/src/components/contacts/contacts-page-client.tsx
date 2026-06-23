@@ -8,6 +8,7 @@ import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { CONTACT_CATEGORY_COLORS, CONTACT_CATEGORY_LABELS } from '@/lib/contacts';
 import type { ContactCategory, ContactRecord, ContactUpsertInput } from '@/types/contacts';
 import { ContactForm } from './contact-form';
+import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 
 const categories: (ContactCategory | null)[] = [null, 'medical', 'care_circle', 'legal', 'general'];
 
@@ -138,7 +139,7 @@ function ContactsTable({
                   <td className="px-4 py-4">{contact.phone ? <a href={`tel:${contact.phone}`} className="font-medium text-[#45785A] hover:underline">{contact.phone}</a> : '-'}</td>
                   <td className="px-4 py-4">{contact.email ? <a href={`mailto:${contact.email}`} className="text-[#45785A] hover:underline">{contact.email}</a> : '-'}</td>
                   <td className="max-w-[220px] px-4 py-4 text-[#5C6D5F]">{[contact.city, contact.state, contact.zip].filter(Boolean).join(', ') || contact.address || '-'}</td>
-                  <td className="px-5 py-4"><div className="flex justify-end gap-3"><button type="button" onClick={() => onToggleFavorite(contact.id, !contact.is_favorite)} className="font-semibold text-[#9B6A18] hover:underline">{contact.is_favorite ? 'Unfavorite' : 'Favorite'}</button><button type="button" onClick={() => onEdit(contact)} className="font-semibold text-[#45785A] hover:underline">Edit</button><button type="button" onClick={() => onDelete(contact.id)} className="font-semibold text-[#9B4336] hover:underline">Delete</button></div></td>
+                  <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${fullName}`} items={[{ label: contact.is_favorite ? 'Remove favorite' : 'Add favorite', onSelect: () => onToggleFavorite(contact.id, !contact.is_favorite) }, { label: 'Edit', onSelect: () => onEdit(contact) }, { label: 'Delete', onSelect: () => onDelete(contact.id), destructive: true }]} /></td>
                 </tr>
               );
             })}

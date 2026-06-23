@@ -19,6 +19,7 @@ import { mapAdminUser, mapAuditLog } from './admin.mapper';
 type AdminContext = {
   userId: string;
   userEmail: string;
+  userFullName: string | null;
   isAdmin: boolean;
   ipAddress: string | null | undefined;
   userAgent: string | null | undefined;
@@ -119,7 +120,10 @@ export class AdminService {
       .take(limit);
 
     if (query.filterEmail?.trim()) {
-      builder.andWhere('audit.userEmail ILIKE :email', { email: `%${query.filterEmail.trim().replace(/[%_]/g, '\\$&')}%` });
+      builder.andWhere(
+        '(audit.userEmail ILIKE :email OR audit.userName ILIKE :email OR user.email ILIKE :email OR user.fullName ILIKE :email)',
+        { email: `%${query.filterEmail.trim().replace(/[%_]/g, '\\$&')}%` },
+      );
     }
     if (query.action?.trim()) {
       builder.andWhere('audit.action = :action', { action: query.action.trim() });
@@ -267,7 +271,7 @@ export class AdminService {
       this.auditLogRepository.create({
         userId: context.userId,
         userEmail: context.userEmail,
-        userName: context.userEmail,
+        userName: context.userFullName ?? context.userEmail,
         action,
         resourceType: 'admin',
         resourceId: null,

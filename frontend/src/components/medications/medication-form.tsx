@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { getMedicationErrorMessage, medicationFrequencyOptions } from '@/lib/medications';
 import { medicationRoutes } from '@/lib/routes';
-import { useCreateMedicationMutation, useUpdateMedicationMutation } from '@/store/api/medicationsApi';
+import { MedicationNameCombobox } from '@/components/medications/medication-name-combobox';
+import { useCreateMedicationMutation, useLazyGetMedicationDetailsQuery, useUpdateMedicationMutation } from '@/store/api/medicationsApi';
 import type { Medication } from '@/types/medications';
 
 const fieldClass =
@@ -66,6 +67,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
   const router = useRouter();
   const [createMedication, createState] = useCreateMedicationMutation();
   const [updateMedication, updateState] = useUpdateMedicationMutation();
+  const [getMedicationDetails, medicationDetailsState] = useLazyGetMedicationDetailsQuery();
   const [state, setState] = useState<MedicationEditorState>(() => buildInitialState(medication));
 
   const busy = createState.isLoading || updateState.isLoading;
@@ -175,13 +177,28 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
     }
   }
 
+  async function handleMedicationSelected(name: string) {
+    setState((current) => ({ ...current, name, uses: '', sideEffects: '' }));
+    try {
+      const details = await getMedicationDetails(name).unwrap();
+      if (!details) return;
+      setState((current) => current.name === name ? {
+        ...current,
+        uses: details.uses,
+        sideEffects: details.sideEffects,
+      } : current);
+    } catch {
+      // OpenFDA enrichment is optional; users can enter these fields manually.
+    }
+  }
+
   if (mode === 'create') {
     const labelClass = 'mb-1.5 block text-sm font-medium text-[#2d4a38]';
     return (
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
           <label className={labelClass} htmlFor="med-name">Medication name <span className="text-[#b85a2c]">*</span></label>
-          <input id="med-name" value={state.name} onChange={(event) => setField('name', event.target.value)} className={fieldClass} placeholder="e.g. Lisinopril" autoComplete="off" required />
+          <MedicationNameCombobox id="med-name" value={state.name} onChange={(value) => setField('name', value)} onSelected={handleMedicationSelected} disabled={busy} className={fieldClass} />
         </div>
 
         <div className="grid gap-6 sm:grid-cols-2">
@@ -222,6 +239,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
 
         <div>
           <label className={labelClass} htmlFor="med-uses">Uses</label>
+          {medicationDetailsState.isFetching ? <p className="mb-1 text-xs text-[#5C6D5F]">Loading FDA medication details...</p> : null}
           <textarea id="med-uses" rows={3} value={state.uses} onChange={(event) => setField('uses', event.target.value)} className={fieldClass} placeholder="What this medication is for..." />
         </div>
 
@@ -250,14 +268,13 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-name">
             Medication name
           </label>
-          <input
+          <MedicationNameCombobox
             id="med-name"
             value={state.name}
-            onChange={(event) => setField('name', event.target.value)}
+            onChange={(value) => setField('name', value)}
+            onSelected={handleMedicationSelected}
+            disabled={busy}
             className={fieldClass}
-            placeholder="e.g. Metformin"
-            autoComplete="off"
-            required
           />
         </div>
 
@@ -365,6 +382,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-uses">
             Uses
           </label>
+          {medicationDetailsState.isFetching ? <p className="mb-1 text-xs text-[#5C6D5F]">Loading FDA medication details...</p> : null}
           <textarea
             id="med-uses"
             rows={4}

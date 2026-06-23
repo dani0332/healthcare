@@ -36,7 +36,6 @@ export const authRoutes = {
   vitals: '/vitals',
   adminDashboard: '/admin/dashboard',
   settings: '/settings',
-  auditLog: '/audit-log',
   report: '/report',
   acceptInvite: '/accept-invite',
 } as const;
@@ -207,10 +206,6 @@ export const todoRoutes = {
 
 export const vitalRoutes = {
   list: authRoutes.vitals,
-} as const;
-
-export const auditRoutes = {
-  list: authRoutes.auditLog,
 } as const;
 
 export const reportRoutes = {

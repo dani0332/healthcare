@@ -33,6 +33,8 @@ export type AdminAuditLogEntry = {
   created_at: string;
   user_email?: string | null;
   user_name?: string | null;
+  ip_address?: string | null;
+  user_agent?: string | null;
 };
 
 export type AdminUsersResponse = {

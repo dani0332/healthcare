@@ -36,6 +36,12 @@ type OpenFdaNdcResult = {
   generic_name?: unknown;
 };
 
+type OpenFdaLabelResult = {
+  indications_and_usage?: unknown;
+  warnings_and_cautions?: unknown;
+  adverse_reactions?: unknown;
+};
+
 function readFdaName(value: unknown) {
   if (typeof value === 'string') return value.trim();
   if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean).join(', ');
@@ -47,6 +53,11 @@ function formatMedicationSuggestion(result: OpenFdaNdcResult) {
   const generic = readFdaName(result.generic_name);
   if (brand && generic && brand.toLowerCase() !== generic.toLowerCase()) return `${brand} (${generic})`;
   return brand || generic || null;
+}
+
+function readFdaLabelText(value: unknown) {
+  const text = Array.isArray(value) ? value.map((item) => String(item)).join(' ') : typeof value === 'string' ? value : '';
+  return text.replace(/\s+/g, ' ').trim().slice(0, 1000);
 }
 
 function normalizeText(value: string | undefined | null) {
@@ -485,6 +496,41 @@ export class MedicationsService {
       .slice(0, 8);
 
     return { suggestions };
+  }
+
+  async getMedicationDetails(rawName: string): Promise<{ uses: string; sideEffects: string } | null> {
+    const name = rawName.trim().replace(/\s*\([^)]*\)\s*$/, '').replace(/["\\]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!name) return null;
+
+    const exactName = name.replace(/:/g, ' ');
+    const searches = [
+      `openfda.brand_name:"${exactName}"`,
+      `openfda.generic_name:"${exactName}"`,
+    ];
+
+    for (const search of searches) {
+      try {
+        const url = `https://api.fda.gov/drug/label.json?search=${encodeURIComponent(search)}&limit=1`;
+        const response = await fetch(url, {
+          headers: { 'User-Agent': 'WellunaCare/1.0' },
+          signal: AbortSignal.timeout(5000),
+          cache: 'no-store',
+        });
+        if (!response.ok) continue;
+
+        const body = (await response.json()) as { results?: OpenFdaLabelResult[] };
+        const result = body.results?.[0];
+        if (!result) continue;
+
+        const uses = readFdaLabelText(result.indications_and_usage);
+        const sideEffects = readFdaLabelText(result.warnings_and_cautions) || readFdaLabelText(result.adverse_reactions);
+        if (uses || sideEffects) return { uses, sideEffects };
+      } catch {
+        // OpenFDA is optional; callers retain manual entry when it is unavailable.
+      }
+    }
+
+    return null;
   }
 
   async getDoseHistory(ownerId: string, profileId: string, startDate: string, endDate: string, context: MedicationAuditContext) {

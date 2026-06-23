@@ -135,10 +135,6 @@ export class AuthService {
     dto: { portal: AuthLoginPortal },
     ipAddress?: string,
   ): Promise<AuthResponsePayload> {
-    if (!user.emailVerified) {
-      throw new ForbiddenException('Please verify your email before logging in.');
-    }
-
     const freshUser = await this.usersService.requireById(user.id, { includeSensitive: true });
     if (!freshUser.passwordHash) {
       throw new UnauthorizedException('Authentication failed.');
@@ -152,6 +148,10 @@ export class AuthService {
       throw new ForbiddenException('This account must sign in through the admin portal.');
     }
 
+    if (!freshUser.emailVerified && !freshUser.isAdmin) {
+      throw new ForbiddenException('Please verify your email before logging in.');
+    }
+
     if (freshUser.mfaEnabled) {
       return {
         authenticated: false,
@@ -159,6 +159,10 @@ export class AuthService {
         mfaChallengeRequired: true,
         message: 'Enter your MFA code to continue signing in.',
       };
+    }
+
+    if (freshUser.isAdmin) {
+      return this.completeLogin(freshUser, ipAddress);
     }
 
     const loginVerification = await this.buildLoginVerificationChallenge(freshUser);
@@ -187,6 +191,7 @@ export class AuthService {
   async verifyLoginMfaChallenge(
     userId: string,
     input: { totpCode?: string; backupCode?: string },
+    ipAddress?: string,
   ): Promise<AuthResponsePayload> {
     const freshUser = await this.usersService.requireById(userId, { includeSensitive: true });
 
@@ -219,6 +224,10 @@ export class AuthService {
 
     if (updatedBackupHashes !== freshUser.mfaBackupCodesHash) {
       await this.usersService.updateMfaSecret(freshUser.id, freshUser.mfaSecret, updatedBackupHashes, true);
+    }
+
+    if (freshUser.isAdmin) {
+      return this.completeLogin(freshUser, ipAddress);
     }
 
     const loginVerification = await this.buildLoginVerificationChallenge(freshUser);
@@ -258,15 +267,19 @@ export class AuthService {
     const freshUser = await this.usersService.requireById(securityToken.userId, { includeSensitive: true });
 
     await this.usersService.consumeSecurityToken(securityToken.id);
-    const pair = await this.authSessionService.issueSession(freshUser);
-    await this.usersService.updateLoginMetadata(freshUser.id, {
+    return this.completeLogin(freshUser, ipAddress);
+  }
+
+  private async completeLogin(user: UserEntity, ipAddress?: string): Promise<AuthResponsePayload> {
+    const pair = await this.authSessionService.issueSession(user);
+    await this.usersService.updateLoginMetadata(user.id, {
       lastLoginAt: new Date(),
       loginIp: ipAddress ?? null,
     });
 
     return {
       authenticated: true,
-      user: mapUserToAuthResponse(freshUser),
+      user: mapUserToAuthResponse(user),
       tokens: this.buildTokenEnvelope(pair),
       message: 'Login successful.',
     };

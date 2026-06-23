@@ -12,7 +12,6 @@ import type { ProtectedShellProps, NavItem } from '@/types/layout';
 import {
   appointmentRoutes,
   askRoutes,
-  auditRoutes,
   authRoutes,
   billRoutes,
   caregiverGuideRoutes,
@@ -54,10 +53,9 @@ const navItems: NavItem[] = [
   { href: contactRoutes.list, label: 'Contacts', hint: 'Providers, legal contacts, and helpers', section: 'Manage' },
   { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses', section: 'Manage' },
   { href: authRoutes.settings, label: 'Settings', hint: 'Profile and preferences', section: 'Manage' },
-  { href: auditRoutes.list, label: 'Audit Log', hint: 'Account action history and HIPAA trail', section: 'Manage' },
 ];
 
-export function ProtectedShell({ children }: ProtectedShellProps) {
+export function ProtectedShell({ children, hideNavigation = false }: ProtectedShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const user = useAppSelector(selectAuthUser);
@@ -87,6 +85,10 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
   }, [isAuthenticated, isResolvingSession, router, user]);
 
   const pageTitle = useMemo(() => {
+    if (pathname.startsWith('/admin/dashboard/audit')) return 'Platform Audit Log';
+    if (pathname.startsWith('/admin/dashboard/users')) return 'User Management';
+    if (pathname.startsWith('/admin/dashboard') || pathname === '/admin') return 'Admin Dashboard';
+
     if (pathname.startsWith(profileRoutes.list)) {
       if (pathname.startsWith(profileRoutes.create)) return 'Create profile';
       if (pathname.match(/^\/profiles\/[^/]+\/edit$/)) return 'Edit profile';
@@ -169,10 +171,6 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
       return 'Account settings';
     }
 
-    if (pathname.startsWith(auditRoutes.list)) {
-      return 'Audit Log';
-    }
-
     return 'Dashboard';
   }, [pathname]);
 
@@ -199,7 +197,7 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
   return (
     <div className="min-h-screen bg-[#f3eee8]">
       <div className="flex min-h-screen">
-        <aside className="hidden h-screen w-[220px] shrink-0 flex-col border-r border-white/10 bg-[#1A2E22] lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
+        {!hideNavigation ? <aside className="hidden h-screen w-[220px] shrink-0 flex-col border-r border-white/10 bg-[#1A2E22] lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
           <div className="border-b border-white/10 px-5 py-6">
             <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
           </div>
@@ -225,11 +223,11 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
           <div className="mt-3">
             <SidebarNav
               items={user?.isAdmin
-                ? [...navItems, { href: '/admin', label: 'Admin', hint: 'Administration dashboard', section: 'Manage' }]
+                ? [...navItems, { href: '/admin/dashboard', label: 'Admin', hint: 'Administration dashboard', section: 'Manage' }]
                 : navItems}
             />
           </div>
-        </aside>
+        </aside> : null}
 
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 border-b border-[#e8e0d8] bg-white px-4 py-3 sm:px-6 lg:min-h-[58px] lg:px-8">
@@ -279,7 +277,7 @@ export function ProtectedShell({ children }: ProtectedShellProps) {
         </div>
       </div>
 
-      <MobileNav items={navItems.slice(0, 7)} onSignOut={handleSignOut} />
+      {!hideNavigation ? <MobileNav items={navItems.slice(0, 7)} onSignOut={handleSignOut} /> : null}
       {isAuthenticated ? <SessionTimeoutController /> : null}
     </div>
   );

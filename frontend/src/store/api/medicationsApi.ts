@@ -5,6 +5,7 @@ import type {
   MedicationCreateInput,
   MedicationDoseInput,
   MedicationDoseHistoryResponse,
+  MedicationDetailsResponse,
   MedicationImportInput,
   MedicationImportResponse,
   MedicationInteractionResponse,
@@ -117,6 +118,14 @@ export const medicationsApi = createApi({
       }),
       keepUnusedDataFor: 3600,
     }),
+    getMedicationDetails: builder.query<MedicationDetailsResponse | null, string>({
+      query: (name) => ({
+        url: '/medications/details',
+        method: 'POST',
+        data: { name },
+      }),
+      keepUnusedDataFor: 3600,
+    }),
     getDoseHistory: builder.query<MedicationDoseHistoryResponse, { profileId: string; startDate: string; endDate: string }>({
       query: (params) => ({
         url: '/medications/dose-history',
@@ -168,6 +177,7 @@ export const {
   useCreateMedicationMutation,
   useDeleteMedicationMutation,
   useGetDoseHistoryQuery,
+  useLazyGetMedicationDetailsQuery,
   useGetMedicationQuery,
   useGetMedicationsQuery,
   useGetTodayDoseCountQuery,

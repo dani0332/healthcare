@@ -7,6 +7,7 @@ import { AuthSessionUser } from '../auth/auth.types';
 import { CreateMedicationDto } from './dto/create-medication.dto';
 import { ImportMedicationsDto } from './dto/import-medications.dto';
 import { ListMedicationsQueryDto } from './dto/list-medications-query.dto';
+import { MedicationDetailsDto } from './dto/medication-details.dto';
 import { RecordMedicationDoseDto } from './dto/record-medication-dose.dto';
 import { SearchMedicationsDto } from './dto/search-medications.dto';
 import { TodayDoseQueryDto } from './dto/today-dose-query.dto';
@@ -84,6 +85,11 @@ export class MedicationsController {
   @Post('search')
   searchMedicationNames(@Body() dto: SearchMedicationsDto) {
     return this.medicationsService.searchMedicationNames(dto.q);
+  }
+
+  @Post('details')
+  getMedicationDetails(@Body() dto: MedicationDetailsDto) {
+    return this.medicationsService.getMedicationDetails(dto.name);
   }
 
   @Get(':id')

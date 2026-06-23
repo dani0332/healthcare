@@ -114,3 +114,8 @@ export type MedicationInteractionWarning = {
 export type MedicationInteractionResponse = {
   interactions: MedicationInteractionWarning[];
 };
+
+export type MedicationDetailsResponse = {
+  uses: string;
+  sideEffects: string;
+};

@@ -259,8 +259,33 @@ export class AuthController {
     }
 
     const challenge = await this.authSessionService.verifyChallengeToken(challengeToken, 'login_mfa');
-    const result = await this.authService.verifyLoginMfaChallenge(challenge.sub, dto);
+    const result = await this.authService.verifyLoginMfaChallenge(challenge.sub, dto, request.ip);
     this.clearMfaChallengeCookie(response);
+
+    if (result.tokens) {
+      setAuthCookies(
+        response,
+        {
+          accessToken: result.tokens.accessToken,
+          refreshToken: result.tokens.refreshToken,
+          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          sessionId: '',
+          accessTokenId: '',
+          refreshTokenId: '',
+        },
+        this.cookieOptions,
+      );
+      await this.auditService.record({
+        userId: result.user?.id ?? null,
+        userEmail: result.user?.email ?? null,
+        userName: result.user?.fullName ?? null,
+        action: 'login',
+        resourceType: 'auth',
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+      });
+    }
 
     return this.formatResponse(result);
   }

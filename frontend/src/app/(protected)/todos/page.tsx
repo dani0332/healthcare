@@ -11,6 +11,7 @@ import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
 import { selectActiveProfileId } from '@/store/slices/profileSlice';
 import type { TodoStatus } from '@/types/todos';
+import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 
 type TodoFilter = 'all' | Exclude<TodoStatus, 'cancelled'>;
 
@@ -100,7 +101,7 @@ export default function TodosPage() {
                 <td className="px-5 py-4"><Link href={todoRoutes.detail(todo.id)} className="font-semibold text-[#1A2E22] hover:underline">{todo.title}</Link>{todo.description ? <span className="mt-1 block max-w-[260px] truncate text-xs text-[#8A9A8D]">{todo.description}</span> : null}</td>
                 <td className="px-4 py-4 text-[#5C6D5F]">{todo.profileName || '-'}</td><td className="px-4 py-4 text-[#5C6D5F]">{TODO_PRIORITY_LABELS[todo.priority]}</td><td className="px-4 py-4 text-[#5C6D5F]">{formatTodoDueDate(todo.dueDate)}</td><td className="px-4 py-4 text-[#5C6D5F]">{todo.assignedToName || 'Unassigned'}</td>
                 <td className="px-4 py-4"><select value={todo.status} disabled={updateState.isLoading} onChange={(event) => void handleStatusChange(todo.id, event.target.value as TodoStatus)} className="rounded-full border border-[#E8E0D8] bg-white px-3 py-2 text-xs font-semibold text-[#1A2E22]"><option value="pending">{TODO_STATUS_LABELS.pending}</option><option value="in_progress">{TODO_STATUS_LABELS.in_progress}</option><option value="completed">{TODO_STATUS_LABELS.completed}</option><option value="cancelled">{TODO_STATUS_LABELS.cancelled}</option></select></td>
-                <td className="px-5 py-4"><div className="flex justify-end gap-3"><Link href={todoRoutes.edit(todo.id)} className="font-semibold text-[#45785A] hover:underline">Edit</Link><button type="button" disabled={deleteState.isLoading} onClick={() => void handleDelete(todo.id)} className="font-semibold text-[#9B4336] hover:underline disabled:opacity-50">Delete</button></div></td>
+                <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${todo.title}`} items={[{ label: 'Open task', href: todoRoutes.detail(todo.id) }, { label: 'Edit', href: todoRoutes.edit(todo.id) }, { label: 'Delete', onSelect: () => handleDelete(todo.id), disabled: deleteState.isLoading, destructive: true }]} /></td>
               </tr>)}</tbody>
             </table>
           </div>

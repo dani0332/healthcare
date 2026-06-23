@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useDeleteDocumentMutation, useGetDocumentDownloadUrlMutation } from '@/store/api/documentsApi';
+import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 
 type Props = {
   documentId: string;
@@ -48,24 +49,7 @@ export function DocumentRowActions({ documentId, profileId }: Props) {
   return (
     <div className="flex flex-col items-end gap-2">
       {error ? <p className="max-w-[220px] text-right text-xs text-[#9b4336]">{error}</p> : null}
-      <div className="flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          onClick={handleDownload}
-          disabled={isBusy}
-          className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#6a9e7a] disabled:opacity-60"
-        >
-          View / download
-        </button>
-        <button
-          type="button"
-          onClick={handleDelete}
-          disabled={isBusy}
-          className="rounded-lg border border-[#c45c4a]/35 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] hover:bg-[#fdf4f2] disabled:opacity-60"
-        >
-          Delete
-        </button>
-      </div>
+      <TableActionsMenu label="Document actions" items={[{ label: 'View / download', onSelect: handleDownload, disabled: isBusy }, { label: 'Delete', onSelect: handleDelete, disabled: isBusy, destructive: true }]} />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { formatVitalDateTime, getVitalToneClass, getVitalTypeLabel } from '@/lib/vitals';
 import type { Vital, VitalType } from '@/types/vitals';
+import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 
 type Props = {
   type: VitalType;
@@ -67,14 +68,7 @@ export function VitalsReadingsTable({ type, vitals, onEdit, onDelete, isDeleting
                 </td>
                 <td className="whitespace-nowrap px-4 py-4 text-[#5C6D5F]">{vital.loggedByName ?? 'Caregiver'}</td>
                 <td className="max-w-[260px] px-4 py-4 leading-6 text-[#5C6D5F]">{vital.notes?.trim() || '-'}</td>
-                <td className="px-5 py-4">
-                  <div className="flex justify-end gap-3">
-                    <button type="button" onClick={() => onEdit(vital)} className="font-semibold text-[#45785A] hover:underline">Edit</button>
-                    <button type="button" onClick={() => onDelete(vital.id)} disabled={isDeleting} className="font-semibold text-[#A32D2D] hover:underline disabled:opacity-50">
-                      Delete
-                    </button>
-                  </div>
-                </td>
+                <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${formatVitalDateTime(vital.measuredAt)}`} items={[{ label: 'Edit', onSelect: () => onEdit(vital) }, { label: 'Delete', onSelect: () => onDelete(vital.id), disabled: isDeleting, destructive: true }]} /></td>
               </tr>
             ))}
           </tbody>

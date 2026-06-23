@@ -7,10 +7,12 @@ type Props = {
   id: string;
   value: string;
   onChange: (value: string) => void;
+  onSelected?: (value: string) => void;
   disabled?: boolean;
+  className?: string;
 };
 
-export function MedicationNameCombobox({ id, value, onChange, disabled }: Props) {
+export function MedicationNameCombobox({ id, value, onChange, onSelected, disabled, className }: Props) {
   const generatedId = useId();
   const listboxId = `${generatedId}-medication-suggestions`;
   const [debouncedValue, setDebouncedValue] = useState('');
@@ -32,6 +34,7 @@ export function MedicationNameCombobox({ id, value, onChange, disabled }: Props)
 
   function select(name: string) {
     onChange(name);
+    onSelected?.(name);
     setOpen(false);
     setHighlightedIndex(-1);
   }
@@ -72,7 +75,7 @@ export function MedicationNameCombobox({ id, value, onChange, disabled }: Props)
             select(suggestions[highlightedIndex]);
           }
         }}
-        className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2 disabled:opacity-60"
+        className={className ?? 'w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2 disabled:opacity-60'}
         placeholder="e.g. Metformin"
       />
 

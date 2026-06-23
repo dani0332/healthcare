@@ -229,7 +229,7 @@ export function AdminUsersPageClient({ initialFilter = '' }: { initialFilter?: s
         <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
           <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <Link href="/admin" className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#45785A] hover:text-[#1A2E22]">
+              <Link href="/admin/dashboard" className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#45785A] hover:text-[#1A2E22]">
                 Back to admin dashboard
               </Link>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c45c4a]">Admin</p>

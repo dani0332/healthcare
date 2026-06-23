@@ -6,6 +6,7 @@ export type RootLayoutProps = {
 
 export type ProtectedShellProps = {
   children: ReactNode;
+  hideNavigation?: boolean;
 };
 
 export type NavItem = {

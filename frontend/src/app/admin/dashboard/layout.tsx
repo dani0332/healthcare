@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { hasAuthCookie } from '@/lib/session';
 import { authRoutes } from '@/lib/routes';
+import { ProtectedShell } from '@/components/layout/protected-shell';
 import type { RootLayoutProps } from '@/types/layout';
 
 export default async function AdminDashboardLayout({ children }: RootLayoutProps) {
@@ -11,5 +12,5 @@ export default async function AdminDashboardLayout({ children }: RootLayoutProps
     redirect(`${authRoutes.adminLogin}?returnTo=adminDashboard`);
   }
 
-  return children;
+  return <ProtectedShell hideNavigation>{children}</ProtectedShell>;
 }

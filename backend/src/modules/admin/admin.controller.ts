@@ -65,6 +65,7 @@ export class AdminController {
     return {
       userId: user.id,
       userEmail: user.email,
+      userFullName: user.fullName,
       isAdmin: user.isAdmin,
       ipAddress: request.ip,
       userAgent: request.headers['user-agent'] ?? null,

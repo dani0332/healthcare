@@ -6,6 +6,7 @@ import { formatMedicationSchedule, formatRefillStatus, getMedicationErrorMessage
 import { medicationRoutes } from '@/lib/routes';
 import { useDeleteMedicationMutation, useUpdateMedicationStatusMutation } from '@/store/api/medicationsApi';
 import type { Medication } from '@/types/medications';
+import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 
 export function MedicationsTable({ medications }: { medications: Medication[] }) {
   const [updateStatus, statusState] = useUpdateMedicationStatusMutation();
@@ -47,7 +48,7 @@ export function MedicationsTable({ medications }: { medications: Medication[] })
                 <td className="px-4 py-4 text-[#5C6D5F]">{medication.pharmacy || '-'}</td>
                 <td className="px-4 py-4 text-[#5C6D5F]">{formatRefillStatus(medication.refillDate)}{medication.refillsRemaining != null ? <span className="block text-xs text-[#8A9A8D]">{medication.refillsRemaining} remaining</span> : null}</td>
                 <td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${medication.isActive ? 'bg-[#EBF4EE] text-[#4A7A5C]' : 'bg-[#F1EFE9] text-[#6E6256]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
-                <td className="px-5 py-4"><div className="flex justify-end gap-3"><Link href={medicationRoutes.edit(medication.id)} className="font-semibold text-[#45785A] hover:underline">Edit</Link><button type="button" disabled={statusState.isLoading} onClick={() => void toggle(medication)} className="font-semibold text-[#5C6D5F] hover:underline disabled:opacity-50">{medication.isActive ? 'Deactivate' : 'Activate'}</button><button type="button" disabled={deleteState.isLoading} onClick={() => void remove(medication)} className="font-semibold text-[#9B4336] hover:underline disabled:opacity-50">Delete</button></div></td>
+                <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${medication.name}`} items={[{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }, { label: 'Edit', href: medicationRoutes.edit(medication.id) }, { label: medication.isActive ? 'Deactivate' : 'Activate', onSelect: () => toggle(medication), disabled: statusState.isLoading }, { label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }]} /></td>
               </tr>
             ))}
           </tbody>

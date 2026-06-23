@@ -26,7 +26,6 @@ function NavIcon({ label }: { label: string }) {
   if (label === 'Care Circle' || label === 'Contacts') return <svg {...common} aria-hidden><circle cx="9" cy="8" r="3" /><path d="M4 20v-1a5 5 0 0 1 5-5 5 5 0 0 1 5 5v1M16 6a3 3 0 0 1 0 6M17 15a4 4 0 0 1 3 4" /></svg>;
   if (label === 'Bills') return <svg {...common} aria-hidden><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></svg>;
   if (label === 'Settings') return <svg {...common} aria-hidden><circle cx="12" cy="12" r="3" /><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1A7 7 0 0 0 15 6l-.3-2.6h-4L10.4 6A7 7 0 0 0 9 7.1l-2.4-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.4-1A7 7 0 0 0 10.4 18l.3 2.6h4L15 18a7 7 0 0 0 1.5-1.1l2.4 1 2-3.4-2-1.5a7 7 0 0 0 .1-1Z" /></svg>;
-  if (label === 'Audit Log') return <svg {...common} aria-hidden><path d="M6 3h9l3 3v15H6V3Z" /><path d="M15 3v4h4M9 11h6M9 15h6" /></svg>;
   return <svg {...common} aria-hidden><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /></svg>;
 }
 

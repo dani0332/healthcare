@@ -7,6 +7,7 @@ import { getAppointmentErrorMessage } from '@/lib/appointments';
 import { appointmentRoutes } from '@/lib/routes';
 import { useDeleteAppointmentMutation, useUpdateAppointmentMutation } from '@/store/api/appointmentsApi';
 import type { Appointment, AppointmentStatus } from '@/types/appointments';
+import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 
 type Props = { appointments: Appointment[] };
 type StatusFilter = 'all' | AppointmentStatus;
@@ -107,7 +108,7 @@ export function AppointmentsTable({ appointments }: Props) {
                         {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                       </select>
                     </td>
-                    <td className="px-3 py-4"><div className="flex justify-end gap-2"><Link href={appointmentRoutes.edit(appointment.id)} className="font-semibold text-[#45785A] hover:underline">Edit</Link><button type="button" disabled={deleteState.isLoading} onClick={() => void remove(appointment)} className="font-semibold text-[#9B4336] hover:underline disabled:opacity-60">Delete</button></div></td>
+                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={[{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Edit', href: appointmentRoutes.edit(appointment.id) }, { label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }]} /></td>
                   </tr>
                 );
               })}

@@ -6,6 +6,7 @@ import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { medicationFrequencyOptions, getMedicationErrorMessage } from '@/lib/medications';
 import { medicationRoutes } from '@/lib/routes';
+import { MedicationNameCombobox } from '@/components/medications/medication-name-combobox';
 import { useImportMedicationsMutation } from '@/store/api/medicationsApi';
 import type { MedicationImportItem } from '@/types/medications';
 
@@ -290,7 +291,13 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 <div className="xl:col-span-2">
                   <label className="mb-1 block text-sm font-medium text-[#2d4a38]">Medication name</label>
-                  <input value={row.name} onChange={(event) => setRow(index, { name: event.target.value })} className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm" />
+                  <MedicationNameCombobox
+                    id={`import-medication-name-${index}`}
+                    value={row.name}
+                    onChange={(name) => setRow(index, { name })}
+                    disabled={importState.isLoading}
+                    className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block text-sm font-medium text-[#2d4a38]">Dosage</label>

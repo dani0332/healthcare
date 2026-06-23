@@ -3,14 +3,12 @@
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { authRoutes } from '@/lib/routes';
 import { useGetAdminStatsQuery } from '@/store/api/adminApi';
-import { useLogoutMutation, useMeQuery } from '@/store/api/authApi';
+import { useMeQuery } from '@/store/api/authApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectAuthUser, selectIsAuthenticated } from '@/store/slices/authSlice';
-import { SessionTimeoutController } from '@/components/layout/session-timeout-controller';
 
 function AdminGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -44,18 +42,7 @@ function AdminGate({ children }: { children: React.ReactNode }) {
 }
 
 export function AdminDashboard() {
-  const router = useRouter();
-  const [logout] = useLogoutMutation();
   const { data: stats, error, isLoading } = useGetAdminStatsQuery();
-
-  const handleSignOut = async () => {
-    try {
-      await logout().unwrap();
-    } finally {
-      toast.success('You have been signed out.');
-      router.replace(authRoutes.adminLogin);
-    }
-  };
 
   const statCards = [
     { label: 'Total users', value: stats?.totalUsers ?? 0, color: '#7BAE8A' },
@@ -69,7 +56,7 @@ export function AdminDashboard() {
     {
       title: 'User Management',
       body: 'Search users, reset passwords, force sign out, view account details and audit logs.',
-      href: '/admin/users',
+      href: '/admin/dashboard/users',
       iconBg: '#EBF4EE',
       iconStroke: '#4A7A5C',
       icon: 'users',
@@ -77,7 +64,7 @@ export function AdminDashboard() {
     {
       title: 'Pending Deletions',
       body: `Review accounts scheduled for deletion. ${(stats?.pendingDeletions ?? 0) > 0 ? `${stats?.pendingDeletions ?? 0} pending.` : 'None pending.'}`,
-      href: '/admin/users?filter=deletion',
+      href: '/admin/dashboard/users?filter=deletion',
       iconBg: '#fdf4f2',
       iconStroke: '#c45c4a',
       icon: 'trash',
@@ -85,7 +72,7 @@ export function AdminDashboard() {
     {
       title: 'Platform Audit Log',
       body: 'View all actions across all users. Filter by user, action type, or date. Full event history with metadata.',
-      href: '/admin/audit',
+      href: '/admin/dashboard/audit',
       iconBg: '#EBF1FB',
       iconStroke: '#1A5FA0',
       icon: 'audit',
@@ -152,13 +139,8 @@ export function AdminDashboard() {
               </h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">Manage users, accounts, and platform health.</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="rounded-full border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-1.5 text-xs font-bold text-[#9b4336]">
-                Admin access only
-              </div>
-              <button type="button" onClick={handleSignOut} className="rounded-full bg-[#1A2E22] px-4 py-2 text-xs font-bold text-white">
-                Sign out
-              </button>
+            <div className="rounded-full border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-1.5 text-xs font-bold text-[#9b4336]">
+              Admin access only
             </div>
           </div>
 
@@ -188,7 +170,6 @@ export function AdminDashboard() {
           </div>
         </div>
       </main>
-      <SessionTimeoutController />
     </AdminGate>
   );
 }

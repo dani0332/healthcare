@@ -28,6 +28,8 @@ export type AdminAuditLogEntry = {
   created_at: string;
   user_email?: string | null;
   user_name?: string | null;
+  ip_address?: string | null;
+  user_agent?: string | null;
 };
 
 export function mapAdminUser(
@@ -66,5 +68,7 @@ export function mapAuditLog(log: AuditLogEntity): AdminAuditLogEntry {
     user_name: persistedName && persistedName !== log.userEmail
       ? persistedName
       : log.user?.fullName?.trim() || persistedName || log.userEmail,
+    ip_address: log.ipAddress,
+    user_agent: log.userAgent,
   };
 }

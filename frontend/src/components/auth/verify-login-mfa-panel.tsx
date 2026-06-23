@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { consumeFlashMessage, flashKeys, setFlashMessage } from '@/lib/flash';
 import { getAuthErrorMessage, verifyLoginMfaSchema } from '@/lib/auth';
-import { authRoutes, buildInternalUrl } from '@/lib/routes';
+import { authRoutes, buildInternalUrl, resolveAuthLandingPath } from '@/lib/routes';
 import { useVerifyLoginMfaMutation } from '@/store/api/authApi';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import type { VerifyLoginMfaFormValues, VerifyLoginMfaPanelProps } from '@/types/auth';
@@ -19,7 +19,7 @@ export function VerifyLoginMfaPanel({ initialMessage, nextPath }: VerifyLoginMfa
   const isAdminReturn = nextPath === 'adminDashboard' || nextPath?.startsWith('/admin');
   const [verifyLoginMfa, { isLoading }] = useVerifyLoginMfaMutation();
   const [message, setMessage] = useState<string>(
-    initialMessage ?? 'Enter your MFA code to continue. After that, we will ask for the email code sent to your inbox.',
+    initialMessage ?? (isAdminReturn ? 'Enter your MFA code to continue to the admin dashboard.' : 'Enter your MFA code to continue. After that, we will ask for the email code sent to your inbox.'),
   );
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const redirectTimer = useRef<number | null>(null);
@@ -59,18 +59,21 @@ export function VerifyLoginMfaPanel({ initialMessage, nextPath }: VerifyLoginMfa
 
     try {
       const response = await verifyLoginMfa(values).unwrap();
-      const nextMessage = response.message ?? 'MFA accepted. We sent a 6-digit code to your email.';
+      const nextMessage = response.message ?? (response.loginChallengeRequired ? 'MFA accepted. We sent a 6-digit code to your email.' : 'MFA accepted. Login successful.');
       setStatus('success');
       setMessage(nextMessage);
-      setFlashMessage(flashKeys.verifyLogin, nextMessage);
       toast.success(nextMessage);
 
-      const verifyLoginPath = buildInternalUrl(authRoutes.userVerifyLogin, {
-        returnTo: nextPath ?? undefined,
-      });
+      const destination = response.loginChallengeRequired
+        ? buildInternalUrl(authRoutes.userVerifyLogin, { returnTo: nextPath ?? undefined })
+        : resolveAuthLandingPath(Boolean(response.user?.isAdmin), nextPath);
+
+      if (response.loginChallengeRequired) {
+        setFlashMessage(flashKeys.verifyLogin, nextMessage);
+      }
 
       redirectTimer.current = window.setTimeout(() => {
-        router.replace(verifyLoginPath);
+        router.replace(destination);
       }, 1200);
     } catch (error) {
       const nextMessage = getAuthErrorMessage(error, 'We could not verify this MFA code.');
@@ -90,7 +93,9 @@ export function VerifyLoginMfaPanel({ initialMessage, nextPath }: VerifyLoginMfa
         Confirm with MFA
       </h2>
       <p className="mt-2 text-sm text-[#5C6D5F]">
-        Enter your authenticator code or backup code. Once that passes, we&apos;ll send you to the email verification step.
+        {isAdminReturn
+          ? 'Enter your authenticator code or backup code to continue securely.'
+          : 'Enter your authenticator code or backup code. Once that passes, we will send you to the email verification step.'}
       </p>
 
       <div
@@ -114,7 +119,7 @@ export function VerifyLoginMfaPanel({ initialMessage, nextPath }: VerifyLoginMfa
           disabled={isLoading || formState.isSubmitting}
           className="mt-1 h-12 w-full rounded-full bg-[#7BAE8A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#6a9d79] disabled:cursor-wait disabled:opacity-75"
         >
-          {isLoading || formState.isSubmitting ? 'Verifying...' : 'Continue to email verification'}
+          {isLoading || formState.isSubmitting ? 'Verifying...' : isAdminReturn ? 'Continue to admin' : 'Continue to email verification'}
         </button>
       </form>
 
