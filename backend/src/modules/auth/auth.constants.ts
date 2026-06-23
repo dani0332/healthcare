@@ -1,6 +1,7 @@
 export const AUTH_ACCESS_COOKIE = 'kc_access';
 export const AUTH_REFRESH_COOKIE = 'kc_refresh';
 export const AUTH_MFA_COOKIE = 'kc_mfa';
+export const AUTH_LOGIN_VERIFICATION_COOKIE = 'kc_login_verification';
 
 export const AUTH_ACCESS_PURPOSE = 'access';
 export const AUTH_REFRESH_PURPOSE = 'refresh';

@@ -10,7 +10,7 @@ import { consumeFlashMessage, flashKeys } from '@/lib/flash';
 import { getAuthErrorMessage, verifyLoginSchema } from '@/lib/auth';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { authRoutes, resolveAuthLandingPath } from '@/lib/routes';
-import { useVerifyLoginMutation } from '@/store/api/authApi';
+import { useResendLoginCodeMutation, useVerifyLoginMutation } from '@/store/api/authApi';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import type { VerifyLoginFormValues, VerifyLoginPanelProps } from '@/types/auth';
 import { InputField } from './auth-fields';
@@ -19,6 +19,8 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
   const router = useRouter();
   const isAdminReturn = nextPath === 'adminDashboard' || nextPath?.startsWith('/admin');
   const [verifyLogin, { isLoading }] = useVerifyLoginMutation();
+  const [resendLoginCode, resendState] = useResendLoginCodeMutation();
+  const [resendCooldown, setResendCooldown] = useState(60);
   const [message, setMessage] = useState<string>(
     initialMessage ?? 'Enter the 6-digit code we sent to your email to finish signing in.',
   );
@@ -53,6 +55,28 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return undefined;
+    const timer = window.setInterval(() => setResendCooldown((current) => Math.max(0, current - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
+
+  async function handleResend() {
+    try {
+      const response = await resendLoginCode().unwrap();
+      const nextMessage = response.message ?? 'A new sign-in code was sent to your email.';
+      setStatus('idle');
+      setMessage(nextMessage);
+      setResendCooldown(60);
+      toast.success(nextMessage);
+    } catch (error) {
+      const nextMessage = getAuthErrorMessage(error, 'We could not resend your sign-in code.');
+      setStatus('error');
+      setMessage(nextMessage);
+      toast.error(nextMessage);
+    }
+  }
 
   const onSubmit = handleSubmit(async (values) => {
     setStatus('loading');
@@ -125,6 +149,18 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
         >
           {isLoading || formState.isSubmitting ? 'Verifying...' : 'Continue'}
         </button>
+
+        <div className="text-center text-sm text-[#5C6D5F]">
+          Didn&apos;t receive a code?{' '}
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resendState.isLoading || resendCooldown > 0}
+            className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4 disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60"
+          >
+            {resendState.isLoading ? 'Sending...' : resendCooldown > 0 ? `Send again in ${resendCooldown}s` : 'Send code again'}
+          </button>
+        </div>
       </form>
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">

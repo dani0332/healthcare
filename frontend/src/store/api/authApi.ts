@@ -164,6 +164,12 @@ export const authApi = createApi({
         }
       },
     }),
+    resendLoginCode: builder.mutation<AuthResponse, void>({
+      query: () => ({
+        url: '/auth/resend-login-code',
+        method: 'POST',
+      }),
+    }),
     mfaSetup: builder.mutation<AuthResponse, void>({
       query: () => ({
         url: '/auth/mfa/setup',
@@ -209,6 +215,7 @@ export const {
   useMfaSetupMutation,
   useMfaVerifyMutation,
   useRefreshMutation,
+  useResendLoginCodeMutation,
   useRegisterMutation,
   useResetPasswordMutation,
   useVerifyEmailMutation,

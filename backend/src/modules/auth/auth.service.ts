@@ -16,6 +16,7 @@ import { AUTH_LOGIN_PORTALS, type AuthLoginPortal } from './auth.constants';
 export class AuthService {
   private readonly env = getEnvironment();
   private readonly logger = new Logger(AuthService.name);
+  private readonly verificationResendCooldownMs = 60 * 1000;
 
   constructor(
     private readonly usersService: UsersService,
@@ -268,6 +269,34 @@ export class AuthService {
 
     await this.usersService.consumeSecurityToken(securityToken.id);
     return this.completeLogin(freshUser, ipAddress);
+  }
+
+  async resendLoginVerificationChallenge(userId: string): Promise<AuthResponsePayload> {
+    const user = await this.usersService.requireById(userId, { includeSensitive: true });
+    if (!user.emailVerified || user.isAdmin) {
+      throw new BadRequestException('A login verification code cannot be sent for this account.');
+    }
+
+    const latestToken = await this.usersService.findLatestSecurityToken(user.id, SecurityTokenPurpose.LOGIN_VERIFICATION);
+    if (latestToken && Date.now() - latestToken.createdAt.getTime() < this.verificationResendCooldownMs) {
+      throw new BadRequestException('Please wait 60 seconds before requesting another code.');
+    }
+
+    const verification = await this.buildLoginVerificationChallenge(user);
+    await this.deliverAuthEmailOrThrow(
+      'Resent login verification email delivery',
+      'We could not resend your sign-in code right now. Please try again in a few minutes.',
+      () => this.emailService.sendLoginVerificationEmail(user.email, user.fullName, verification.code, verification.link),
+    );
+
+    return {
+      authenticated: false,
+      user: mapUserToAuthResponse(user),
+      loginChallengeRequired: true,
+      message: 'A new 6-digit sign-in code was sent to your email.',
+      debugToken: this.env.authDebugTokens ? verification.code : undefined,
+      debugLink: this.env.authDebugTokens ? verification.link : undefined,
+    };
   }
 
   private async completeLogin(user: UserEntity, ipAddress?: string): Promise<AuthResponsePayload> {

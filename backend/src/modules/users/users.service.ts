@@ -335,6 +335,13 @@ export class UsersService {
     });
   }
 
+  async findLatestSecurityToken(userId: string, purpose: SecurityTokenPurpose) {
+    return this.securityTokenRepository.findOne({
+      where: { userId, purpose, consumedAt: IsNull() },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
   async consumeSecurityToken(id: string) {
     const token = await this.securityTokenRepository.findOne({ where: { id } });
     if (!token) {

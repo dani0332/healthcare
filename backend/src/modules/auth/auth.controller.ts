@@ -19,7 +19,7 @@ import { VerifyLoginMfaDto } from './dto/verify-login-mfa.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { AUTH_MFA_COOKIE, AUTH_REFRESH_COOKIE } from './auth.constants';
+import { AUTH_LOGIN_VERIFICATION_COOKIE, AUTH_MFA_COOKIE, AUTH_REFRESH_COOKIE } from './auth.constants';
 import { buildSessionCookieOptions, clearAuthCookies, setAuthCookies } from './auth.utils';
 import { AuthSessionService } from './services/auth-session.service';
 import { AuditService } from '../audit/audit.service';
@@ -63,6 +63,18 @@ export class AuthController {
     response.clearCookie(AUTH_MFA_COOKIE, this.mfaCookieOptions);
   }
 
+  private clearLoginVerificationCookie(response: Response) {
+    response.clearCookie(AUTH_LOGIN_VERIFICATION_COOKIE, this.mfaCookieOptions);
+  }
+
+  private async setLoginVerificationCookie(response: Response, userId: string) {
+    const challenge = await this.authSessionService.issueChallengeToken(userId, 'login_verification', '30m');
+    response.cookie(AUTH_LOGIN_VERIFICATION_COOKIE, challenge.token, {
+      ...this.mfaCookieOptions,
+      maxAge: challenge.expiresAt.getTime() - Date.now(),
+    });
+  }
+
   @Post('register')
   register(@Body() dto: RegisterDto, @Req() request: Request) {
     return this.authService.register(dto, request.ip);
@@ -72,6 +84,7 @@ export class AuthController {
   @Post('login')
   async login(@Req() request: Request, @Body() dto: LoginDto, @Res({ passthrough: true }) response: Response) {
     this.clearMfaChallengeCookie(response);
+    this.clearLoginVerificationCookie(response);
     const result = await this.authService.login(request.user as UserEntity, dto, request.ip);
 
     if (result.mfaChallengeRequired) {
@@ -130,6 +143,7 @@ export class AuthController {
     });
 
     this.clearMfaChallengeCookie(response);
+    this.clearLoginVerificationCookie(response);
     clearAuthCookies(response, this.cookieOptions);
     return this.formatResponse(result);
   }
@@ -222,6 +236,7 @@ export class AuthController {
   async verifyLogin(@Body() dto: VerifyLoginDto, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     const result = await this.authService.verifyLoginChallenge(dto, request.ip);
     this.clearMfaChallengeCookie(response);
+    this.clearLoginVerificationCookie(response);
 
     if (result.tokens) {
       setAuthCookies(
@@ -248,7 +263,22 @@ export class AuthController {
       });
     }
 
+    if (result.loginChallengeRequired) {
+      await this.setLoginVerificationCookie(response, (request.user as UserEntity).id);
+    }
+
     return this.formatResponse(result);
+  }
+
+  @Post('resend-login-code')
+  async resendLoginCode(@Req() request: Request) {
+    const challengeToken = request.cookies?.[AUTH_LOGIN_VERIFICATION_COOKIE] as string | undefined;
+    if (!challengeToken) {
+      throw new UnauthorizedException('Your sign-in verification session expired. Please sign in again.');
+    }
+
+    const challenge = await this.authSessionService.verifyChallengeToken(challengeToken, 'login_verification');
+    return this.formatResponse(await this.authService.resendLoginVerificationChallenge(challenge.sub));
   }
 
   @Post('verify-login-mfa')
@@ -261,6 +291,10 @@ export class AuthController {
     const challenge = await this.authSessionService.verifyChallengeToken(challengeToken, 'login_mfa');
     const result = await this.authService.verifyLoginMfaChallenge(challenge.sub, dto, request.ip);
     this.clearMfaChallengeCookie(response);
+
+    if (result.loginChallengeRequired) {
+      await this.setLoginVerificationCookie(response, challenge.sub);
+    }
 
     if (result.tokens) {
       setAuthCookies(
