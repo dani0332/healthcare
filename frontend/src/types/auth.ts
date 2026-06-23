@@ -163,6 +163,7 @@ export type VerifyEmailPanelProps = {
   code?: string;
   token?: string;
   initialMessage?: string;
+  nextPath?: string;
 };
 
 export type VerifyLoginPanelProps = {

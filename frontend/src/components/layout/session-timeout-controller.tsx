@@ -28,8 +28,8 @@ export function SessionTimeoutController() {
     } catch {
       // The server session may already have expired.
     } finally {
-      toast.warning('You were signed out after 30 minutes of inactivity.');
-      router.replace(authRoutes.userLogin);
+      toast.warning('You were signed out after 15 minutes of inactivity.');
+      router.replace(`${authRoutes.userLogin}?timeout=1`);
     }
   }, [logout, router]);
 
@@ -55,21 +55,21 @@ export function SessionTimeoutController() {
 
   if (!isWarningVisible) return null;
 
-  const minutes = Math.floor(secondsRemaining / 60);
-  const seconds = secondsRemaining % 60;
-
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/35 p-4" role="dialog" aria-modal="true" aria-labelledby="session-warning-title">
-      <div className="w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
-        <h2 id="session-warning-title" className="font-display text-2xl text-[#1A2E22]">Still there?</h2>
-        <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">
-          For your privacy, you will be signed out after 30 minutes of inactivity.
+    <aside
+      className="fixed bottom-6 right-6 z-[100] w-80 max-w-[calc(100vw-3rem)] rounded-2xl bg-[#1A2E22] p-5 shadow-lg"
+      role="alertdialog"
+      aria-labelledby="session-warning-title"
+      aria-describedby="session-warning-description"
+    >
+        <h2 id="session-warning-title" className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-base font-semibold text-white">
+          Session expiring soon
+        </h2>
+        <p id="session-warning-description" className="mt-1 text-sm text-white/80">
+          You&apos;ll be signed out in {Math.max(1, Math.ceil(secondsRemaining / 60))} minute{secondsRemaining > 60 ? 's' : ''} due to inactivity.
         </p>
-        <p className="mt-4 text-sm font-semibold text-[#1A2E22]">
-          Signing out in {minutes}:{String(seconds).padStart(2, '0')}
-        </p>
-        <div className="mt-6 flex justify-end gap-3">
-          <button type="button" onClick={handleTimeout} className="rounded-full border border-[#E8E0D8] px-5 py-2 text-sm font-semibold text-[#5C6D5F] hover:bg-[#F3EEE8]">
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={handleTimeout} className="px-3 py-2 text-sm text-white/60 transition hover:text-white">
             Sign out
           </button>
           <button
@@ -78,12 +78,11 @@ export function SessionTimeoutController() {
               recordActivity(true);
               try { await refreshAuthSession(); } catch { /* handled by the next authenticated request */ }
             }}
-            className="rounded-full bg-[#7BAE8A] px-5 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C]"
+            className="rounded-xl bg-[#7BAE8A] px-4 py-2 text-sm font-medium text-[#1A2E22] transition hover:opacity-90"
           >
             Stay signed in
           </button>
         </div>
-      </div>
-    </div>
+    </aside>
   );
 }

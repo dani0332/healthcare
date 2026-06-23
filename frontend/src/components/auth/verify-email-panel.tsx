@@ -8,14 +8,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { consumeFlashMessage, flashKeys } from '@/lib/flash';
 import { verifyEmailSchema, getAuthErrorMessage } from '@/lib/auth';
-import { authRoutes } from '@/lib/routes';
+import { authRoutes, resolveAuthLandingPath } from '@/lib/routes';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { useVerifyEmailMutation } from '@/store/api/authApi';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import type { VerifyEmailFormValues, VerifyEmailPanelProps } from '@/types/auth';
 import { InputField } from './auth-fields';
 
-export function VerifyEmailPanel({ code, token, initialMessage }: VerifyEmailPanelProps) {
+const POST_ONBOARDING_DESTINATION_KEY = 'wellunacare:post-onboarding-destination';
+
+export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: VerifyEmailPanelProps) {
   const router = useRouter();
   const [verifyEmail, { isLoading }] = useVerifyEmailMutation();
   const [message, setMessage] = useState<string>(initialMessage ?? 'Enter the 6-digit code sent to your email.');
@@ -51,15 +53,20 @@ export function VerifyEmailPanel({ code, token, initialMessage }: VerifyEmailPan
       setMessage(nextMessage);
       toast.success(nextMessage);
 
-      const nextPath =
+      const destination = resolveAuthLandingPath(Boolean(response.user?.isAdmin), nextPath);
+      const redirectPath =
         response.user && !response.user.isAdmin && !isOnboardingComplete(response.user)
           ? resolveOnboardingResumePath(response.user)
           : response.user?.isAdmin
             ? authRoutes.adminDashboard
-            : authRoutes.dashboard;
+            : destination;
+
+      if (response.user && !response.user.isAdmin && !isOnboardingComplete(response.user) && destination !== authRoutes.dashboard) {
+        window.sessionStorage.setItem(POST_ONBOARDING_DESTINATION_KEY, destination);
+      }
 
       redirectTimer.current = window.setTimeout(() => {
-        router.replace(nextPath);
+        router.replace(redirectPath);
       }, 1400);
     } catch (error) {
       const nextMessage = getAuthErrorMessage(error, 'We could not verify your email. The code may have expired.');

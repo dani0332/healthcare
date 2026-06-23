@@ -109,7 +109,13 @@ export function getSignupHref(plan: SubscriptionPlanKey, billing: BillingPeriod)
   if (plan !== 'essential') {
     params.set('plan', plan);
     params.set('billing', billing);
+    params.set('returnTo', getCheckoutHref(plan, billing));
   }
 
   return params.size > 0 ? `/signup?${params.toString()}` : '/signup';
+}
+
+export function getCheckoutHref(plan: SubscriptionPlanKey, billing: BillingPeriod) {
+  const params = new URLSearchParams({ plan, billing });
+  return `/checkout?${params.toString()}`;
 }

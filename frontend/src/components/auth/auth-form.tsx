@@ -93,7 +93,10 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
         const nextMessage = response.message ?? 'Account created. Check your email to verify your account.';
         setFlashMessage(flashKeys.verifyEmail, nextMessage);
         toast.success(nextMessage);
-        router.replace(authRoutes.userVerifyEmail);
+        const verifyPath = buildInternalUrl(authRoutes.userVerifyEmail, {
+          returnTo: nextPath && nextPath !== authRoutes.dashboard ? nextPath : undefined,
+        });
+        router.replace(verifyPath);
         return;
       }
 
@@ -155,7 +158,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
       ? 'Use an approved admin account to continue.'
       : 'Need an account?';
   const subtitleLink = isSignup
-    ? { href: authRoutes.userLogin, label: 'Sign in' }
+    ? { href: buildInternalUrl(authRoutes.userLogin, { returnTo: nextPath }), label: 'Sign in' }
     : isAdmin
       ? { href: authRoutes.userLogin, label: 'Back to user login' }
       : { href: authRoutes.userSignup, label: 'Create one free' };

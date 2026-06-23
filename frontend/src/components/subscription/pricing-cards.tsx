@@ -2,12 +2,15 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { FALLBACK_SUBSCRIPTION_PLANS, getPlanPrice, getSignupHref } from '@/lib/subscription';
+import { FALLBACK_SUBSCRIPTION_PLANS, getCheckoutHref, getPlanPrice, getSignupHref } from '@/lib/subscription';
 import { useGetSubscriptionPlansQuery } from '@/store/api/subscriptionApi';
+import { useAppSelector } from '@/store/hooks';
+import { selectIsAuthenticated } from '@/store/slices/authSlice';
 import type { BillingPeriod } from '@/types/subscription';
 
 export function PricingCards() {
   const [billing, setBilling] = useState<BillingPeriod>('annual');
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const { data } = useGetSubscriptionPlansQuery();
   const plans = data && data.length > 0 ? data : FALLBACK_SUBSCRIPTION_PLANS;
 
@@ -31,6 +34,11 @@ export function PricingCards() {
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {plans.map((plan) => {
           const price = getPlanPrice(plan, billing);
+          const href = isAuthenticated
+            ? plan.key === 'essential'
+              ? '/dashboard'
+              : getCheckoutHref(plan.key, billing)
+            : getSignupHref(plan.key, billing);
 
           return (
             <article
@@ -68,7 +76,7 @@ export function PricingCards() {
                 </ul>
               </div>
               <Link
-                href={getSignupHref(plan.key, billing)}
+                href={href}
                 className={`mt-7 inline-flex h-11 items-center justify-center rounded-full px-4 text-sm font-bold transition ${
                   plan.highlighted ? 'bg-[#7BAE8A] text-white hover:bg-[#6A9D79]' : 'border border-[#E8E0D8] text-[#1A2E22] hover:border-[#7BAE8A] hover:bg-[#F6FBF7]'
                 }`}

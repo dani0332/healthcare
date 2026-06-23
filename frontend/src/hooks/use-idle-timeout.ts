@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+const DEFAULT_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 const DEFAULT_WARNING_MS = 3 * 60 * 1000;
 const ACTIVITY_STORAGE_KEY = 'wellunacare:last-activity-at';
 const ACTIVITY_WRITE_THROTTLE_MS = 5_000;
@@ -71,23 +71,16 @@ export function useIdleTimeout({
     };
 
     const activityEvents: Array<keyof WindowEventMap> = [
-      'pointerdown',
-      'pointermove',
       'click',
       'keydown',
+      'mousemove',
       'scroll',
       'touchstart',
-      'focus',
     ];
     const handleActivity = () => recordActivity();
     const handleVisibility = () => {
       if (document.visibilityState !== 'visible') return;
-      const idleFor = Date.now() - readLastActivity();
-      if (idleFor >= timeoutMs) {
-        checkIdleTime();
-      } else {
-        recordActivity(true);
-      }
+      checkIdleTime();
     };
     const handleStorage = (event: StorageEvent) => {
       if (event.key === ACTIVITY_STORAGE_KEY) checkIdleTime();

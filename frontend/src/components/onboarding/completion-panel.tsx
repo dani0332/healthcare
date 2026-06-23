@@ -11,6 +11,8 @@ import { OnboardingCard } from './onboarding-card';
 import { OnboardingLoadingCard } from './onboarding-loading-card';
 import { useOnboardingStep } from './use-onboarding-step';
 
+const POST_ONBOARDING_DESTINATION_KEY = 'wellunacare:post-onboarding-destination';
+
 function statusBadge(done: boolean) {
   return done ? (
     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4EE] text-[#2d5c3d]">✓</span>
@@ -69,7 +71,11 @@ export function CompletionPanel() {
       const response = await completeOnboarding({ termsVersion: state.currentTermsVersion, destination }).unwrap();
       dispatch(authSlice.actions.setSession(response.state.user));
       toast.success(response.message);
-      router.replace(response.redirectTo);
+      const pendingDestination = window.sessionStorage.getItem(POST_ONBOARDING_DESTINATION_KEY);
+      if (pendingDestination) {
+        window.sessionStorage.removeItem(POST_ONBOARDING_DESTINATION_KEY);
+      }
+      router.replace(pendingDestination ?? response.redirectTo);
     } catch {
       setError('We could not finalize onboarding right now.');
       toast.error('We could not finalize onboarding right now.');

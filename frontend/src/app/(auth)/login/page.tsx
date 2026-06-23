@@ -6,7 +6,10 @@ import type { AuthPageProps } from '@/types/auth';
 
 export default async function LoginPage({ searchParams }: AuthPageProps) {
   const params = await searchParams;
-  const message = readSearchParam(params.message);
+  const timedOut = readSearchParam(params.timeout) === '1';
+  const message = timedOut
+    ? 'Session ended after 15 minutes of inactivity.'
+    : readSearchParam(params.message);
   const nextPath = normalizeAuthReturnValue(readSearchParam(params.returnTo) ?? readSearchParam(params.next));
 
   return (

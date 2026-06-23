@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { BrandLogo } from '@/components/layout/brand-logo';
+import { useMeQuery } from '@/store/api/authApi';
+import { useAppSelector } from '@/store/hooks';
+import { selectAuthInitialized, selectAuthUser, selectIsAuthenticated } from '@/store/slices/authSlice';
 
 function scrollToHash(hash: string) {
   if (!hash || hash === '#') {
@@ -21,6 +24,11 @@ export function LandingNav() {
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
   const onHome = pathname === '/';
+  const authInitialized = useAppSelector(selectAuthInitialized);
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const authUser = useAppSelector(selectAuthUser);
+  useMeQuery();
+  const dashboardHref = authUser?.isAdmin ? '/admin/dashboard' : '/dashboard';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -77,18 +85,33 @@ export function LandingNav() {
           <Link href="/pricing" className="text-[15px] font-medium leading-6 text-[#5C6D5F] transition hover:text-[#1A2E22]">
             Pricing
           </Link>
-          <Link href="/login" className="text-[15px] font-medium leading-6 text-[#5C6D5F] transition hover:text-[#1A2E22]">
-            Sign in
-          </Link>
-          <Link href="/signup" className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9d79]">
-            Get started free
-          </Link>
+          {authInitialized ? (
+            isAuthenticated ? (
+              <Link href={dashboardHref} className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9d79]">
+                Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link href="/login" className="text-[15px] font-medium leading-6 text-[#5C6D5F] transition hover:text-[#1A2E22]">
+                  Sign in
+                </Link>
+                <Link href="/signup" className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9d79]">
+                  Get started free
+                </Link>
+              </>
+            )
+          ) : null}
         </nav>
 
         <div className="flex items-center gap-3 md:hidden">
-          <Link href="/signup" className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9d79]">
-            Start free
-          </Link>
+          {authInitialized ? (
+            <Link
+              href={isAuthenticated ? dashboardHref : '/signup'}
+              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9d79]"
+            >
+              {isAuthenticated ? 'Dashboard' : 'Start free'}
+            </Link>
+          ) : null}
           <button
             type="button"
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#e8e0d8] text-[#1A2E22] transition hover:bg-[#faf7f3]"
@@ -118,9 +141,11 @@ export function LandingNav() {
           <Link href="/pricing" className="text-[15px] font-medium leading-6 text-[#5C6D5F]" onClick={close}>
             Pricing
           </Link>
-          <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[15px] font-medium leading-6 text-[#5C6D5F]" onClick={close}>
-            Sign in
-          </Link>
+          {authInitialized && !isAuthenticated ? (
+            <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[15px] font-medium leading-6 text-[#5C6D5F]" onClick={close}>
+              Sign in
+            </Link>
+          ) : null}
         </div>
       </div>
     </header>
