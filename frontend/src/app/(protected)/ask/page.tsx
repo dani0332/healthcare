@@ -30,7 +30,7 @@ export default function AskPage() {
   if (isLoading) {
     return (
       <main className="min-h-[60vh] rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        Loading KinCare AI...
+        Loading WellunaCare AI...
       </main>
     );
   }
@@ -46,11 +46,11 @@ export default function AskPage() {
   if (!activeProfile) {
     return (
       <main className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
           Ask about this care profile
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">Create a care profile first so KinCare AI can use the right medication and appointment context.</p>
+        <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">Create a care profile first so WellunaCare AI can use the right medication and appointment context.</p>
         <Link href="/profiles/new" className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9e7a]">
           Create profile
         </Link>
@@ -63,10 +63,10 @@ export default function AskPage() {
 
   return (
     <main className="mx-auto w-full max-w-2xl">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
       <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">{pageTitle}</h1>
       <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
-        KinCare AI uses your profile, medications, and appointments to give practical, plain-language guidance. It is not a substitute for a clinician.
+        WellunaCare AI uses your profile, medications, and appointments to give practical, plain-language guidance. It is not a substitute for a clinician.
       </p>
 
       {selectorProfiles.length > 1 ? (

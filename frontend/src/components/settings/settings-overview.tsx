@@ -44,7 +44,7 @@ export function SettingsOverview() {
     <main className="-mx-4 -my-6 min-h-full bg-[#F3EEE8] px-4 pb-12 pt-6 sm:-mx-6 sm:px-6 sm:pb-16 sm:pt-8 lg:-mx-6">
       <div className="mx-auto w-full max-w-none">
         <div className="mb-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">KinCare</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
           <h1 className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">Settings</h1>
           <p className="mt-1 text-sm text-[#5C6D5F]">Manage your account, security, and notification preferences.</p>
           <Link href="/pricing" className="mt-2 inline-flex text-sm text-[#7BAE8A] underline underline-offset-2 hover:text-[#4A7A5C]">View all plans →</Link>
@@ -80,7 +80,7 @@ export function SettingsOverview() {
 
           <section className={cardClass}>
             <p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Data Export</p>
-            <p className="mb-4 text-sm text-[#5C6D5F]">Download a complete copy of your KinCare health data as a PDF report. This includes all care profiles, medications, vitals, appointments, documents, contacts, and care circle information. Required under HIPAA Right of Access.</p>
+            <p className="mb-4 text-sm text-[#5C6D5F]">Download a complete copy of your WellunaCare health data as a PDF report. This includes all care profiles, medications, vitals, appointments, documents, contacts, and care circle information. Required under HIPAA Right of Access.</p>
             <Link href={reportRoutes.list} className="inline-flex items-center gap-2 rounded-2xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]">↓ Export my data</Link>
           </section>
 

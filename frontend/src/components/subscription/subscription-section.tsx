@@ -24,7 +24,7 @@ export function SubscriptionSection() {
   return (
     <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6">
       <h2 className="font-display text-lg text-[#1A2E22]">Subscription</h2>
-      <p className="mt-1 text-sm text-[#5C6D5F]">Manage your KinCare plan and billing.</p>
+      <p className="mt-1 text-sm text-[#5C6D5F]">Manage your WellunaCare plan and billing.</p>
 
       <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-[#F9F6F2] p-4">
         {isLoading ? <p className="text-sm text-[#5C6D5F]">Loading subscription...</p> : (

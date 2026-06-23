@@ -42,7 +42,7 @@ function SendArrowIcon() {
 
 function TypingIndicator() {
   return (
-    <div className="flex items-end gap-2" role="status" aria-label="KinCare AI is typing">
+    <div className="flex items-end gap-2" role="status" aria-label="WellunaCare AI is typing">
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#7BAE8A] text-[10px] font-bold tracking-tight text-white" aria-hidden>
         AI
       </div>
@@ -206,7 +206,7 @@ export function ChatInterface({ profileId, elderName }: Props) {
           </button>
         </form>
         <p className="mt-3 text-center text-[11px] leading-relaxed text-[#7d8f82]">
-          KinCare AI provides general information only. Always consult a healthcare provider for medical advice.
+          WellunaCare AI provides general information only. Always consult a healthcare provider for medical advice.
         </p>
       </div>
     </div>
