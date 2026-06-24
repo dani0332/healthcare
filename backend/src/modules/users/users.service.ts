@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, IsNull, Repository } from 'typeorm';
+import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
 import { TermsAcceptanceEntity } from './entities/terms-acceptance.entity';
 import { UserGuideProgressEntity } from './entities/user-guide-progress.entity';
 import { UserPreferencesEntity } from './entities/user-preferences.entity';
@@ -24,6 +24,7 @@ export class UsersService {
     private readonly termsAcceptanceRepository: Repository<TermsAcceptanceEntity>,
     @InjectRepository(UserSecurityTokenEntity)
     private readonly securityTokenRepository: Repository<UserSecurityTokenEntity>,
+    private readonly dataSource: DataSource,
   ) {}
 
   async createUser(input: { email: string; passwordHash: string; fullName: string; plan?: UserPlan; isAdmin?: boolean }): Promise<UserEntity> {
@@ -183,6 +184,98 @@ export class UsersService {
     user.deletionDueAt = null;
     await this.userRepository.save(user);
     return this.getDeletionStatus(userId);
+  }
+
+  async exportMyData(userId: string) {
+    const user = await this.requireById(userId);
+    const profiles = await this.dataSource.query(
+      'SELECT * FROM care_profiles WHERE owner_id = $1 ORDER BY created_at ASC',
+      [userId],
+    ) as Array<Record<string, unknown>>;
+    const profileIds = profiles.map((profile) => String(profile.id));
+    const byProfile = async (table: string) => {
+      if (profileIds.length === 0) return [];
+      return this.dataSource.query(
+        `SELECT * FROM ${table} WHERE profile_id = ANY($1::uuid[]) ORDER BY created_at ASC`,
+        [profileIds],
+      ) as Promise<Array<Record<string, unknown>>>;
+    };
+
+    const [
+      medications,
+      medicationDoses,
+      appointments,
+      vitals,
+      documents,
+      todos,
+      symptoms,
+      checkins,
+      bills,
+      preventiveCare,
+      careFeed,
+      careCircleRows,
+      qrVisibility,
+      wellWishes,
+      contacts,
+      auditLog,
+      subscriptions,
+    ] = await Promise.all([
+      byProfile('medications'),
+      byProfile('medication_doses'),
+      byProfile('appointments'),
+      byProfile('vitals'),
+      byProfile('documents'),
+      byProfile('todos'),
+      byProfile('symptom_journal'),
+      byProfile('daily_checkins'),
+      byProfile('bills'),
+      byProfile('preventive_care'),
+      byProfile('notes'),
+      byProfile('care_circle_members'),
+      byProfile('qr_visibility'),
+      byProfile('well_wishes'),
+      this.dataSource.query('SELECT * FROM contacts WHERE owner_id = $1 ORDER BY created_at ASC', [userId]),
+      this.dataSource.query('SELECT * FROM audit_logs WHERE user_id = $1 ORDER BY created_at ASC', [userId]),
+      this.dataSource.query('SELECT * FROM subscriptions WHERE user_id = $1 ORDER BY created_at ASC', [userId]),
+    ]);
+
+    const careCircle = (careCircleRows as Array<Record<string, unknown>>).map(({ invite_token: _token, ...member }) => member);
+
+    return {
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      account: {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        plan: user.plan,
+        emailVerified: user.emailVerified,
+        mfaEnabled: user.mfaEnabled,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+        preferences: user.preferences,
+        guideProgress: user.guideProgress,
+        termsAcceptances: user.termsAcceptances,
+      },
+      profiles,
+      medications,
+      medicationDoses,
+      appointments,
+      vitals,
+      documents,
+      contacts,
+      todos,
+      symptoms,
+      checkins,
+      bills,
+      preventiveCare,
+      careFeed,
+      careCircle,
+      qrVisibility,
+      wellWishes,
+      subscriptions,
+      auditLog,
+    };
   }
 
   async getPreferences(userId: string) {

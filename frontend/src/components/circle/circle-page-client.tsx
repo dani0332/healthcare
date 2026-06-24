@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo } from 'react';
+import { toast } from 'sonner';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { EmptyCircle } from '@/components/empty-states/empty-circle';
 import { circleRoutes, profileRoutes } from '@/lib/routes';
-import { useGetCircleMembersQuery } from '@/store/api/circleApi';
+import { useGetCircleMembersQuery, useResendCircleInviteMutation } from '@/store/api/circleApi';
+import { getApiErrorMessage } from '@/lib/api-client';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
@@ -33,6 +35,7 @@ export function CirclePageClient() {
   const dispatch = useAppDispatch();
   const activeProfileId = useAppSelector(selectActiveProfileId);
   const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
+  const [resendInvite, resendState] = useResendCircleInviteMutation();
   const queryProfileId = searchParams.get('profileId');
   const isOnboarding = searchParams.get('onboarding') === 'true';
 
@@ -69,6 +72,15 @@ export function CirclePageClient() {
   function handleSelectProfile(profileId: string) {
     dispatch(setActiveProfileId(profileId));
     router.replace(`${circleRoutes.list}?profileId=${encodeURIComponent(profileId)}`, { scroll: false });
+  }
+
+  async function handleResendInvite(memberId: string, profileId: string) {
+    try {
+      await resendInvite({ memberId, profileId }).unwrap();
+      toast.success('Invitation sent again. The new link is valid for 48 hours.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'We could not resend this invitation.'));
+    }
   }
 
   if (isProfilesLoading) {
@@ -178,6 +190,16 @@ export function CirclePageClient() {
                     >
                       {member.status ?? '-'}
                     </span>
+                    {member.status === 'pending' ? (
+                      <button
+                        type="button"
+                        disabled={resendState.isLoading}
+                        onClick={() => void handleResendInvite(member.id, member.profileId)}
+                        className="rounded-full border border-[#7BAE8A] bg-white px-3 py-1 text-xs font-semibold text-[#45785A] transition hover:bg-[#EBF4EE] disabled:opacity-60"
+                      >
+                        Resend invite
+                      </button>
+                    ) : null}
                   </div>
                 </div>
               </li>

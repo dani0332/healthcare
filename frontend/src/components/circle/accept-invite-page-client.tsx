@@ -9,6 +9,9 @@ import { getApiErrorMessage } from '@/lib/api-client';
 import { authRoutes, buildInternalUrl } from '@/lib/routes';
 import { useMeQuery } from '@/store/api/authApi';
 import { useAcceptCircleInviteMutation } from '@/store/api/circleApi';
+import { profilesApi } from '@/store/api/profilesApi';
+import { useAppDispatch } from '@/store/hooks';
+import { setActiveProfileId } from '@/store/slices/profileSlice';
 
 type Props = {
   token: string;
@@ -16,19 +19,23 @@ type Props = {
 
 export function AcceptInvitePageClient({ token }: Props) {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const { data: session, isLoading } = useMeQuery();
   const [acceptInvite, { isLoading: isAccepting }] = useAcceptCircleInviteMutation();
   const [error, setError] = useState<string | null>(null);
   const returnPath = token ? buildInternalUrl(authRoutes.acceptInvite, { token }) : '';
   const loginHref = returnPath ? buildInternalUrl(authRoutes.userLogin, { returnTo: returnPath }) : authRoutes.userLogin;
+  const signupHref = returnPath ? buildInternalUrl(authRoutes.userSignup, { returnTo: returnPath }) : authRoutes.userSignup;
 
   async function handleAccept() {
     setError(null);
 
     try {
       const response = await acceptInvite({ token }).unwrap();
+      dispatch(setActiveProfileId(response.member.profileId));
+      dispatch(profilesApi.util.invalidateTags([{ type: 'Profiles', id: 'LIST' }]));
       toast.success(response.message ?? 'Invitation accepted.');
-      router.replace(authRoutes.dashboard);
+      router.replace(buildInternalUrl(authRoutes.dashboard, { profileId: response.member.profileId }));
       router.refresh();
     } catch (acceptError) {
       const message = getApiErrorMessage(acceptError, 'We could not accept this invitation.');
@@ -56,13 +63,21 @@ export function AcceptInvitePageClient({ token }: Props) {
           <p className="mt-6 text-sm text-[#5C6D5F]">Checking your secure session...</p>
         ) : !session?.authenticated ? (
           <div className="mt-6">
-            <p className="text-sm text-[#1A2E22]">Sign in to continue.</p>
-            <Link
-              href={loginHref}
-              className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] sm:w-auto"
-            >
-              Sign in
-            </Link>
+            <p className="text-sm text-[#1A2E22]">Sign in with the invited email, or create an account using that email.</p>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href={loginHref}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+              >
+                Sign in
+              </Link>
+              <Link
+                href={signupHref}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
+              >
+                Create account
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="mt-6 space-y-4">

@@ -8,6 +8,7 @@ import { PreventiveCareTab } from '@/components/preventive-care/preventive-care-
 import { TodosTable } from '@/components/todos/todos-table';
 import { TodoForm } from '@/components/todos/todo-form';
 import { appointmentRoutes } from '@/lib/routes';
+import { downloadAppointmentsCalendar } from '@/lib/calendar';
 import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi';
 import { useGetPreventiveCareQuery } from '@/store/api/preventiveCareApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -88,7 +89,7 @@ export default function AppointmentsPage() {
 
           {activeTab === 'upcoming' ? (
             <section className="mt-5 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
-              <div className="mb-8 flex items-center justify-between"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Add appointment</Link></div>
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{appointments?.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(appointments, 'wellunacare-appointments')} className="rounded-lg border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#EBF4EE]">Export calendar (.ics)</button> : null}<Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Add appointment</Link></div></div>
               {appointmentsError ? <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p> : appointmentsLoading || appointmentsFetching ? <p className="rounded-xl bg-white p-4 text-sm text-[#5C6D5F]">Loading appointments...</p> : appointments?.length ? <AppointmentsTable appointments={appointments} /> : <EmptyAppointments profileId={profileId} />}
             </section>
           ) : null}

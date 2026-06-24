@@ -73,7 +73,7 @@ export default function MedicationsPage() {
         </section>
       ) : (
         <div className="mt-8 space-y-4">
-          <MedicationsTable medications={medications} />
+          <MedicationsTable medications={medications} profileId={profileId} zipCode={zipCode} />
           {activeMedications.length >= 2 ? <section className="rounded-2xl border border-[#E8E0D8] bg-white p-5"><MedicationInteractionChecker medications={activeMedications} /></section> : null}
         </div>
       )}

@@ -8,7 +8,6 @@ export type CircleMemberResponse = {
   fullName: string;
   role: string;
   status: string;
-  inviteToken: string | null;
   inviteExpiresAt: string | null;
   inviteAccepted: boolean;
   inviteAcceptedAt: string | null;
@@ -25,7 +24,6 @@ export function mapCareCircleMemberEntity(entity: CareCircleMemberEntity): Circl
     fullName: entity.fullName,
     role: entity.role,
     status: entity.status,
-    inviteToken: entity.inviteToken,
     inviteExpiresAt: entity.inviteExpiresAt ? entity.inviteExpiresAt.toISOString() : null,
     inviteAccepted: entity.inviteAccepted,
     inviteAcceptedAt: entity.inviteAcceptedAt ? entity.inviteAcceptedAt.toISOString() : null,

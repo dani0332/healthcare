@@ -11,6 +11,7 @@ import {
   getRefillToneClasses,
 } from '@/lib/medications';
 import { medicationRoutes } from '@/lib/routes';
+import { buildGoodRxEstimateUrl } from '@/lib/goodrx';
 import { useDeleteMedicationMutation, useUpdateMedicationStatusMutation } from '@/store/api/medicationsApi';
 import type { Medication } from '@/types/medications';
 
@@ -21,17 +22,6 @@ type Props = {
 
 function toTitleCase(value: string) {
   return value.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-function buildGoodRxUrl(medicationName: string, zipCode: string) {
-  const slug = medicationName
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-');
-
-  return `https://www.goodrx.com/${slug}?location=${encodeURIComponent(zipCode)}`;
 }
 
 function refillUrgency(daysToRefill: number | null) {
@@ -158,7 +148,7 @@ export function MedicationCard({ medication, zipCode }: Props) {
         <div className="flex shrink-0 flex-wrap gap-2">
           {zipCode ? (
             <a
-              href={buildGoodRxUrl(medication.name, zipCode)}
+              href={buildGoodRxEstimateUrl(medication.name, zipCode)}
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-full border border-[#e6ddd3] bg-white px-3 py-1.5 text-xs font-semibold text-[#5c6d5f] transition hover:border-[#7BAE8A] hover:text-[#1A2E22]"

@@ -5,8 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { SubscriptionSection } from '@/components/subscription/subscription-section';
 import { authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
-import { useGetProfilesQuery } from '@/store/api/profilesApi';
-import { useUpdateMeMutation, useUpdateUserPreferencesMutation } from '@/store/api/usersApi';
+import { useDeleteProfileMutation, useGetProfilesQuery } from '@/store/api/profilesApi';
+import { useExportMyDataMutation, useUpdateMeMutation, useUpdateUserPreferencesMutation } from '@/store/api/usersApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { authSlice, selectAuthUser } from '@/store/slices/authSlice';
 import { DeleteAccountSection } from './delete-account-section';
@@ -22,6 +22,8 @@ export function SettingsOverview() {
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [updateMe, updateState] = useUpdateMeMutation();
   const [updatePreferences, preferenceState] = useUpdateUserPreferencesMutation();
+  const [deleteProfile, deleteProfileState] = useDeleteProfileMutation();
+  const [exportMyData, exportState] = useExportMyDataMutation();
   const [showModeDialog, setShowModeDialog] = useState(false);
   const initials = useMemo(() => {
     const source = user?.fullName?.trim() || user?.email || '';
@@ -37,6 +39,39 @@ export function SettingsOverview() {
       toast.success('Name updated successfully.');
     } catch {
       toast.error('Could not update your name.');
+    }
+  }
+
+  async function handleDeleteProfile(profileId: string, profileName: string) {
+    const confirmation = window.prompt(`Type ${profileName} to permanently delete this care profile and its data.`);
+    if (confirmation !== profileName) {
+      if (confirmation !== null) toast.error('Profile name did not match. Nothing was deleted.');
+      return;
+    }
+
+    try {
+      await deleteProfile(profileId).unwrap();
+      toast.success(`${profileName} and its associated data were deleted.`);
+    } catch {
+      toast.error('Could not delete this care profile.');
+    }
+  }
+
+  async function handleDataExport() {
+    try {
+      const data = await exportMyData().unwrap();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `wellunacare-data-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success('Your data export has been downloaded.');
+    } catch {
+      toast.error('Could not export your data. Please try again.');
     }
   }
 
@@ -71,7 +106,7 @@ export function SettingsOverview() {
                 <h3 className="font-display text-lg text-[#1A2E22]">Care Profiles</h3>
                 <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-4"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Who are you managing care for?</p><p className="mt-2 text-sm font-medium text-[#1A2E22]">{user?.preferences?.mode === 'self' ? 'My Health' : 'Someone I care for'}</p></div>
                 <div className="mt-4 flex flex-wrap gap-2"><Link href={profileRoutes.create} className="rounded-xl border border-[#7BAE8A]/40 bg-white px-4 py-2 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]">+ Add a care profile</Link></div>
-                {profiles.length ? <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-white p-4"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Your profiles</p><ul className="mt-3 space-y-2">{profiles.map((profile) => <li key={profile.id} className="flex items-center justify-between gap-3"><span className="truncate text-sm text-[#1A2E22]">{profile.fullName}</span><Link href={profileRoutes.edit(profile.id)} className="text-xs font-medium text-[#7BAE8A] underline underline-offset-2 hover:text-[#4A7A5C]">Edit profile</Link></li>)}</ul></div> : null}
+                {profiles.length ? <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-white p-4"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Your profiles</p><ul className="mt-3 divide-y divide-[#E8E0D8]">{profiles.map((profile) => { const isOwner = profile.ownerId === user?.id; return <li key={profile.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><div><span className="block text-sm font-medium text-[#1A2E22]">{profile.fullName}</span>{!isOwner ? <span className="text-xs text-[#8A9A8D]">Shared with you</span> : null}</div><div className="flex items-center gap-3">{isOwner ? <><Link href={profileRoutes.edit(profile.id)} className="text-xs font-medium text-[#45785A] underline underline-offset-2 hover:text-[#4A7A5C]">Edit</Link><button type="button" disabled={deleteProfileState.isLoading} onClick={() => void handleDeleteProfile(profile.id, profile.fullName)} className="text-xs font-medium text-[#9B4336] underline underline-offset-2 hover:text-[#7A3D32] disabled:opacity-50">Delete</button></> : <Link href={profileRoutes.detail(profile.id)} className="text-xs font-medium text-[#45785A] underline underline-offset-2 hover:text-[#4A7A5C]">View</Link>}</div></li>; })}</ul></div> : null}
                 <button type="button" onClick={() => setShowModeDialog(true)} className="mt-4 text-sm font-medium text-[#45785A] underline-offset-2 hover:underline">Change who you're managing care for</button>
                 {showModeDialog ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"><div role="dialog" aria-modal="true" aria-labelledby="care-mode-title" className="w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-xl"><h4 id="care-mode-title" className="font-display text-xl text-[#1A2E22]">Change care mode</h4><p className="mt-2 text-sm text-[#5C6D5F]">Switching your primary mode won't affect your existing profiles.</p><div className="mt-5 flex gap-2"><button type="button" onClick={() => setShowModeDialog(false)} className="flex-1 rounded-xl border border-[#E8E0D8] px-4 py-2 text-sm font-semibold text-[#5C6D5F]">Cancel</button><button type="button" disabled={preferenceState.isLoading} onClick={async () => { try { const updated = await updatePreferences({ mode: user?.preferences?.mode === 'self' ? 'caregiver' : 'self' }).unwrap(); if (user) dispatch(authSlice.actions.setSession({ ...user, preferences: updated })); setShowModeDialog(false); toast.success('Care mode updated.'); } catch { toast.error('Could not update care mode.'); } }} className="flex-1 rounded-xl bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{preferenceState.isLoading ? 'Saving...' : `Switch to ${user?.preferences?.mode === 'self' ? 'caregiver' : 'my health'}`}</button></div></div></div> : null}
               </div>
@@ -80,8 +115,11 @@ export function SettingsOverview() {
 
           <section className={cardClass}>
             <p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Data Export</p>
-            <p className="mb-4 text-sm text-[#5C6D5F]">Download a complete copy of your WellunaCare health data as a PDF report. This includes all care profiles, medications, vitals, appointments, documents, contacts, and care circle information. Required under HIPAA Right of Access.</p>
-            <Link href={reportRoutes.list} className="inline-flex items-center gap-2 rounded-2xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]">↓ Export my data</Link>
+            <p className="mb-4 text-sm text-[#5C6D5F]">Download a complete machine-readable copy of your account and owned care-profile data. Passwords, authentication secrets, session tokens, and invitation tokens are never included.</p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" disabled={exportState.isLoading} onClick={() => void handleDataExport()} className="inline-flex items-center gap-2 rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60">{exportState.isLoading ? 'Preparing export...' : 'Download complete data'}</button>
+              <Link href={reportRoutes.list} className="inline-flex items-center gap-2 rounded-2xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]">Open printable health report</Link>
+            </div>
           </section>
 
           <section className={cardClass}><h2 className="font-display text-xl text-[#1A2E22]">Password</h2><p className="mt-1 text-sm text-[#5C6D5F]">Change your password. You will need your current password to make changes.</p><div className="mt-6"><PasswordForm /></div></section>
