@@ -22,12 +22,20 @@ function normalizeOptionalText(value: string | undefined | null) {
 }
 
 function normalizeDateOnly(value: string) {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) {
     throw new BadRequestException('checkinDate is invalid.');
   }
 
-  return parsed.toISOString().slice(0, 10);
+  const [, year, month, day] = match;
+  const parsed = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  const normalized = parsed.toISOString().slice(0, 10);
+
+  if (normalized !== value) {
+    throw new BadRequestException('checkinDate is invalid.');
+  }
+
+  return normalized;
 }
 
 @Injectable()
@@ -81,34 +89,26 @@ export class CheckinsService {
     await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
     const normalizedDate = normalizeDateOnly(dto.checkinDate);
 
-    let checkin = await this.checkinRepository.findOne({
-      where: {
+    await this.checkinRepository.upsert(
+      {
         profileId: dto.profileId,
         checkinDate: normalizedDate,
+        feelingScore: dto.feelingScore ?? null,
+        medicationsTaken: dto.medicationsTaken ?? null,
+        appetite: dto.appetite ?? null,
+        sleepQuality: dto.sleepQuality ?? null,
+        mood: dto.mood ?? null,
+        notes: normalizeOptionalText(dto.notes),
+        loggedById: context.userId,
+        loggedByName: context.userFullName ?? context.userEmail,
       },
-      relations: {
-        profile: true,
+      {
+        conflictPaths: ['profileId', 'checkinDate'],
+        skipUpdateIfNoValuesChanged: true,
       },
-    });
+    );
 
-    if (!checkin) {
-      checkin = this.checkinRepository.create({
-        profileId: dto.profileId,
-        checkinDate: normalizedDate,
-      });
-    }
-
-    checkin.feelingScore = dto.feelingScore ?? null;
-    checkin.medicationsTaken = dto.medicationsTaken ?? null;
-    checkin.appetite = dto.appetite ?? null;
-    checkin.sleepQuality = dto.sleepQuality ?? null;
-    checkin.mood = dto.mood ?? null;
-    checkin.notes = normalizeOptionalText(dto.notes);
-    checkin.loggedById = context.userId;
-    checkin.loggedByName = context.userFullName ?? context.userEmail;
-
-    const saved = await this.checkinRepository.save(checkin);
-    const hydrated = await this.requireOwnedCheckin(ownerId, saved.id);
+    const hydrated = await this.requireOwnedCheckinForDate(ownerId, dto.profileId, normalizedDate);
 
     await this.logAudit(context, {
       action: 'log_checkin',
@@ -125,10 +125,11 @@ export class CheckinsService {
     return mapDailyCheckinEntity(hydrated);
   }
 
-  private async requireOwnedCheckin(ownerId: string, checkinId: string) {
+  private async requireOwnedCheckinForDate(ownerId: string, profileId: string, checkinDate: string) {
     const checkin = await this.checkinRepository.findOne({
       where: {
-        id: checkinId,
+        profileId,
+        checkinDate,
         profile: {
           ownerId,
         },

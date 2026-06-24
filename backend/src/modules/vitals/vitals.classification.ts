@@ -110,10 +110,14 @@ export function classifyVital(vital: VitalLike): VitalClassification | null {
         return null;
       }
 
+      if (value < 40) return { bucket: 'critical_low', label: 'Critically low', tone: 'red' };
+      if (value > 130) return { bucket: 'critical_high', label: 'Critically high', tone: 'red' };
       if (value < 60) return { bucket: 'low', label: 'Below resting range', tone: 'blue' };
       if (value <= 100) return { bucket: 'normal', label: 'Expected resting range', tone: 'green' };
       return { bucket: 'high', label: 'Above resting range', tone: 'amber' };
     }
+    case VitalType.WEIGHT:
+      return vital.weightValue == null ? null : { bucket: 'tracked', label: 'Tracked', tone: 'slate' };
     default:
       return null;
   }

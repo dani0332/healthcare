@@ -23,6 +23,17 @@ type CareCircleInviteInput = {
   inviteUrl: string;
 };
 
+type AppointmentReminderInput = {
+  to: string;
+  recipientName: string | null;
+  profileName: string;
+  appointmentTitle: string;
+  appointmentDate: Date;
+  doctorName: string | null;
+  location: string | null;
+  appointmentUrl: string;
+};
+
 const PLACEHOLDER_SENDGRID_KEY_PREFIX = 'YOUR_';
 const PLACEHOLDER_SENDGRID_FROM = 'WellunaCare <verified-sender@yourdomain.com>';
 
@@ -226,6 +237,33 @@ export class EmailService {
       intro: `${input.inviterName} invited you to help care for ${input.elderName}. Your role will be ${normalizedRole || 'viewer'}.`,
       actionText: 'Review invitation',
       footerNote: `Role access: ${roleDescription} This invitation expires in 48 hours.`,
+    });
+  }
+
+  async sendAppointmentReminderEmail(input: AppointmentReminderInput) {
+    const when = input.appointmentDate.toLocaleString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    });
+    const details = [
+      input.doctorName ? `Doctor: ${input.doctorName}.` : null,
+      input.location ? `Location: ${input.location}.` : null,
+    ].filter((value): value is string => Boolean(value)).join(' ');
+
+    await this.deliver({
+      to: input.to,
+      name: input.recipientName,
+      link: input.appointmentUrl,
+      subject: `${this.env.appName} - Appointment reminder`,
+      heading: 'Appointment reminder',
+      intro: `${input.appointmentTitle} for ${input.profileName} is scheduled for ${when}. ${details}`.trim(),
+      actionText: 'View appointment',
+      footerNote: 'This reminder was sent approximately 24 hours before the scheduled appointment.',
     });
   }
 }

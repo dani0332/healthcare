@@ -23,7 +23,11 @@ type DraftRow = {
   prescribingDoctor: string;
   pharmacy: string;
   refillDate: string;
+  refillsRemaining: string;
+  uses: string;
+  sideEffects: string;
   notes: string;
+  isActive: boolean;
 };
 
 type ReviewStatus = 'ready' | 'needs-review' | 'duplicate' | 'error';
@@ -36,11 +40,53 @@ const emptyRow: DraftRow = {
   prescribingDoctor: '',
   pharmacy: '',
   refillDate: '',
+  refillsRemaining: '',
+  uses: '',
+  sideEffects: '',
   notes: '',
+  isActive: true,
+};
+
+const MAX_CSV_BYTES = 1024 * 1024;
+const MAX_IMPORT_ROWS = 500;
+
+const csvAliases: Record<keyof DraftRow, string[]> = {
+  name: ['name', 'medication', 'medicine', 'drug', 'med name', 'medication name', 'medicine name', 'drug name'],
+  dosage: ['dosage', 'dose', 'strength', 'amount'],
+  frequency: ['frequency', 'freq', 'schedule', 'how often', 'directions', 'sig'],
+  prescribingDoctor: ['prescribing doctor', 'doctor', 'prescriber', 'physician'],
+  pharmacy: ['pharmacy', 'drugstore'],
+  refillDate: ['refill date', 'refill', 'next refill'],
+  refillsRemaining: ['refills remaining', 'remaining refills', 'refill count'],
+  uses: ['uses', 'use', 'indication', 'reason'],
+  sideEffects: ['side effects', 'side effect', 'adverse effects'],
+  notes: ['notes', 'note', 'comments'],
+  isActive: ['active', 'is active', 'status'],
 };
 
 function normalize(value: string) {
   return value.trim();
+}
+
+function normalizeHeader(value: string) {
+  return value.replace(/^\uFEFF/, '').toLowerCase().replace(/[\s_-]+/g, ' ').trim();
+}
+
+function readCsvValue(row: Record<string, string>, field: keyof typeof csvAliases) {
+  const aliases = csvAliases[field];
+  const match = Object.entries(row).find(([header]) => aliases.includes(normalizeHeader(header)));
+  return normalize(match?.[1] ?? '');
+}
+
+function parseActive(value: string) {
+  return !['false', 'no', '0', 'inactive', 'discontinued'].includes(value.toLowerCase());
+}
+
+function isValidDate(value: string) {
+  if (!value) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 function toImportItem(row: DraftRow, needsReview: boolean): MedicationImportItem {
@@ -51,8 +97,12 @@ function toImportItem(row: DraftRow, needsReview: boolean): MedicationImportItem
     prescribingDoctor: normalize(row.prescribingDoctor) || null,
     pharmacy: normalize(row.pharmacy) || null,
     refillDate: normalize(row.refillDate) || null,
+    refillsRemaining: normalize(row.refillsRemaining) ? Number.parseInt(normalize(row.refillsRemaining), 10) : null,
+    uses: normalize(row.uses) || null,
+    sideEffects: normalize(row.sideEffects) || null,
     notes: normalize(row.notes) || null,
     needsReview,
+    isActive: row.isActive,
   };
 }
 
@@ -69,15 +119,21 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
   const existingNames = useMemo(() => new Set(existingMedicationNames.map((name) => name.trim().toLowerCase())), [existingMedicationNames]);
 
   const reviewedRows = useMemo(() => {
+    const seenNames = new Set(existingNames);
     return rows.map((row) => {
       const name = normalize(row.name);
       const dosage = normalize(row.dosage);
       const frequency = normalize(row.frequency);
+      const normalizedName = name.toLowerCase();
+      const refillsRemaining = normalize(row.refillsRemaining);
       let status: ReviewStatus = 'ready';
 
-      if (!name) status = 'error';
-      else if (existingNames.has(name.toLowerCase())) status = 'duplicate';
+      if (!name || !isValidDate(normalize(row.refillDate))) status = 'error';
+      else if (refillsRemaining && (!/^\d+$/.test(refillsRemaining) || Number(refillsRemaining) > 99)) status = 'error';
+      else if (seenNames.has(normalizedName)) status = 'duplicate';
       else if (!dosage || !frequency) status = 'needs-review';
+
+      if (name && status !== 'duplicate') seenNames.add(normalizedName);
 
       return { row, status };
     });
@@ -96,20 +152,35 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
   }
 
   function handleCsvFile(file: File) {
+    if (file.size > MAX_CSV_BYTES) {
+      toast.error('CSV file must be 1MB or smaller.');
+      return;
+    }
+
     setCsvSizeBytes(file.size);
     Papa.parse<Record<string, string>>(file, {
       header: true,
       skipEmptyLines: 'greedy',
       complete: (result) => {
-        const parsedRows = (result.data ?? []).map((item) => ({
-          name: item.medication_name ?? item.name ?? item.medication ?? '',
-          dosage: item.dosage ?? item.dose ?? '',
-          frequency: item.frequency ?? item.schedule ?? '',
-          prescribingDoctor: item.prescribing_doctor ?? item.doctor ?? '',
-          pharmacy: item.pharmacy ?? '',
-          refillDate: item.refill_date ?? item.refill ?? '',
-          notes: item.notes ?? '',
-        }));
+        if (result.errors.length > 0) {
+          const rowNumber = result.errors[0]?.row != null ? result.errors[0].row + 2 : 'unknown';
+          toast.error(`CSV could not be read near row ${rowNumber}.`);
+          return;
+        }
+
+        const parsedRows = (result.data ?? []).slice(0, MAX_IMPORT_ROWS).map((item) => ({
+          name: readCsvValue(item, 'name'),
+          dosage: readCsvValue(item, 'dosage'),
+          frequency: readCsvValue(item, 'frequency'),
+          prescribingDoctor: readCsvValue(item, 'prescribingDoctor'),
+          pharmacy: readCsvValue(item, 'pharmacy'),
+          refillDate: readCsvValue(item, 'refillDate'),
+          refillsRemaining: readCsvValue(item, 'refillsRemaining'),
+          uses: readCsvValue(item, 'uses'),
+          sideEffects: readCsvValue(item, 'sideEffects'),
+          notes: readCsvValue(item, 'notes'),
+          isActive: parseActive(readCsvValue(item, 'isActive')),
+        })).filter((item) => Object.entries(item).some(([key, value]) => key !== 'isActive' && Boolean(value)));
 
         if (parsedRows.length === 0) {
           toast.error('No medication rows were found in this CSV.');
@@ -118,6 +189,9 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
 
         setRows(parsedRows);
         setStarted(true);
+        if ((result.data?.length ?? 0) > MAX_IMPORT_ROWS) {
+          toast.warning(`Only the first ${MAX_IMPORT_ROWS} rows can be imported at once.`);
+        }
       },
       error: () => {
         toast.error('This CSV could not be read.');
@@ -266,15 +340,21 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
                   <th className="px-3 py-2 text-left font-semibold text-[#1a2e22]">Name</th>
                   <th className="px-3 py-2 text-left font-semibold text-[#1a2e22]">Dosage</th>
                   <th className="px-3 py-2 text-left font-semibold text-[#1a2e22]">Frequency</th>
+                  <th className="px-3 py-2 text-left font-semibold text-[#1a2e22]">Doctor</th>
+                  <th className="px-3 py-2 text-left font-semibold text-[#1a2e22]">Pharmacy</th>
+                  <th className="px-3 py-2 text-left font-semibold text-[#1a2e22]">Refills</th>
                   <th className="px-3 py-2 text-left font-semibold text-[#1a2e22]">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {reviewedRows.map((item, index) => (
                   <tr key={`${item.row.name}-${index}`} className={index % 2 ? 'bg-[#faf9f7]' : 'bg-white'}>
-                    <td className="px-3 py-2">{item.row.name || '—'}</td>
-                    <td className="px-3 py-2">{item.row.dosage || '—'}</td>
-                    <td className="px-3 py-2">{item.row.frequency || '—'}</td>
+                    <td className="px-3 py-2">{item.row.name || '-'}</td>
+                    <td className="px-3 py-2">{item.row.dosage || '-'}</td>
+                    <td className="px-3 py-2">{item.row.frequency || '-'}</td>
+                    <td className="px-3 py-2">{item.row.prescribingDoctor || '-'}</td>
+                    <td className="px-3 py-2">{item.row.pharmacy || '-'}</td>
+                    <td className="px-3 py-2">{item.row.refillsRemaining || '-'}</td>
                     <td className="px-3 py-2">
                       <span className="rounded-full bg-[#fbf8f4] px-2.5 py-1 text-xs font-semibold text-[#5c6d5f]">{item.status}</span>
                     </td>
@@ -326,10 +406,26 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
                   <label className="mb-1 block text-sm font-medium text-[#2d4a38]">Refill date</label>
                   <input type="date" value={row.refillDate} onChange={(event) => setRow(index, { refillDate: event.target.value })} className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm" />
                 </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-[#2d4a38]">Refills remaining</label>
+                  <input type="number" min={0} max={99} value={row.refillsRemaining} onChange={(event) => setRow(index, { refillsRemaining: event.target.value })} className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm" />
+                </div>
+                <div className="xl:col-span-2">
+                  <label className="mb-1 block text-sm font-medium text-[#2d4a38]">Uses</label>
+                  <textarea value={row.uses} onChange={(event) => setRow(index, { uses: event.target.value })} rows={3} className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm" />
+                </div>
+                <div className="xl:col-span-2">
+                  <label className="mb-1 block text-sm font-medium text-[#2d4a38]">Side effects</label>
+                  <textarea value={row.sideEffects} onChange={(event) => setRow(index, { sideEffects: event.target.value })} rows={3} className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm" />
+                </div>
                 <div className="xl:col-span-4">
                   <label className="mb-1 block text-sm font-medium text-[#2d4a38]">Notes</label>
                   <textarea value={row.notes} onChange={(event) => setRow(index, { notes: event.target.value })} rows={3} className="w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm" />
                 </div>
+                <label className="flex items-center gap-2 text-sm font-medium text-[#2d4a38]">
+                  <input type="checkbox" checked={row.isActive} onChange={(event) => setRow(index, { isActive: event.target.checked })} />
+                  Active medication
+                </label>
               </div>
               <div className="mt-4 flex justify-end">
                 <button type="button" onClick={() => removeRow(index)} className="text-sm font-semibold text-[#9b4336]">

@@ -1,4 +1,5 @@
 import { BillEntity } from './entities/bill.entity';
+import { BillStatus } from '../shared/enums/domain.enums';
 
 export type BillResponse = {
   id: string;
@@ -38,16 +39,20 @@ function toDateOnly(value: string | Date) {
 }
 
 export function mapBillEntity(bill: BillEntity): BillResponse {
+  const dueDate = toDateOnly(bill.dueDate);
+  const today = new Date().toISOString().slice(0, 10);
+  const status = bill.status === BillStatus.DUE && dueDate < today ? BillStatus.OVERDUE : bill.status;
+
   return {
     id: bill.id,
     profile_id: bill.profileId,
     name: bill.name,
     category: bill.category,
     amount: toNumber(bill.amount),
-    due_date: toDateOnly(bill.dueDate),
+    due_date: dueDate,
     is_recurring: bill.isRecurring,
     recurrence: bill.recurrence,
-    status: bill.status,
+    status,
     notes: bill.notes,
     paid_date: bill.paidDate ? toDateOnly(bill.paidDate) : null,
     created_at: bill.createdAt.toISOString(),

@@ -7,7 +7,6 @@ export type SymptomEntry = {
   duration: string | null;
   notes: string | null;
   occurredAt: string;
-  photoPath: string | null;
   photoUrl: string | null;
   loggedById: string | null;
   loggedByName: string | null;
@@ -30,6 +29,5 @@ export type SymptomsCreateInput = {
 };
 
 export type SymptomPhotoUrlResponse = {
-  photoPath: string;
   url: string;
 };

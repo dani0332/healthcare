@@ -1,6 +1,6 @@
 'use client';
 
-import type { FormEvent } from 'react';
+import type { DragEvent, FormEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useUploadDocumentMutation } from '@/store/api/documentsApi';
@@ -30,7 +30,9 @@ export function UploadForm({ profileId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const [uploadDocument, { isLoading }] = useUploadDocumentMutation();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const progressTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -53,6 +55,30 @@ export function UploadForm({ profileId }: Props) {
       }
     };
   }, []);
+
+  const selectFile = (nextFile: File | null) => {
+    setFile(nextFile);
+    if (!nextFile) {
+      setError(null);
+      return;
+    }
+
+    if (nextFile.size > MAX_BYTES) {
+      setError('This file is too large. Maximum size is 10 MB.');
+      return;
+    }
+
+    setError(null);
+    if (!name.trim()) {
+      setName(nextFile.name.replace(/\.[^.]+$/, ''));
+    }
+  };
+
+  const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    selectFile(event.dataTransfer.files?.[0] ?? null);
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -93,6 +119,7 @@ export function UploadForm({ profileId }: Props) {
       setDescription('');
       setCategory('general');
       setFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setTimeout(() => setProgress(0), 400);
       if (successTimer.current) {
         clearTimeout(successTimer.current);
@@ -166,21 +193,28 @@ export function UploadForm({ profileId }: Props) {
         <label className={labelClass} htmlFor="doc-file">
           File <span className="text-[#b85a2c]">*</span>
         </label>
+        <label
+          htmlFor="doc-file"
+          onDragEnter={(event) => { event.preventDefault(); setIsDragging(true); }}
+          onDragOver={(event) => event.preventDefault()}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDragging(false);
+          }}
+          onDrop={handleDrop}
+          className={`flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-6 text-center transition ${
+            isDragging ? 'border-[#4A7A5C] bg-[#EBF4EE]' : 'border-[#7BAE8A]/45 bg-[#FDF8F4] hover:bg-[#EBF4EE]/60'
+          }`}
+        >
+          <span className="text-sm font-semibold text-[#2D5C3D]">Drop a document here or choose a file</span>
+          <span className="mt-2 text-xs text-[#5C6D5F]">{file ? file.name : 'No file selected'}</span>
+        </label>
         <input
+          ref={fileInputRef}
           id="doc-file"
           type="file"
-          required
           accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.txt,.csv,.doc,.docx"
-          onChange={(event) => {
-            const nextFile = event.target.files?.[0] ?? null;
-            setFile(nextFile);
-            if (nextFile && nextFile.size > MAX_BYTES) {
-              setError('This file is too large. Maximum size is 10 MB.');
-            } else {
-              setError(null);
-            }
-          }}
-          className={`${fieldClass} py-2 file:mr-4 file:rounded-md file:border-0 file:bg-[#F2A97E] file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white`}
+          onChange={(event) => selectFile(event.target.files?.[0] ?? null)}
+          className="sr-only"
         />
         <p className="mt-1 text-xs text-[#5c6d5f]">PDF, JPG, PNG, TXT, CSV, DOC, or DOCX. Max 10 MB.</p>
       </div>

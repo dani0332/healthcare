@@ -20,6 +20,7 @@ export type QrVisibilityResponse = {
 
 export type QrProfileSnapshotResponse = {
   full_name: string;
+  age: number | null;
   date_of_birth: string | null;
   blood_type: string | null;
   medical_conditions: string[];
@@ -55,7 +56,6 @@ export type QrCardResponse = {
 };
 
 export type QrEmergencyCardResponse = {
-  profile_id: string;
   elder_name: string;
   last_updated: string;
   visibility: QrVisibilityResponse;
@@ -84,6 +84,7 @@ export function mapQrVisibility(entity: QrVisibilityEntity): QrVisibilityRespons
 export function mapQrProfileSnapshot(profile: CareProfileEntity): QrProfileSnapshotResponse {
   return {
     full_name: profile.fullName,
+    age: calculateAge(profile.dateOfBirth),
     date_of_birth: profile.dateOfBirth,
     blood_type: profile.bloodType === 'unknown' ? null : profile.bloodType,
     medical_conditions: profile.medicalConditions ?? [],
@@ -97,6 +98,64 @@ export function mapQrProfileSnapshot(profile: CareProfileEntity): QrProfileSnaps
     insurance_policy_number: profile.insurancePolicyNumber,
     pinned_notes: profile.pinnedNotes,
   };
+}
+
+export function mapPublicQrProfileSnapshot(
+  profile: CareProfileEntity,
+  visibility: QrVisibilityEntity,
+): QrProfileSnapshotResponse {
+  return {
+    full_name: profile.fullName,
+    age: visibility.showAge ? calculateAge(profile.dateOfBirth) : null,
+    date_of_birth: visibility.showDateOfBirth ? profile.dateOfBirth : null,
+    blood_type: visibility.showBloodType && profile.bloodType !== 'unknown' ? profile.bloodType : null,
+    medical_conditions: visibility.showMedicalConditions ? (profile.medicalConditions ?? []) : [],
+    allergies: visibility.showAllergies ? (profile.allergies ?? []) : [],
+    emergency_contact_name: visibility.showEmergencyContactName ? profile.emergencyContactName : null,
+    emergency_contact_phone: visibility.showEmergencyContactPhone ? profile.emergencyContactPhone : null,
+    emergency_contact_relationship: visibility.showEmergencyContactName ? profile.emergencyContactRelationship : null,
+    primary_care_doctor: visibility.showPrimaryCareDoctor ? profile.primaryCareDoctor : null,
+    primary_care_doctor_phone: visibility.showPrimaryCareDoctor ? profile.primaryCareDoctorPhone : null,
+    insurance_provider: visibility.showInsurance ? profile.insuranceProvider : null,
+    insurance_policy_number: visibility.showInsurance ? profile.insurancePolicyNumber : null,
+    pinned_notes: visibility.showPinnedNotes ? profile.pinnedNotes : null,
+  };
+}
+
+export function mapPublicQrMedicationSnapshot(
+  medication: MedicationEntity,
+  visibility: QrVisibilityEntity,
+): QrMedicationSnapshotResponse {
+  return {
+    name: medication.name,
+    dosage: medication.dosage,
+    frequency: medication.frequency,
+    prescribing_doctor: visibility.showPrescribingDoctors ? medication.prescribingDoctor : null,
+    pharmacy: visibility.showPharmacy ? medication.pharmacy : null,
+  };
+}
+
+function calculateAge(dateOfBirth: string | null) {
+  if (!dateOfBirth) {
+    return null;
+  }
+
+  const birthDate = new Date(`${dateOfBirth}T00:00:00.000Z`);
+  if (Number.isNaN(birthDate.getTime())) {
+    return null;
+  }
+
+  const today = new Date();
+  let age = today.getUTCFullYear() - birthDate.getUTCFullYear();
+  const hasNotHadBirthday =
+    today.getUTCMonth() < birthDate.getUTCMonth() ||
+    (today.getUTCMonth() === birthDate.getUTCMonth() && today.getUTCDate() < birthDate.getUTCDate());
+
+  if (hasNotHadBirthday) {
+    age -= 1;
+  }
+
+  return age;
 }
 
 export function mapQrMedicationSnapshot(medication: MedicationEntity): QrMedicationSnapshotResponse {

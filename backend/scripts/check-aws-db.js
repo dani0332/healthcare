@@ -23,7 +23,9 @@ function coreConfig() {
     password: read('DATABASE_PASSWORD', 'DB_PASSWORD'),
     database: read('DATABASE_NAME', 'DB_NAME'),
     ssl: sslConfig(),
-    connectionTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10000,
   };
 }
 

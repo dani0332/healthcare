@@ -21,6 +21,8 @@ export type CareFeedPendingWish = {
   createdAt: string;
 };
 
+export type PublicWellWish = Omit<CareFeedPendingWish, 'senderEmail'>;
+
 export type CareFeedSettings = {
   wellWishesEnabled: boolean;
   publicSlug: string | null;
@@ -59,7 +61,7 @@ export type PublicCarePageResponse = {
   profileId: string;
   firstName: string;
   bio: string | null;
-  wishes: CareFeedPendingWish[];
+  wishes: PublicWellWish[];
 };
 
 export type SubmitWellWishInput = {
@@ -68,9 +70,9 @@ export type SubmitWellWishInput = {
   senderEmail?: string;
   message: string;
   website?: string;
+  captchaToken?: string;
 };
 
 export type SubmitWellWishResponse = {
   success: true;
-  wish: CareFeedPendingWish;
 };

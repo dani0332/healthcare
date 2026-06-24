@@ -19,7 +19,11 @@ type DatabaseCoreOptions = {
   entities: string[];
   subscribers: string[];
   ssl: false | { rejectUnauthorized: boolean };
-  extra: { connectionTimeoutMillis: number };
+    extra: {
+      connectionTimeoutMillis: number;
+      keepAlive: boolean;
+      keepAliveInitialDelayMillis: number;
+    };
 };
 
 function useSourceRuntimeGlobs() {
@@ -152,7 +156,9 @@ function createDatabaseCoreOptions(config: ConfigLike): DatabaseCoreOptions {
     subscribers: [resolveGlobPattern('src/**/*.subscriber.ts', 'dist/**/*.subscriber.js')],
     ssl: sslEnabled ? { rejectUnauthorized: false } : false,
     extra: {
-      connectionTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10000,
     },
   };
 }

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { IsNull, Repository, SelectQueryBuilder } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { BloodSugarContext, BloodSugarUnit, VitalType } from '../shared/enums/domain.enums';
 import { ProfilesService } from '../profiles/profiles.service';
@@ -28,6 +28,10 @@ function parseIsoDate(value: string, field: string) {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
     throw new BadRequestException(`${field} is invalid.`);
+  }
+
+  if (parsed.getTime() > Date.now() + 5 * 60 * 1000) {
+    throw new BadRequestException(`${field} cannot be in the future.`);
   }
 
   return parsed;
@@ -58,9 +62,15 @@ function primaryMetric(vital: VitalEntity) {
         ? Number(vital.bloodSugarValue) * 18
         : Number(vital.bloodSugarValue);
     case VitalType.WEIGHT:
-      return vital.weightValue != null ? Number(vital.weightValue) : null;
+      if (vital.weightValue == null) return null;
+      return vital.weightUnit?.trim().toLowerCase() === 'kg'
+        ? Number(vital.weightValue) * 2.2046226218
+        : Number(vital.weightValue);
     case VitalType.TEMPERATURE:
-      return vital.temperatureValue != null ? Number(vital.temperatureValue) : null;
+      if (vital.temperatureValue == null) return null;
+      return vital.temperatureUnit?.trim().toUpperCase() === 'C'
+        ? Number(vital.temperatureValue) * (9 / 5) + 32
+        : Number(vital.temperatureValue);
     case VitalType.OXYGEN:
       return vital.oxygenSaturation ?? null;
     case VitalType.HEART_RATE:
@@ -91,6 +101,51 @@ function computeTrendDirection(values: number[]) {
   }
 
   return difference > 0 ? 'rising' : 'falling';
+}
+
+function applyFlaggedFilter(builder: SelectQueryBuilder<VitalEntity>, type: VitalType) {
+  switch (type) {
+    case VitalType.BLOOD_PRESSURE:
+      return builder.andWhere('(vital.systolic >= 120 OR vital.diastolic >= 80)');
+    case VitalType.BLOOD_SUGAR:
+      return builder.andWhere(`
+        (
+          CASE
+            WHEN vital.bloodSugarUnit = :mmolUnit THEN vital.bloodSugarValue * 18
+            ELSE vital.bloodSugarValue
+          END < 70
+          OR (
+            vital.bloodSugarContext = :fastingContext
+            AND CASE WHEN vital.bloodSugarUnit = :mmolUnit THEN vital.bloodSugarValue * 18 ELSE vital.bloodSugarValue END >= 100
+          )
+          OR (
+            (vital.bloodSugarContext IS NULL OR vital.bloodSugarContext <> :fastingContext)
+            AND CASE WHEN vital.bloodSugarUnit = :mmolUnit THEN vital.bloodSugarValue * 18 ELSE vital.bloodSugarValue END >= 140
+          )
+        )
+      `, { mmolUnit: BloodSugarUnit.MMOL_L, fastingContext: BloodSugarContext.FASTING });
+    case VitalType.OXYGEN:
+      return builder.andWhere('vital.oxygenSaturation < 95');
+    case VitalType.TEMPERATURE:
+      return builder.andWhere(`
+        (
+          CASE
+            WHEN UPPER(vital.temperatureUnit) = 'C' THEN vital.temperatureValue * (9.0 / 5.0) + 32
+            ELSE vital.temperatureValue
+          END < 95
+          OR
+          CASE
+            WHEN UPPER(vital.temperatureUnit) = 'C' THEN vital.temperatureValue * (9.0 / 5.0) + 32
+            ELSE vital.temperatureValue
+          END >= 100.4
+        )
+      `);
+    case VitalType.HEART_RATE:
+      return builder.andWhere('(vital.heartRate < 60 OR vital.heartRate > 100)');
+    case VitalType.WEIGHT:
+    default:
+      return null;
+  }
 }
 
 function normalizeLegacyVitalPayload(dto: CreateVitalDto | UpdateVitalDto) {
@@ -151,11 +206,12 @@ export class VitalsService {
       builder.andWhere('vital.measuredAt <= :to', { to: query.to });
     }
 
-    const [records, total] = await builder
-      .orderBy('vital.measuredAt', 'DESC')
-      .skip(offset)
-      .take(limit)
-      .getManyAndCount();
+    const flaggedBuilder = query.type ? applyFlaggedFilter(builder.clone(), query.type) : null;
+    const [records, total, flaggedCount] = await Promise.all([
+      builder.clone().orderBy('vital.measuredAt', 'DESC').skip(offset).take(limit).getMany(),
+      builder.clone().getCount(),
+      flaggedBuilder?.getCount() ?? Promise.resolve(null),
+    ]);
 
     await this.logAudit(context, {
       action: 'list_vitals',
@@ -175,6 +231,9 @@ export class VitalsService {
       page,
       limit,
       hasMore: offset + records.length < total,
+      summary: {
+        flaggedCount,
+      },
     };
   }
 
@@ -316,7 +375,9 @@ export class VitalsService {
       builder.andWhere('vital.measuredAt <= :to', { to: query.to });
     }
 
-    const records = await builder.orderBy('vital.measuredAt', 'ASC').take(30).getMany();
+    const total = await builder.clone().getCount();
+    const records = await builder.orderBy('vital.measuredAt', 'DESC').take(30).getMany();
+    records.reverse();
     const mapped = records.map((record) => mapVitalEntity(record));
     const values = records
       .map((record) => primaryMetric(record))
@@ -328,7 +389,7 @@ export class VitalsService {
       profileId: query.profileId,
       metadata: {
         type: query.type,
-        count: mapped.length,
+        count: total,
       },
     });
 
@@ -379,14 +440,14 @@ export class VitalsService {
           throw new BadRequestException('Weight requires a numeric value.');
         }
         vital.weightValue = dto.weightValue.toFixed(2);
-        vital.weightUnit = normalizeUnit(dto.weightUnit, 'lbs');
+        vital.weightUnit = normalizeUnit(dto.weightUnit, 'lbs').toLowerCase();
         return;
       case VitalType.TEMPERATURE:
         if (dto.temperatureValue == null) {
           throw new BadRequestException('Temperature requires a numeric value.');
         }
         vital.temperatureValue = dto.temperatureValue.toFixed(2);
-        vital.temperatureUnit = normalizeUnit(dto.temperatureUnit, 'F');
+        vital.temperatureUnit = normalizeUnit(dto.temperatureUnit, 'F').toUpperCase();
         return;
       case VitalType.OXYGEN:
         if (dto.oxygenSaturation == null) {

@@ -6,7 +6,6 @@ export interface DocumentResponse {
   name: string;
   description: string | null;
   category: string;
-  filePath: string;
   fileType: string | null;
   fileSize: number | null;
   uploadedBy: string | null;
@@ -21,7 +20,6 @@ export function mapDocumentEntity(entity: DocumentEntity): DocumentResponse {
     name: entity.name,
     description: entity.description,
     category: entity.category,
-    filePath: entity.filePath,
     fileType: entity.fileType,
     fileSize: entity.fileSize ? Number(entity.fileSize) : null,
     uploadedBy: entity.uploadedById,

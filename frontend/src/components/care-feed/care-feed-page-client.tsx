@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { io } from 'socket.io-client';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { careFeedRoutes, profileRoutes } from '@/lib/routes';
 import {
@@ -21,6 +22,11 @@ import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profil
 import type { CareFeedNote } from '@/types/care-feed';
 
 type ThreadNode = CareFeedNote & { children: ThreadNode[]; parentName?: string | null };
+
+function careFeedSocketUrl() {
+  const configured = process.env.NEXT_PUBLIC_SOCKET_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim();
+  return configured ? configured.replace(/\/api\/v1\/?$/, '').replace(/\/$/, '') : window.location.origin;
+}
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -388,6 +394,7 @@ export function CareFeedPageClient() {
     data: feed,
     isFetching,
     isError,
+    refetch,
   } = useGetCareFeedQuery(activeProfile?.id ?? '', {
     skip: !activeProfile?.id,
     pollingInterval: 30000,
@@ -399,6 +406,30 @@ export function CareFeedPageClient() {
   const [togglePin] = useTogglePinnedCareFeedNoteMutation();
   const [updateSettings, { isLoading: isUpdatingSettings }] = useUpdateCareFeedSettingsMutation();
   const [moderateWish] = useModerateWellWishMutation();
+
+  useEffect(() => {
+    const profileId = activeProfile?.id;
+    if (!profileId) return;
+
+    const socket = io(`${careFeedSocketUrl()}/care-circle`, {
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
+    });
+    const refreshFeed = () => void refetch();
+
+    socket.on('connect', () => socket.emit('joinProfile', { profileId }));
+    socket.on('messageReceived', refreshFeed);
+    socket.on('messageUpdated', refreshFeed);
+    socket.on('messageDeleted', refreshFeed);
+
+    return () => {
+      socket.emit('leaveProfile', { profileId });
+      socket.off('messageReceived', refreshFeed);
+      socket.off('messageUpdated', refreshFeed);
+      socket.off('messageDeleted', refreshFeed);
+      socket.disconnect();
+    };
+  }, [activeProfile?.id, refetch]);
 
   useEffect(() => {
     const previousVisit = Number(window.localStorage.getItem('wellunacare_care_feed_last_visit') ?? '0');

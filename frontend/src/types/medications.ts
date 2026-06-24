@@ -52,8 +52,12 @@ export type MedicationImportItem = {
   prescribingDoctor: string | null;
   pharmacy: string | null;
   refillDate: string | null;
+  refillsRemaining: number | null;
+  uses: string | null;
+  sideEffects: string | null;
   notes: string | null;
   needsReview: boolean;
+  isActive: boolean;
 };
 
 export type MedicationImportInput = {

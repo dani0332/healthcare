@@ -35,6 +35,7 @@ import { MobileNav } from './mobile-nav';
 import { SessionTimeoutController } from './session-timeout-controller';
 import { BrandLogo } from './brand-logo';
 import { SearchBar } from '@/components/search/search-bar';
+import { ProfileSwitcher } from './profile-switcher';
 
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview', section: 'Care' },
@@ -43,6 +44,7 @@ const navItems: NavItem[] = [
   { href: todoRoutes.list, label: 'To-Dos', hint: 'To-dos, ownership, and follow-up', section: 'Care' },
   { href: vitalRoutes.list, label: 'Health Vitals', hint: 'Trends, readings, and recent entries', section: 'Care' },
   { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads', section: 'Care' },
+  { href: profileRoutes.list, label: 'Profiles', hint: 'People, health details, and photos', section: 'Care' },
   { href: caregiverGuideRoutes.list, label: 'Caregiver Guide', hint: 'Caregiver checklist and resources', section: 'Care' },
   { href: checkinRoutes.list, label: 'Daily Check-in', hint: 'Mood, sleep, appetite, and medication notes', section: 'Wellness' },
   { href: preventiveCareRoutes.list, label: 'Preventive Care', hint: 'Screenings and due reminders', section: 'Wellness' },
@@ -218,6 +220,10 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
           </Link>
 
           <div className="mx-3 mt-2 border-t border-white/45" />
+
+          <div className="mx-3 mt-3">
+            <ProfileSwitcher />
+          </div>
 
           <div className="mt-3">
             <SidebarNav

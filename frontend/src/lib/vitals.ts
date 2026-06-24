@@ -88,13 +88,10 @@ export function getVitalErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-export function buildVitalStatCards(vitals: Vital[]) {
-  const latest = vitals[0] ?? null;
-  const flagged = vitals.filter((vital) => vital.classification && vital.classification.tone !== 'green').length;
-
+export function buildVitalStatCards(total: number, flaggedCount: number | null, latest: Vital | null) {
   return [
-    { label: 'Readings', value: String(vitals.length) },
-    { label: 'Flagged', value: String(flagged) },
+    { label: 'Readings', value: String(total) },
+    { label: 'Flagged', value: flaggedCount == null ? '-' : String(flaggedCount) },
     { label: 'Latest', value: latest?.displayValue ?? '—' },
     { label: 'Logged by', value: latest?.loggedByName ?? '—' },
   ];

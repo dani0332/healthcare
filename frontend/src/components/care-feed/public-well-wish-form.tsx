@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import Script from 'next/script';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { useSubmitWellWishMutation } from '@/store/api/careFeedApi';
@@ -8,6 +9,18 @@ import { useSubmitWellWishMutation } from '@/store/api/careFeedApi';
 type Props = {
   profileId: string;
 };
+
+type TurnstileApi = {
+  render: (container: HTMLElement, options: Record<string, unknown>) => string;
+  reset: (widgetId: string) => void;
+  remove: (widgetId: string) => void;
+};
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
 
 export function PublicWellWishForm({ profileId }: Props) {
   const [submitWellWish, { isLoading }] = useSubmitWellWishMutation();
@@ -17,8 +30,34 @@ export function PublicWellWishForm({ profileId }: Props) {
   const [website, setWebsite] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [turnstileReady, setTurnstileReady] = useState(false);
+  const captchaContainerRef = useRef<HTMLDivElement | null>(null);
+  const captchaWidgetRef = useRef<string | null>(null);
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
   const max = 500;
   const remaining = max - message.length;
+
+  useEffect(() => {
+    if (!captchaSiteKey || !turnstileReady || !window.turnstile || !captchaContainerRef.current || captchaWidgetRef.current) {
+      return;
+    }
+
+    captchaWidgetRef.current = window.turnstile.render(captchaContainerRef.current, {
+      sitekey: captchaSiteKey,
+      theme: 'light',
+      callback: (token: string) => setCaptchaToken(token),
+      'expired-callback': () => setCaptchaToken(''),
+      'error-callback': () => setCaptchaToken(''),
+    });
+
+    return () => {
+      if (captchaWidgetRef.current && window.turnstile) {
+        window.turnstile.remove(captchaWidgetRef.current);
+      }
+      captchaWidgetRef.current = null;
+    };
+  }, [captchaSiteKey, turnstileReady]);
 
   if (success) {
     return (
@@ -47,6 +86,11 @@ export function PublicWellWishForm({ profileId }: Props) {
       return;
     }
 
+    if (captchaSiteKey && !captchaToken) {
+      setError('Please complete the security check.');
+      return;
+    }
+
     try {
       await submitWellWish({
         profileId,
@@ -54,11 +98,16 @@ export function PublicWellWishForm({ profileId }: Props) {
         senderEmail: senderEmail.trim() || undefined,
         message: message.trim(),
         website: website.trim() || undefined,
+        captchaToken: captchaToken || undefined,
       }).unwrap();
 
       setSuccess(true);
       toast.success('Your message has been sent and is awaiting review.');
     } catch (submissionError) {
+      if (captchaWidgetRef.current && window.turnstile) {
+        window.turnstile.reset(captchaWidgetRef.current);
+        setCaptchaToken('');
+      }
       const nextMessage = getApiErrorMessage(submissionError, 'We could not send your message.');
       setError(nextMessage);
       toast.error(nextMessage);
@@ -66,10 +115,11 @@ export function PublicWellWishForm({ profileId }: Props) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm"
-    >
+    <>
+      {captchaSiteKey ? (
+        <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onLoad={() => setTurnstileReady(true)} />
+      ) : null}
+      <form onSubmit={handleSubmit} className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
       <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
         Send your well wishes
       </h2>
@@ -118,18 +168,21 @@ export function PublicWellWishForm({ profileId }: Props) {
           tabIndex={-1}
           autoComplete="off"
         />
+
+        {captchaSiteKey ? <div ref={captchaContainerRef} className="min-h-[65px]" aria-label="Security verification" /> : null}
       </div>
 
       <div className="mt-4">
         <button
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || Boolean(captchaSiteKey && !captchaToken)}
           className="rounded-xl bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60"
         >
           Send Well Wishes
         </button>
         {error ? <p className="mt-2 text-sm text-red-500">{error}</p> : null}
       </div>
-    </form>
+      </form>
+    </>
   );
 }

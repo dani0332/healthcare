@@ -14,7 +14,6 @@ export function mapSymptomJournalEntry(
     duration: entity.duration,
     notes: entity.notes,
     occurredAt: entity.occurredAt.toISOString(),
-    photoPath: entity.photoKey,
     photoUrl: entity.photoKey ? storageService.buildPrivateImageUrl(entity.photoKey) : null,
     loggedById: entity.loggedById,
     loggedByName: entity.loggedByName,

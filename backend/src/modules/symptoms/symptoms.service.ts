@@ -89,6 +89,10 @@ export class SymptomsService {
   ) {}
 
   async listSymptoms(ownerId: string, query: ListSymptomsQueryDto, context: SymptomsAuditContext) {
+    if (query.from && query.to && new Date(query.from) > new Date(query.to)) {
+      throw new BadRequestException('The start date must be before the end date.');
+    }
+
     const builder = this.symptomRepository
       .createQueryBuilder('symptom')
       .leftJoinAndSelect('symptom.profile', 'profile')
@@ -133,14 +137,19 @@ export class SymptomsService {
   async createSymptom(ownerId: string, dto: CreateSymptomDto, context: SymptomsAuditContext) {
     await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
 
+    const symptom = dto.symptom.trim();
+    if (!symptom) {
+      throw new BadRequestException('Please enter a symptom.');
+    }
+
     const occurredAt = new Date(dto.occurredAt);
-    if (Number.isNaN(occurredAt.getTime())) {
+    if (Number.isNaN(occurredAt.getTime()) || occurredAt.getTime() > Date.now()) {
       throw new BadRequestException('occurredAt is invalid.');
     }
 
     const entry = this.symptomRepository.create({
       profileId: dto.profileId,
-      symptom: dto.symptom.trim(),
+      symptom,
       severity: dto.severity,
       duration: normalizeOptionalText(dto.duration),
       notes: normalizeOptionalText(dto.notes),
@@ -210,7 +219,7 @@ export class SymptomsService {
 
     if (dto.occurredAt !== undefined) {
       const occurredAt = new Date(dto.occurredAt);
-      if (Number.isNaN(occurredAt.getTime())) {
+      if (Number.isNaN(occurredAt.getTime()) || occurredAt.getTime() > Date.now()) {
         throw new BadRequestException('occurredAt is invalid.');
       }
       entry.occurredAt = occurredAt;
@@ -252,7 +261,6 @@ export class SymptomsService {
     });
 
     return {
-      photoPath: entry.photoKey,
       url: photoUrl,
     };
   }

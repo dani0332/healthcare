@@ -35,14 +35,19 @@ function extractValue(vital: Vital) {
     case 'blood_pressure':
       return vital.systolic ?? null;
     case 'blood_sugar':
-      return vital.bloodSugarValue ?? null;
+      if (vital.bloodSugarValue == null) return null;
+      return vital.bloodSugarUnit === 'mmol/L' ? vital.bloodSugarValue * 18 : vital.bloodSugarValue;
     case 'weight':
-      return vital.weightValue ?? null;
+      if (vital.weightValue == null) return null;
+      return vital.weightUnit?.toLowerCase() === 'kg' ? vital.weightValue * 2.2046226218 : vital.weightValue;
     case 'spo2':
     case 'oxygen':
       return vital.oxygenSaturation ?? null;
     case 'temperature':
-      return vital.temperatureValue ?? null;
+      if (vital.temperatureValue == null) return null;
+      return vital.temperatureUnit?.toUpperCase() === 'C'
+        ? vital.temperatureValue * (9 / 5) + 32
+        : vital.temperatureValue;
     case 'heart_rate':
       return vital.heartRate ?? null;
     default:
@@ -78,7 +83,6 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
     measuredAt: point.measuredAt,
     systolic: point.systolic,
     diastolic: point.diastolic,
-    bloodSugarValue: point.bloodSugarValue,
     value: extractValue(point),
   }));
 
@@ -112,7 +116,7 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
             <ScatterChart>
               <CartesianGrid stroke="#efe7de" strokeDasharray="3 3" />
               <XAxis dataKey="label" stroke="#8b7d6d" tickLine={false} axisLine={false} />
-              <YAxis dataKey="bloodSugarValue" stroke="#8b7d6d" tickLine={false} axisLine={false} name="Blood sugar" />
+              <YAxis dataKey="value" stroke="#8b7d6d" tickLine={false} axisLine={false} name="Blood sugar (mg/dL)" />
               <Tooltip cursor={{ strokeDasharray: '3 3' }} />
               <Scatter data={data} fill="#4A7A5C" />
             </ScatterChart>

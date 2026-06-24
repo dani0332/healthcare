@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { profileRoutes } from '@/lib/routes';
-import { formatProfileSubtitle, initialsFromName, bloodTypeLabels, careSituationLabels } from '@/lib/profiles';
+import { formatProfileSubtitle, bloodTypeLabels, careSituationLabels } from '@/lib/profiles';
 import type { CareProfileSummary } from '@/types/profiles';
+import { ProfileAvatarPlaceholder } from './profile-avatar-placeholder';
 
 type Props = {
   profile: CareProfileSummary;
@@ -20,7 +21,7 @@ export function ProfileCard({ profile }: Props) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={profile.photoUrl} alt={profile.fullName} className="h-full w-full object-cover" />
           ) : (
-            initialsFromName(profile.fullName)
+            <ProfileAvatarPlaceholder />
           )}
         </div>
 

@@ -299,8 +299,12 @@ export class MedicationsService {
         prescribingDoctor: normalizeImportField(item.prescribingDoctor),
         pharmacy: normalizeImportField(item.pharmacy),
         refillDate: normalizeImportField(item.refillDate),
+        refillsRemaining: item.refillsRemaining ?? null,
+        uses: normalizeImportField(item.uses),
+        sideEffects: normalizeImportField(item.sideEffects),
         notes: normalizeImportField(item.notes),
         needsReview: item.needsReview ?? false,
+        isActive: item.isActive ?? true,
       }))
       .filter((item) => item.name);
 
@@ -320,7 +324,15 @@ export class MedicationsService {
     });
 
     const existingNames = new Set(existing.map((item) => item.name.trim().toLowerCase()));
-    const importable = rows.filter((item) => !existingNames.has(item.name.toLowerCase()));
+    const seenNames = new Set(existingNames);
+    const importable = rows.filter((item) => {
+      const normalizedName = item.name.toLowerCase();
+      if (seenNames.has(normalizedName)) {
+        return false;
+      }
+      seenNames.add(normalizedName);
+      return true;
+    });
 
     if (importable.length === 0) {
       return { imported: 0, skippedDuplicates: rows.length, firstNeedsReviewMedicationId: null };
@@ -336,11 +348,11 @@ export class MedicationsService {
           prescribingDoctor: normalizeText(item.prescribingDoctor),
           pharmacy: normalizeText(item.pharmacy),
           refillDate: normalizeText(item.refillDate),
-          refillsRemaining: null,
-          uses: null,
-          sideEffects: null,
+          refillsRemaining: item.refillsRemaining,
+          uses: normalizeText(item.uses),
+          sideEffects: normalizeText(item.sideEffects),
           notes: item.needsReview ? `[Needs review] ${item.notes}`.trim() : normalizeText(item.notes),
-          isActive: true,
+          isActive: item.isActive,
           needsReview: item.needsReview,
         }),
       ),

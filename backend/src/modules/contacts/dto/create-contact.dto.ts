@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { ContactCategory } from '../../shared/enums/domain.enums';
 
@@ -37,6 +38,7 @@ export class CreateContactDto {
   title?: string;
 
   @ApiPropertyOptional({ example: 'sarah.chen@example.com' })
+  @Transform(({ value }) => (typeof value === 'string' && value.trim() === '' ? undefined : value))
   @IsOptional()
   @IsEmail()
   @MaxLength(255)

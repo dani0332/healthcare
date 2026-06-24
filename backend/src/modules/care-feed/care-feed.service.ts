@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomBytes } from 'crypto';
 import { IsNull, MoreThanOrEqual, Repository } from 'typeorm';
@@ -13,7 +13,7 @@ import { QR_VISIBILITY_DEFAULTS } from '../qr/qr.constants';
 import { CircleMemberStatus, WellWishStatus } from '../shared/enums/domain.enums';
 import { WellWishEntity } from '../well-wishes/entities/well-wish.entity';
 import { CareFeedNoteEntity } from './entities/care-feed-note.entity';
-import { mapCareFeedNoteEntity, mapCareFeedSettings, mapWellWishEntity } from './care-feed.mapper';
+import { mapCareFeedNoteEntity, mapCareFeedSettings, mapPublicWellWishEntity, mapWellWishEntity } from './care-feed.mapper';
 import { CreateCareFeedNoteDto } from './dto/create-care-feed-note.dto';
 import { ListCareFeedQueryDto } from './dto/list-care-feed-query.dto';
 import { ListWellWishesQueryDto } from './dto/list-well-wishes-query.dto';
@@ -21,6 +21,7 @@ import { ModerateWellWishDto } from './dto/moderate-well-wish.dto';
 import { SubmitWellWishDto } from './dto/submit-well-wish.dto';
 import { UpdateCareFeedNoteDto } from './dto/update-care-feed-note.dto';
 import { UpdateCareFeedSettingsDto } from './dto/update-care-feed-settings.dto';
+import { CareFeedWebSocketGateway } from './care-feed-websocket.gateway';
 
 type CareFeedAuditContext = {
   userId: string | null;
@@ -81,6 +82,7 @@ export class CareFeedService {
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
+    private readonly websocketGateway: CareFeedWebSocketGateway,
   ) {}
 
   async getCareFeed(user: AuthSessionUser, query: ListCareFeedQueryDto, context: CareFeedAuditContext) {
@@ -168,6 +170,8 @@ export class CareFeedService {
     });
 
     const saved = await this.noteRepository.save(note);
+    const response = mapCareFeedNoteEntity(saved, access.role);
+    this.websocketGateway.broadcastNoteCreated(saved.profileId, response);
 
     await this.logAudit(context, {
       action: 'create_care_feed',
@@ -177,7 +181,7 @@ export class CareFeedService {
       metadata: { parentId: saved.parentId, depth: saved.depth },
     });
 
-    return mapCareFeedNoteEntity(saved, access.role);
+    return response;
   }
 
   async updateNote(user: AuthSessionUser, noteId: string, dto: UpdateCareFeedNoteDto, context: CareFeedAuditContext) {
@@ -207,6 +211,8 @@ export class CareFeedService {
 
     note.content = content;
     const saved = await this.noteRepository.save(note);
+    const response = mapCareFeedNoteEntity(saved);
+    this.websocketGateway.broadcastNoteUpdated(saved.profileId, response);
 
     await this.logAudit(context, {
       action: 'edit_care_feed',
@@ -215,7 +221,7 @@ export class CareFeedService {
       profileId: saved.profileId,
     });
 
-    return mapCareFeedNoteEntity(saved);
+    return response;
   }
 
   async deleteNote(user: AuthSessionUser, noteId: string, context: CareFeedAuditContext) {
@@ -234,6 +240,8 @@ export class CareFeedService {
     note.isPinned = false;
     note.content = '[This post was removed]';
     const saved = await this.noteRepository.save(note);
+    const response = mapCareFeedNoteEntity(saved);
+    this.websocketGateway.broadcastNoteDeleted(saved.profileId, response);
 
     await this.logAudit(context, {
       action: 'delete_care_feed',
@@ -242,7 +250,7 @@ export class CareFeedService {
       profileId: saved.profileId,
     });
 
-    return mapCareFeedNoteEntity(saved);
+    return response;
   }
 
   async togglePin(user: AuthSessionUser, noteId: string, context: CareFeedAuditContext) {
@@ -255,6 +263,8 @@ export class CareFeedService {
 
     note.isPinned = !note.isPinned;
     const saved = await this.noteRepository.save(note);
+    const response = mapCareFeedNoteEntity(saved);
+    this.websocketGateway.broadcastNoteUpdated(saved.profileId, response);
 
     await this.logAudit(context, {
       action: 'pin_care_feed',
@@ -264,7 +274,7 @@ export class CareFeedService {
       metadata: { isPinned: saved.isPinned },
     });
 
-    return mapCareFeedNoteEntity(saved);
+    return response;
   }
 
   async updateSettings(user: AuthSessionUser, profileId: string, dto: UpdateCareFeedSettingsDto, context: CareFeedAuditContext) {
@@ -362,7 +372,7 @@ export class CareFeedService {
       profileId: profile.id,
       firstName,
       bio: visibility.publicPageBio ?? null,
-      wishes: wishes.map((wish) => mapWellWishEntity(wish)),
+      wishes: wishes.map((wish) => mapPublicWellWishEntity(wish)),
     };
   }
 
@@ -393,6 +403,20 @@ export class CareFeedService {
       throw new BadRequestException('Well-wishes page is not enabled.');
     }
 
+    const ipAddress = normalizeText(context.ipAddress);
+    if (ipAddress) {
+      const recentIpCount = await this.wellWishRepository.count({
+        where: {
+          profileId: dto.profileId,
+          ipAddress,
+          createdAt: MoreThanOrEqual(new Date(Date.now() - 15 * 60 * 1000)),
+        },
+      });
+      if (recentIpCount >= 5) {
+        throw new HttpException('Too many submissions. Please try again later.', HttpStatus.TOO_MANY_REQUESTS);
+      }
+    }
+
     const count = await this.wellWishRepository.count({
       where: {
         profileId: dto.profileId,
@@ -400,21 +424,65 @@ export class CareFeedService {
       },
     });
     if (count >= 10) {
-      throw new BadRequestException('Too many submissions. Please try again later.');
+      throw new HttpException('Too many submissions. Please try again later.', HttpStatus.TOO_MANY_REQUESTS);
     }
 
-    const wish = await this.wellWishRepository.save(
+    await this.verifyWellWishCaptcha(dto.captchaToken, ipAddress);
+
+    await this.wellWishRepository.save(
       this.wellWishRepository.create({
         profileId: profile.id,
         senderName,
         senderEmail,
         message,
         status: WellWishStatus.PENDING,
-        ipAddress: context.ipAddress ?? null,
+        ipAddress,
       }),
     );
 
-    return { success: true, wish: mapWellWishEntity(wish) };
+    return { success: true };
+  }
+
+  private async verifyWellWishCaptcha(token: string | undefined, remoteIp: string | null) {
+    const secret = this.env.turnstileSecretKey.trim();
+    if (!secret) {
+      if (this.env.nodeEnv === 'production') {
+        throw new ServiceUnavailableException('Message verification is not configured.');
+      }
+      return;
+    }
+
+    const responseToken = token?.trim();
+    if (!responseToken) {
+      throw new BadRequestException('Please complete the security check.');
+    }
+
+    const payload = new URLSearchParams({ secret, response: responseToken });
+    if (remoteIp) {
+      payload.set('remoteip', remoteIp);
+    }
+
+    try {
+      const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: payload,
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (!response.ok) {
+        throw new Error(`Turnstile returned ${response.status}.`);
+      }
+
+      const result = (await response.json()) as { success?: boolean };
+      if (!result.success) {
+        throw new BadRequestException('Security verification failed. Please try again.');
+      }
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
+      throw new ServiceUnavailableException('Security verification is temporarily unavailable.');
+    }
   }
 
   private async resolveProfileOwnerId(profileId: string) {
@@ -441,6 +509,7 @@ export class CareFeedService {
         profileId,
         userId,
         status: CircleMemberStatus.ACTIVE,
+        inviteAccepted: true,
       },
     });
 

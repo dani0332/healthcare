@@ -30,6 +30,11 @@ function normalizeDateOnly(value: string, field: string) {
     throw new BadRequestException(`${field} is invalid.`);
   }
 
+  const parsed = new Date(`${trimmed}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== trimmed) {
+    throw new BadRequestException(`${field} is invalid.`);
+  }
+
   return trimmed;
 }
 
@@ -39,8 +44,12 @@ function normalizeAmount(value: string | undefined | null) {
     return null;
   }
 
-  const parsed = Number.parseFloat(trimmed);
-  if (!Number.isFinite(parsed) || parsed < 0) {
+  if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) {
+    throw new BadRequestException('Please enter a valid amount, or leave it blank.');
+  }
+
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 99_999_999.99) {
     throw new BadRequestException('Please enter a valid amount, or leave it blank.');
   }
 

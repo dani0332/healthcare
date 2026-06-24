@@ -141,6 +141,8 @@ export function getEnvironment() {
     s3SecretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? '',
     s3ForcePathStyle: parseBoolean(process.env.S3_FORCE_PATH_STYLE, false),
     s3PublicBaseUrl: process.env.S3_PUBLIC_BASE_URL ?? '',
+    s3ServerSideEncryption:
+      process.env.S3_SERVER_SIDE_ENCRYPTION ?? (process.env.S3_ENDPOINT ? '' : 'AES256'),
     anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? '',
     aiModel: process.env.AI_MODEL ?? 'claude-sonnet-4-20250514',
     aiMonthlyDefaultCap: Number(process.env.AI_MONTHLY_DEFAULT_CAP ?? 50),
@@ -155,6 +157,7 @@ export function getEnvironment() {
     stripeSuccessUrl: process.env.STRIPE_SUCCESS_URL ?? '',
     stripeCancelUrl: process.env.STRIPE_CANCEL_URL ?? '',
     stripePortalReturnUrl: process.env.STRIPE_PORTAL_RETURN_URL ?? '',
+    turnstileSecretKey: process.env.TURNSTILE_SECRET_KEY ?? '',
   };
 }
 

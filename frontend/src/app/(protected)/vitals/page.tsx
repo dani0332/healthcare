@@ -21,6 +21,7 @@ export default function VitalsPage() {
   const activeProfile = useAppSelector(selectActiveProfile);
 
   const [selectedType, setSelectedType] = useState<VitalType>('blood_pressure');
+  const [trendRange, setTrendRange] = useState<'30' | '90' | 'all'>('30');
   const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVital, setEditingVital] = useState<Vital | null>(null);
@@ -32,12 +33,17 @@ export default function VitalsPage() {
 
   const resolvedProfileId = activeProfileId ?? profiles?.[0]?.id ?? undefined;
   const activeProfileName = activeProfile?.label ?? profiles?.find((profile) => profile.id === resolvedProfileId)?.fullName ?? null;
+  const trendFrom = useMemo(() => {
+    if (trendRange === 'all') return undefined;
+    return new Date(Date.now() - Number(trendRange) * 24 * 60 * 60 * 1000).toISOString();
+  }, [trendRange]);
 
   const { data: vitalsResponse, isLoading, isFetching, isError } = useGetVitalsQuery(
     resolvedProfileId
       ? {
           profileId: resolvedProfileId,
           type: selectedType,
+          ...(trendFrom ? { from: trendFrom } : {}),
           page,
           limit: 25,
         }
@@ -60,7 +66,14 @@ export default function VitalsPage() {
   );
 
   const vitals = vitalsResponse?.items ?? [];
-  const statCards = useMemo(() => buildVitalStatCards(vitals), [vitals]);
+  const statCards = useMemo(
+    () => buildVitalStatCards(
+      vitalsResponse?.total ?? 0,
+      vitalsResponse?.summary.flaggedCount ?? null,
+      trend?.summary.latestReading ?? vitals[0] ?? null,
+    ),
+    [trend?.summary.latestReading, vitals, vitalsResponse?.summary.flaggedCount, vitalsResponse?.total],
+  );
 
   useEffect(() => {
     setPage(1);
@@ -140,6 +153,21 @@ export default function VitalsPage() {
                   </button>
                 );
               })}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#efe7de] pt-4">
+              <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#8b7d6d]">Trend range</span>
+              {([['30', '30 days'], ['90', '90 days'], ['all', 'All time']] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setTrendRange(value)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    trendRange === value ? 'bg-[#1A2E22] text-white' : 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </section>
 

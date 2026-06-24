@@ -94,6 +94,7 @@ export function SymptomsPageClient() {
   const activeProfileId = useAppSelector(selectActiveProfileId);
   const activeProfile = useAppSelector(selectActiveProfile);
   const [filter, setFilter] = useState('');
+  const [viewMode, setViewMode] = useState<'table' | 'timeline'>('table');
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | null>(null);
   const [entryError, setEntryError] = useState<string | null>(null);
   const [deleteSymptom, deleteState] = useDeleteSymptomMutation();
@@ -232,6 +233,10 @@ export function SymptomsPageClient() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-full border border-[#E8E0D8] bg-white p-1" aria-label="Symptom log view">
+            <button type="button" onClick={() => setViewMode('table')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${viewMode === 'table' ? 'bg-[#1A2E22] text-white' : 'text-[#5C6D5F]'}`}>Table</button>
+            <button type="button" onClick={() => setViewMode('timeline')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${viewMode === 'timeline' ? 'bg-[#1A2E22] text-white' : 'text-[#5C6D5F]'}`}>Timeline</button>
+          </div>
           <label className="text-sm font-medium text-[#2d4a38]" htmlFor="symptoms-filter">
             Filter
           </label>
@@ -288,7 +293,7 @@ export function SymptomsPageClient() {
         <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 text-sm text-[#5C6D5F] shadow-sm">
           No symptom entries match this filter yet.
         </section>
-      ) : (
+      ) : viewMode === 'table' ? (
         <div className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
           <div className="overflow-x-auto"><table className="w-full min-w-[940px] text-left text-sm">
             <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]"><tr><th className="px-5 py-3">Date and time</th><th className="px-4 py-3">Symptom</th><th className="px-4 py-3">Severity</th><th className="px-4 py-3">Duration</th><th className="px-4 py-3">Notes</th><th className="px-4 py-3">Photo</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
@@ -297,56 +302,39 @@ export function SymptomsPageClient() {
               return <tr key={entry.id} className="align-top hover:bg-[#FDF8F4]"><td className="whitespace-nowrap px-5 py-4 text-[#5C6D5F]">{formatWhen(entry.occurredAt)}</td><td className="px-4 py-4 font-semibold text-[#1A2E22]">{entry.symptom}</td><td className="px-4 py-4"><span className="rounded-full px-3 py-1 text-xs font-bold text-white" style={severityStyle(entry.severity)}>{entry.severity ?? 0}/10</span></td><td className="px-4 py-4 text-[#5C6D5F]">{entry.duration || '-'}</td><td className="max-w-[280px] px-4 py-4 text-[#5C6D5F]">{entry.notes || '-'}</td><td className="px-4 py-4 text-[#5C6D5F]">{photoUrl ? 'Available' : '-'}</td><td className="px-5 py-4"><TableActionsMenu label={`Actions for ${entry.symptom}`} items={[...(photoUrl ? [{ label: 'View photo', onSelect: () => setSelectedPhotoUrl(photoUrl) }] : []), { label: 'Delete', onSelect: () => handleDelete(entry.id), disabled: deleteState.isLoading, destructive: true }]} /></td></tr>;
             })}</tbody>
           </table></div>
-          <div className="hidden">
+        </div>
+      ) : (
+        <div className="space-y-8">
           {filteredGroups.map((group) => (
-            <section key={group.ymd} className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
+            <section key={group.ymd}>
               <h2 className="font-display text-lg text-[#1A2E22]">{group.dateLabel}</h2>
-              <ul className="mt-4 space-y-4">
+              <ol className="relative mt-4 ml-2 border-l-2 border-[#CFE2D5] pl-6">
                 {group.items.map((entry) => {
-                  const hasPhoto = Boolean(entry.photoPath?.trim());
                   const photoUrl = entry.photoUrl ?? null;
-                  const photoUnavailable = hasPhoto && !photoUrl;
-
                   return (
-                    <li key={entry.id} className="flex flex-wrap gap-3 border-b border-[#F3EEE8] pb-4 last:border-0">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-base font-semibold text-[#1A2E22]">{entry.symptom}</p>
-                        <p className="mt-1 text-xs text-[#8A9A8D]">{formatWhen(entry.occurredAt)}</p>
-                        {entry.duration?.trim() ? <p className="mt-1 text-sm text-[#5C6D5F]">Duration: {entry.duration}</p> : null}
-                        {entry.notes?.trim() ? <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">{entry.notes}</p> : null}
-
-                        {hasPhoto ? (
-                          <div className="mt-2">
-                            {photoUnavailable ? (
-                              <p className="text-xs text-[#5C6D5F]/60">Photo unavailable</p>
-                            ) : photoUrl ? (
-                              <button type="button" onClick={() => setSelectedPhotoUrl(photoUrl)} className="mt-2 block w-full max-w-full text-left">
-                                <img src={photoUrl} alt="Symptom attachment" className="max-h-40 w-full rounded-lg object-cover" />
-                              </button>
-                            ) : null}
+                    <li key={entry.id} className="relative pb-6 last:pb-0">
+                      <span className="absolute -left-[31px] top-2 size-3 rounded-full border-2 border-white bg-[#7BAE8A] shadow" aria-hidden />
+                      <div className="rounded-xl border border-[#E8E0D8] bg-white px-5 py-4 shadow-sm">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <p className="font-semibold text-[#1A2E22]">{entry.symptom}</p>
+                            <p className="mt-1 text-xs text-[#8A9A8D]">{formatWhen(entry.occurredAt)}</p>
                           </div>
-                        ) : null}
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-full px-3 py-1 text-xs font-bold text-white" style={severityStyle(entry.severity)}>{entry.severity ?? 0}/10</span>
+                            <TableActionsMenu label={`Actions for ${entry.symptom}`} items={[...(photoUrl ? [{ label: 'View photo', onSelect: () => setSelectedPhotoUrl(photoUrl) }] : []), { label: 'Delete', onSelect: () => handleDelete(entry.id), disabled: deleteState.isLoading, destructive: true }]} />
+                          </div>
+                        </div>
+                        {entry.duration ? <p className="mt-2 text-sm text-[#5C6D5F]"><span className="font-medium text-[#2D4A38]">Duration:</span> {entry.duration}</p> : null}
+                        {entry.notes ? <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">{entry.notes}</p> : null}
+                        {photoUrl ? <button type="button" onClick={() => setSelectedPhotoUrl(photoUrl)} className="mt-3 text-sm font-semibold text-[#45785A] hover:underline">View attached photo</button> : null}
                       </div>
-
-                      <span className="h-fit rounded-full px-3 py-1 text-xs font-bold text-white" style={severityStyle(entry.severity)}>
-                        {entry.severity ?? 0}/10
-                      </span>
-
-                      <button
-                        type="button"
-                        disabled={deleteState.isLoading}
-                        onClick={() => handleDelete(entry.id)}
-                        className="h-fit text-sm font-semibold text-[#c45c4a] hover:underline disabled:opacity-50"
-                      >
-                        Delete
-                      </button>
                     </li>
                   );
                 })}
-              </ul>
+              </ol>
             </section>
           ))}
-          </div>
         </div>
       )}
     </main>

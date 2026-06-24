@@ -25,6 +25,8 @@ export type PendingWellWishResponse = {
   createdAt: string;
 };
 
+export type PublicWellWishResponse = Omit<PendingWellWishResponse, 'senderEmail'>;
+
 export type CareFeedSettingsResponse = {
   wellWishesEnabled: boolean;
   publicSlug: string | null;
@@ -53,6 +55,15 @@ export function mapWellWishEntity(entity: WellWishEntity): PendingWellWishRespon
     id: entity.id,
     senderName: entity.senderName,
     senderEmail: entity.senderEmail,
+    message: entity.message,
+    createdAt: entity.createdAt.toISOString(),
+  };
+}
+
+export function mapPublicWellWishEntity(entity: WellWishEntity): PublicWellWishResponse {
+  return {
+    id: entity.id,
+    senderName: entity.senderName,
     message: entity.message,
     createdAt: entity.createdAt.toISOString(),
   };

@@ -13,7 +13,6 @@ export type CareDocument = {
   name: string;
   description: string | null;
   category: DocumentCategory;
-  filePath: string;
   fileType: string | null;
   fileSize: number | null;
   uploadedBy: string | null;

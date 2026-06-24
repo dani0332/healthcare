@@ -42,6 +42,12 @@ function formatDate(value: string | null) {
   });
 }
 
+function localDateInput(dayOffset = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() + dayOffset);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabProps) {
   const [completePreventiveCare] = useCompletePreventiveCareMutation();
   const [createPreventiveCare] = useCreatePreventiveCareMutation();
@@ -274,11 +280,11 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
 
   const needsAttention = items.filter((item) => {
     const status = getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil);
-    return status === 'overdue' || status === 'due-soon';
+    return status === 'overdue' || status === 'due-soon' || status === 'unknown';
   });
   const upToDate = items.filter((item) => {
     const status = getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil);
-    return status !== 'overdue' && status !== 'due-soon';
+    return status === 'up-to-date';
   });
 
   return (
@@ -403,7 +409,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
           <p className="mt-1 text-sm text-[#5C6D5F]">{selectedItem.careType}</p>
           <div className="mt-5">
             <label className={labelClass} htmlFor="done-date">Date completed</label>
-            <input id="done-date" type="date" value={doneDate} onChange={(event) => setDoneDate(event.target.value)} className={inputClass} />
+            <input id="done-date" type="date" max={localDateInput()} value={doneDate} onChange={(event) => setDoneDate(event.target.value)} className={inputClass} />
           </div>
           {error ? <p className="mt-3 rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p> : null}
           <div className="mt-6 flex justify-end gap-3">
@@ -419,7 +425,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
           <p className="mt-1 text-sm text-[#5C6D5F]">When should we remind you about {selectedItem.careType}?</p>
           <div className="mt-5">
             <label className={labelClass} htmlFor="snooze-date">Remind me on</label>
-            <input id="snooze-date" type="date" value={snoozeDate} onChange={(event) => setSnoozeDate(event.target.value)} className={inputClass} />
+            <input id="snooze-date" type="date" min={localDateInput(1)} value={snoozeDate} onChange={(event) => setSnoozeDate(event.target.value)} className={inputClass} />
           </div>
           {error ? <p className="mt-3 rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p> : null}
           <div className="mt-6 flex justify-end gap-3">
@@ -443,7 +449,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
             </div>
             <div>
               <label className={labelClass} htmlFor="edit-last-done">Last completed date</label>
-              <input id="edit-last-done" type="date" value={editLastDone} onChange={(event) => setEditLastDone(event.target.value)} className={inputClass} />
+              <input id="edit-last-done" type="date" max={localDateInput()} value={editLastDone} onChange={(event) => setEditLastDone(event.target.value)} className={inputClass} />
             </div>
             <div>
               <label className={labelClass} htmlFor="edit-provider-name">Provider name</label>

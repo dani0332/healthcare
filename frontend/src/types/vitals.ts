@@ -50,6 +50,9 @@ export type VitalsListResponse = {
   page: number;
   limit: number;
   hasMore: boolean;
+  summary: {
+    flaggedCount: number | null;
+  };
 };
 
 export type VitalTrendDirection = 'rising' | 'falling' | 'steady' | null;

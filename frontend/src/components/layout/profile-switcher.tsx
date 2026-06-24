@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { profileRoutes } from '@/lib/routes';
-import { formatProfileSubtitle, initialsFromName, profileRelationshipLabels } from '@/lib/profiles';
+import { formatProfileSubtitle, profileRelationshipLabels } from '@/lib/profiles';
+import { ProfileAvatarPlaceholder } from '@/components/profiles/profile-avatar-placeholder';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
@@ -130,7 +131,7 @@ export function ProfileSwitcher() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={activeProfile.photoUrl} alt={activeProfile.label} className="h-full w-full object-cover" />
               ) : (
-                initialsFromName(activeProfile.label)
+                <ProfileAvatarPlaceholder />
               )}
             </div>
             <div className="min-w-0 flex-1">
