@@ -10,7 +10,6 @@ export type CircleMember = {
   fullName: string;
   role: CircleMemberRole;
   status: CircleMemberStatus;
-  inviteToken: string | null;
   inviteExpiresAt: string | null;
   inviteAccepted: boolean;
   inviteAcceptedAt: string | null;

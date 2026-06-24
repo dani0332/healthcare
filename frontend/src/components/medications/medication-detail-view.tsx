@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { formatDisplayDate } from '@/lib/date';
 import { formatMedicationSchedule, getMedicationErrorMessage } from '@/lib/medications';
-import { medicationRoutes } from '@/lib/routes';
+import { medicationRoutes, profileRoutes } from '@/lib/routes';
+import { buildGoodRxEstimateUrl } from '@/lib/goodrx';
 import { useDeleteMedicationMutation, useUpdateMedicationStatusMutation } from '@/store/api/medicationsApi';
 import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
+import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import type { Medication } from '@/types/medications';
 import { MedicationInteractionChecker } from './medication-interaction-checker';
 import { MedicationRefillPanel } from './medication-refill-panel';
@@ -22,6 +24,8 @@ export function MedicationDetailView({ medication }: Props) {
   const [deleteMedication, deleteState] = useDeleteMedicationMutation();
   const [updateStatus, statusState] = useUpdateMedicationStatusMutation();
   const { data: activeMedications = [] } = useGetMedicationsQuery({ profileId: medication.profileId, isActive: true });
+  const { data: profiles = [] } = useGetProfilesQuery();
+  const zipCode = profiles.find((profile) => profile.id === medication.profileId)?.zipCode?.trim() || null;
 
   async function handleDeleteMedication() {
     if (!window.confirm('Delete this medication? This action cannot be undone.')) {
@@ -84,6 +88,15 @@ export function MedicationDetailView({ medication }: Props) {
           </div>
 
           <div className="flex flex-wrap gap-2">
+            {zipCode ? (
+              <a href={buildGoodRxEstimateUrl(medication.name, zipCode)} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]">
+                View GoodRx estimate
+              </a>
+            ) : (
+              <Link href={profileRoutes.edit(medication.profileId)} className="rounded-full border border-[#F2A97E] bg-white px-4 py-2.5 text-sm font-semibold text-[#B06A2A] transition hover:bg-[#FDF3EC]">
+                Add ZIP for local prices
+              </Link>
+            )}
             <button
               type="button"
               onClick={handleToggleStatus}

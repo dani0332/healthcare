@@ -59,6 +59,16 @@ export const circleApi = createApi({
         { type: 'Circle', id: arg.memberId },
       ],
     }),
+    resendCircleInvite: builder.mutation<CircleMember, { memberId: string; profileId: string }>({
+      query: ({ memberId }) => ({
+        url: `/circle/members/${encodeURIComponent(memberId)}/resend-invite`,
+        method: 'POST',
+      }),
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'Circle', id: `LIST:${arg.profileId}` },
+        { type: 'Circle', id: arg.memberId },
+      ],
+    }),
     acceptCircleInvite: builder.mutation<AcceptCircleInviteResponse, AcceptCircleInviteInput>({
       query: (body) => ({
         url: '/circle/accept-invite',
@@ -74,5 +84,6 @@ export const {
   useDeleteCircleMemberMutation,
   useGetCircleMembersQuery,
   useInviteCircleMemberMutation,
+  useResendCircleInviteMutation,
   useUpdateCircleMemberMutation,
 } = circleApi;

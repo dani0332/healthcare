@@ -8,6 +8,7 @@ import { appointmentRoutes } from '@/lib/routes';
 import { useDeleteAppointmentMutation, useUpdateAppointmentMutation } from '@/store/api/appointmentsApi';
 import type { Appointment, AppointmentStatus } from '@/types/appointments';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
+import { downloadAppointmentsCalendar } from '@/lib/calendar';
 
 type Props = { appointments: Appointment[] };
 type StatusFilter = 'all' | AppointmentStatus;
@@ -108,7 +109,7 @@ export function AppointmentsTable({ appointments }: Props) {
                         {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                       </select>
                     </td>
-                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={[{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Edit', href: appointmentRoutes.edit(appointment.id) }, { label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }]} /></td>
+                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={[{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, { label: 'Edit', href: appointmentRoutes.edit(appointment.id) }, { label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }]} /></td>
                   </tr>
                 );
               })}

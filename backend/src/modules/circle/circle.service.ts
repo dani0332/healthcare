@@ -50,18 +50,10 @@ export class CircleService {
   ) {}
 
   async listMembers(ownerId: string, profileId: string, context: CircleAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+    await this.profilesService.requireAccessibleProfileEntity(ownerId, profileId);
 
     const members = await this.circleRepository.find({
-      where: {
-        profileId,
-        profile: {
-          ownerId,
-        },
-      },
-      relations: {
-        profile: true,
-      },
+      where: { profileId },
       order: {
         createdAt: 'ASC',
       },
@@ -180,6 +172,48 @@ export class CircleService {
       metadata: {
         role: saved.role,
         status: saved.status,
+      },
+    });
+
+    return mapCareCircleMemberEntity(saved);
+  }
+
+  async resendInvite(user: AuthSessionUser, memberId: string, context: CircleAuditContext) {
+    const member = await this.requireOwnedMember(user.id, memberId);
+
+    if (member.status === CircleMemberStatus.ACTIVE && member.inviteAccepted) {
+      throw new BadRequestException('This person has already accepted the invitation.');
+    }
+
+    member.userId = null;
+    member.status = CircleMemberStatus.PENDING;
+    member.inviteAccepted = false;
+    member.inviteAcceptedAt = null;
+    const inviteToken = randomBytes(32).toString('hex');
+    const inviteExpiresAt = inviteExpiryDate();
+    member.inviteToken = inviteToken;
+    member.inviteExpiresAt = inviteExpiresAt;
+
+    const saved = await this.circleRepository.save(member);
+    const inviteUrl = `${this.env.frontendUrl}/accept-invite?token=${encodeURIComponent(inviteToken)}`;
+
+    await this.emailService.sendCareCircleInviteEmail({
+      to: saved.email,
+      inviteeName: saved.fullName,
+      inviterName: user.fullName?.trim() || user.email,
+      elderName: saved.profile.fullName,
+      role: saved.role,
+      inviteUrl,
+    });
+
+    await this.logAudit(context, {
+      action: 'resend_circle_invite',
+      resourceType: 'circle_member',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: {
+        email: saved.email,
+        inviteExpiresAt: inviteExpiresAt.toISOString(),
       },
     });
 

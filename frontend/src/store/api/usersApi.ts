@@ -78,12 +78,16 @@ export const usersApi = createApi({
       query: () => ({ url: '/users/me/deletion', method: 'DELETE' }),
       invalidatesTags: ['UserPreferences'],
     }),
+    exportMyData: builder.mutation<Record<string, unknown>, void>({
+      query: () => ({ url: '/users/me/export', method: 'GET' }),
+    }),
   }),
 });
 
 export const {
   useCancelAccountDeletionMutation,
   useGetAccountDeletionStatusQuery,
+  useExportMyDataMutation,
   useGetMeQuery,
   useGetUserPreferencesQuery,
   useScheduleAccountDeletionMutation,

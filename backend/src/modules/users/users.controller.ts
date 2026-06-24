@@ -67,6 +67,23 @@ export class UsersController {
     return this.usersService.getDeletionStatus(user.id);
   }
 
+  @Get('me/export')
+  @UseGuards(AuthGuard('jwt'))
+  async exportMyData(@CurrentUser() user: AuthSessionUser, @Req() request: Request) {
+    const result = await this.usersService.exportMyData(user.id);
+    await this.auditService.record({
+      userId: user.id,
+      userEmail: user.email,
+      userName: user.fullName,
+      action: 'account_data_exported',
+      resourceType: 'account',
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+      metadata: { format: 'json', profileCount: result.profiles.length },
+    });
+    return result;
+  }
+
   @Post('me/deletion')
   @UseGuards(AuthGuard('jwt'))
   async scheduleDeletion(

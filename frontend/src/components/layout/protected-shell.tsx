@@ -215,7 +215,6 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
               <path d="M8 8h3v3H8zM13 8h3M13 12h3M8 16h8" />
             </svg>
             <span className="text-sm font-semibold">Emergency Card</span>
-            <span className="ml-auto rounded-full bg-[#F2A97E]/20 px-1.5 py-0.5 text-[10px] font-semibold">QR</span>
           </Link>
 
           <div className="mx-3 mt-2 border-t border-white/45" />

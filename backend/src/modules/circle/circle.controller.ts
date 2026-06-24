@@ -54,6 +54,17 @@ export class CircleController {
     });
   }
 
+  @Post('members/:id/resend-invite')
+  resendInvite(@CurrentUser() user: AuthSessionUser, @Param('id') memberId: string, @Req() request: Request) {
+    return this.circleService.resendInvite(user, memberId, {
+      userId: user.id,
+      userEmail: user.email,
+      userFullName: user.fullName,
+      ipAddress: request.ip ?? null,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
   @Delete('members/:id')
   deleteMember(@CurrentUser() user: AuthSessionUser, @Param('id') memberId: string, @Req() request: Request) {
     return this.circleService.deleteMember(user.id, memberId, {

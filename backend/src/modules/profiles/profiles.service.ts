@@ -4,9 +4,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
-import { CareProfileGender, CareProfileRelationship, CareSituation, BloodType } from '../shared/enums/domain.enums';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
+import { DocumentEntity } from '../documents/entities/document.entity';
+import { SymptomJournalEntryEntity } from '../symptoms/entities/symptom-journal-entry.entity';
+import {
+  BloodType,
+  CareProfileGender,
+  CareProfileRelationship,
+  CareSituation,
+  CircleMemberStatus,
+} from '../shared/enums/domain.enums';
 import { S3StorageService } from '../storage/storage.service';
 import { CareProfileEntity } from './entities/care-profile.entity';
 import { CreateCareProfileDto } from './dto/create-care-profile.dto';
@@ -37,6 +46,12 @@ export class ProfilesService {
   constructor(
     @InjectRepository(CareProfileEntity)
     private readonly profileRepository: Repository<CareProfileEntity>,
+    @InjectRepository(CareCircleMemberEntity)
+    private readonly circleRepository: Repository<CareCircleMemberEntity>,
+    @InjectRepository(DocumentEntity)
+    private readonly documentRepository: Repository<DocumentEntity>,
+    @InjectRepository(SymptomJournalEntryEntity)
+    private readonly symptomRepository: Repository<SymptomJournalEntryEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly photoStorage: S3StorageService,
@@ -44,8 +59,21 @@ export class ProfilesService {
   ) {}
 
   async listProfiles(ownerId: string, context: ProfileAuditContext, fallbackName?: string | null): Promise<CareProfileResponse[]> {
+    const memberships = await this.circleRepository.find({
+      where: {
+        userId: ownerId,
+        status: CircleMemberStatus.ACTIVE,
+        inviteAccepted: true,
+      },
+      select: { profileId: true },
+    });
+    const sharedProfileIds = Array.from(new Set(memberships.map((membership) => membership.profileId)));
+
     let profiles = await this.profileRepository.find({
-      where: { ownerId, deletedAt: IsNull() },
+      where: [
+        { ownerId, deletedAt: IsNull() },
+        ...(sharedProfileIds.length > 0 ? [{ id: In(sharedProfileIds), deletedAt: IsNull() }] : []),
+      ],
       order: {
         isSelf: 'DESC',
         createdAt: 'DESC',
@@ -99,7 +127,7 @@ export class ProfilesService {
   }
 
   async getProfile(ownerId: string, profileId: string, context: ProfileAuditContext): Promise<CareProfileResponse> {
-    const profile = await this.requireOwnedProfile(ownerId, profileId);
+    const profile = await this.requireAccessibleProfile(ownerId, profileId);
     await this.logAudit(context, {
       action: 'view_profile',
       resourceType: 'care_profile',
@@ -264,18 +292,30 @@ export class ProfilesService {
 
   async deleteProfile(ownerId: string, profileId: string, context: ProfileAuditContext) {
     const profile = await this.requireOwnedProfile(ownerId, profileId);
+    const deletedProfileId = profile.id;
+    const deletedProfileName = profile.fullName;
 
-    if (profile.photoKey) {
-      await this.photoStorage.destroyImage(profile.photoKey);
-    }
+    const [documents, symptoms] = await Promise.all([
+      this.documentRepository.find({ where: { profileId }, withDeleted: true }),
+      this.symptomRepository.find({ where: { profileId }, withDeleted: true }),
+    ]);
+    const objectKeys = Array.from(new Set([
+      profile.photoKey,
+      ...documents.map((document) => document.filePath),
+      ...symptoms.map((symptom) => symptom.photoKey),
+    ].filter((key): key is string => Boolean(key?.trim()))));
 
-    await this.profileRepository.softDelete(profile.id);
+    await Promise.all(objectKeys.map((key) => this.photoStorage.destroyRawFile(key)));
+    await this.profileRepository.remove(profile);
 
     await this.logAudit(context, {
       action: 'delete_profile',
       resourceType: 'care_profile',
-      resourceId: profile.id,
-      profileId: profile.id,
+      resourceId: deletedProfileId,
+      metadata: {
+        fullName: deletedProfileName,
+        deletedStorageObjects: objectKeys.length,
+      },
     });
 
     return { message: 'Care profile deleted successfully.' };
@@ -335,6 +375,40 @@ export class ProfilesService {
 
   async requireOwnedProfileEntity(ownerId: string, profileId: string) {
     return this.requireOwnedProfile(ownerId, profileId);
+  }
+
+  async requireAccessibleProfileEntity(userId: string, profileId: string) {
+    return this.requireAccessibleProfile(userId, profileId);
+  }
+
+  private async requireAccessibleProfile(userId: string, profileId: string) {
+    const profile = await this.profileRepository.findOne({
+      where: { id: profileId, deletedAt: IsNull() },
+    });
+
+    if (!profile) {
+      throw new NotFoundException('Care profile not found.');
+    }
+
+    if (profile.ownerId === userId) {
+      return profile;
+    }
+
+    const membership = await this.circleRepository.findOne({
+      where: {
+        profileId,
+        userId,
+        status: CircleMemberStatus.ACTIVE,
+        inviteAccepted: true,
+      },
+      select: { id: true },
+    });
+
+    if (!membership) {
+      throw new NotFoundException('Care profile not found.');
+    }
+
+    return profile;
   }
 
   private async requireOwnedProfile(ownerId: string, profileId: string) {

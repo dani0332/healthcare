@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { formatAppointmentMeta, formatAppointmentWhen, getAppointmentErrorMessage, getAppointmentTimingClasses, getAppointmentTimingLabel } from '@/lib/appointments';
 import { formatDisplayDate } from '@/lib/date';
+import { downloadAppointmentsCalendar } from '@/lib/calendar';
 import { appointmentRoutes } from '@/lib/routes';
 import { useDeleteAppointmentMutation } from '@/store/api/appointmentsApi';
 import type { Appointment } from '@/types/appointments';
@@ -71,6 +72,9 @@ export function AppointmentDetailView({ appointment }: Props) {
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => downloadAppointmentsCalendar([appointment], appointment.title)} className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]">
+              Add to calendar (.ics)
+            </button>
             <Link
               href={appointmentRoutes.edit(appointment.id)}
               className="rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
