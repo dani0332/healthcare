@@ -2,6 +2,7 @@
 
 import Papa from 'papaparse';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { medicationFrequencyOptions, getMedicationErrorMessage } from '@/lib/medications';
@@ -107,6 +108,7 @@ function toImportItem(row: DraftRow, needsReview: boolean): MedicationImportItem
 }
 
 export function MedicationImportWizard({ profileId, profileName, existingMedicationNames }: Props) {
+  const router = useRouter();
   const [method, setMethod] = useState<ImportMethod>('manual');
   const [started, setStarted] = useState(false);
   const [rows, setRows] = useState<DraftRow[]>([{ ...emptyRow }]);
@@ -148,7 +150,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
   }
 
   function removeRow(index: number) {
-    setRows((current) => (current.length === 1 ? current : current.filter((_, rowIndex) => rowIndex !== index)));
+    setRows((current) => current.filter((_, rowIndex) => rowIndex !== index));
   }
 
   function handleCsvFile(file: File) {
@@ -187,8 +189,10 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
           return;
         }
 
+        setMethod('csv');
         setRows(parsedRows);
         setStarted(true);
+        setReviewMode(true);
         if ((result.data?.length ?? 0) > MAX_IMPORT_ROWS) {
           toast.warning(`Only the first ${MAX_IMPORT_ROWS} rows can be imported at once.`);
         }
@@ -219,6 +223,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
       setImportResult(result);
       setReviewMode(false);
       toast.success('Medication import completed.');
+      router.push(`${medicationRoutes.list}?profileId=${encodeURIComponent(profileId)}`);
     } catch (error) {
       toast.error(getMedicationErrorMessage(error, 'Could not import these medications.'));
     }
@@ -281,14 +286,14 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white"
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${reviewMode ? 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#fbf8f4]' : 'bg-[#7BAE8A] text-white hover:bg-[#6A9E7A]'}`}
           >
             Upload CSV
           </button>
           <button
             type="button"
             onClick={() => setReviewMode(true)}
-            className="rounded-full border border-[#e6ddd3] px-4 py-2 text-sm font-semibold text-[#5c6d5f]"
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${reviewMode ? 'bg-[#7BAE8A] text-white shadow-sm hover:bg-[#6A9E7A]' : 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#fbf8f4]'}`}
           >
             Review import
           </button>
@@ -344,10 +349,11 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
                   <th className="px-3 py-2 text-left font-semibold text-[#1a2e22]">Pharmacy</th>
                   <th className="px-3 py-2 text-left font-semibold text-[#1a2e22]">Refills</th>
                   <th className="px-3 py-2 text-left font-semibold text-[#1a2e22]">Status</th>
+                  <th className="px-3 py-2 text-right font-semibold text-[#1a2e22]">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {reviewedRows.map((item, index) => (
+                {reviewedRows.length ? reviewedRows.map((item, index) => (
                   <tr key={`${item.row.name}-${index}`} className={index % 2 ? 'bg-[#faf9f7]' : 'bg-white'}>
                     <td className="px-3 py-2">{item.row.name || '-'}</td>
                     <td className="px-3 py-2">{item.row.dosage || '-'}</td>
@@ -358,8 +364,23 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
                     <td className="px-3 py-2">
                       <span className="rounded-full bg-[#fbf8f4] px-2.5 py-1 text-xs font-semibold text-[#5c6d5f]">{item.status}</span>
                     </td>
+                    <td className="px-3 py-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() => removeRow(index)}
+                        className="text-xs font-semibold text-[#9B4336] underline underline-offset-2 transition hover:text-[#7A3D32]"
+                      >
+                        Remove
+                      </button>
+                    </td>
                   </tr>
-                ))}
+                )) : (
+                  <tr>
+                    <td colSpan={8} className="px-3 py-8 text-center text-sm text-[#5C6D5F]">
+                      No rows ready for review. Upload a CSV or add medications manually.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

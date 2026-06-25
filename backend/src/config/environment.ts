@@ -103,6 +103,8 @@ export function getEnvironment() {
     databaseName: process.env.DATABASE_NAME ?? process.env.DB_NAME ?? '',
     databaseSsl: parseBoolean(process.env.DATABASE_SSL ?? process.env.DB_SSL, true),
     databaseLogging: parseBoolean(process.env.DATABASE_LOGGING ?? process.env.DB_LOGGING, false),
+    databaseConnectionTimeoutMs: Number(process.env.DATABASE_CONNECTION_TIMEOUT_MS ?? process.env.DB_CONNECTION_TIMEOUT_MS ?? 30000),
+    databasePoolMax: Number(process.env.DATABASE_POOL_MAX ?? process.env.DB_POOL_MAX ?? 10),
     redisUrl: process.env.REDIS_URL ?? '',
     jwtPrivateKey: readJwtKey(process.env.JWT_PRIVATE_KEY),
     jwtPublicKey: readJwtKey(process.env.JWT_PUBLIC_KEY),

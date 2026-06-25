@@ -133,6 +133,7 @@ export function UploadForm({ profileId }: Props) {
         : 'We could not upload this file. Please try again.';
       setError(message);
       setSuccessMessage(null);
+      toast.error(message);
     }
   };
 

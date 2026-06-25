@@ -21,11 +21,13 @@ export function DocumentRowActions({ documentId, profileId }: Props) {
     try {
       const result = await getDownloadUrl(documentId).unwrap();
       window.open(result.url, '_blank', 'noopener,noreferrer');
+      toast.success('Download link opened.');
     } catch (downloadError) {
       const message = downloadError && typeof downloadError === 'object' && 'message' in downloadError
         ? String(downloadError.message)
         : 'We could not create a download link. Please try again.';
       setError(message);
+      toast.error(message);
     }
   };
 
@@ -43,6 +45,7 @@ export function DocumentRowActions({ documentId, profileId }: Props) {
         ? String(deleteError.message)
         : 'We could not delete this document. Please try again.';
       setError(message);
+      toast.error(message);
     }
   };
 

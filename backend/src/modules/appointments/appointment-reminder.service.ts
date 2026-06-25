@@ -9,12 +9,16 @@ import { AppointmentEntity } from './entities/appointment.entity';
 
 const REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
 const POLL_INTERVAL_MS = 60 * 1000;
+const INITIAL_POLL_DELAY_MS = 15 * 1000;
+const FAILURE_BACKOFF_MS = 5 * 60 * 1000;
 
 @Injectable()
 export class AppointmentReminderService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AppointmentReminderService.name);
   private readonly env = getEnvironment();
   private interval: ReturnType<typeof setInterval> | null = null;
+  private initialTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastFailureAt = 0;
   private processing = false;
 
   constructor(
@@ -26,16 +30,18 @@ export class AppointmentReminderService implements OnModuleInit, OnModuleDestroy
   ) {}
 
   onModuleInit() {
-    void this.processDueReminders();
+    this.initialTimer = setTimeout(() => void this.processDueReminders(), INITIAL_POLL_DELAY_MS);
     this.interval = setInterval(() => void this.processDueReminders(), POLL_INTERVAL_MS);
   }
 
   onModuleDestroy() {
+    if (this.initialTimer) clearTimeout(this.initialTimer);
     if (this.interval) clearInterval(this.interval);
   }
 
   private async processDueReminders() {
     if (this.processing) return;
+    if (Date.now() - this.lastFailureAt < FAILURE_BACKOFF_MS) return;
     this.processing = true;
 
     try {
@@ -62,7 +68,9 @@ export class AppointmentReminderService implements OnModuleInit, OnModuleDestroy
       for (const appointment of appointments) {
         await this.sendReminder(appointment);
       }
+      this.lastFailureAt = 0;
     } catch (error) {
+      this.lastFailureAt = Date.now();
       this.logger.error('Appointment reminder processing failed.', error instanceof Error ? error.stack : String(error));
     } finally {
       this.processing = false;

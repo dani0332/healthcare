@@ -50,7 +50,6 @@ const navItems: NavItem[] = [
   { href: preventiveCareRoutes.list, label: 'Preventive Care', hint: 'Screenings and due reminders', section: 'Wellness' },
   { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Wellness' },
   { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Shared updates, notes, and replies', section: 'Wellness' },
-  { href: askRoutes.list, label: 'Ask AI', hint: 'Care questions with profile context', section: 'Wellness' },
   { href: circleRoutes.list, label: 'Care Circle', hint: 'Invites, shared access, and roles', section: 'Manage' },
   { href: contactRoutes.list, label: 'Contacts', hint: 'Providers, legal contacts, and helpers', section: 'Manage' },
   { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses', section: 'Manage' },
@@ -199,9 +198,9 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   return (
     <div className="min-h-screen bg-[#f3eee8]">
       <div className="flex min-h-screen">
-        {!hideNavigation ? <aside className="hidden h-screen w-[220px] shrink-0 flex-col border-r border-white/10 bg-[#1A2E22] lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
+        {!hideNavigation ? <aside className="hidden h-screen w-[260px] shrink-0 flex-col border-r border-white/10 bg-[#1A2E22] lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
           <div className="border-b border-white/10 px-5 py-6">
-            <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
+            <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[188px]" />
           </div>
 
           <div className="px-3 pt-7">
