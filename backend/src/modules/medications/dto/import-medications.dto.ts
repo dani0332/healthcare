@@ -11,6 +11,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  Matches,
   ValidateNested,
 } from 'class-validator';
 
@@ -41,9 +42,25 @@ export class ImportMedicationItemDto {
   pharmacy?: string | null;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(20)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Refill date must be in YYYY-MM-DD format.' })
   refillDate?: string | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(99)
+  refillsRemaining?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  uses?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  sideEffects?: string | null;
 
   @IsOptional()
   @IsString()
@@ -53,6 +70,10 @@ export class ImportMedicationItemDto {
   @IsOptional()
   @IsBoolean()
   needsReview?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 export class ImportMedicationsDto {

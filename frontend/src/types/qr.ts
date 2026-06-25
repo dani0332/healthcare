@@ -16,6 +16,7 @@ export type QrVisibility = {
 
 export type QrProfileSnapshot = {
   full_name: string;
+  age: number | null;
   date_of_birth: string | null;
   blood_type: string | null;
   medical_conditions: string[];
@@ -51,7 +52,6 @@ export type QrCardRecord = {
 };
 
 export type QrEmergencyCardRecord = {
-  profile_id: string;
   elder_name: string;
   last_updated: string;
   visibility: QrVisibility;

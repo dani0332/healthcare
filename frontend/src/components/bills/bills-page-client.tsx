@@ -5,13 +5,12 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { authRoutes, profileRoutes } from '@/lib/routes';
-import { getBillBucket, isInCalendarMonth, formatBillCurrency } from '@/lib/bills';
+import { BILL_CATEGORY_LABELS, getBillBucket, isInCalendarMonth, formatBillCurrency } from '@/lib/bills';
 import { useCreateBillMutation, useGetBillsQuery } from '@/store/api/billsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import { EmptyBills } from '@/components/empty-states/empty-bills';
-import { BillCard } from './bill-card';
 import { BillsTable } from './bills-table';
 import { BillForm } from './bill-form';
 
@@ -62,9 +61,22 @@ export function BillsPageClient() {
 
   const now = new Date();
   const overdue = bills.filter((bill) => getBillBucket(bill, now) === 'overdue');
-  const dueSoon = bills.filter((bill) => getBillBucket(bill, now) === 'dueSoon');
-  const upcoming = bills.filter((bill) => getBillBucket(bill, now) === 'upcoming');
   const paid = bills.filter((bill) => getBillBucket(bill, now) === 'paid');
+  const categoryTotals = Object.entries(BILL_CATEGORY_LABELS)
+    .map(([category, label]) => {
+      const categoryBills = bills.filter((bill) => bill.category === category);
+      return {
+        category,
+        label,
+        count: categoryBills.length,
+        total: categoryBills.reduce((sum, bill) => sum + (bill.amount ?? 0), 0),
+        outstanding: categoryBills.reduce(
+          (sum, bill) => sum + (getBillBucket(bill, now) === 'paid' ? 0 : (bill.amount ?? 0)),
+          0,
+        ),
+      };
+    })
+    .filter((entry) => entry.count > 0);
   const totalDueThisMonth = bills.reduce((sum, bill) => {
     if (bill.status !== 'paid' && bill.amount != null && isInCalendarMonth(bill.due_date, now)) {
       return sum + bill.amount;
@@ -174,6 +186,32 @@ export function BillsPageClient() {
               </div>
             </div>
 
+            {categoryTotals.length > 0 ? (
+              <div className="mt-6 overflow-hidden rounded-xl border border-[#E8E0D8] bg-white shadow-sm">
+                <div className="border-b border-[#E8E0D8] px-5 py-4">
+                  <h2 className="font-semibold text-[#1A2E22]">Totals by category</h2>
+                  <p className="mt-1 text-xs text-[#5C6D5F]">A summary of tracked and outstanding care expenses.</p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[520px] text-left text-sm">
+                    <thead className="bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
+                      <tr><th className="px-5 py-3">Category</th><th className="px-4 py-3">Bills</th><th className="px-4 py-3">Total</th><th className="px-5 py-3">Outstanding</th></tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E8E0D8]">
+                      {categoryTotals.map((entry) => (
+                        <tr key={entry.category}>
+                          <td className="px-5 py-3 font-semibold text-[#1A2E22]">{entry.label}</td>
+                          <td className="px-4 py-3 text-[#5C6D5F]">{entry.count}</td>
+                          <td className="px-4 py-3 text-[#1A2E22]">{formatBillCurrency(entry.total)}</td>
+                          <td className="px-5 py-3 font-semibold text-[#8B4A24]">{formatBillCurrency(entry.outstanding)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
+
             <div id="add-bill" ref={formRef} className="scroll-mt-8 mt-10 rounded-xl border border-[#7BAE8A]/20 bg-white/90 p-5 shadow-sm">
               <h2 className="text-lg font-semibold text-[#1a2e22]">Add a bill</h2>
               <p className="mt-1 text-sm text-[#5c6d5f]">Amount is optional; you can still track due dates.</p>
@@ -188,48 +226,7 @@ export function BillsPageClient() {
               ) : bills.length === 0 ? (
                 <EmptyBills scrollToForm={addBillHref} />
               ) : (
-                <><BillsTable bills={bills} /><div className="hidden">
-                  {overdue.length > 0 ? (
-                    <section>
-                      <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-[#c45c4a]">Overdue</h2>
-                      <ul className="mt-3 space-y-3">
-                        {overdue.map((bill) => (
-                          <BillCard key={bill.id} bill={bill} variant="overdue" />
-                        ))}
-                      </ul>
-                    </section>
-                  ) : null}
-                  {dueSoon.length > 0 ? (
-                    <section>
-                      <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-[#F2A97E]">Due soon (next 7 days)</h2>
-                      <ul className="mt-3 space-y-3">
-                        {dueSoon.map((bill) => (
-                          <BillCard key={bill.id} bill={bill} variant="dueSoon" />
-                        ))}
-                      </ul>
-                    </section>
-                  ) : null}
-                  {upcoming.length > 0 ? (
-                    <section>
-                      <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-[#45785A]">Upcoming</h2>
-                      <ul className="mt-3 space-y-3">
-                        {upcoming.map((bill) => (
-                          <BillCard key={bill.id} bill={bill} variant="upcoming" />
-                        ))}
-                      </ul>
-                    </section>
-                  ) : null}
-                  {paid.length > 0 ? (
-                    <section>
-                      <h2 className="text-sm font-semibold uppercase tracking-[0.15em] text-[#5c6d5f]">Paid</h2>
-                      <ul className="mt-3 space-y-3">
-                        {paid.map((bill) => (
-                          <BillCard key={bill.id} bill={bill} variant="paid" />
-                        ))}
-                      </ul>
-                    </section>
-                  ) : null}
-                </div></>
+                <BillsTable bills={bills} />
               )}
             </div>
           </>

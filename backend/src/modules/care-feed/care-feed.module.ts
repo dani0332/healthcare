@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
+import { jwtConfig } from '../../config/jwt.config';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { ProfilesModule } from '../profiles/profiles.module';
@@ -24,7 +25,7 @@ import { CareFeedNoteEntity } from './entities/care-feed-note.entity';
       AuditLogEntity,
     ]),
     ProfilesModule,
-    JwtModule,
+    JwtModule.registerAsync(jwtConfig()),
   ],
   controllers: [CareFeedController],
   providers: [CareFeedService, CareFeedWebSocketGateway, CareFeedWebSocketService],

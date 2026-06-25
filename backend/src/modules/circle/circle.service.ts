@@ -70,12 +70,12 @@ export class CircleService {
   }
 
   async inviteMember(user: AuthSessionUser, dto: InviteCircleMemberDto, context: CircleAuditContext) {
-    const profile = await this.profilesService.requireOwnedProfileEntity(user.id, dto.profileId);
+    const profile = await this.requireCircleManager(user.id, dto.profileId);
     const email = normalizeEmail(dto.email);
     const fullName = normalizeName(dto.fullName);
 
     if (!fullName) {
-      throw new BadRequestException('Please enter the invitee’s full name.');
+      throw new BadRequestException("Please enter the invitee's full name.");
     }
 
     if (email === normalizeEmail(user.email)) {
@@ -135,7 +135,7 @@ export class CircleService {
   }
 
   async updateMember(ownerId: string, memberId: string, dto: UpdateCircleMemberDto, context: CircleAuditContext) {
-    const member = await this.requireOwnedMember(ownerId, memberId);
+    const member = await this.requireManageableMember(ownerId, memberId);
 
     if (!dto.role && !dto.status) {
       throw new BadRequestException('Please provide at least one change.');
@@ -179,7 +179,7 @@ export class CircleService {
   }
 
   async resendInvite(user: AuthSessionUser, memberId: string, context: CircleAuditContext) {
-    const member = await this.requireOwnedMember(user.id, memberId);
+    const member = await this.requireManageableMember(user.id, memberId);
 
     if (member.status === CircleMemberStatus.ACTIVE && member.inviteAccepted) {
       throw new BadRequestException('This person has already accepted the invitation.');
@@ -221,7 +221,7 @@ export class CircleService {
   }
 
   async deleteMember(ownerId: string, memberId: string, context: CircleAuditContext) {
-    const member = await this.requireOwnedMember(ownerId, memberId);
+    const member = await this.requireManageableMember(ownerId, memberId);
     await this.circleRepository.delete(member.id);
 
     await this.logAudit(context, {
@@ -300,12 +300,11 @@ export class CircleService {
     };
   }
 
-  private async requireOwnedMember(ownerId: string, memberId: string) {
+  private async requireManageableMember(userId: string, memberId: string) {
     const member = await this.circleRepository.findOne({
       where: {
         id: memberId,
         profile: {
-          ownerId,
           deletedAt: IsNull(),
         },
       },
@@ -318,7 +317,33 @@ export class CircleService {
       throw new NotFoundException('Care circle member not found.');
     }
 
+    await this.requireCircleManager(userId, member.profileId);
+
     return member;
+  }
+
+  private async requireCircleManager(userId: string, profileId: string) {
+    const profile = await this.profilesService.requireAccessibleProfileEntity(userId, profileId);
+    if (profile.ownerId === userId) {
+      return profile;
+    }
+
+    const adminMembership = await this.circleRepository.findOne({
+      where: {
+        profileId,
+        userId,
+        role: CircleMemberRole.ADMIN,
+        status: CircleMemberStatus.ACTIVE,
+        inviteAccepted: true,
+      },
+      select: { id: true },
+    });
+
+    if (!adminMembership) {
+      throw new NotFoundException('Care circle member not found.');
+    }
+
+    return profile;
   }
 
   private async logAudit(

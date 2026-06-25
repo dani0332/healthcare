@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { ProfilesModule } from '../profiles/profiles.module';
@@ -7,7 +7,7 @@ import { PreventiveCareService } from './preventive-care.service';
 import { PreventiveCareEntity } from './entities/preventive-care.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([PreventiveCareEntity, AuditLogEntity]), ProfilesModule],
+  imports: [TypeOrmModule.forFeature([PreventiveCareEntity, AuditLogEntity]), forwardRef(() => ProfilesModule)],
   controllers: [PreventiveCareController],
   providers: [PreventiveCareService],
   exports: [PreventiveCareService],

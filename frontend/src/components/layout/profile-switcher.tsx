@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { profileRoutes } from '@/lib/routes';
-import { formatProfileSubtitle, initialsFromName, profileRelationshipLabels } from '@/lib/profiles';
+import { formatProfileSubtitle, profileRelationshipLabels } from '@/lib/profiles';
+import { ProfileAvatarPlaceholder } from '@/components/profiles/profile-avatar-placeholder';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
@@ -92,12 +93,12 @@ export function ProfileSwitcher() {
   };
 
   return (
-    <section className="rounded-[1.35rem] border border-[#e8e0d8] bg-white/90 p-4 shadow-[0_16px_30px_rgba(26,46,34,0.06)] backdrop-blur">
+    <section className="group rounded-[1.65rem] border border-white/70 bg-white/90 p-4 shadow-[0_18px_42px_rgba(8,26,18,0.18)] backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_24px_52px_rgba(8,26,18,0.24)] focus-within:bg-white">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Active profile</p>
+        <p className="text-[11px] font-bold uppercase leading-5 tracking-[0.22em] text-[#4A7A5C]">Active profile</p>
         <Link
           href={profileRoutes.create}
-          className="rounded-full border border-dashed border-[#e6ddd3] px-3 py-1 text-[11px] font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+          className="rounded-full border border-dashed border-[#e6ddd3] bg-[#fbf8f4] px-3 py-1 text-[11px] font-semibold text-[#5c6d5f] transition hover:border-[#7BAE8A] hover:bg-[#EBF4EE] hover:text-[#4A7A5C]"
         >
           New
         </Link>
@@ -108,7 +109,7 @@ export function ProfileSwitcher() {
         <select
           value={activeProfile?.id ?? ''}
           onChange={(event) => handleSelect(event.target.value)}
-          className="w-full rounded-2xl border border-[#e6ddd3] bg-[#fbf8f4] px-4 py-3 text-sm font-medium text-[#1a2e22] outline-none transition focus:border-[#7bae8a] focus:ring-4 focus:ring-[#7bae8a]/15"
+          className="w-full rounded-2xl border border-[#e6ddd3] bg-[#fbf8f4] px-4 py-3 text-sm font-semibold text-[#1a2e22] shadow-sm outline-none transition hover:border-[#cfded4] focus:border-[#7bae8a] focus:ring-4 focus:ring-[#7bae8a]/15"
         >
           {profiles.length > 0 ? (
             profiles.map((profile) => (
@@ -123,29 +124,37 @@ export function ProfileSwitcher() {
       </label>
 
       {activeProfile ? (
-        <div className="mt-3 rounded-2xl bg-[#f4f8f5] px-4 py-3">
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#ebf4ee] font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-sm font-semibold text-[#4a7a5c]">
-              {activeProfile.photoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={activeProfile.photoUrl} alt={activeProfile.label} className="h-full w-full object-cover" />
-              ) : (
-                initialsFromName(activeProfile.label)
-              )}
+        <div className="mt-3 max-h-0 overflow-hidden opacity-0 transition-all duration-300 group-hover:max-h-44 group-hover:opacity-100 group-focus-within:max-h-44 group-focus-within:opacity-100">
+          <div className="rounded-2xl border border-[#e7efe9] bg-[#f4f8f5] px-4 py-3 shadow-inner">
+            <div className="flex items-start gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#ebf4ee] font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-sm font-semibold text-[#4a7a5c] ring-8 ring-white/45">
+                {activeProfile.photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={activeProfile.photoUrl} alt={activeProfile.label} className="h-full w-full object-cover" />
+                ) : (
+                  <ProfileAvatarPlaceholder />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-[#1a2e22]">{activeProfile.label}</p>
+                <p className="mt-1 text-xs leading-5 text-[#5c6d5f]">{activeProfile.description}</p>
+                {activeProfile.badge ? (
+                  <span className="mt-2 inline-flex rounded-full bg-[#ebf4ee] px-2.5 py-1 text-[11px] font-semibold text-[#4a7a5c]">
+                    {activeProfile.badge}
+                  </span>
+                ) : null}
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-[#1a2e22]">{activeProfile.label}</p>
-              <p className="mt-1 text-xs leading-5 text-[#5c6d5f]">{activeProfile.description}</p>
-              {activeProfile.badge ? (
-                <span className="mt-2 inline-flex rounded-full bg-[#ebf4ee] px-2.5 py-1 text-[11px] font-semibold text-[#4a7a5c]">
-                  {activeProfile.badge}
-                </span>
-              ) : null}
-            </div>
+            <Link
+              href={profileRoutes.detail(activeProfile.id)}
+              className="mt-3 inline-flex w-full justify-center rounded-full border border-[#7BAE8A]/25 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-[#4A7A5C] transition hover:border-[#7BAE8A] hover:bg-[#EBF4EE]"
+            >
+              Open profile
+            </Link>
           </div>
         </div>
       ) : (
-        <div className="mt-3 rounded-2xl bg-[#f4f8f5] px-4 py-3">
+        <div className="mt-3 rounded-2xl border border-[#e7efe9] bg-[#f4f8f5] px-4 py-3">
           <p className="text-sm leading-6 text-[#5c6d5f]">
             {isLoading || isFetching
               ? 'Loading your care profiles...'

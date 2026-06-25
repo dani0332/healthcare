@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, forwardRef, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
@@ -26,17 +26,34 @@ function normalizeOptionalText(value: string | undefined | null) {
   return trimmed ? trimmed : null;
 }
 
-function normalizeDateOnly(value: string | undefined | null, field: string) {
+function normalizeDateOnly(
+  value: string | undefined | null,
+  field: string,
+  options: { allowFuture?: boolean; requireFuture?: boolean } = {},
+) {
   if (!value) {
     return null;
   }
 
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
+  const normalized = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
     throw new BadRequestException(`${field} is invalid.`);
   }
 
-  return parsed.toISOString().slice(0, 10);
+  const parsed = new Date(`${normalized}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== normalized) {
+    throw new BadRequestException(`${field} is invalid.`);
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  if (!options.allowFuture && normalized > today) {
+    throw new BadRequestException(`${field} cannot be in the future.`);
+  }
+  if (options.requireFuture && normalized <= today) {
+    throw new BadRequestException(`${field} must be a future date.`);
+  }
+
+  return normalized;
 }
 
 function calcNextDueDate(lastCompletedDate: string | null, intervalMonths: number) {
@@ -44,8 +61,12 @@ function calcNextDueDate(lastCompletedDate: string | null, intervalMonths: numbe
     return null;
   }
 
-  const next = new Date(`${lastCompletedDate}T12:00:00`);
-  next.setMonth(next.getMonth() + intervalMonths);
+  const [year, month, day] = lastCompletedDate.split('-').map(Number);
+  const targetMonthIndex = month - 1 + intervalMonths;
+  const targetYear = year + Math.floor(targetMonthIndex / 12);
+  const targetMonth = ((targetMonthIndex % 12) + 12) % 12;
+  const lastDayOfTargetMonth = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const next = new Date(Date.UTC(targetYear, targetMonth, Math.min(day, lastDayOfTargetMonth)));
   return next.toISOString().slice(0, 10);
 }
 
@@ -89,12 +110,13 @@ export class PreventiveCareService {
     private readonly preventiveCareRepository: Repository<PreventiveCareEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
+    @Inject(forwardRef(() => ProfilesService))
     private readonly profilesService: ProfilesService,
   ) {}
 
   async listForProfile(ownerId: string, profileId: string, context: PreventiveCareAuditContext) {
     const profile = await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
-    await this.seedForProfileIfNeeded(profile.id, profile.dateOfBirth, profileSex(profile.gender));
+    await this.seedForProfile(profile.id, profile.dateOfBirth, profile.gender);
 
     const items = await this.preventiveCareRepository.find({
       where: {
@@ -247,7 +269,7 @@ export class PreventiveCareService {
 
   async snooze(ownerId: string, id: string, dto: SnoozePreventiveCareDto, context: PreventiveCareAuditContext) {
     const item = await this.requireOwnedPreventiveCare(ownerId, id);
-    item.snoozedUntil = normalizeDateOnly(dto.snoozedUntil, 'snoozedUntil');
+    item.snoozedUntil = normalizeDateOnly(dto.snoozedUntil, 'snoozedUntil', { allowFuture: true, requireFuture: true });
 
     const saved = await this.preventiveCareRepository.save(item);
     const hydrated = await this.requireOwnedPreventiveCare(ownerId, saved.id);
@@ -285,7 +307,7 @@ export class PreventiveCareService {
     return { message: 'Preventive care item removed successfully.' };
   }
 
-  private async seedForProfileIfNeeded(profileId: string, dateOfBirth: string | null, gender: CareProfileGender.MALE | CareProfileGender.FEMALE | null) {
+  async seedForProfile(profileId: string, dateOfBirth: string | null, gender: CareProfileGender | null) {
     const existing = await this.preventiveCareRepository.find({
       where: {
         profileId,
@@ -296,16 +318,17 @@ export class PreventiveCareService {
       },
     });
 
-    const seededRecords = existing.filter((item) => item.isSeeded);
-    if (seededRecords.length > 0) {
-      return;
-    }
-
     const birthDate = dateOfBirth ? new Date(`${dateOfBirth}T12:00:00`) : null;
+    const today = new Date();
     const age = birthDate
-      ? Math.floor((Date.now() - birthDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000))
+      ? today.getFullYear() - birthDate.getFullYear() - (
+          today.getMonth() < birthDate.getMonth()
+          || (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())
+            ? 1
+            : 0
+        )
       : 40;
-    const rules = getApplicablePreventiveCareRules(age, gender);
+    const rules = getApplicablePreventiveCareRules(Math.max(0, age), profileSex(gender));
     const existingTypes = new Set(existing.map((item) => item.careType.toLowerCase()));
     const rows = rules
       .filter((rule) => !existingTypes.has(rule.name.toLowerCase()))

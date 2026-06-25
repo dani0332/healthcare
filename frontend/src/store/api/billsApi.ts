@@ -44,6 +44,19 @@ export const billsApi = createApi({
       }),
       invalidatesTags: (_result, _error, arg) => [{ type: 'Bills', id: 'LIST' }, { type: 'Bills', id: arg.billId }],
     }),
+    uploadBillReceipt: builder.mutation<BillRecord, { billId: string; file: File }>({
+      query: ({ billId, file }) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        return {
+          url: `/bills/${encodeURIComponent(billId)}/receipt`,
+          method: 'POST',
+          data: formData,
+          headers: { 'Content-Type': 'multipart/form-data' },
+        };
+      },
+      invalidatesTags: (_result, _error, arg) => [{ type: 'Bills', id: 'LIST' }, { type: 'Bills', id: arg.billId }],
+    }),
     deleteBill: builder.mutation<BillDeleteResponse, string>({
       query: (billId) => ({
         url: `/bills/${encodeURIComponent(billId)}`,
@@ -60,4 +73,5 @@ export const {
   useGetBillsQuery,
   useUpdateBillMutation,
   useUpdateBillStatusMutation,
+  useUploadBillReceiptMutation,
 } = billsApi;

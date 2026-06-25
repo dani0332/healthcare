@@ -43,6 +43,18 @@ export class MedicationEntity {
   @Column({ type: 'text', nullable: true })
   notes!: string | null;
 
+  @Column({ name: 'attachment_key', type: 'varchar', length: 600, nullable: true })
+  attachmentKey!: string | null;
+
+  @Column({ name: 'attachment_filename', type: 'varchar', length: 255, nullable: true })
+  attachmentFilename!: string | null;
+
+  @Column({ name: 'attachment_mime_type', type: 'varchar', length: 120, nullable: true })
+  attachmentMimeType!: string | null;
+
+  @Column({ name: 'attachment_size', type: 'bigint', nullable: true })
+  attachmentSize!: string | null;
+
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive!: boolean;
 

@@ -35,6 +35,7 @@ import { MobileNav } from './mobile-nav';
 import { SessionTimeoutController } from './session-timeout-controller';
 import { BrandLogo } from './brand-logo';
 import { SearchBar } from '@/components/search/search-bar';
+import { ProfileSwitcher } from './profile-switcher';
 
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview', section: 'Care' },
@@ -43,12 +44,12 @@ const navItems: NavItem[] = [
   { href: todoRoutes.list, label: 'To-Dos', hint: 'To-dos, ownership, and follow-up', section: 'Care' },
   { href: vitalRoutes.list, label: 'Health Vitals', hint: 'Trends, readings, and recent entries', section: 'Care' },
   { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads', section: 'Care' },
+  { href: profileRoutes.list, label: 'Profiles', hint: 'People, health details, and photos', section: 'Care' },
   { href: caregiverGuideRoutes.list, label: 'Caregiver Guide', hint: 'Caregiver checklist and resources', section: 'Care' },
   { href: checkinRoutes.list, label: 'Daily Check-in', hint: 'Mood, sleep, appetite, and medication notes', section: 'Wellness' },
   { href: preventiveCareRoutes.list, label: 'Preventive Care', hint: 'Screenings and due reminders', section: 'Wellness' },
   { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Wellness' },
   { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Shared updates, notes, and replies', section: 'Wellness' },
-  { href: askRoutes.list, label: 'Ask AI', hint: 'Care questions with profile context', section: 'Wellness' },
   { href: circleRoutes.list, label: 'Care Circle', hint: 'Invites, shared access, and roles', section: 'Manage' },
   { href: contactRoutes.list, label: 'Contacts', hint: 'Providers, legal contacts, and helpers', section: 'Manage' },
   { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses', section: 'Manage' },
@@ -197,9 +198,9 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   return (
     <div className="min-h-screen bg-[#f3eee8]">
       <div className="flex min-h-screen">
-        {!hideNavigation ? <aside className="hidden h-screen w-[220px] shrink-0 flex-col border-r border-white/10 bg-[#1A2E22] lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
+        {!hideNavigation ? <aside className="hidden h-screen w-[260px] shrink-0 flex-col border-r border-white/10 bg-[#1A2E22] lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
           <div className="border-b border-white/10 px-5 py-6">
-            <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
+            <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[188px]" />
           </div>
 
           <div className="px-3 pt-7">
@@ -218,6 +219,10 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
           </Link>
 
           <div className="mx-3 mt-2 border-t border-white/45" />
+
+          <div className="mx-3 mt-3">
+            <ProfileSwitcher />
+          </div>
 
           <div className="mt-3">
             <SidebarNav

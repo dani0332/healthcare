@@ -74,7 +74,7 @@ export function hasAnyQrPreviewSection(record: Pick<QrEmergencyCardRecord, 'prof
     (visibility.show_emergency_contact_phone && Boolean(profile.emergency_contact_phone));
 
   return Boolean(
-    (visibility.show_age && calculateAge(profile.date_of_birth) !== null) ||
+    (visibility.show_age && (profile.age ?? calculateAge(profile.date_of_birth)) !== null) ||
       (visibility.show_date_of_birth && profile.date_of_birth) ||
       (visibility.show_blood_type && profile.blood_type) ||
       (visibility.show_medical_conditions && profile.medical_conditions.length > 0) ||

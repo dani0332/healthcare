@@ -73,7 +73,7 @@ export function BillForm({ profileId, isSaving = false, onSubmit }: BillFormProp
           <label className={labelClass} htmlFor="bill-amount">
             Amount (optional)
           </label>
-          <input id="bill-amount" type="number" inputMode="decimal" step="0.01" min={0} value={amount} onChange={(event) => setAmount(event.target.value)} className={fieldClass} placeholder="0.00" />
+          <input id="bill-amount" type="number" inputMode="decimal" step="0.01" min={0} max={99999999.99} value={amount} onChange={(event) => setAmount(event.target.value)} className={fieldClass} placeholder="0.00" />
         </div>
       </div>
 

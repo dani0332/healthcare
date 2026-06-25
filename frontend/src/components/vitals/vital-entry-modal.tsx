@@ -207,6 +207,7 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
               <input
                 id="vital-measured-at"
                 type="datetime-local"
+                max={toDateTimeLocalValue()}
                 value={state.measuredAt}
                 onChange={(event) => setField('measuredAt', event.target.value)}
                 className={inputClass}

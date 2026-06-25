@@ -1,6 +1,10 @@
+import { S3StorageService } from '../storage/storage.service';
 import { MedicationEntity } from './entities/medication.entity';
 
-export function mapMedicationEntity(entity: MedicationEntity & { profile?: { fullName?: string | null } | null }) {
+export function mapMedicationEntity(
+  entity: MedicationEntity & { profile?: { fullName?: string | null } | null },
+  storageService?: S3StorageService,
+) {
   return {
     id: entity.id,
     profileId: entity.profileId,
@@ -15,6 +19,10 @@ export function mapMedicationEntity(entity: MedicationEntity & { profile?: { ful
     uses: entity.uses,
     sideEffects: entity.sideEffects,
     notes: entity.notes,
+    attachmentName: entity.attachmentFilename,
+    attachmentMimeType: entity.attachmentMimeType,
+    attachmentSize: entity.attachmentSize ? Number(entity.attachmentSize) : null,
+    attachmentUrl: entity.attachmentKey && storageService?.isConfigured() ? storageService.buildPrivateImageUrl(entity.attachmentKey) : null,
     isActive: entity.isActive,
     needsReview: entity.needsReview,
     createdAt: entity.createdAt,

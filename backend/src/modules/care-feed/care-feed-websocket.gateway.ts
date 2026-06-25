@@ -12,15 +12,15 @@ import {
 import { Injectable, Logger, BadRequestException, UseFilters, UsePipes, ValidationPipe } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
-import { CareFeedService } from './care-feed.service';
 import { CareFeedWebSocketService } from './care-feed-websocket.service';
+import { AUTH_ACCESS_COOKIE } from '../auth/auth.constants';
 import {
   CreateCareFeedNoteWebSocketDto,
   UpdateCareFeedNoteWebSocketDto,
   DeleteCareFeedNoteWebSocketDto,
   TypingIndicatorDto,
 } from './dto/websocket.dto';
-import { AuthSessionUser } from '../auth/auth.types';
+import { AuthSessionUser, AuthTokenPayload } from '../auth/auth.types';
 
 /**
  * Custom WebSocket Exception Filter for proper error handling
@@ -71,7 +71,6 @@ export class CareFeedWebSocketGateway implements OnGatewayInit, OnGatewayConnect
 
   constructor(
     private readonly jwtService: JwtService,
-    private readonly careFeedService: CareFeedService,
     private readonly careFeedWebSocketService: CareFeedWebSocketService,
   ) {}
 
@@ -88,19 +87,58 @@ export class CareFeedWebSocketGateway implements OnGatewayInit, OnGatewayConnect
    */
   private authMiddleware(socket: Socket, next: (err?: Error) => void) {
     try {
-      const token = socket.handshake.auth.token || socket.handshake.headers.authorization?.split(' ')[1];
+      const token =
+        socket.handshake.auth.token ||
+        socket.handshake.headers.authorization?.split(' ')[1] ||
+        this.readCookie(socket.handshake.headers.cookie, AUTH_ACCESS_COOKIE);
 
       if (!token) {
         return next(new Error('No authentication token provided'));
       }
 
-      const decoded = this.jwtService.verify(token);
-      socket.data.user = decoded as AuthSessionUser;
+      const decoded = this.jwtService.verify<AuthTokenPayload>(token);
+      if (decoded.typ !== 'access') {
+        return next(new Error('Invalid authentication token'));
+      }
+
+      socket.data.user = {
+        id: decoded.sub,
+        email: decoded.email,
+        fullName: decoded.fullName,
+        isAdmin: decoded.isAdmin,
+        emailVerified: decoded.emailVerified,
+        mfaEnabled: decoded.mfaEnabled,
+        plan: decoded.plan,
+        credentialsUpdatedAt: new Date(decoded.ver),
+        sessionId: decoded.sid,
+        tokenId: decoded.jti,
+      } satisfies AuthSessionUser;
       next();
     } catch (error) {
       this.logger.warn(`Authentication failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
       next(new Error('Authentication failed'));
     }
+  }
+
+  private readCookie(header: string | undefined, name: string) {
+    const entry = header
+      ?.split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${name}=`));
+
+    return entry ? decodeURIComponent(entry.slice(name.length + 1)) : undefined;
+  }
+
+  broadcastNoteCreated(profileId: string, note: object) {
+    this.server?.to(`profile:${profileId}`).emit('messageReceived', { ...note, action: 'created' });
+  }
+
+  broadcastNoteUpdated(profileId: string, note: object) {
+    this.server?.to(`profile:${profileId}`).emit('messageUpdated', { ...note, action: 'updated' });
+  }
+
+  broadcastNoteDeleted(profileId: string, note: object) {
+    this.server?.to(`profile:${profileId}`).emit('messageDeleted', { ...note, action: 'deleted' });
   }
 
   /**

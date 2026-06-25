@@ -31,9 +31,10 @@ const ROLE_OPTIONS: { value: CircleMemberRole; label: string; description: strin
 
 type Props = {
   profileId: string;
+  onSuccess?: () => void;
 };
 
-export function InviteForm({ profileId }: Props) {
+export function InviteForm({ profileId, onSuccess }: Props) {
   const [inviteMember, { isLoading }] = useInviteCircleMemberMutation();
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
@@ -65,6 +66,7 @@ export function InviteForm({ profileId }: Props) {
       const message = 'Invitation sent. They will appear in the list as pending until they accept.';
       setSuccess(message);
       toast.success(message);
+      onSuccess?.();
     } catch (inviteError) {
       const message = getApiErrorMessage(inviteError, 'We could not send that invitation.');
       setError(message);

@@ -77,6 +77,23 @@ export const appointmentsApi = createApi({
         { type: 'Appointments', id: arg.appointmentId },
       ],
     }),
+    uploadAppointmentAttachment: builder.mutation<Appointment, { appointmentId: string; file: File }>({
+      query: ({ appointmentId, file }) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        return {
+          url: `/appointments/${encodeURIComponent(appointmentId)}/attachment`,
+          method: 'POST',
+          data: formData,
+          headers: { 'Content-Type': 'multipart/form-data' },
+        };
+      },
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'Appointments', id: 'LIST' },
+        { type: 'Appointments', id: 'UPCOMING' },
+        { type: 'Appointments', id: arg.appointmentId },
+      ],
+    }),
     deleteAppointment: builder.mutation<AppointmentDeleteResponse, string>({
       query: (appointmentId) => ({
         url: `/appointments/${encodeURIComponent(appointmentId)}`,
@@ -98,5 +115,6 @@ export const {
   useGetAppointmentsQuery,
   useGetUpcomingAppointmentsQuery,
   useSearchAppointmentSpecialtiesQuery,
+  useUploadAppointmentAttachmentMutation,
   useUpdateAppointmentMutation,
 } = appointmentsApi;

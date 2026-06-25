@@ -30,6 +30,7 @@ import type { CareFeedNote } from '@/types/care-feed';
 import type { Medication } from '@/types/medications';
 import type { CareProfile } from '@/types/profiles';
 import type { Vital } from '@/types/vitals';
+import { ProfileAvatarPlaceholder } from '@/components/profiles/profile-avatar-placeholder';
 
 type Tone = 'green' | 'amber' | 'red' | 'slate' | 'blue' | 'purple';
 
@@ -148,7 +149,7 @@ function ProfileSwitcherBar({
                 <img src={profile.photoUrl} alt="" className="h-6 w-6 rounded-full object-cover" />
               ) : (
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#7BAE8A] text-[10px] text-white">
-                  {initials(profile.fullName)}
+                  <ProfileAvatarPlaceholder className="h-4 w-4" />
                 </span>
               )}
               <span className="min-w-0">

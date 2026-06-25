@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { formatMedicationSchedule, formatRefillStatus, getMedicationErrorMessage } from '@/lib/medications';
@@ -8,7 +9,7 @@ import { useDeleteMedicationMutation, useUpdateMedicationStatusMutation } from '
 import type { Medication } from '@/types/medications';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 import { buildGoodRxEstimateUrl } from '@/lib/goodrx';
-import { profileRoutes } from '@/lib/routes';
+import { useUpdateProfileMutation } from '@/store/api/profilesApi';
 
 type Props = {
   medications: Medication[];
@@ -19,7 +20,28 @@ type Props = {
 export function MedicationsTable({ medications, profileId, zipCode }: Props) {
   const [updateStatus, statusState] = useUpdateMedicationStatusMutation();
   const [deleteMedication, deleteState] = useDeleteMedicationMutation();
+  const [updateProfile, updateProfileState] = useUpdateProfileMutation();
+  const [showZipForm, setShowZipForm] = useState(false);
+  const [zipInput, setZipInput] = useState(zipCode ?? '');
+  const [zipError, setZipError] = useState<string | null>(null);
   const rows = [...medications].sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name));
+
+  async function saveZipCode() {
+    const trimmedZip = zipInput.trim();
+    if (!/^\d{5}$/.test(trimmedZip)) {
+      setZipError('Enter a valid 5-digit ZIP code.');
+      return;
+    }
+
+    try {
+      await updateProfile({ profileId, data: { zipCode: trimmedZip } }).unwrap();
+      toast.success('ZIP code saved for local price estimates.');
+      setShowZipForm(false);
+      setZipError(null);
+    } catch {
+      toast.error('Could not save ZIP code.');
+    }
+  }
 
   async function toggle(medication: Medication) {
     try {
@@ -55,7 +77,32 @@ export function MedicationsTable({ medications, profileId, zipCode }: Props) {
                 <td className="px-4 py-4 text-[#5C6D5F]">{medication.prescribingDoctor || '-'}</td>
                 <td className="px-4 py-4 text-[#5C6D5F]">{medication.pharmacy || '-'}</td>
                 <td className="px-4 py-4 text-[#5C6D5F]">{formatRefillStatus(medication.refillDate)}{medication.refillsRemaining != null ? <span className="block text-xs text-[#8A9A8D]">{medication.refillsRemaining} remaining</span> : null}</td>
-                <td className="px-4 py-4">{zipCode ? <a href={buildGoodRxEstimateUrl(medication.name, zipCode)} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#45785A] underline underline-offset-2 hover:text-[#1A2E22]">View GoodRx estimate<span className="mt-0.5 block text-xs font-normal text-[#8A9A8D]">ZIP {zipCode}</span></a> : <Link href={profileRoutes.edit(profileId)} className="font-semibold text-[#B06A2A] underline underline-offset-2 hover:text-[#8B4A24]">Add ZIP code</Link>}</td>
+                <td className="px-4 py-4">
+                  {zipCode ? (
+                    <a href={buildGoodRxEstimateUrl(medication.name, zipCode)} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#45785A] underline underline-offset-2 hover:text-[#1A2E22]">View GoodRx estimate<span className="mt-0.5 block text-xs font-normal text-[#8A9A8D]">ZIP {zipCode}</span></a>
+                  ) : showZipForm ? (
+                    <div className="w-44 space-y-2">
+                      <input
+                        value={zipInput}
+                        onChange={(event) => {
+                          setZipInput(event.target.value);
+                          if (zipError) setZipError(null);
+                        }}
+                        inputMode="numeric"
+                        maxLength={5}
+                        placeholder="ZIP code"
+                        className="w-full rounded-lg border border-[#D9E7DD] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/20"
+                      />
+                      {zipError ? <p className="text-xs text-[#9B4336]">{zipError}</p> : null}
+                      <div className="flex gap-2">
+                        <button type="button" disabled={updateProfileState.isLoading} onClick={saveZipCode} className="rounded-full bg-[#7BAE8A] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60">Save</button>
+                        <button type="button" onClick={() => { setShowZipForm(false); setZipError(null); }} className="rounded-full border border-[#E8E0D8] px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]">Cancel</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => setShowZipForm(true)} className="font-semibold text-[#B06A2A] underline underline-offset-2 hover:text-[#8B4A24]">Add ZIP code</button>
+                  )}
+                </td>
                 <td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${medication.isActive ? 'bg-[#EBF4EE] text-[#4A7A5C]' : 'bg-[#F1EFE9] text-[#6E6256]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
                 <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${medication.name}`} items={[{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }, { label: 'Edit', href: medicationRoutes.edit(medication.id) }, { label: medication.isActive ? 'Deactivate' : 'Activate', onSelect: () => toggle(medication), disabled: statusState.isLoading }, { label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }]} /></td>
               </tr>

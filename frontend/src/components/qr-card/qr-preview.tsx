@@ -8,7 +8,7 @@ type QrPreviewProps = {
 };
 
 export function QrPreview({ profile, medications, visibility }: QrPreviewProps) {
-  const age = calculateAge(profile.date_of_birth);
+  const age = profile.age ?? calculateAge(profile.date_of_birth);
   const allergies = profile.allergies.filter(Boolean);
   const conditions = profile.medical_conditions.filter(Boolean);
 

@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { useDeleteProfilePhotoMutation, useUploadProfilePhotoMutation } from '@/store/api/profilesApi';
-import { initialsFromName } from '@/lib/profiles';
 import { toast } from 'sonner';
+import { ProfileAvatarPlaceholder } from './profile-avatar-placeholder';
 
 const MAX_PROFILE_PHOTO_BYTES = 10 * 1024 * 1024;
 
@@ -72,7 +72,7 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl }: P
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-[#ebf4ee] font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#4a7a5c]">
-            {initialsFromName(fullName)}
+            <ProfileAvatarPlaceholder />
           </div>
         )}
         {busy ? (

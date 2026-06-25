@@ -182,9 +182,11 @@ export class S3StorageService implements OnModuleInit {
 
   private async putObject(key: string, body: Buffer, contentType: string, originalFilename: string) {
     const contentHash = hashHex(body);
+    const encryption = this.environment.s3ServerSideEncryption.trim();
     const signed = this.signRequest('PUT', key, contentHash, {
       'content-type': contentType,
       'x-amz-meta-original-filename': encodeURIComponent(originalFilename),
+      ...(encryption ? { 'x-amz-server-side-encryption': encryption } : {}),
     });
 
     const response = await fetch(signed.url, {

@@ -41,6 +41,18 @@ export class BillEntity {
   @Column({ name: 'paid_date', type: 'date', nullable: true })
   paidDate!: string | null;
 
+  @Column({ name: 'receipt_key', type: 'varchar', length: 600, nullable: true })
+  receiptKey!: string | null;
+
+  @Column({ name: 'receipt_filename', type: 'varchar', length: 255, nullable: true })
+  receiptFilename!: string | null;
+
+  @Column({ name: 'receipt_mime_type', type: 'varchar', length: 120, nullable: true })
+  receiptMimeType!: string | null;
+
+  @Column({ name: 'receipt_size', type: 'bigint', nullable: true })
+  receiptSize!: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

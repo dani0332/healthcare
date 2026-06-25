@@ -15,6 +15,10 @@ function sslConfig() {
     : false;
 }
 
+function connectionTimeoutMillis() {
+  return Number(read('DATABASE_CONNECTION_TIMEOUT_MS', 'DB_CONNECTION_TIMEOUT_MS') || 30000);
+}
+
 function coreConfig() {
   return {
     host: read('DATABASE_HOST', 'DB_HOST'),
@@ -23,7 +27,9 @@ function coreConfig() {
     password: read('DATABASE_PASSWORD', 'DB_PASSWORD'),
     database: read('DATABASE_NAME', 'DB_NAME'),
     ssl: sslConfig(),
-    connectionTimeoutMillis: 30000,
+    connectionTimeoutMillis: connectionTimeoutMillis(),
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10000,
   };
 }
 
@@ -79,6 +85,9 @@ async function checkTypeOrm() {
     password: read('DATABASE_PASSWORD', 'DB_PASSWORD'),
     database: read('DATABASE_NAME', 'DB_NAME'),
     ssl: sslConfig(),
+    extra: {
+      connectionTimeoutMillis: connectionTimeoutMillis(),
+    },
     entities: [path.join(process.cwd(), 'dist/**/*.entity.js')],
     migrations: [migrationPattern],
     migrationsRun: false,

@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  forwardRef,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -25,6 +27,7 @@ import { StorageUploadFile } from '../storage/types';
 import { mapCareProfileEntity } from './profiles.mapper';
 import { UsersService } from '../users/users.service';
 import { UserMode } from '../users/entities/user.enums';
+import { PreventiveCareService } from '../preventive-care/preventive-care.service';
 
 function normalizeText(value: string | undefined | null) {
   const trimmed = value?.trim();
@@ -56,6 +59,8 @@ export class ProfilesService {
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly photoStorage: S3StorageService,
     private readonly usersService: UsersService,
+    @Inject(forwardRef(() => PreventiveCareService))
+    private readonly preventiveCareService: PreventiveCareService,
   ) {}
 
   async listProfiles(ownerId: string, context: ProfileAuditContext, fallbackName?: string | null): Promise<CareProfileResponse[]> {
@@ -108,6 +113,7 @@ export class ProfilesService {
         photoKey: null,
       }));
       profiles = [recovered];
+      await this.preventiveCareService.seedForProfile(recovered.id, recovered.dateOfBirth, recovered.gender);
       await this.logAudit(context, {
         action: 'recover_default_profile',
         resourceType: 'care_profile',
@@ -174,6 +180,7 @@ export class ProfilesService {
     });
 
     const saved = await this.profileRepository.save(profile);
+    await this.preventiveCareService.seedForProfile(saved.id, saved.dateOfBirth, saved.gender);
 
     await this.logAudit(context, {
       action: 'create_profile',
@@ -278,6 +285,9 @@ export class ProfilesService {
     }
 
     const saved = await this.profileRepository.save(profile);
+    if (dto.dateOfBirth !== undefined || dto.gender !== undefined) {
+      await this.preventiveCareService.seedForProfile(saved.id, saved.dateOfBirth, saved.gender);
+    }
 
     await this.logAudit(context, {
       action: 'update_profile',

@@ -12,6 +12,10 @@ export type Medication = {
   uses: string | null;
   sideEffects: string | null;
   notes: string | null;
+  attachmentName: string | null;
+  attachmentMimeType: string | null;
+  attachmentSize: number | null;
+  attachmentUrl: string | null;
   isActive: boolean;
   needsReview: boolean;
   createdAt: string;
@@ -52,8 +56,12 @@ export type MedicationImportItem = {
   prescribingDoctor: string | null;
   pharmacy: string | null;
   refillDate: string | null;
+  refillsRemaining: number | null;
+  uses: string | null;
+  sideEffects: string | null;
   notes: string | null;
   needsReview: boolean;
+  isActive: boolean;
 };
 
 export type MedicationImportInput = {

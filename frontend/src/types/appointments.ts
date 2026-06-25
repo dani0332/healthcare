@@ -15,6 +15,10 @@ export type Appointment = {
   notes: string | null;
   reminderSent: boolean;
   status: AppointmentStatus;
+  attachmentName: string | null;
+  attachmentMimeType: string | null;
+  attachmentSize: number | null;
+  attachmentUrl: string | null;
   createdAt: string;
   updatedAt: string;
 };

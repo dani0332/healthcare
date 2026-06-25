@@ -1,6 +1,6 @@
 import { Injectable, Logger, BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { CareFeedNoteEntity } from './entities/care-feed-note.entity';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
@@ -10,7 +10,7 @@ import {
   UpdateCareFeedNoteWebSocketDto,
   CareFeedNoteWebSocketResponseDto,
 } from './dto/websocket.dto';
-import { CircleMemberRole } from '../shared/enums/domain.enums';
+import { CircleMemberRole, CircleMemberStatus } from '../shared/enums/domain.enums';
 
 /**
  * Service for handling real-time WebSocket operations for care feed
@@ -36,7 +36,7 @@ export class CareFeedWebSocketService {
     try {
       // Check if profile exists
       const profile = await this.profileRepository.findOne({
-        where: { id: profileId },
+        where: { id: profileId, deletedAt: IsNull() },
       });
 
       if (!profile) {
@@ -53,6 +53,8 @@ export class CareFeedWebSocketService {
         where: {
           profileId,
           userId,
+          status: CircleMemberStatus.ACTIVE,
+          inviteAccepted: true,
         },
       });
 
@@ -79,7 +81,12 @@ export class CareFeedWebSocketService {
 
       // Get user's role as circle member
       const member = await this.circleMemberRepository.findOne({
-        where: { profileId, userId },
+        where: {
+          profileId,
+          userId,
+          status: CircleMemberStatus.ACTIVE,
+          inviteAccepted: true,
+        },
       });
 
       return member?.role || null;

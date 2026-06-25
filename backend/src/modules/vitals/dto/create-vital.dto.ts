@@ -9,6 +9,7 @@ import {
   IsUUID,
   Max,
   MaxLength,
+  Matches,
   Min,
 } from 'class-validator';
 import { BloodSugarContext, BloodSugarUnit, VitalType } from '../../shared/enums/domain.enums';
@@ -69,7 +70,7 @@ export class CreateVitalDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(20)
+  @Matches(/^(lbs|kg)$/i, { message: 'Weight unit must be lbs or kg.' })
   weightUnit?: string;
 
   @IsOptional()
@@ -81,7 +82,7 @@ export class CreateVitalDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(10)
+  @Matches(/^(F|C)$/i, { message: 'Temperature unit must be F or C.' })
   temperatureUnit?: string;
 
   @IsOptional()

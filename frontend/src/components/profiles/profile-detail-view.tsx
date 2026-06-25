@@ -13,6 +13,7 @@ import { useGetDocumentsQuery } from '@/store/api/documentsApi';
 import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
 import type { CareProfile } from '@/types/profiles';
 import type { DocumentCategory } from '@/types/documents';
+import { ProfileAvatarPlaceholder } from './profile-avatar-placeholder';
 
 type Props = {
   profile: CareProfile;
@@ -108,7 +109,7 @@ export function ProfileDetailView({ profile }: Props) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={profile.photoUrl} alt={profile.fullName} className="h-full w-full object-cover" />
               ) : (
-                initialsFromName(profile.fullName)
+                <ProfileAvatarPlaceholder />
               )}
             </div>
 

@@ -18,7 +18,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
   const { elder_name, last_updated, medications, profile, visibility } = record;
   const allergies = profile.allergies.filter(Boolean);
   const conditions = profile.medical_conditions.filter(Boolean);
-  const age = calculateAge(profile.date_of_birth);
+  const age = profile.age ?? calculateAge(profile.date_of_birth);
   const dateOfBirth = formatQrDate(profile.date_of_birth);
   const updatedAt = formatQrDate(last_updated, { month: 'long', day: 'numeric', year: 'numeric' }) ?? 'Unknown';
 

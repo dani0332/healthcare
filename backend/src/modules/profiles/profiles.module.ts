@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { StorageModule } from '../storage/storage.module';
@@ -9,6 +9,7 @@ import { UsersModule } from '../users/users.module';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { DocumentEntity } from '../documents/entities/document.entity';
 import { SymptomJournalEntryEntity } from '../symptoms/entities/symptom-journal-entry.entity';
+import { PreventiveCareModule } from '../preventive-care/preventive-care.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { SymptomJournalEntryEntity } from '../symptoms/entities/symptom-journal-
     ]),
     StorageModule,
     UsersModule,
+    forwardRef(() => PreventiveCareModule),
   ],
   controllers: [ProfilesController],
   providers: [ProfilesService],

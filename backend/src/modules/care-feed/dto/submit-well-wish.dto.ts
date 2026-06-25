@@ -28,4 +28,10 @@ export class SubmitWellWishDto {
   @IsOptional()
   @IsString()
   website?: string;
+
+  @ApiPropertyOptional({ description: 'Cloudflare Turnstile response token.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  captchaToken?: string;
 }

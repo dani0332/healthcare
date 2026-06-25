@@ -19,7 +19,13 @@ type DatabaseCoreOptions = {
   entities: string[];
   subscribers: string[];
   ssl: false | { rejectUnauthorized: boolean };
-  extra: { connectionTimeoutMillis: number };
+    extra: {
+      connectionTimeoutMillis: number;
+      idleTimeoutMillis: number;
+      max: number;
+      keepAlive: boolean;
+      keepAliveInitialDelayMillis: number;
+    };
 };
 
 function useSourceRuntimeGlobs() {
@@ -64,6 +70,7 @@ function withSearchParam(databaseUrl: string, key: string, value: string) {
 }
 
 function buildPreferredDatabaseUrls(primaryUrl: string, fallbackUrl: string) {
+  const env = getEnvironment();
   const candidates: string[] = [];
 
   if (primaryUrl) {
@@ -92,7 +99,8 @@ function buildPreferredDatabaseUrls(primaryUrl: string, fallbackUrl: string) {
     candidates.push(fallbackUrl);
   }
 
-  return Array.from(new Set(candidates.map((candidate) => withSearchParam(candidate, 'connect_timeout', '10'))));
+  const timeoutSeconds = Math.max(1, Math.ceil(env.databaseConnectionTimeoutMs / 1000));
+  return Array.from(new Set(candidates.map((candidate) => withSearchParam(candidate, 'connect_timeout', String(timeoutSeconds)))));
 }
 
 async function resolveDatabaseUrl(config: ConfigLike) {
@@ -152,7 +160,11 @@ function createDatabaseCoreOptions(config: ConfigLike): DatabaseCoreOptions {
     subscribers: [resolveGlobPattern('src/**/*.subscriber.ts', 'dist/**/*.subscriber.js')],
     ssl: sslEnabled ? { rejectUnauthorized: false } : false,
     extra: {
-      connectionTimeoutMillis: 30000,
+      connectionTimeoutMillis: Math.max(1000, env.databaseConnectionTimeoutMs),
+      idleTimeoutMillis: 30000,
+      max: Math.max(1, env.databasePoolMax),
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10000,
     },
   };
 }

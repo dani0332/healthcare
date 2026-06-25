@@ -103,6 +103,8 @@ export function getEnvironment() {
     databaseName: process.env.DATABASE_NAME ?? process.env.DB_NAME ?? '',
     databaseSsl: parseBoolean(process.env.DATABASE_SSL ?? process.env.DB_SSL, true),
     databaseLogging: parseBoolean(process.env.DATABASE_LOGGING ?? process.env.DB_LOGGING, false),
+    databaseConnectionTimeoutMs: Number(process.env.DATABASE_CONNECTION_TIMEOUT_MS ?? process.env.DB_CONNECTION_TIMEOUT_MS ?? 30000),
+    databasePoolMax: Number(process.env.DATABASE_POOL_MAX ?? process.env.DB_POOL_MAX ?? 10),
     redisUrl: process.env.REDIS_URL ?? '',
     jwtPrivateKey: readJwtKey(process.env.JWT_PRIVATE_KEY),
     jwtPublicKey: readJwtKey(process.env.JWT_PUBLIC_KEY),
@@ -141,6 +143,8 @@ export function getEnvironment() {
     s3SecretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? '',
     s3ForcePathStyle: parseBoolean(process.env.S3_FORCE_PATH_STYLE, false),
     s3PublicBaseUrl: process.env.S3_PUBLIC_BASE_URL ?? '',
+    s3ServerSideEncryption:
+      process.env.S3_SERVER_SIDE_ENCRYPTION ?? (process.env.S3_ENDPOINT ? '' : 'AES256'),
     anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? '',
     aiModel: process.env.AI_MODEL ?? 'claude-sonnet-4-20250514',
     aiMonthlyDefaultCap: Number(process.env.AI_MONTHLY_DEFAULT_CAP ?? 50),
@@ -155,6 +159,7 @@ export function getEnvironment() {
     stripeSuccessUrl: process.env.STRIPE_SUCCESS_URL ?? '',
     stripeCancelUrl: process.env.STRIPE_CANCEL_URL ?? '',
     stripePortalReturnUrl: process.env.STRIPE_PORTAL_RETURN_URL ?? '',
+    turnstileSecretKey: process.env.TURNSTILE_SECRET_KEY ?? '',
   };
 }
 

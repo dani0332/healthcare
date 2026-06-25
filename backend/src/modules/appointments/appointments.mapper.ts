@@ -1,6 +1,10 @@
 import { AppointmentEntity } from './entities/appointment.entity';
+import { S3StorageService } from '../storage/storage.service';
 
-export function mapAppointmentEntity(entity: AppointmentEntity & { profile?: { fullName?: string | null } | null }) {
+export function mapAppointmentEntity(
+  entity: AppointmentEntity & { profile?: { fullName?: string | null } | null },
+  storageService?: S3StorageService,
+) {
   const appointmentDate = entity.appointmentDate.toISOString();
   const localYear = entity.appointmentDate.getFullYear();
   const localMonth = `${entity.appointmentDate.getMonth() + 1}`.padStart(2, '0');
@@ -23,6 +27,10 @@ export function mapAppointmentEntity(entity: AppointmentEntity & { profile?: { f
     notes: entity.notes,
     reminderSent: entity.reminderSent,
     status: entity.status,
+    attachmentName: entity.attachmentFilename,
+    attachmentMimeType: entity.attachmentMimeType,
+    attachmentSize: entity.attachmentSize ? Number(entity.attachmentSize) : null,
+    attachmentUrl: entity.attachmentKey && storageService?.isConfigured() ? storageService.buildPrivateImageUrl(entity.attachmentKey) : null,
     createdAt: entity.createdAt.toISOString(),
     updatedAt: entity.updatedAt.toISOString(),
   };

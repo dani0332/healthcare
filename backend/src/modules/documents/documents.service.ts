@@ -54,6 +54,11 @@ function getFileExtension(file: BufferedUploadFile) {
   return match ? match[1].toLowerCase() : null;
 }
 
+function getExtensionFromName(name: string | null | undefined) {
+  const match = name?.match(/\.([A-Za-z0-9]+)$/);
+  return match ? match[1].toLowerCase() : null;
+}
+
 @Injectable()
 export class DocumentsService {
   constructor(
@@ -156,15 +161,24 @@ export class DocumentsService {
 
   async getDownloadUrl(ownerId: string, documentId: string, context: DocumentsAuditContext) {
     const document = await this.requireOwnedDocument(ownerId, documentId);
+    const fileExtension = document.fileExtension ?? getExtensionFromName(document.originalFilename ?? document.name);
 
-    if (!document.fileExtension) {
+    if (!document.filePath?.trim()) {
+      throw new BadRequestException('This document is missing its storage path and cannot be downloaded.');
+    }
+
+    if (!fileExtension) {
       throw new BadRequestException('This document is missing a file extension and cannot be downloaded securely.');
+    }
+
+    if (!this.storageService.isConfigured()) {
+      throw new ServiceUnavailableException('Document storage is not configured.');
     }
 
     const expiresAt = new Date(Date.now() + PRIVATE_DOWNLOAD_TTL_SECONDS * 1000);
     const downloadUrl = this.storageService.buildPrivateRawDownloadUrl(
       document.filePath,
-      document.fileExtension,
+      fileExtension,
       document.originalFilename ?? document.name,
       expiresAt,
     );

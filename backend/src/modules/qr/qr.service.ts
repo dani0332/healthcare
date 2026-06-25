@@ -12,6 +12,8 @@ import { UpdateQrVisibilityDto } from './dto/update-qr-visibility.dto';
 import {
   mapQrMedicationSnapshot,
   mapQrProfileSnapshot,
+  mapPublicQrMedicationSnapshot,
+  mapPublicQrProfileSnapshot,
   mapQrVisibility,
   type QrCardResponse,
   type QrEmergencyCardResponse,
@@ -141,7 +143,7 @@ export class QrService {
 
   async getEmergencyCard(token: string, context: QrAuditContext): Promise<QrEmergencyCardResponse> {
     const trimmedToken = token.trim();
-    if (!trimmedToken) {
+    if (!/^[A-Za-z0-9_-]{32,128}$/.test(trimmedToken)) {
       throw new NotFoundException('Emergency card not found.');
     }
 
@@ -172,12 +174,13 @@ export class QrService {
     });
 
     return {
-      profile_id: profile.id,
       elder_name: profile.fullName.trim() || 'Care profile',
       last_updated: profile.updatedAt.toISOString(),
       visibility: mapQrVisibility(visibility),
-      profile: mapQrProfileSnapshot(profile),
-      medications: medications.map((medication) => mapQrMedicationSnapshot(medication)),
+      profile: mapPublicQrProfileSnapshot(profile, visibility),
+      medications: visibility.showMedications
+        ? medications.map((medication) => mapPublicQrMedicationSnapshot(medication, visibility))
+        : [],
     };
   }
 
