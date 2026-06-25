@@ -1,5 +1,6 @@
 import { BillEntity } from './entities/bill.entity';
 import { BillStatus } from '../shared/enums/domain.enums';
+import { S3StorageService } from '../storage/storage.service';
 
 export type BillResponse = {
   id: string;
@@ -13,6 +14,10 @@ export type BillResponse = {
   status: string;
   notes: string | null;
   paid_date: string | null;
+  receipt_name: string | null;
+  receipt_mime_type: string | null;
+  receipt_size: number | null;
+  receipt_url: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -38,7 +43,7 @@ function toDateOnly(value: string | Date) {
   return value.toISOString().slice(0, 10);
 }
 
-export function mapBillEntity(bill: BillEntity): BillResponse {
+export function mapBillEntity(bill: BillEntity, storageService?: S3StorageService): BillResponse {
   const dueDate = toDateOnly(bill.dueDate);
   const today = new Date().toISOString().slice(0, 10);
   const status = bill.status === BillStatus.DUE && dueDate < today ? BillStatus.OVERDUE : bill.status;
@@ -55,6 +60,10 @@ export function mapBillEntity(bill: BillEntity): BillResponse {
     status,
     notes: bill.notes,
     paid_date: bill.paidDate ? toDateOnly(bill.paidDate) : null,
+    receipt_name: bill.receiptFilename,
+    receipt_mime_type: bill.receiptMimeType,
+    receipt_size: bill.receiptSize ? Number(bill.receiptSize) : null,
+    receipt_url: bill.receiptKey && storageService?.isConfigured() ? storageService.buildPrivateImageUrl(bill.receiptKey) : null,
     created_at: bill.createdAt.toISOString(),
     updated_at: bill.updatedAt.toISOString(),
   };

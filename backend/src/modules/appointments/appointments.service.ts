@@ -1,8 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { ProfilesService } from '../profiles/profiles.service';
+import { S3StorageService } from '../storage/storage.service';
+import { BufferedUploadFile } from '../storage/types';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { ListAppointmentsQueryDto } from './dto/list-appointments-query.dto';
 import { UpcomingAppointmentsQueryDto } from './dto/upcoming-appointments-query.dto';
@@ -19,6 +21,26 @@ type AppointmentAuditContext = {
   ipAddress: string | null | undefined;
   userAgent: string | null | undefined;
 };
+
+const MAX_APPOINTMENT_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+function sanitizeAttachmentFilename(name: string) {
+  const safe = name.replace(/[/\\]/g, '').replace(/[^\w.\-()+ ]/g, '_').trim();
+  return safe.slice(0, 180) || 'appointment-file';
+}
+
+function validateAttachmentFile(file: BufferedUploadFile | undefined) {
+  if (!file) {
+    throw new BadRequestException('Please choose a file to upload.');
+  }
+  if (file.size <= 0) {
+    throw new BadRequestException('The selected file is empty.');
+  }
+  if (file.size > MAX_APPOINTMENT_ATTACHMENT_BYTES) {
+    throw new BadRequestException('Attachment must be under 10MB.');
+  }
+  return file;
+}
 
 function normalizeText(value: string | undefined | null) {
   const trimmed = value?.trim();
@@ -44,6 +66,7 @@ export class AppointmentsService {
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
+    private readonly storageService: S3StorageService,
   ) {}
 
   async listAppointments(ownerId: string, query: ListAppointmentsQueryDto, context: AppointmentAuditContext) {
@@ -81,7 +104,7 @@ export class AppointmentsService {
       },
     });
 
-    return appointments.map((appointment) => mapAppointmentEntity(appointment));
+    return appointments.map((appointment) => mapAppointmentEntity(appointment, this.storageService));
   }
 
   async searchSpecialties(rawQuery?: string) {
@@ -131,7 +154,7 @@ export class AppointmentsService {
       },
     });
 
-    return appointments.map((appointment) => mapAppointmentEntity(appointment));
+    return appointments.map((appointment) => mapAppointmentEntity(appointment, this.storageService));
   }
 
   async getAppointment(ownerId: string, appointmentId: string, context: AppointmentAuditContext) {
@@ -144,7 +167,7 @@ export class AppointmentsService {
       profileId: appointment.profileId,
     });
 
-    return mapAppointmentEntity(appointment);
+    return mapAppointmentEntity(appointment, this.storageService);
   }
 
   async createAppointment(ownerId: string, dto: CreateAppointmentDto, context: AppointmentAuditContext) {
@@ -183,7 +206,7 @@ export class AppointmentsService {
       },
     });
 
-    return mapAppointmentEntity(hydrated);
+    return mapAppointmentEntity(hydrated, this.storageService);
   }
 
   async updateAppointment(ownerId: string, appointmentId: string, dto: UpdateAppointmentDto, context: AppointmentAuditContext) {
@@ -247,7 +270,44 @@ export class AppointmentsService {
       },
     });
 
-    return mapAppointmentEntity(hydrated);
+    return mapAppointmentEntity(hydrated, this.storageService);
+  }
+
+  async uploadAppointmentAttachment(ownerId: string, appointmentId: string, file: BufferedUploadFile | undefined, context: AppointmentAuditContext) {
+    const appointment = await this.requireOwnedAppointment(ownerId, appointmentId);
+    const uploadFile = validateAttachmentFile(file);
+
+    if (!this.storageService.isConfigured()) {
+      throw new ServiceUnavailableException('Appointment attachment storage is not configured.');
+    }
+
+    if (appointment.attachmentKey) {
+      await this.storageService.destroyRawFile(appointment.attachmentKey);
+    }
+
+    const originalname = sanitizeAttachmentFilename(uploadFile.originalname);
+    const upload = await this.storageService.uploadPrivateRawFile(
+      { ...uploadFile, originalname },
+      `${ownerId}/${appointment.profileId}/appointments`,
+      `appointment-${appointment.id}`,
+    );
+
+    appointment.attachmentKey = upload.publicId;
+    appointment.attachmentFilename = originalname;
+    appointment.attachmentMimeType = uploadFile.mimetype || 'application/octet-stream';
+    appointment.attachmentSize = String(upload.bytes ?? uploadFile.size);
+
+    const saved = await this.appointmentRepository.save(appointment);
+
+    await this.logAudit(context, {
+      action: 'upload_appointment_attachment',
+      resourceType: 'appointment',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: { filename: originalname, bytes: upload.bytes ?? uploadFile.size },
+    });
+
+    return mapAppointmentEntity(saved, this.storageService);
   }
 
   async deleteAppointment(ownerId: string, appointmentId: string, context: AppointmentAuditContext) {

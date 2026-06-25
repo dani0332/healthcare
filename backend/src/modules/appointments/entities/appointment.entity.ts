@@ -46,6 +46,18 @@ export class AppointmentEntity {
   @Column({ type: 'varchar', length: 20, default: AppointmentStatus.UPCOMING })
   status!: AppointmentStatus;
 
+  @Column({ name: 'attachment_key', type: 'varchar', length: 600, nullable: true })
+  attachmentKey!: string | null;
+
+  @Column({ name: 'attachment_filename', type: 'varchar', length: 255, nullable: true })
+  attachmentFilename!: string | null;
+
+  @Column({ name: 'attachment_mime_type', type: 'varchar', length: 120, nullable: true })
+  attachmentMimeType!: string | null;
+
+  @Column({ name: 'attachment_size', type: 'bigint', nullable: true })
+  attachmentSize!: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

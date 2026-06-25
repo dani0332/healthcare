@@ -137,6 +137,22 @@ export const medicationsApi = createApi({
         { type: 'Medications', id: `DOSE-HISTORY-${arg.profileId}` },
       ],
     }),
+    uploadMedicationAttachment: builder.mutation<Medication, { medicationId: string; file: File }>({
+      query: ({ medicationId, file }) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        return {
+          url: `/medications/${encodeURIComponent(medicationId)}/attachment`,
+          method: 'POST',
+          data: formData,
+          headers: { 'Content-Type': 'multipart/form-data' },
+        };
+      },
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'Medications', id: 'LIST' },
+        { type: 'Medications', id: arg.medicationId },
+      ],
+    }),
     checkMedicationInteractions: builder.mutation<MedicationInteractionResponse, { medications: Array<{ id: string; name: string }> }>({
       query: (body) => ({
         url: '/medications/interactions',
@@ -186,6 +202,7 @@ export const {
   useRecordDoseMutation,
   useSearchMedicationNamesQuery,
   useUndoDoseMutation,
+  useUploadMedicationAttachmentMutation,
   useUpdateMedicationMutation,
   useUpdateMedicationStatusMutation,
 } = medicationsApi;

@@ -1,8 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { ProfilesService } from '../profiles/profiles.service';
+import { S3StorageService } from '../storage/storage.service';
+import { BufferedUploadFile } from '../storage/types';
 import { CreateMedicationDto } from './dto/create-medication.dto';
 import { ImportMedicationsDto } from './dto/import-medications.dto';
 import { ListMedicationsQueryDto } from './dto/list-medications-query.dto';
@@ -20,6 +22,26 @@ type MedicationAuditContext = {
   ipAddress: string | null | undefined;
   userAgent: string | null | undefined;
 };
+
+const MAX_MEDICATION_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+function sanitizeAttachmentFilename(name: string) {
+  const safe = name.replace(/[/\\]/g, '').replace(/[^\w.\-()+ ]/g, '_').trim();
+  return safe.slice(0, 180) || 'attachment';
+}
+
+function validateAttachmentFile(file: BufferedUploadFile | undefined) {
+  if (!file) {
+    throw new BadRequestException('Please choose a file to upload.');
+  }
+  if (file.size <= 0) {
+    throw new BadRequestException('The selected file is empty.');
+  }
+  if (file.size > MAX_MEDICATION_ATTACHMENT_BYTES) {
+    throw new BadRequestException('Attachment must be under 10MB.');
+  }
+  return file;
+}
 
 export type InteractionWarning = {
   medication1: string;
@@ -121,6 +143,7 @@ export class MedicationsService {
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
+    private readonly storageService: S3StorageService,
   ) {}
 
   async listMedications(ownerId: string, query: ListMedicationsQueryDto, context: MedicationAuditContext) {
@@ -154,7 +177,7 @@ export class MedicationsService {
       },
     });
 
-    return medications.map((medication) => mapMedicationEntity(medication));
+    return medications.map((medication) => mapMedicationEntity(medication, this.storageService));
   }
 
   async getMedication(ownerId: string, medicationId: string, context: MedicationAuditContext) {
@@ -167,7 +190,7 @@ export class MedicationsService {
       profileId: medication.profileId,
     });
 
-    return mapMedicationEntity(medication);
+    return mapMedicationEntity(medication, this.storageService);
   }
 
   async createMedication(ownerId: string, dto: CreateMedicationDto, context: MedicationAuditContext) {
@@ -207,7 +230,7 @@ export class MedicationsService {
       },
     });
 
-    return mapMedicationEntity(hydrated);
+    return mapMedicationEntity(hydrated, this.storageService);
   }
 
   async updateMedication(ownerId: string, medicationId: string, dto: UpdateMedicationDto, context: MedicationAuditContext) {
@@ -284,7 +307,44 @@ export class MedicationsService {
       },
     });
 
-    return mapMedicationEntity(hydrated);
+    return mapMedicationEntity(hydrated, this.storageService);
+  }
+
+  async uploadMedicationAttachment(ownerId: string, medicationId: string, file: BufferedUploadFile | undefined, context: MedicationAuditContext) {
+    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const uploadFile = validateAttachmentFile(file);
+
+    if (!this.storageService.isConfigured()) {
+      throw new ServiceUnavailableException('Medication attachment storage is not configured.');
+    }
+
+    if (medication.attachmentKey) {
+      await this.storageService.destroyRawFile(medication.attachmentKey);
+    }
+
+    const originalname = sanitizeAttachmentFilename(uploadFile.originalname);
+    const upload = await this.storageService.uploadPrivateRawFile(
+      { ...uploadFile, originalname },
+      `${ownerId}/${medication.profileId}/medications`,
+      `medication-${medication.id}`,
+    );
+
+    medication.attachmentKey = upload.publicId;
+    medication.attachmentFilename = originalname;
+    medication.attachmentMimeType = uploadFile.mimetype || 'application/octet-stream';
+    medication.attachmentSize = String(upload.bytes ?? uploadFile.size);
+
+    const saved = await this.medicationRepository.save(medication);
+
+    await this.logAudit(context, {
+      action: 'upload_medication_attachment',
+      resourceType: 'medication',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: { filename: originalname, bytes: upload.bytes ?? uploadFile.size },
+    });
+
+    return mapMedicationEntity(saved, this.storageService);
   }
 
   async importMedications(ownerId: string, dto: ImportMedicationsDto, context: MedicationAuditContext) {

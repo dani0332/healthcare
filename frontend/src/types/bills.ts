@@ -14,6 +14,10 @@ export type BillRecord = {
   status: BillStatus;
   notes: string | null;
   paid_date: string | null;
+  receipt_name: string | null;
+  receipt_mime_type: string | null;
+  receipt_size: number | null;
+  receipt_url: string | null;
   created_at: string;
   updated_at: string;
 };

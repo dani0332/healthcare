@@ -1,9 +1,11 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthGuard } from '@nestjs/passport';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
+import { BufferedUploadFile } from '../storage/types';
 import { AppointmentsService } from './appointments.service';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { ListAppointmentsQueryDto } from './dto/list-appointments-query.dto';
@@ -70,6 +72,24 @@ export class AppointmentsController {
   @Patch(':id')
   updateAppointment(@CurrentUser() user: AuthSessionUser, @Param('id') id: string, @Body() dto: UpdateAppointmentDto, @Req() request: Request) {
     return this.appointmentsService.updateAppointment(user.id, id, dto, {
+      userId: user.id,
+      userEmail: user.email,
+      userFullName: user.fullName,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Post(':id/attachment')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } }))
+  uploadAppointmentAttachment(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @UploadedFile() file: BufferedUploadFile | undefined,
+    @Req() request: Request,
+  ) {
+    return this.appointmentsService.uploadAppointmentAttachment(user.id, id, file, {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,

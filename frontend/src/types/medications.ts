@@ -12,6 +12,10 @@ export type Medication = {
   uses: string | null;
   sideEffects: string | null;
   notes: string | null;
+  attachmentName: string | null;
+  attachmentMimeType: string | null;
+  attachmentSize: number | null;
+  attachmentUrl: string | null;
   isActive: boolean;
   needsReview: boolean;
   createdAt: string;

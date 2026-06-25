@@ -1,9 +1,11 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthGuard } from '@nestjs/passport';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
+import { BufferedUploadFile } from '../storage/types';
 import { CreateMedicationDto } from './dto/create-medication.dto';
 import { ImportMedicationsDto } from './dto/import-medications.dto';
 import { ListMedicationsQueryDto } from './dto/list-medications-query.dto';
@@ -175,6 +177,23 @@ export class MedicationsController {
     @Req() request: Request,
   ) {
     return this.medicationsService.updateMedicationStatus(user.id, id, dto, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  @Post(':id/attachment')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } }))
+  uploadMedicationAttachment(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @UploadedFile() file: BufferedUploadFile | undefined,
+    @Req() request: Request,
+  ) {
+    return this.medicationsService.uploadMedicationAttachment(user.id, id, file, {
       userId: user.id,
       userEmail: user.email,
       ipAddress: request.ip,

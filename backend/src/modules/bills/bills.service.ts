@@ -1,9 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { ProfilesService } from '../profiles/profiles.service';
 import { BillCategory, BillStatus } from '../shared/enums/domain.enums';
+import { S3StorageService } from '../storage/storage.service';
+import { BufferedUploadFile } from '../storage/types';
 import { CreateBillDto } from './dto/create-bill.dto';
 import { ListBillsQueryDto } from './dto/list-bills-query.dto';
 import { UpdateBillStatusDto } from './dto/update-bill-status.dto';
@@ -18,6 +20,26 @@ type BillAuditContext = {
   ipAddress: string | null | undefined;
   userAgent: string | null | undefined;
 };
+
+const MAX_BILL_RECEIPT_BYTES = 10 * 1024 * 1024;
+
+function sanitizeAttachmentFilename(name: string) {
+  const safe = name.replace(/[/\\]/g, '').replace(/[^\w.\-()+ ]/g, '_').trim();
+  return safe.slice(0, 180) || 'receipt';
+}
+
+function validateReceiptFile(file: BufferedUploadFile | undefined) {
+  if (!file) {
+    throw new BadRequestException('Please choose a receipt to upload.');
+  }
+  if (file.size <= 0) {
+    throw new BadRequestException('The selected receipt is empty.');
+  }
+  if (file.size > MAX_BILL_RECEIPT_BYTES) {
+    throw new BadRequestException('Receipt must be under 10MB.');
+  }
+  return file;
+}
 
 function normalizeText(value: string | undefined | null) {
   const trimmed = value?.trim();
@@ -64,6 +86,7 @@ export class BillsService {
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
+    private readonly storageService: S3StorageService,
   ) {}
 
   async listBills(ownerId: string, query: ListBillsQueryDto, context: BillAuditContext) {
@@ -89,7 +112,7 @@ export class BillsService {
       metadata: { count: bills.length },
     });
 
-    return bills.map((bill) => mapBillEntity(bill));
+    return bills.map((bill) => mapBillEntity(bill, this.storageService));
   }
 
   async getBill(ownerId: string, billId: string, context: BillAuditContext) {
@@ -102,7 +125,7 @@ export class BillsService {
       profileId: bill.profileId,
     });
 
-    return mapBillEntity(bill);
+    return mapBillEntity(bill, this.storageService);
   }
 
   async createBill(ownerId: string, dto: CreateBillDto, context: BillAuditContext) {
@@ -146,7 +169,7 @@ export class BillsService {
       },
     });
 
-    return mapBillEntity(hydrated);
+    return mapBillEntity(hydrated, this.storageService);
   }
 
   async updateBill(ownerId: string, billId: string, dto: UpdateBillDto, context: BillAuditContext) {
@@ -202,7 +225,7 @@ export class BillsService {
       },
     });
 
-    return mapBillEntity(hydrated);
+    return mapBillEntity(hydrated, this.storageService);
   }
 
   async updateBillStatus(ownerId: string, billId: string, dto: UpdateBillStatusDto, context: BillAuditContext) {
@@ -223,7 +246,44 @@ export class BillsService {
       },
     });
 
-    return mapBillEntity(saved);
+    return mapBillEntity(saved, this.storageService);
+  }
+
+  async uploadReceipt(ownerId: string, billId: string, file: BufferedUploadFile | undefined, context: BillAuditContext) {
+    const bill = await this.requireOwnedBill(ownerId, billId);
+    const uploadFile = validateReceiptFile(file);
+
+    if (!this.storageService.isConfigured()) {
+      throw new ServiceUnavailableException('Bill receipt storage is not configured.');
+    }
+
+    if (bill.receiptKey) {
+      await this.storageService.destroyRawFile(bill.receiptKey);
+    }
+
+    const originalname = sanitizeAttachmentFilename(uploadFile.originalname);
+    const upload = await this.storageService.uploadPrivateRawFile(
+      { ...uploadFile, originalname },
+      `${ownerId}/${bill.profileId}/bills`,
+      `bill-${bill.id}`,
+    );
+
+    bill.receiptKey = upload.publicId;
+    bill.receiptFilename = originalname;
+    bill.receiptMimeType = uploadFile.mimetype || 'application/octet-stream';
+    bill.receiptSize = String(upload.bytes ?? uploadFile.size);
+
+    const saved = await this.billRepository.save(bill);
+
+    await this.logAudit(context, {
+      action: 'upload_bill_receipt',
+      resourceType: 'bill',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: { filename: originalname, bytes: upload.bytes ?? uploadFile.size },
+    });
+
+    return mapBillEntity(saved, this.storageService);
   }
 
   async deleteBill(ownerId: string, billId: string, context: BillAuditContext) {
