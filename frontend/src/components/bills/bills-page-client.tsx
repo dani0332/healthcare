@@ -116,7 +116,7 @@ export function BillsPageClient() {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1a2e22]">Create a care profile first</h2>
         <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">Bills are attached to care profiles. Create a profile first, then return here to track premiums and healthcare costs.</p>
-        <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]">
+        <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9e7a]">
           Create profile
         </Link>
       </section>
@@ -158,7 +158,7 @@ export function BillsPageClient() {
           <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
           <a
             href={addBillHref}
-            className="inline-flex items-center justify-center rounded-lg bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
+            className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#6a9e7a]"
           >
             Add bill
           </a>

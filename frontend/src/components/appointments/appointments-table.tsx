@@ -81,7 +81,7 @@ export function AppointmentsTable({ appointments }: Props) {
     <div>
       <div className="mb-4 flex flex-wrap gap-2">
         {(['all', ...statusOptions.map((option) => option.value)] as StatusFilter[]).map((value) => (
-          <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${filter === value ? 'border-[#1A2E22] bg-[#1A2E22] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:border-[#7BAE8A]'}`}>
+          <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${filter === value ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:border-[#7BAE8A]'}`}>
             {value === 'all' ? 'All' : statusOptions.find((option) => option.value === value)?.label}
           </button>
         ))}

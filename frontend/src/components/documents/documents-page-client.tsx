@@ -191,7 +191,7 @@ export function DocumentsPageClient() {
           <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
           <a
             href={activeProfile ? `/documents?profileId=${encodeURIComponent(activeProfile.id)}#upload` : '#upload'}
-            className="inline-flex items-center justify-center rounded-lg bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
+            className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#6a9e7a]"
           >
             Upload document
           </a>

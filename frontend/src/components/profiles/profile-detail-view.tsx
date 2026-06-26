@@ -308,7 +308,7 @@ export function ProfileDetailView({ profile }: Props) {
               ))
             )}
           </div>
-          <Link href={`${medicationRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full bg-[#F2A97E] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-95">
+          <Link href={`${medicationRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#6a9e7a]">
             Add medication
           </Link>
         </article>
@@ -376,7 +376,7 @@ export function ProfileDetailView({ profile }: Props) {
               ))
             )}
           </div>
-          <Link href={`${careFeedRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full border border-[#F2A97E] bg-white px-4 py-2 text-sm font-semibold text-[#b85a2c] transition hover:bg-[#FDF0E8]">
+          <Link href={`${careFeedRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]">
             Add note
           </Link>
         </article>

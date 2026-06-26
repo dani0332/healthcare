@@ -46,7 +46,7 @@ export default function MedicationsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={importHref} className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#7BAE8A] bg-white px-4 py-2.5 text-sm font-semibold text-[#45785A] shadow-sm transition-all duration-200 hover:bg-[#EBF4EE]"><UploadIcon />Import medications</Link>
-          <Link href={createHref} className="inline-flex items-center justify-center rounded-2xl bg-[#F2A97E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:opacity-95">Add medication</Link>
+          <Link href={createHref} className="inline-flex items-center justify-center rounded-2xl bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#6a9e7a]">Add medication</Link>
         </div>
       </div>
 

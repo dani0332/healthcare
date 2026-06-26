@@ -127,7 +127,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               type="button"
               onClick={() => setAppetite(value.toLowerCase() as CheckinAppetite)}
               className={`rounded-full px-4 py-2 text-sm font-semibold ${
-                appetite === value.toLowerCase() ? 'bg-[#F2A97E] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                appetite === value.toLowerCase() ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
               }`}
             >
               {value}

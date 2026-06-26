@@ -114,10 +114,10 @@ export function SettingsOverview() {
           </section>
 
           <section className={cardClass}>
-            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Data Export</p>
+            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Export Data</p>
             <p className="mb-4 text-sm text-[#5C6D5F]">Download a complete machine-readable copy of your account and owned care-profile data. Passwords, authentication secrets, session tokens, and invitation tokens are never included.</p>
             <div className="flex flex-wrap gap-3">
-              <button type="button" disabled={exportState.isLoading} onClick={() => void handleDataExport()} className="inline-flex items-center gap-2 rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60">{exportState.isLoading ? 'Preparing export...' : 'Download complete data'}</button>
+              <button type="button" disabled={exportState.isLoading} onClick={() => void handleDataExport()} className="inline-flex items-center gap-2 rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60">{exportState.isLoading ? 'Preparing export...' : 'Export Data'}</button>
               <Link href={reportRoutes.list} className="inline-flex items-center gap-2 rounded-2xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]">Open printable health report</Link>
             </div>
           </section>

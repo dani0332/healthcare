@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -25,6 +26,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
   const isSignup = mode === 'signup';
   const isAdmin = mode === 'admin';
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [formNotice, setFormNotice] = useState<string | undefined>(initialMessage);
   const [registerAccount] = useRegisterMutation();
@@ -151,6 +153,21 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
     }
   });
 
+  function handleFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key !== 'Enter' || event.defaultPrevented || event.nativeEvent.isComposing) {
+      return;
+    }
+
+    const target = event.target as HTMLElement | null;
+    const tagName = target?.tagName.toLowerCase();
+    if (tagName === 'textarea' || tagName === 'button' || tagName === 'a' || tagName === 'select') {
+      return;
+    }
+
+    event.preventDefault();
+    formRef.current?.requestSubmit();
+  }
+
   const title = isSignup ? 'Save your care plan' : isAdmin ? 'Admin sign in' : 'Sign in to WellunaCare';
   const subtitle = isSignup
     ? 'Already have an account?'
@@ -181,7 +198,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
         </div>
       ) : null}
 
-      <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
+      <form ref={formRef} className="mt-6 space-y-4" onSubmit={onSubmit} onKeyDown={handleFormKeyDown} noValidate>
         {isSignup ? (
           <InputField
             id="fullName"
@@ -222,12 +239,6 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
                 className="text-sm font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4"
               >
                 Forgot password?
-              </Link>
-              <Link
-                href={authRoutes.userVerifyMfaLogin}
-                className="text-sm font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4"
-              >
-                Use MFA code
               </Link>
             </div>
           </div>

@@ -93,7 +93,7 @@ export function MedicationDetailView({ medication }: Props) {
                 View GoodRx estimate
               </a>
             ) : (
-              <Link href={profileRoutes.edit(medication.profileId)} className="rounded-full border border-[#F2A97E] bg-white px-4 py-2.5 text-sm font-semibold text-[#B06A2A] transition hover:bg-[#FDF3EC]">
+              <Link href={profileRoutes.edit(medication.profileId)} className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]">
                 Add ZIP for local prices
               </Link>
             )}

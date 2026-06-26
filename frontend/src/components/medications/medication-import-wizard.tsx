@@ -140,6 +140,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
       return { row, status };
     });
   }, [existingNames, rows]);
+  const validImportCount = reviewedRows.filter((item) => item.status === 'ready' || item.status === 'needs-review').length;
 
   function setRow(index: number, patch: Partial<DraftRow>) {
     setRows((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
@@ -222,7 +223,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
 
       setImportResult(result);
       setReviewMode(false);
-      toast.success('Medication import completed.');
+      toast.success(`${result.imported} medication${result.imported === 1 ? '' : 's'} saved.`);
       router.push(`${medicationRoutes.list}?profileId=${encodeURIComponent(profileId)}`);
     } catch (error) {
       toast.error(getMedicationErrorMessage(error, 'Could not import these medications.'));
@@ -331,10 +332,10 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
             <button
               type="button"
               onClick={handleImport}
-              disabled={importState.isLoading}
-              className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white"
+              disabled={importState.isLoading || validImportCount === 0}
+              className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6A9E7A] disabled:cursor-not-allowed disabled:bg-[#B9C8BD]"
             >
-              {importState.isLoading ? 'Importing…' : 'Import medications'}
+              {importState.isLoading ? 'Saving...' : `Save medication${validImportCount === 1 ? '' : 's'}`}
             </button>
           </div>
 
