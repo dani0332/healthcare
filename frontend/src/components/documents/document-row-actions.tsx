@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useDeleteDocumentMutation, useGetDocumentDownloadUrlMutation } from '@/store/api/documentsApi';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
+import { getApiErrorMessage } from '@/lib/api-client';
 
 type Props = {
   documentId: string;
@@ -18,14 +19,19 @@ export function DocumentRowActions({ documentId, profileId }: Props) {
 
   const handleDownload = async () => {
     setError(null);
+
     try {
       const result = await getDownloadUrl(documentId).unwrap();
-      window.open(result.url, '_blank', 'noopener,noreferrer');
-      toast.success('Download link opened.');
+      const link = document.createElement('a');
+      link.href = result.url;
+      link.download = '';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast.success('Document download started.');
     } catch (downloadError) {
-      const message = downloadError && typeof downloadError === 'object' && 'message' in downloadError
-        ? String(downloadError.message)
-        : 'We could not create a download link. Please try again.';
+      const message = getApiErrorMessage(downloadError, 'We could not open this document. Please try again.');
       setError(message);
       toast.error(message);
     }
@@ -41,9 +47,7 @@ export function DocumentRowActions({ documentId, profileId }: Props) {
       await deleteDocument({ documentId, profileId }).unwrap();
       toast.success('Document deleted.');
     } catch (deleteError) {
-      const message = deleteError && typeof deleteError === 'object' && 'message' in deleteError
-        ? String(deleteError.message)
-        : 'We could not delete this document. Please try again.';
+      const message = getApiErrorMessage(deleteError, 'We could not delete this document. Please try again.');
       setError(message);
       toast.error(message);
     }

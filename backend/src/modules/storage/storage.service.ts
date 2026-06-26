@@ -147,6 +147,27 @@ export class S3StorageService implements OnModuleInit {
     await this.deleteObject(publicId);
   }
 
+  async getPrivateRawFile(publicId: string) {
+    this.assertConfigured();
+
+    const signed = this.signRequest('GET', publicId, 'UNSIGNED-PAYLOAD');
+    const response = await fetch(signed.url, {
+      method: 'GET',
+      headers: signed.headers,
+    });
+
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      throw new InternalServerErrorException(`Could not download file from S3. ${text}`.trim());
+    }
+
+    return {
+      buffer: Buffer.from(await response.arrayBuffer()),
+      contentType: response.headers.get('content-type'),
+      contentLength: response.headers.get('content-length'),
+    };
+  }
+
   buildImageUrl(publicId: string) {
     if (!this.configured || !publicId.trim()) {
       return null;
@@ -163,12 +184,18 @@ export class S3StorageService implements OnModuleInit {
     return this.buildPresignedUrl('GET', publicId, 3600).toString();
   }
 
-  buildPrivateRawDownloadUrl(publicId: string, _format: string, originalFilename: string, expiresAt: Date) {
+  buildPrivateRawDownloadUrl(
+    publicId: string,
+    _format: string,
+    originalFilename: string,
+    expiresAt: Date,
+    disposition: 'inline' | 'attachment' = 'inline',
+  ) {
     this.assertConfigured();
     const ttlSeconds = Math.max(1, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
 
     return this.buildPresignedUrl('GET', publicId, ttlSeconds, {
-      'response-content-disposition': `attachment; filename="${originalFilename.replace(/"/g, '')}"`,
+      'response-content-disposition': `${disposition}; filename="${originalFilename.replace(/"/g, '')}"`,
     }).toString();
   }
 
@@ -321,7 +348,7 @@ export class S3StorageService implements OnModuleInit {
       hashHex(canonicalRequest),
     ].join('\n');
     const signature = hmacHex(this.getSigningKey(stamp), stringToSign);
-    url.searchParams.set('X-Amz-Signature', signature);
+    url.search = `${sortedQuery}&X-Amz-Signature=${encodeQueryPart(signature)}`;
     return url;
   }
 

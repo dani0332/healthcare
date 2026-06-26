@@ -321,7 +321,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
         <button
           type="button"
           onClick={openAdd}
-          className="inline-flex items-center gap-1.5 rounded-2xl bg-[#F2A97E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:opacity-95"
+          className="inline-flex items-center gap-1.5 rounded-2xl bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#6a9e7a]"
         >
           + Add screening
         </button>
@@ -639,7 +639,7 @@ function ScreeningCard({
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {item.providerPhone ? (
-              <a href={`tel:${item.providerPhone}`} className="inline-flex rounded-full bg-[#F2A97E] px-4 py-1.5 text-xs font-semibold text-white transition hover:opacity-90">
+              <a href={`tel:${item.providerPhone}`} className="inline-flex rounded-full bg-[#7BAE8A] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#6a9e7a]">
                 Call {item.providerName}
               </a>
             ) : null}

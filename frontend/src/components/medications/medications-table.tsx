@@ -100,7 +100,7 @@ export function MedicationsTable({ medications, profileId, zipCode }: Props) {
                       </div>
                     </div>
                   ) : (
-                    <button type="button" onClick={() => setShowZipForm(true)} className="font-semibold text-[#B06A2A] underline underline-offset-2 hover:text-[#8B4A24]">Add ZIP code</button>
+                    <button type="button" onClick={() => setShowZipForm(true)} className="font-semibold text-[#45785A] underline underline-offset-2 hover:text-[#1A2E22]">Add ZIP code</button>
                   )}
                 </td>
                 <td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${medication.isActive ? 'bg-[#EBF4EE] text-[#4A7A5C]' : 'bg-[#F1EFE9] text-[#6E6256]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useEffect, useState } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useDeleteProfileMutation, useUpdateProfileMutation } from '@/store/api/profilesApi';
@@ -53,18 +53,27 @@ function SectionTitle({ title, description }: { title: string; description?: str
   );
 }
 
+function normalizeDateForInput(value: string | null | undefined) {
+  if (!value) return '';
+  return value.includes('T') ? value.slice(0, 10) : value;
+}
+
+function normalizeStringArray(values: string[] | null | undefined) {
+  return (values ?? []).map((value) => value.trim()).filter(Boolean);
+}
+
 function buildInitialState(profile: CareProfile): FormState {
   return {
-    fullName: profile.fullName,
-    isSelf: profile.isSelf,
-    relationship: profile.relationship,
-    gender: profile.gender,
-    dateOfBirth: profile.dateOfBirth ?? '',
-    bloodType: profile.bloodType,
+    fullName: profile.fullName ?? '',
+    isSelf: Boolean(profile.isSelf),
+    relationship: profile.relationship ?? 'other',
+    gender: profile.gender ?? 'prefer_not_to_say',
+    dateOfBirth: normalizeDateForInput(profile.dateOfBirth),
+    bloodType: profile.bloodType ?? 'unknown',
     zipCode: profile.zipCode ?? '',
-    careSituation: profile.careSituation,
-    medicalConditions: profile.medicalConditions,
-    allergies: profile.allergies,
+    careSituation: profile.careSituation ?? 'family',
+    medicalConditions: normalizeStringArray(profile.medicalConditions),
+    allergies: normalizeStringArray(profile.allergies),
     notes: profile.notes ?? '',
     emergencyContactName: profile.emergencyContactName ?? '',
     emergencyContactPhone: profile.emergencyContactPhone ?? '',
@@ -83,11 +92,31 @@ export function ProfileEditForm({ profile }: Props) {
   const [deleteProfile, deleteState] = useDeleteProfileMutation();
   const [state, setState] = useState<FormState>(() => buildInitialState(profile));
   const [zipError, setZipError] = useState<string | null>(null);
+  const lastSyncedProfileKeyRef = useRef(`${profile.id}:${profile.updatedAt}`);
+  const lastSyncedSnapshotRef = useRef(JSON.stringify(buildInitialState(profile)));
 
   const initialSnapshot = useMemo(() => JSON.stringify(buildInitialState(profile)), [profile]);
   const currentSnapshot = useMemo(() => JSON.stringify(state), [state]);
   const hasUnsavedChanges = initialSnapshot !== currentSnapshot;
   const busy = updateState.isLoading || deleteState.isLoading;
+
+  useEffect(() => {
+    const nextKey = `${profile.id}:${profile.updatedAt}`;
+    const profileChanged = nextKey !== lastSyncedProfileKeyRef.current;
+    const localStateStillSynced = currentSnapshot === lastSyncedSnapshotRef.current;
+
+    if (!profileChanged) {
+      return;
+    }
+
+    if (localStateStillSynced || !hasUnsavedChanges) {
+      const nextState = buildInitialState(profile);
+      const nextSnapshot = JSON.stringify(nextState);
+      lastSyncedProfileKeyRef.current = nextKey;
+      lastSyncedSnapshotRef.current = nextSnapshot;
+      setState(nextState);
+    }
+  }, [currentSnapshot, hasUnsavedChanges, profile]);
 
   useEffect(() => {
     if (!hasUnsavedChanges || updateState.isLoading) return;
@@ -167,7 +196,11 @@ export function ProfileEditForm({ profile }: Props) {
         },
       }).unwrap();
 
-      setState(buildInitialState(updated));
+      const nextState = buildInitialState(updated);
+      const nextSnapshot = JSON.stringify(nextState);
+      lastSyncedProfileKeyRef.current = `${updated.id}:${updated.updatedAt}`;
+      lastSyncedSnapshotRef.current = nextSnapshot;
+      setState(nextState);
       toast.success('Care profile updated.');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update profile.');

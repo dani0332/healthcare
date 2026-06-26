@@ -14,6 +14,19 @@ export type QrVisibility = {
   show_pinned_notes: boolean;
 };
 
+export type QrEmergencyContact = {
+  name: string;
+  phone: string;
+  relationship: string | null;
+};
+
+export type QrEmergencyPreferences = {
+  preferred_hospital_name: string | null;
+  preferred_hospital_location: string | null;
+  language: string | null;
+  emergency_contacts: QrEmergencyContact[];
+};
+
 export type QrProfileSnapshot = {
   full_name: string;
   age: number | null;
@@ -47,6 +60,7 @@ export type QrCardRecord = {
   qr_url: string;
   last_updated: string;
   visibility: QrVisibility;
+  emergency_preferences: QrEmergencyPreferences;
   profile: QrProfileSnapshot;
   medications: QrMedicationSnapshot[];
 };
@@ -55,6 +69,7 @@ export type QrEmergencyCardRecord = {
   elder_name: string;
   last_updated: string;
   visibility: QrVisibility;
+  emergency_preferences: QrEmergencyPreferences;
   profile: QrProfileSnapshot;
   medications: QrMedicationSnapshot[];
 };

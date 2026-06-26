@@ -1,6 +1,6 @@
 'use client';
 
-import type { ChangeEvent, CSSProperties, FormEvent } from 'react';
+import type { ChangeEvent, CSSProperties, FormEvent, KeyboardEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { useCreateSymptomMutation, useUploadSymptomPhotoMutation } from '@/store/api/symptomsApi';
@@ -39,10 +39,12 @@ type SymptomFormProps = {
 
 export function SymptomForm({ profileId }: SymptomFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const symptomMenuRef = useRef<HTMLDivElement>(null);
   const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [createSymptom, createState] = useCreateSymptomMutation();
   const [uploadSymptomPhoto, uploadState] = useUploadSymptomPhotoMutation();
   const [symptom, setSymptom] = useState('');
+  const [symptomMenuOpen, setSymptomMenuOpen] = useState(false);
   const [severity, setSeverity] = useState(5);
   const [duration, setDuration] = useState('');
   const [occurredAt, setOccurredAt] = useState(buildInitialOccurredAt);
@@ -54,7 +56,25 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    function handlePointerDown(event: MouseEvent) {
+      if (!symptomMenuRef.current?.contains(event.target as Node)) {
+        setSymptomMenuOpen(false);
+      }
+    }
+
+    function handleKeydown(event: globalThis.KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setSymptomMenuOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeydown);
+
     return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeydown);
+
       if (photoPreviewUrl) {
         URL.revokeObjectURL(photoPreviewUrl);
       }
@@ -68,6 +88,24 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
   const isSubmitting = createState.isLoading || uploadState.isLoading;
   const severityLabel = severity <= 3 ? 'Mild' : severity <= 7 ? 'Moderate' : 'Severe';
   const sliderHue = severityHue(severity);
+  const normalizedSymptom = symptom.trim().toLowerCase();
+  const hasExactSuggestion = SUGGESTIONS.some((item) => item.toLowerCase() === normalizedSymptom);
+  const visibleSuggestions = hasExactSuggestion
+    ? SUGGESTIONS
+    : SUGGESTIONS.filter((item) => item.toLowerCase().includes(normalizedSymptom));
+  const symptomOptions = visibleSuggestions.length > 0 ? visibleSuggestions : SUGGESTIONS;
+
+  function selectSymptom(value: string) {
+    setSymptom(value);
+    setSymptomMenuOpen(false);
+  }
+
+  function handleSymptomKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setSymptomMenuOpen(true);
+    }
+  }
 
   function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
     const nextFile = event.target.files?.[0] ?? null;
@@ -162,24 +200,67 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
         <p className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p>
       ) : null}
 
-      <div>
+      <div ref={symptomMenuRef} className="relative">
         <label className="text-sm font-medium text-[#2d4a38]" htmlFor="symptom-name">
           Symptom
         </label>
         <input
           id="symptom-name"
-          list="symptom-suggestions"
           value={symptom}
-          onChange={(event) => setSymptom(event.target.value)}
+          onChange={(event) => {
+            setSymptom(event.target.value);
+            setSymptomMenuOpen(true);
+          }}
+          onFocus={() => setSymptomMenuOpen(true)}
+          onKeyDown={handleSymptomKeyDown}
           required
+          autoComplete="off"
+          aria-autocomplete="list"
+          aria-expanded={symptomMenuOpen}
+          aria-controls="symptom-suggestions"
           placeholder="What did you notice?"
-          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2.5 text-sm text-[#1A2E22] placeholder:text-[#8A9A8D] outline-none focus:border-[#7BAE8A]"
+          className="mt-1 w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2.5 pr-10 text-sm text-[#1A2E22] placeholder:text-[#8A9A8D] outline-none transition focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/15"
         />
-        <datalist id="symptom-suggestions">
-          {SUGGESTIONS.map((item) => (
-            <option key={item} value={item} />
-          ))}
-        </datalist>
+        <button
+          type="button"
+          onClick={() => setSymptomMenuOpen((open) => !open)}
+          className="absolute bottom-2.5 right-3 text-[#5C6D5F] transition hover:text-[#1A2E22]"
+          aria-label="Show symptom suggestions"
+        >
+          <svg className={`h-4 w-4 transition-transform ${symptomMenuOpen ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="none" aria-hidden>
+            <path d="M5 7.5 10 12.5 15 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        {symptomMenuOpen ? (
+          <div
+            id="symptom-suggestions"
+            role="listbox"
+            className="absolute z-30 mt-2 max-h-64 w-full overflow-y-auto rounded-2xl border border-[#E8E0D8] bg-white p-2 shadow-[0_18px_40px_rgba(26,46,34,0.16)]"
+          >
+            {symptomOptions.map((item) => {
+              const selected = item.toLowerCase() === symptom.trim().toLowerCase();
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => selectSymptom(item)}
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition ${
+                    selected ? 'bg-[#EBF4EE] text-[#1A2E22]' : 'text-[#5C6D5F] hover:bg-[#F7FBF8] hover:text-[#1A2E22]'
+                  }`}
+                >
+                  <span>{item}</span>
+                  {selected ? (
+                    <svg className="h-4 w-4 shrink-0 text-[#7BAE8A]" viewBox="0 0 20 20" fill="none" aria-hidden>
+                      <path d="m4.5 10.5 3.25 3.25L15.5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
 
       <div>

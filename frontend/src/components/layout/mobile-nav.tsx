@@ -1,44 +1,100 @@
 'use client';
 
-import Link from 'next/link';
+import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import clsx from 'clsx';
 import type { NavItem } from '@/types/layout';
+import { authRoutes } from '@/lib/routes';
+import { BrandLogo } from './brand-logo';
+import { SidebarNav } from './sidebar-nav';
 
 type MobileNavProps = {
   items: NavItem[];
+  open: boolean;
+  onClose: () => void;
   onSignOut: () => void;
 };
 
-export function MobileNav({ items, onSignOut }: MobileNavProps) {
+export function MobileNav({ items, open, onClose, onSignOut }: MobileNavProps) {
   const pathname = usePathname();
 
-  return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e8e0d8] bg-white/95 px-3 py-2.5 shadow-[0_-10px_30px_rgba(26,46,34,0.08)] backdrop-blur lg:hidden">
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-        {items.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+  useEffect(() => {
+    if (open) {
+      onClose();
+    }
+    // Close the drawer after a route change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={clsx(
-                'rounded-2xl px-3 py-2 text-center text-xs font-semibold transition',
-                active ? 'bg-[#ebf4ee] text-[#1a2e22]' : 'bg-[#faf7f3] text-[#5c6d5f]',
-              )}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="rounded-2xl bg-[#1a2e22] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#274131]"
-        >
-          Sign out
-        </button>
+  useEffect(() => {
+    if (!open) return;
+
+    const handleKeydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeydown);
+
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeydown);
+    };
+  }, [onClose, open]);
+
+  return (
+    <div className={`fixed inset-0 z-50 lg:hidden ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
+      <button
+        type="button"
+        aria-label="Close menu"
+        onClick={onClose}
+        className={`absolute inset-0 bg-[#1A2E22]/45 transition-opacity ${open ? 'opacity-100' : 'opacity-0'}`}
+      />
+
+      <div
+        className={`relative flex h-full w-[min(86vw,320px)] flex-col border-r border-[#E8E0D8] bg-white shadow-[20px_0_50px_rgba(26,46,34,0.18)] transition-transform duration-200 ${
+          open ? 'translate-x-0' : '-translate-x-full'
+        }`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mobile navigation"
+      >
+        <div className="flex items-center justify-between border-b border-[#E8E0D8] px-5 py-5">
+          <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[168px]" />
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-10 w-10 items-center justify-center border border-[#E8E0D8] bg-white text-[#4A7A5C] transition hover:bg-[#EBF4EE]"
+            aria-label="Close menu"
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto py-5">
+          <SidebarNav items={items} />
+        </div>
+
+        <div className="border-t border-[#E8E0D8] p-4">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onSignOut();
+            }}
+            className="flex w-full items-center justify-center gap-2 bg-[#4A7A5C] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1A2E22]"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M14 16l4-4-4-4" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M18 12H9" />
+            </svg>
+            Sign out
+          </button>
+        </div>
       </div>
     </div>
   );

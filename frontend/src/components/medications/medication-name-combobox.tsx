@@ -16,6 +16,7 @@ export function MedicationNameCombobox({ id, value, onChange, onSelected, disabl
   const generatedId = useId();
   const listboxId = `${generatedId}-medication-suggestions`;
   const [debouncedValue, setDebouncedValue] = useState('');
+  const [selectedValue, setSelectedValue] = useState('');
   const [open, setOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
@@ -24,15 +25,19 @@ export function MedicationNameCombobox({ id, value, onChange, onSelected, disabl
     return () => window.clearTimeout(timer);
   }, [value]);
 
-  const search = useSearchMedicationNamesQuery(debouncedValue, { skip: debouncedValue.length < 3 });
+  const search = useSearchMedicationNamesQuery(debouncedValue, {
+    skip: debouncedValue.length < 1 || debouncedValue === selectedValue,
+  });
   const suggestions = search.data?.suggestions ?? [];
 
   useEffect(() => {
     setHighlightedIndex(-1);
-    if (debouncedValue.length >= 3 && suggestions.length > 0) setOpen(true);
-  }, [debouncedValue, suggestions]);
+    setOpen(debouncedValue.length >= 1 && debouncedValue !== selectedValue && suggestions.length > 0);
+  }, [debouncedValue, selectedValue, suggestions]);
 
   function select(name: string) {
+    setSelectedValue(name);
+    setDebouncedValue(name);
     onChange(name);
     onSelected?.(name);
     setOpen(false);
@@ -53,10 +58,11 @@ export function MedicationNameCombobox({ id, value, onChange, onSelected, disabl
         disabled={disabled}
         value={value}
         onChange={(event) => {
+          setSelectedValue('');
           onChange(event.target.value);
           setOpen(true);
         }}
-        onFocus={() => suggestions.length > 0 && setOpen(true)}
+        onFocus={() => suggestions.length > 0 && value.trim() !== selectedValue && setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 120)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
@@ -79,11 +85,11 @@ export function MedicationNameCombobox({ id, value, onChange, onSelected, disabl
         placeholder="e.g. Metformin"
       />
 
-      {search.isFetching && debouncedValue.length >= 3 ? (
+      {search.isFetching && debouncedValue.length >= 1 ? (
         <p className="mt-1 text-xs text-[#5C6D5F]">Looking up medications...</p>
       ) : null}
 
-      {open && debouncedValue.length >= 3 ? (
+      {open && debouncedValue.length >= 1 ? (
         <div id={listboxId} role="listbox" className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-[#7BAE8A]/35 bg-white p-1 shadow-xl">
           {search.isError ? (
             <p className="px-3 py-2 text-sm text-[#9B4336]">Medication lookup is temporarily unavailable. Please refresh and try again, or enter the name manually.</p>
@@ -98,13 +104,17 @@ export function MedicationNameCombobox({ id, value, onChange, onSelected, disabl
               type="button"
               role="option"
               aria-selected={index === highlightedIndex}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => select(suggestion)}
-              className={`w-full rounded-lg px-3 py-2 text-left text-sm transition ${
+              onMouseEnter={() => setHighlightedIndex(index)}
+              onPointerDown={(event) => {
+                event.preventDefault();
+                select(suggestion);
+              }}
+              title={suggestion}
+              className={`w-full rounded-lg px-3 py-2 text-left text-sm leading-5 transition ${
                 index === highlightedIndex ? 'bg-[#EBF4EE] text-[#1A2E22]' : 'text-[#2D4A38] hover:bg-[#F4F8F5]'
               }`}
             >
-              {suggestion}
+              <span className="block truncate">{suggestion}</span>
             </button>
           ))}
         </div>

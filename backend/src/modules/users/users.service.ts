@@ -188,17 +188,30 @@ export class UsersService {
 
   async exportMyData(userId: string) {
     const user = await this.requireById(userId);
-    const profiles = await this.dataSource.query(
+    const safeQuery = async (sql: string, params: unknown[] = []) => {
+      try {
+        return await this.dataSource.query(sql, params) as Array<Record<string, unknown>>;
+      } catch (error) {
+        const code = typeof error === 'object' && error !== null && 'code' in error ? (error as { code?: unknown }).code : null;
+        if (code === '42P01' || code === '42703') {
+          return [];
+        }
+        throw error;
+      }
+    };
+
+    const profiles = await safeQuery(
       'SELECT * FROM care_profiles WHERE owner_id = $1 ORDER BY created_at ASC',
       [userId],
-    ) as Array<Record<string, unknown>>;
+    );
     const profileIds = profiles.map((profile) => String(profile.id));
+
     const byProfile = async (table: string) => {
       if (profileIds.length === 0) return [];
-      return this.dataSource.query(
+      return safeQuery(
         `SELECT * FROM ${table} WHERE profile_id = ANY($1::uuid[]) ORDER BY created_at ASC`,
         [profileIds],
-      ) as Promise<Array<Record<string, unknown>>>;
+      );
     };
 
     const [
@@ -234,9 +247,9 @@ export class UsersService {
       byProfile('care_circle_members'),
       byProfile('qr_visibility'),
       byProfile('well_wishes'),
-      this.dataSource.query('SELECT * FROM contacts WHERE owner_id = $1 ORDER BY created_at ASC', [userId]),
-      this.dataSource.query('SELECT * FROM audit_logs WHERE user_id = $1 ORDER BY created_at ASC', [userId]),
-      this.dataSource.query('SELECT * FROM subscriptions WHERE user_id = $1 ORDER BY created_at ASC', [userId]),
+      safeQuery('SELECT * FROM contacts WHERE owner_id = $1 ORDER BY created_at ASC', [userId]),
+      safeQuery('SELECT * FROM audit_logs WHERE user_id = $1 ORDER BY created_at ASC', [userId]),
+      safeQuery('SELECT * FROM subscriptions WHERE user_id = $1 ORDER BY created_at ASC', [userId]),
     ]);
 
     const careCircle = (careCircleRows as Array<Record<string, unknown>>).map(({ invite_token: _token, ...member }) => member);

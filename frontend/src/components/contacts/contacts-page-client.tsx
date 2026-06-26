@@ -293,7 +293,7 @@ export function ContactsPageClient() {
               setEditingContact(null);
               setShowForm(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-2xl bg-[#F2A97E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:opacity-95"
+            className="inline-flex items-center gap-1.5 rounded-2xl bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:bg-[#6a9e7a]"
           >
             + Add contact
           </button>

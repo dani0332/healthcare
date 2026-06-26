@@ -79,7 +79,7 @@ export default function TodosPage() {
             </button>
           ))}
         </div>
-        <Link href={todoRoutes.create} className="rounded-2xl bg-[#F2A97E] px-6 py-3 text-sm font-semibold text-white shadow-sm">
+        <Link href={todoRoutes.create} className="rounded-2xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#6a9e7a]">
           + Add task
         </Link>
       </div>

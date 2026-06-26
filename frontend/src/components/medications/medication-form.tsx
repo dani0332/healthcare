@@ -457,7 +457,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
               onClick={() => setField('needsReview', !state.needsReview)}
               className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                 state.needsReview
-                  ? 'bg-[#F2A97E] text-white'
+                  ? 'bg-[#7BAE8A] text-white'
                   : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
               }`}
             >

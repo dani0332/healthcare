@@ -58,6 +58,16 @@ type OpenFdaNdcResult = {
   generic_name?: unknown;
 };
 
+type RxNormDrugsResponse = {
+  drugGroup?: {
+    conceptGroup?: Array<{
+      conceptProperties?: Array<{
+        name?: unknown;
+      }>;
+    }>;
+  };
+};
+
 type OpenFdaLabelResult = {
   indications_and_usage?: unknown;
   warnings_and_cautions?: unknown;
@@ -70,11 +80,39 @@ function readFdaName(value: unknown) {
   return '';
 }
 
+function cleanMedicationSuggestionName(value: unknown) {
+  let text = readFdaName(value)
+    .replace(/\s+/g, ' ')
+    .replace(/\s+\(.*\)$/, (match) => (match.length > 48 ? '' : match))
+    .trim();
+
+  if (!text) return null;
+  if (text.includes(',') || text.split(/\s+/).length > 8 || text.length > 90) return null;
+  return text;
+}
+
 function formatMedicationSuggestion(result: OpenFdaNdcResult) {
-  const brand = readFdaName(result.brand_name);
-  const generic = readFdaName(result.generic_name);
-  if (brand && generic && brand.toLowerCase() !== generic.toLowerCase()) return `${brand} (${generic})`;
+  const brand = cleanMedicationSuggestionName(result.brand_name);
+  const generic = cleanMedicationSuggestionName(result.generic_name);
+  if (brand && generic && brand.toLowerCase() !== generic.toLowerCase()) {
+    const combined = `${brand} (${generic})`;
+    return combined.length <= 90 ? combined : brand;
+  }
   return brand || generic || null;
+}
+
+function collectMedicationSuggestions(values: Array<string | null>) {
+  const seen = new Set<string>();
+  return values
+    .filter((name): name is string => Boolean(name))
+    .sort((first, second) => first.localeCompare(second, undefined, { sensitivity: 'base' }))
+    .filter((name) => {
+      const key = name.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 8);
 }
 
 function readFdaLabelText(value: unknown) {
@@ -531,7 +569,29 @@ export class MedicationsService {
 
   async searchMedicationNames(rawQuery: string) {
     const query = rawQuery.trim().replace(/\s+/g, ' ');
-    if (query.length < 3) return { suggestions: [] };
+    if (query.length < 1) return { suggestions: [] };
+
+    try {
+      const rxNormUrl = `https://rxnav.nlm.nih.gov/REST/drugs.json?name=${encodeURIComponent(query)}`;
+      const rxNormResponse = await fetch(rxNormUrl, {
+        headers: { 'User-Agent': 'WellunaCare/1.0' },
+        signal: AbortSignal.timeout(5000),
+        cache: 'no-store',
+      });
+      if (rxNormResponse.ok) {
+        const body = (await rxNormResponse.json()) as RxNormDrugsResponse;
+        const rxNormSuggestions = collectMedicationSuggestions(
+          (body.drugGroup?.conceptGroup ?? []).flatMap((group) =>
+            (group.conceptProperties ?? []).map((item) => cleanMedicationSuggestionName(item.name)),
+          ),
+        );
+        if (rxNormSuggestions.length > 0) {
+          return { suggestions: rxNormSuggestions };
+        }
+      }
+    } catch {
+      // Fall back to OpenFDA below. Local entry still works if both services are unavailable.
+    }
 
     const fetchResults = async (field: 'brand_name' | 'generic_name') => {
       try {
@@ -554,18 +614,7 @@ export class MedicationsService {
       fetchResults('brand_name'),
       fetchResults('generic_name'),
     ]);
-    const seen = new Set<string>();
-    const suggestions = [...brandResults, ...genericResults]
-      .map(formatMedicationSuggestion)
-      .filter((name): name is string => Boolean(name))
-      .sort((first, second) => first.localeCompare(second, undefined, { sensitivity: 'base' }))
-      .filter((name) => {
-        const key = name.toLowerCase();
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .slice(0, 8);
+    const suggestions = collectMedicationSuggestions([...brandResults, ...genericResults].map(formatMedicationSuggestion));
 
     return { suggestions };
   }

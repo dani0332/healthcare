@@ -22,6 +22,7 @@ function NavIcon({ label }: { label: string }) {
   if (label === 'Preventive Care') return <svg {...common} aria-hidden><path d="M12 21s-7-4.3-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.7-7 10-7 10Z" /><path d="M9 12h6M12 9v6" /></svg>;
   if (label === 'Symptoms') return <svg {...common} aria-hidden><path d="M6 4v6a6 6 0 0 0 12 0V4M18 8v1a3 3 0 0 0 3 3" strokeLinecap="round" /><circle cx="6" cy="19" r="2" /></svg>;
   if (label === 'Care Feed') return <svg {...common} aria-hidden><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-4 3v-3H7a3 3 0 0 1-3-3V7Z" /></svg>;
+  if (label === 'Wellness') return <svg {...common} aria-hidden><path d="M4 13.5 8.5 9l3 3L19 4.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M5 20h14" strokeLinecap="round" /></svg>;
   if (label === 'Ask AI') return <svg {...common} aria-hidden><path d="m12 3 1.2 4.2L17 8l-3.8 1L12 15l-1.2-4.2L7 8l3.8-1L12 3ZM18 14l.7 2.3L21 17l-2.3.7L18 20l-.7-2.3L15 17l2.3-.7L18 14Z" /></svg>;
   if (label === 'Care Circle' || label === 'Contacts') return <svg {...common} aria-hidden><circle cx="9" cy="8" r="3" /><path d="M4 20v-1a5 5 0 0 1 5-5 5 5 0 0 1 5 5v1M16 6a3 3 0 0 1 0 6M17 15a4 4 0 0 1 3 4" /></svg>;
   if (label === 'Bills') return <svg {...common} aria-hidden><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></svg>;
@@ -33,32 +34,101 @@ export function SidebarNav({ items }: SidebarNavProps) {
   const pathname = usePathname();
   const sections = ['Care', 'Wellness', 'Manage'] as const;
 
+  function renderNavLink(item: NavItem, nested = false) {
+    const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+    return (
+      <Link
+        href={item.href}
+        className={clsx(
+          'group flex w-full items-center gap-3 border text-sm font-semibold transition duration-200',
+          nested ? 'px-5 py-2.5' : 'px-6 py-3',
+          active
+            ? 'border-[#7BAE8A] bg-[#4A7A5C] text-white shadow-[0_10px_22px_rgba(74,122,92,0.22)]'
+            : 'border-transparent bg-white text-[#4A7A5C] hover:border-[#DDE8E1] hover:bg-[#F4F8F5] hover:text-[#1A2E22]',
+        )}
+      >
+        <span
+          className={clsx(
+            'flex shrink-0 items-center justify-center transition',
+            nested ? 'h-7 w-7' : 'h-8 w-8',
+            active ? 'bg-white/18 text-white' : 'bg-[#EBF4EE] text-[#4A7A5C] group-hover:bg-white',
+          )}
+        >
+          <NavIcon label={item.label} />
+        </span>
+        <span className="truncate">{item.label}</span>
+      </Link>
+    );
+  }
+
   return (
-    <nav aria-label="Primary" className="px-3">
+    <nav aria-label="Primary" className="w-full">
       {sections.map((section) => {
         const sectionItems = items.filter((item) => (item.section ?? 'Care') === section);
         if (!sectionItems.length) return null;
-        return (
-          <div key={section} className="mb-2">
-            <p className="px-3 pb-2 pt-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">{section}</p>
-            <ul className="space-y-0.5">
-        {sectionItems.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        if (section === 'Wellness') {
+          const active = sectionItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
 
           return (
+            <div key={section} className="mb-4">
+              <div className="mb-4">
+                <p className="px-6 pb-2 pt-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#7A8A7F]">{section}</p>
+                <ul className="space-y-1">
+                  {sectionItems.map((item) => (
+                    <li key={item.href}>
+                      {renderNavLink(item)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <p className="px-6 pb-2 pt-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#7A8A7F]">Wellness menu</p>
+                <div className="group/wellness">
+                  <button
+                    type="button"
+                    className={clsx(
+                      'flex w-full items-center gap-3 border px-6 py-3 text-left text-sm font-semibold transition duration-200',
+                      active
+                        ? 'border-[#7BAE8A] bg-[#4A7A5C] text-white shadow-[0_10px_22px_rgba(74,122,92,0.22)]'
+                        : 'border-transparent bg-white text-[#4A7A5C] hover:border-[#DDE8E1] hover:bg-[#F4F8F5] hover:text-[#1A2E22]',
+                    )}
+                    aria-expanded={active}
+                  >
+                    <span
+                      className={clsx(
+                        'flex h-8 w-8 shrink-0 items-center justify-center transition',
+                        active ? 'bg-white/18 text-white' : 'bg-[#EBF4EE] text-[#4A7A5C] group-hover/wellness:bg-white',
+                      )}
+                    >
+                      <NavIcon label="Wellness" />
+                    </span>
+                    <span className="flex-1 truncate">Wellness</span>
+                    <svg className="h-4 w-4 shrink-0 transition group-hover/wellness:rotate-180 group-focus-within/wellness:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                      <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                  <ul className="max-h-0 overflow-hidden border-l border-[#DDE8E1] bg-[#FBF8F4] pl-4 transition-all duration-200 group-hover/wellness:max-h-80 group-focus-within/wellness:max-h-80">
+                    {sectionItems.map((item) => (
+                      <li key={item.href} className="py-1">
+                        {renderNavLink(item, true)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          );
+        }
+        return (
+          <div key={section} className="mb-4">
+            <p className="px-6 pb-2 pt-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#7A8A7F]">{section}</p>
+            <ul className="space-y-1">
+        {sectionItems.map((item) => {
+          return (
             <li key={item.href}>
-              <Link
-                href={item.href}
-                className={clsx(
-                  'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition',
-                  active
-                    ? 'bg-[#7BAE8A]/20 text-[#7BAE8A]'
-                    : 'text-white/55 hover:bg-white/5 hover:text-white/90',
-                )}
-              >
-                <NavIcon label={item.label} />
-                <span>{item.label}</span>
-              </Link>
+              {renderNavLink(item)}
             </li>
           );
         })}

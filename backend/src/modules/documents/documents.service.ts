@@ -161,14 +161,9 @@ export class DocumentsService {
 
   async getDownloadUrl(ownerId: string, documentId: string, context: DocumentsAuditContext) {
     const document = await this.requireOwnedDocument(ownerId, documentId);
-    const fileExtension = document.fileExtension ?? getExtensionFromName(document.originalFilename ?? document.name);
 
     if (!document.filePath?.trim()) {
       throw new BadRequestException('This document is missing its storage path and cannot be downloaded.');
-    }
-
-    if (!fileExtension) {
-      throw new BadRequestException('This document is missing a file extension and cannot be downloaded securely.');
     }
 
     if (!this.storageService.isConfigured()) {
@@ -176,12 +171,6 @@ export class DocumentsService {
     }
 
     const expiresAt = new Date(Date.now() + PRIVATE_DOWNLOAD_TTL_SECONDS * 1000);
-    const downloadUrl = this.storageService.buildPrivateRawDownloadUrl(
-      document.filePath,
-      fileExtension,
-      document.originalFilename ?? document.name,
-      expiresAt,
-    );
 
     await this.logAudit(context, {
       action: 'download_document',
@@ -191,8 +180,31 @@ export class DocumentsService {
     });
 
     return {
-      url: downloadUrl,
+      url: `/api/v1/documents/${encodeURIComponent(document.id)}/download`,
       expiresAt: expiresAt.toISOString(),
+    };
+  }
+
+  async getDownloadFile(ownerId: string, documentId: string) {
+    const document = await this.requireOwnedDocument(ownerId, documentId);
+
+    if (!document.filePath?.trim()) {
+      throw new BadRequestException('This document is missing its storage path and cannot be downloaded.');
+    }
+
+    if (!this.storageService.isConfigured()) {
+      throw new ServiceUnavailableException('Document storage is not configured.');
+    }
+
+    const file = await this.storageService.getPrivateRawFile(document.filePath);
+    const filename = sanitizeFilename(document.originalFilename ?? document.name);
+    const fileExtension = document.fileExtension ?? getExtensionFromName(filename) ?? 'bin';
+
+    return {
+      buffer: file.buffer,
+      contentType: document.fileType ?? file.contentType ?? 'application/octet-stream',
+      contentLength: file.contentLength ?? String(file.buffer.length),
+      filename: filename.includes('.') ? filename : `${filename}.${fileExtension}`,
     };
   }
 

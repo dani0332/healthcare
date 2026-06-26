@@ -1,6 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { axiosBaseQuery } from './axios-base-query';
-import type { QrCardRecord, QrTokenResponse, QrVisibility } from '@/types/qr';
+import type { QrCardRecord, QrEmergencyPreferences, QrTokenResponse, QrVisibility } from '@/types/qr';
 
 export const qrApi = createApi({
   reducerPath: 'qrApi',
@@ -46,6 +46,19 @@ export const qrApi = createApi({
         { type: 'QrCard', id: `${arg.profileId}:visibility` },
       ],
     }),
+    updateQrSettings: builder.mutation<QrEmergencyPreferences, { profileId: string; data: QrEmergencyPreferences }>({
+      query: ({ profileId, data }) => ({
+        url: `/qr/${encodeURIComponent(profileId)}/settings`,
+        method: 'PATCH',
+        data: {
+          preferredHospitalName: data.preferred_hospital_name,
+          preferredHospitalLocation: data.preferred_hospital_location,
+          language: data.language,
+          emergencyContacts: data.emergency_contacts,
+        },
+      }),
+      invalidatesTags: (_result, _error, arg) => [{ type: 'QrCard', id: arg.profileId }],
+    }),
     regenerateQrToken: builder.mutation<QrTokenResponse, string>({
       query: (profileId) => ({
         url: `/qr/${encodeURIComponent(profileId)}/regenerate-token`,
@@ -60,5 +73,6 @@ export const {
   useGetQrCardQuery,
   useGetQrVisibilityQuery,
   useRegenerateQrTokenMutation,
+  useUpdateQrSettingsMutation,
   useUpdateQrVisibilityMutation,
 } = qrApi;

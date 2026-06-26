@@ -176,7 +176,7 @@ export function MedicationCard({ medication, zipCode }: Props) {
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href={medicationRoutes.detail(medication.id)} className="rounded-full bg-[#1a2e22] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#274131]">
+        <Link href={medicationRoutes.detail(medication.id)} className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#6a9e7a]">
           Open medication
         </Link>
         <Link href={medicationRoutes.edit(medication.id)} className="rounded-full border border-[#e6ddd3] bg-white px-4 py-2 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]">

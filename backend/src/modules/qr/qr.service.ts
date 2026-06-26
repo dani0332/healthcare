@@ -9,11 +9,13 @@ import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { ProfilesService } from '../profiles/profiles.service';
 import { QrVisibilityEntity } from './entities/qr-visibility.entity';
 import { UpdateQrVisibilityDto } from './dto/update-qr-visibility.dto';
+import { UpdateQrSettingsDto } from './dto/update-qr-settings.dto';
 import {
   mapQrMedicationSnapshot,
   mapQrProfileSnapshot,
   mapPublicQrMedicationSnapshot,
   mapPublicQrProfileSnapshot,
+  mapQrEmergencyPreferences,
   mapQrVisibility,
   type QrCardResponse,
   type QrEmergencyCardResponse,
@@ -31,6 +33,22 @@ type QrAuditContext = {
 
 function generateEmergencyToken() {
   return randomBytes(32).toString('hex');
+}
+
+function normalizeText(value: string | undefined | null) {
+  const normalized = value?.trim();
+  return normalized ? normalized : null;
+}
+
+function normalizeEmergencyContacts(contacts: UpdateQrSettingsDto['emergencyContacts']) {
+  return (contacts ?? [])
+    .map((contact) => ({
+      name: normalizeText(contact.name),
+      phone: normalizeText(contact.phone),
+      relationship: normalizeText(contact.relationship),
+    }))
+    .filter((contact): contact is { name: string; phone: string; relationship: string | null } => Boolean(contact.name && contact.phone))
+    .slice(0, 5);
 }
 
 @Injectable()
@@ -94,6 +112,40 @@ export class QrService {
     return mapQrVisibility(saved);
   }
 
+  async updateSettings(ownerId: string, profileId: string, dto: UpdateQrSettingsDto, context: QrAuditContext) {
+    await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+    const visibility = await this.ensureVisibility(profileId);
+
+    if (dto.preferredHospitalName !== undefined) {
+      visibility.preferredHospitalName = normalizeText(dto.preferredHospitalName);
+    }
+
+    if (dto.preferredHospitalLocation !== undefined) {
+      visibility.preferredHospitalLocation = normalizeText(dto.preferredHospitalLocation);
+    }
+
+    if (dto.language !== undefined) {
+      visibility.language = normalizeText(dto.language);
+    }
+
+    if (dto.emergencyContacts !== undefined) {
+      visibility.extraEmergencyContacts = normalizeEmergencyContacts(dto.emergencyContacts);
+    }
+
+    const saved = await this.qrRepository.save(visibility);
+    const preferences = mapQrEmergencyPreferences(saved);
+
+    await this.logAudit(context, {
+      action: 'update_qr_emergency_preferences',
+      resourceType: 'qr_card',
+      profileId,
+      resourceId: saved.id,
+      metadata: preferences,
+    });
+
+    return preferences;
+  }
+
   async regenerateToken(ownerId: string, profileId: string, context: QrAuditContext) {
     await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
     const visibility = await this.ensureVisibility(profileId);
@@ -136,6 +188,7 @@ export class QrService {
       qr_url: `${this.env.frontendUrl}${emergencyPath}`,
       last_updated: profile.updatedAt.toISOString(),
       visibility: mapQrVisibility(visibility),
+      emergency_preferences: mapQrEmergencyPreferences(visibility),
       profile: mapQrProfileSnapshot(profile),
       medications: medications.map((medication) => mapQrMedicationSnapshot(medication)),
     };
@@ -177,6 +230,7 @@ export class QrService {
       elder_name: profile.fullName.trim() || 'Care profile',
       last_updated: profile.updatedAt.toISOString(),
       visibility: mapQrVisibility(visibility),
+      emergency_preferences: mapQrEmergencyPreferences(visibility),
       profile: mapPublicQrProfileSnapshot(profile, visibility),
       medications: visibility.showMedications
         ? medications.map((medication) => mapPublicQrMedicationSnapshot(medication, visibility))
@@ -241,6 +295,10 @@ export class QrService {
         showPrimaryCareDoctor: QR_VISIBILITY_DEFAULTS.showPrimaryCareDoctor,
         showInsurance: QR_VISIBILITY_DEFAULTS.showInsurance,
         showPinnedNotes: QR_VISIBILITY_DEFAULTS.showPinnedNotes,
+        preferredHospitalName: null,
+        preferredHospitalLocation: null,
+        language: null,
+        extraEmergencyContacts: [],
         wellWishesEnabled: false,
         publicSlug: null,
         publicPageBio: null,

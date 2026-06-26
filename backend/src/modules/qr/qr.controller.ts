@@ -6,6 +6,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { QrService } from './qr.service';
 import { UpdateQrVisibilityDto } from './dto/update-qr-visibility.dto';
+import { UpdateQrSettingsDto } from './dto/update-qr-settings.dto';
 
 function toAuditContext(request: Request, user?: AuthSessionUser | null) {
   return {
@@ -43,6 +44,18 @@ export class QrController {
     @Req() request: Request,
   ) {
     return this.qrService.updateVisibility(user.id, profileId, dto, toAuditContext(request, user));
+  }
+
+  @ApiBearerAuth('access-token')
+  @UseGuards(AuthGuard('jwt'))
+  @Patch(':profileId/settings')
+  updateSettings(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('profileId', new ParseUUIDPipe()) profileId: string,
+    @Body() dto: UpdateQrSettingsDto,
+    @Req() request: Request,
+  ) {
+    return this.qrService.updateSettings(user.id, profileId, dto, toAuditContext(request, user));
   }
 
   @ApiBearerAuth('access-token')

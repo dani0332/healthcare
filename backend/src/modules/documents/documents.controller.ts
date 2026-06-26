@@ -7,6 +7,7 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -14,7 +15,7 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { Request } from 'express';
+import { Request, Response } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { BufferedUploadFile } from '../storage/types';
@@ -72,6 +73,20 @@ export class DocumentsController {
       ipAddress: request.ip ?? null,
       userAgent: request.headers['user-agent'] ?? null,
     });
+  }
+
+  @Get(':id/download')
+  async downloadDocument(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @Res() response: Response,
+  ) {
+    const file = await this.documentsService.getDownloadFile(user.id, id);
+
+    response.setHeader('Content-Type', file.contentType);
+    response.setHeader('Content-Length', file.contentLength);
+    response.setHeader('Content-Disposition', `inline; filename="${file.filename.replace(/"/g, '')}"`);
+    response.send(file.buffer);
   }
 
   @Delete(':id')

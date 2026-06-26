@@ -18,6 +18,19 @@ export type QrVisibilityResponse = {
   show_pinned_notes: boolean;
 };
 
+export type QrEmergencyContactResponse = {
+  name: string;
+  phone: string;
+  relationship: string | null;
+};
+
+export type QrEmergencyPreferencesResponse = {
+  preferred_hospital_name: string | null;
+  preferred_hospital_location: string | null;
+  language: string | null;
+  emergency_contacts: QrEmergencyContactResponse[];
+};
+
 export type QrProfileSnapshotResponse = {
   full_name: string;
   age: number | null;
@@ -51,6 +64,7 @@ export type QrCardResponse = {
   qr_url: string;
   last_updated: string;
   visibility: QrVisibilityResponse;
+  emergency_preferences: QrEmergencyPreferencesResponse;
   profile: QrProfileSnapshotResponse;
   medications: QrMedicationSnapshotResponse[];
 };
@@ -59,6 +73,7 @@ export type QrEmergencyCardResponse = {
   elder_name: string;
   last_updated: string;
   visibility: QrVisibilityResponse;
+  emergency_preferences: QrEmergencyPreferencesResponse;
   profile: QrProfileSnapshotResponse;
   medications: QrMedicationSnapshotResponse[];
 };
@@ -78,6 +93,23 @@ export function mapQrVisibility(entity: QrVisibilityEntity): QrVisibilityRespons
     show_primary_care_doctor: entity.showPrimaryCareDoctor,
     show_insurance: entity.showInsurance,
     show_pinned_notes: entity.showPinnedNotes,
+  };
+}
+
+export function mapQrEmergencyPreferences(entity: QrVisibilityEntity): QrEmergencyPreferencesResponse {
+  const contacts = Array.isArray(entity.extraEmergencyContacts) ? entity.extraEmergencyContacts : [];
+
+  return {
+    preferred_hospital_name: entity.preferredHospitalName,
+    preferred_hospital_location: entity.preferredHospitalLocation,
+    language: entity.language,
+    emergency_contacts: contacts
+      .filter((contact) => contact && typeof contact.name === 'string' && typeof contact.phone === 'string')
+      .map((contact) => ({
+        name: contact.name,
+        phone: contact.phone,
+        relationship: contact.relationship ?? null,
+      })),
   };
 }
 

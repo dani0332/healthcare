@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export function SearchBar() {
   const router = useRouter();
@@ -34,5 +34,59 @@ export function SearchBar() {
         </svg>
       </button>
     </form>
+  );
+}
+
+export function HeaderSearchToggle() {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const input = containerRef.current?.querySelector<HTMLInputElement>('input[type="search"]');
+    input?.focus();
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+
+    const handleKeydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeydown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeydown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={containerRef} className="relative flex justify-end">
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#4A7A5C] transition hover:border-[#7BAE8A]/60 hover:bg-[#EBF4EE]"
+        aria-label={open ? 'Close search' : 'Open search'}
+        title="Search"
+      >
+        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </button>
+
+      {open ? (
+        <div className="fixed left-4 right-4 top-[4.25rem] z-50 origin-top animate-in fade-in zoom-in-95 duration-150 sm:left-auto sm:right-0 sm:top-[calc(100%+0.55rem)] sm:w-[320px] sm:origin-top-right">
+          <SearchBar />
+        </div>
+      ) : null}
+    </div>
   );
 }
