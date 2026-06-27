@@ -56,6 +56,18 @@ export class CareProfileEntity {
   @Column({ name: 'emergency_contact_relationship', type: 'varchar', length: 100, nullable: true })
   emergencyContactRelationship!: string | null;
 
+  @Column({ name: 'preferred_hospital_name', type: 'varchar', length: 200, nullable: true })
+  preferredHospitalName!: string | null;
+
+  @Column({ name: 'preferred_hospital_location', type: 'varchar', length: 300, nullable: true })
+  preferredHospitalLocation!: string | null;
+
+  @Column({ name: 'preferred_language', type: 'varchar', length: 80, nullable: true })
+  preferredLanguage!: string | null;
+
+  @Column({ name: 'additional_emergency_contacts', type: 'jsonb', default: () => "'[]'::jsonb" })
+  additionalEmergencyContacts!: { name: string; phone: string; relationship?: string | null }[];
+
   @Column({ name: 'primary_care_doctor', type: 'varchar', length: 200, nullable: true })
   primaryCareDoctor!: string | null;
 

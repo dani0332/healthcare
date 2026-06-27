@@ -96,7 +96,7 @@ export function InviteForm({ profileId, onSuccess }: Props) {
 
       <div>
         <label className={labelClass} htmlFor="invite-email">
-          Email <span className="text-[#b85a2c]">*</span>
+          Welluna user email <span className="text-[#b85a2c]">*</span>
         </label>
         <input
           id="invite-email"
@@ -109,6 +109,9 @@ export function InviteForm({ profileId, onSuccess }: Props) {
           placeholder="name@example.com"
           autoComplete="email"
         />
+        <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
+          The invite can be sent only if this email already belongs to a WellunaCare account.
+        </p>
       </div>
 
       <div>

@@ -96,13 +96,13 @@ export function mapQrVisibility(entity: QrVisibilityEntity): QrVisibilityRespons
   };
 }
 
-export function mapQrEmergencyPreferences(entity: QrVisibilityEntity): QrEmergencyPreferencesResponse {
-  const contacts = Array.isArray(entity.extraEmergencyContacts) ? entity.extraEmergencyContacts : [];
+export function mapQrEmergencyPreferences(profile: CareProfileEntity): QrEmergencyPreferencesResponse {
+  const contacts = Array.isArray(profile.additionalEmergencyContacts) ? profile.additionalEmergencyContacts : [];
 
   return {
-    preferred_hospital_name: entity.preferredHospitalName,
-    preferred_hospital_location: entity.preferredHospitalLocation,
-    language: entity.language,
+    preferred_hospital_name: profile.preferredHospitalName,
+    preferred_hospital_location: profile.preferredHospitalLocation,
+    language: profile.preferredLanguage,
     emergency_contacts: contacts
       .filter((contact) => contact && typeof contact.name === 'string' && typeof contact.phone === 'string')
       .map((contact) => ({

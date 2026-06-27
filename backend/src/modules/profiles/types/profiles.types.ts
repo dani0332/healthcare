@@ -1,5 +1,11 @@
 import { BloodType, CareProfileGender, CareProfileRelationship, CareSituation } from '../../shared/enums/domain.enums';
 
+export interface CareProfileEmergencyContact {
+  name: string;
+  phone: string;
+  relationship: string | null;
+}
+
 export interface CareProfileResponse {
   id: string;
   ownerId: string;
@@ -17,6 +23,10 @@ export interface CareProfileResponse {
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
   emergencyContactRelationship: string | null;
+  preferredHospitalName: string | null;
+  preferredHospitalLocation: string | null;
+  preferredLanguage: string | null;
+  additionalEmergencyContacts: CareProfileEmergencyContact[];
   primaryCareDoctor: string | null;
   primaryCareDoctorPhone: string | null;
   insuranceProvider: string | null;

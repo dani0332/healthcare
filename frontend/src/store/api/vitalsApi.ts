@@ -6,6 +6,35 @@ type VitalDeleteResponse = {
   message?: string;
 };
 
+function normalizeVitalsListResponse(response: Partial<VitalsListResponse> | undefined): VitalsListResponse {
+  const items = response?.items ?? [];
+
+  return {
+    items,
+    total: response?.total ?? items.length,
+    page: response?.page ?? 1,
+    limit: response?.limit ?? items.length,
+    hasMore: response?.hasMore ?? false,
+    summary: {
+      flaggedCount: response?.summary?.flaggedCount ?? null,
+    },
+  };
+}
+
+function normalizeVitalTrendResponse(response: Partial<VitalTrendResponse> | undefined, query: VitalTrendQuery): VitalTrendResponse {
+  const points = response?.points ?? [];
+
+  return {
+    type: response?.type ?? query.type,
+    points,
+    summary: {
+      count: response?.summary?.count ?? points.length,
+      trendDirection: response?.summary?.trendDirection ?? null,
+      latestReading: response?.summary?.latestReading ?? points[0] ?? null,
+    },
+  };
+}
+
 export const vitalsApi = createApi({
   reducerPath: 'vitalsApi',
   baseQuery: axiosBaseQuery(),
@@ -17,6 +46,7 @@ export const vitalsApi = createApi({
         method: 'GET',
         params: query,
       }),
+      transformResponse: (response: VitalsListResponse | undefined) => normalizeVitalsListResponse(response),
       providesTags: (result) =>
         result
           ? [
@@ -38,6 +68,7 @@ export const vitalsApi = createApi({
         method: 'GET',
         params: query,
       }),
+      transformResponse: (response: VitalTrendResponse | undefined, _meta, query) => normalizeVitalTrendResponse(response, query),
       providesTags: (_result, _error, query) => [{ type: 'Vitals', id: `TREND-${query.profileId}-${query.type}` }],
     }),
     createVital: builder.mutation<Vital, VitalCreateInput>({

@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import nodemailer, { Transporter } from 'nodemailer';
 import { getEnvironment } from '../../config/environment';
 
 type AuthEmailInput = {
@@ -34,14 +33,19 @@ type AppointmentReminderInput = {
   appointmentUrl: string;
 };
 
+type ParsedSender = {
+  email: string;
+  name?: string;
+};
+
 const PLACEHOLDER_SENDGRID_KEY_PREFIX = 'YOUR_';
 const PLACEHOLDER_SENDGRID_FROM = 'WellunaCare <verified-sender@yourdomain.com>';
+const SENDGRID_MAIL_SEND_URL = 'https://api.sendgrid.com/v3/mail/send';
 
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
   private readonly env = getEnvironment();
-  private transporter: Transporter | null = null;
 
   private hasRealSendgridKey() {
     return Boolean(this.env.sendgridApiKey) && !this.env.sendgridApiKey.startsWith(PLACEHOLDER_SENDGRID_KEY_PREFIX);
@@ -63,39 +67,17 @@ export class EmailService {
     return candidate;
   }
 
-  private ensureTransporter() {
-    if (this.transporter || this.env.mailDisabled) {
-      return this.transporter;
+  private parseSender(value: string): ParsedSender | null {
+    const trimmed = value.trim();
+    const withName = trimmed.match(/^(.*?)<([^>]+)>$/);
+
+    if (withName) {
+      const name = withName[1]?.trim().replace(/^"|"$/g, '');
+      const email = withName[2]?.trim();
+      return email && email.includes('@') ? { email, ...(name ? { name } : {}) } : null;
     }
 
-    if (this.hasRealSendgridKey()) {
-      this.transporter = nodemailer.createTransport({
-        host: 'smtp.sendgrid.net',
-        port: 587,
-        secure: false,
-        auth: {
-          user: 'apikey',
-          pass: this.env.sendgridApiKey,
-        },
-      });
-      return this.transporter;
-    }
-
-    // SMTP fallback is temporarily disabled so SendGrid can be tested in isolation.
-    // Re-enable the block below if you want Brevo/SMTP fallback again later.
-    //
-    // if (this.env.mailHost) {
-    //   this.transporter = nodemailer.createTransport({
-    //     host: this.env.mailHost,
-    //     port: this.env.mailPort,
-    //     secure: this.env.mailSecure,
-    //     auth: this.env.mailUser && this.env.mailPassword ? { user: this.env.mailUser, pass: this.env.mailPassword } : undefined,
-    //     tls: this.env.mailIgnoreTls ? { rejectUnauthorized: false } : undefined,
-    //   });
-    //   return this.transporter;
-    // }
-
-    return this.transporter;
+    return trimmed.includes('@') ? { email: trimmed } : null;
   }
 
   private buildHtmlEmail(input: AuthEmailInput) {
@@ -129,37 +111,68 @@ export class EmailService {
     `;
   }
 
+  private buildTextEmail(input: AuthEmailInput) {
+    return [
+      input.heading,
+      '',
+      input.intro,
+      input.verificationCode ? `Verification code: ${input.verificationCode}` : null,
+      `Action: ${input.link}`,
+      '',
+      input.footerNote,
+    ]
+      .filter((line): line is string => Boolean(line))
+      .join('\n');
+  }
+
+  private async sendWithSendgrid(input: AuthEmailInput, from: string) {
+    const sender = this.parseSender(from);
+    if (!sender) {
+      throw new Error('SENDGRID_FROM_EMAIL must be a verified sender email address, for example "WellunaCare <noreply@example.com>".');
+    }
+
+    const response = await fetch(SENDGRID_MAIL_SEND_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.env.sendgridApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        personalizations: [
+          {
+            to: [{ email: input.to, ...(input.name ? { name: input.name } : {}) }],
+            subject: input.subject,
+          },
+        ],
+        from: sender,
+        content: [
+          {
+            type: 'text/plain',
+            value: this.buildTextEmail(input),
+          },
+          {
+            type: 'text/html',
+            value: this.buildHtmlEmail(input),
+          },
+        ],
+      }),
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text().catch(() => '');
+      throw new Error(`SendGrid mail send failed with status ${response.status}${errorBody ? `: ${errorBody.slice(0, 500)}` : ''}`);
+    }
+  }
+
   private async deliver(input: AuthEmailInput) {
-    const transporter = this.ensureTransporter();
     const from = this.getFromAddress();
 
-    if (!from) {
+    if (this.env.mailDisabled || !from || !this.hasRealSendgridKey()) {
       this.logger.warn(`[MAIL PREVIEW] To: ${input.to} Subject: ${input.subject} Link: ${input.link}`);
       return;
     }
 
-    if (!transporter) {
-      this.logger.warn(`[MAIL PREVIEW] To: ${input.to} Subject: ${input.subject} Link: ${input.link}`);
-      return;
-    }
-
-    await transporter.sendMail({
-      from,
-      to: input.to,
-      subject: input.subject,
-      text: [
-        input.heading,
-        '',
-        input.intro,
-        input.verificationCode ? `Verification code: ${input.verificationCode}` : null,
-        `Action: ${input.link}`,
-        '',
-        input.footerNote,
-      ]
-        .filter((line): line is string => Boolean(line))
-        .join('\n'),
-      html: this.buildHtmlEmail(input),
-    });
+    await this.sendWithSendgrid(input, from);
   }
 
   async sendVerificationEmail(to: string, name: string | null, verificationCode: string, link: string) {
@@ -232,7 +245,7 @@ export class EmailService {
       to: input.to,
       name: input.inviteeName,
       link: input.inviteUrl,
-      subject: `${input.inviterName} invited you to ${this.env.appName}`,
+      subject: 'Enter Welluna User',
       heading: 'You have been invited to a care circle',
       intro: `${input.inviterName} invited you to help care for ${input.elderName}. Your role will be ${normalizedRole || 'viewer'}.`,
       actionText: 'Review invitation',

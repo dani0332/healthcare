@@ -246,6 +246,29 @@ export function ProfileDetailView({ profile }: Props) {
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Relationship</p>
                 <p className="mt-1">{profile.emergencyContactRelationship ?? 'Not set'}</p>
               </div>
+              {profile.additionalEmergencyContacts.length > 0 ? (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Additional contacts</p>
+                  <div className="mt-2 space-y-2">
+                    {profile.additionalEmergencyContacts.map((contact, index) => (
+                      <div key={`${contact.name}-${contact.phone}-${index}`} className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-3 py-2">
+                        <p className="font-medium text-[#1A2E22]">{contact.name}</p>
+                        <p>{contact.phone}</p>
+                        {contact.relationship ? <p className="text-xs text-[#8A9A8D]">{contact.relationship}</p> : null}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Preferred hospital</p>
+                <p className="mt-1">{profile.preferredHospitalName ?? 'Not set'}</p>
+                {profile.preferredHospitalLocation ? <p className="text-xs text-[#8A9A8D]">{profile.preferredHospitalLocation}</p> : null}
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Preferred language</p>
+                <p className="mt-1">{profile.preferredLanguage ?? 'Not set'}</p>
+              </div>
             </div>
           </article>
 

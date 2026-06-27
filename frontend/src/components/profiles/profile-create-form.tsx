@@ -12,7 +12,7 @@ import {
   profileRelationshipOptions,
 } from '@/lib/profiles';
 import { ProfileTagInput } from './profile-tag-input';
-import type { BloodType, CareProfileGender, CareProfileRelationship, CareSituation } from '@/types/profiles';
+import type { BloodType, CareProfileEmergencyContact, CareProfileGender, CareProfileRelationship, CareSituation } from '@/types/profiles';
 
 const fieldClass =
   'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
@@ -29,6 +29,16 @@ function SectionTitle({ title, description }: SectionTitleProps) {
       {description ? <p className="mt-1 text-xs text-[#5c6d5f]">{description}</p> : null}
     </div>
   );
+}
+
+function cleanEmergencyContacts(contacts: CareProfileEmergencyContact[]) {
+  return contacts
+    .map((contact) => ({
+      name: contact.name.trim(),
+      phone: contact.phone.trim(),
+      relationship: contact.relationship?.trim() || undefined,
+    }))
+    .filter((contact) => contact.name && contact.phone);
 }
 
 export function ProfileCreateForm() {
@@ -48,6 +58,10 @@ export function ProfileCreateForm() {
   const [emergencyContactName, setEmergencyContactName] = useState('');
   const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
   const [emergencyContactRelationship, setEmergencyContactRelationship] = useState('');
+  const [preferredHospitalName, setPreferredHospitalName] = useState('');
+  const [preferredHospitalLocation, setPreferredHospitalLocation] = useState('');
+  const [preferredLanguage, setPreferredLanguage] = useState('');
+  const [additionalEmergencyContacts, setAdditionalEmergencyContacts] = useState<CareProfileEmergencyContact[]>([]);
   const [primaryCareDoctor, setPrimaryCareDoctor] = useState('');
   const [primaryCareDoctorPhone, setPrimaryCareDoctorPhone] = useState('');
   const [insuranceProvider, setInsuranceProvider] = useState('');
@@ -87,6 +101,10 @@ export function ProfileCreateForm() {
         emergencyContactName: emergencyContactName.trim() || undefined,
         emergencyContactPhone: emergencyContactPhone.trim() || undefined,
         emergencyContactRelationship: emergencyContactRelationship.trim() || undefined,
+        preferredHospitalName: preferredHospitalName.trim() || undefined,
+        preferredHospitalLocation: preferredHospitalLocation.trim() || undefined,
+        preferredLanguage: preferredLanguage.trim() || undefined,
+        additionalEmergencyContacts: cleanEmergencyContacts(additionalEmergencyContacts),
         primaryCareDoctor: primaryCareDoctor.trim() || undefined,
         primaryCareDoctorPhone: primaryCareDoctorPhone.trim() || undefined,
         insuranceProvider: insuranceProvider.trim() || undefined,
@@ -299,7 +317,10 @@ export function ProfileCreateForm() {
       </section>
 
       <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
-        <SectionTitle title="Emergency contact" description="Who should be contacted first if needed?" />
+        <SectionTitle
+          title="Emergency QR details"
+          description="These details are shown on the emergency QR card when the related visibility toggles are enabled."
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -338,6 +359,112 @@ export function ProfileCreateForm() {
               className={fieldClass}
               placeholder="e.g. Daughter"
             />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="preferredHospitalName">
+              Preferred hospital name
+            </label>
+            <input
+              id="preferredHospitalName"
+              value={preferredHospitalName}
+              onChange={(event) => setPreferredHospitalName(event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. Northside Medical Center"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="preferredHospitalLocation">
+              Preferred hospital location
+            </label>
+            <input
+              id="preferredHospitalLocation"
+              value={preferredHospitalLocation}
+              onChange={(event) => setPreferredHospitalLocation(event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. 123 Main St, Austin, TX"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="preferredLanguage">
+              Preferred language
+            </label>
+            <input
+              id="preferredLanguage"
+              value={preferredLanguage}
+              onChange={(event) => setPreferredLanguage(event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. English"
+            />
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E8E0D8] bg-[#FDF8F4] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-[#2d4a38]">Additional emergency contacts</p>
+              <p className="mt-1 text-xs text-[#5c6d5f]">Add a second emergency number or more if first responders need alternates.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAdditionalEmergencyContacts((current) => [...current, { name: '', phone: '', relationship: '' }])}
+              className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+            >
+              Add contact
+            </button>
+          </div>
+
+          <div className="mt-4 space-y-4">
+            {additionalEmergencyContacts.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-[#D8CFC4] bg-white px-4 py-3 text-sm text-[#5c6d5f]">
+                No additional contacts yet.
+              </p>
+            ) : (
+              additionalEmergencyContacts.map((contact, index) => (
+                <div key={index} className="grid gap-3 rounded-xl border border-[#E8E0D8] bg-white p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                  <input
+                    value={contact.name}
+                    onChange={(event) =>
+                      setAdditionalEmergencyContacts((current) =>
+                        current.map((item, itemIndex) => (itemIndex === index ? { ...item, name: event.target.value } : item)),
+                      )
+                    }
+                    className={fieldClass}
+                    placeholder="Contact name"
+                  />
+                  <input
+                    value={contact.phone}
+                    onChange={(event) =>
+                      setAdditionalEmergencyContacts((current) =>
+                        current.map((item, itemIndex) => (itemIndex === index ? { ...item, phone: event.target.value } : item)),
+                      )
+                    }
+                    className={fieldClass}
+                    placeholder="Phone number"
+                    type="tel"
+                  />
+                  <input
+                    value={contact.relationship ?? ''}
+                    onChange={(event) =>
+                      setAdditionalEmergencyContacts((current) =>
+                        current.map((item, itemIndex) => (itemIndex === index ? { ...item, relationship: event.target.value } : item)),
+                      )
+                    }
+                    className={fieldClass}
+                    placeholder="Relationship"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setAdditionalEmergencyContacts((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                    className="rounded-full border border-[#E8E0D8] px-4 py-2 text-sm font-semibold text-[#9B4336] transition hover:bg-[#FDF0E8]"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </section>

@@ -22,6 +22,12 @@ export type BloodType =
 
 export type CareSituation = 'independent' | 'family' | 'professional' | 'facility';
 
+export type CareProfileEmergencyContact = {
+  name: string;
+  phone: string;
+  relationship?: string | null;
+};
+
 export type CareProfile = {
   id: string;
   ownerId: string;
@@ -39,6 +45,10 @@ export type CareProfile = {
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
   emergencyContactRelationship: string | null;
+  preferredHospitalName: string | null;
+  preferredHospitalLocation: string | null;
+  preferredLanguage: string | null;
+  additionalEmergencyContacts: CareProfileEmergencyContact[];
   primaryCareDoctor: string | null;
   primaryCareDoctorPhone: string | null;
   insuranceProvider: string | null;
@@ -71,6 +81,10 @@ export type CareProfileCreateInput = {
   emergencyContactName?: string;
   emergencyContactPhone?: string;
   emergencyContactRelationship?: string;
+  preferredHospitalName?: string;
+  preferredHospitalLocation?: string;
+  preferredLanguage?: string;
+  additionalEmergencyContacts?: CareProfileEmergencyContact[];
   primaryCareDoctor?: string;
   primaryCareDoctorPhone?: string;
   insuranceProvider?: string;

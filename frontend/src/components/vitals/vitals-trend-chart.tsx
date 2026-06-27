@@ -96,7 +96,7 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
           </h2>
         </div>
         <div className="rounded-full bg-[#fbf8f4] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#8b7d6d]">
-          {trend.summary.trendDirection ?? 'steady'}
+          {trend.summary?.trendDirection ?? 'steady'}
         </div>
       </div>
 
