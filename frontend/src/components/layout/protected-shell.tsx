@@ -211,8 +211,8 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
 
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 border-b border-[#e8e0d8] bg-white px-4 py-3 sm:px-6 lg:min-h-[58px] lg:px-8">
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-              <div>
+            <div className="grid grid-cols-[auto_1fr_auto] items-center gap-4">
+              <div className="flex items-center gap-2">
                 {!hideNavigation ? (
                   <button
                     type="button"
@@ -226,15 +226,13 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                     </svg>
                   </button>
                 ) : null}
-              </div>
-
-              <div className="hidden justify-center lg:flex">
                 <HeaderProfileDropdown />
               </div>
+
+              <div aria-hidden />
 
               <div className="flex items-center justify-end gap-2 lg:hidden">
                 <HeaderSearchToggle />
-                <HeaderProfileDropdown />
                 <Link
                   href={qrRoutes.list}
                   className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#F2A97E]/45 bg-[#FDF3EC] text-[#C47A3A] transition hover:bg-[#F9E8DB]"

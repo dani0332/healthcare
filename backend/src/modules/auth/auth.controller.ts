@@ -95,6 +95,10 @@ export class AuthController {
       });
     }
 
+    if (result.loginChallengeRequired) {
+      await this.setLoginVerificationCookie(response, (request.user as UserEntity).id);
+    }
+
     if (result.tokens) {
       setAuthCookies(
         response,

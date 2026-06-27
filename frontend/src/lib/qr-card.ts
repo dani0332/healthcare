@@ -66,12 +66,13 @@ export function formatQrDate(value: string | null, options?: Intl.DateTimeFormat
   return date.toLocaleDateString('en-US', options ?? { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
-export function hasAnyQrPreviewSection(record: Pick<QrEmergencyCardRecord, 'profile' | 'medications' | 'visibility'>) {
-  const { profile, medications, visibility } = record;
+export function hasAnyQrPreviewSection(record: Pick<QrEmergencyCardRecord, 'emergency_preferences' | 'profile' | 'medications' | 'visibility'>) {
+  const { emergency_preferences, profile, medications, visibility } = record;
 
   const hasEmergencyContact =
     (visibility.show_emergency_contact_name && Boolean(profile.emergency_contact_name)) ||
-    (visibility.show_emergency_contact_phone && Boolean(profile.emergency_contact_phone));
+    (visibility.show_emergency_contact_phone && Boolean(profile.emergency_contact_phone)) ||
+    emergency_preferences.emergency_contacts.some((contact) => Boolean(contact.name || contact.phone));
 
   return Boolean(
     (visibility.show_age && (profile.age ?? calculateAge(profile.date_of_birth)) !== null) ||
@@ -80,6 +81,9 @@ export function hasAnyQrPreviewSection(record: Pick<QrEmergencyCardRecord, 'prof
       (visibility.show_medical_conditions && profile.medical_conditions.length > 0) ||
       visibility.show_allergies ||
       visibility.show_medications ||
+      emergency_preferences.preferred_hospital_name ||
+      emergency_preferences.preferred_hospital_location ||
+      emergency_preferences.language ||
       hasEmergencyContact ||
       (visibility.show_primary_care_doctor && profile.primary_care_doctor) ||
       (visibility.show_insurance && profile.insurance_provider) ||

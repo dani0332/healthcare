@@ -12,8 +12,9 @@ import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useGetQrCardQuery, useRegenerateQrTokenMutation } from '@/store/api/qrApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
-import type { QrVisibility } from '@/types/qr';
+import type { QrEmergencyPreferences, QrVisibility } from '@/types/qr';
 import { QrCardContent } from './qr-card-content';
+import { QrEmergencySettings } from './qr-emergency-settings';
 import { QrPreview } from './qr-preview';
 import { QrVisibilityControls } from './qr-visibility-controls';
 
@@ -24,6 +25,7 @@ export function QrCardPageClient() {
   const queryProfileId = searchParams.get('profileId');
   const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
   const [previewVisibility, setPreviewVisibility] = useState<QrVisibility | null>(null);
+  const [previewPreferences, setPreviewPreferences] = useState<QrEmergencyPreferences | null>(null);
   const [regenerateQrToken, { isLoading: isRegenerating }] = useRegenerateQrTokenMutation();
 
   useEffect(() => {
@@ -49,6 +51,12 @@ export function QrCardPageClient() {
       setPreviewVisibility(qrCard.visibility);
     }
   }, [qrCard?.visibility]);
+
+  useEffect(() => {
+    if (qrCard?.emergency_preferences) {
+      setPreviewPreferences(qrCard.emergency_preferences);
+    }
+  }, [qrCard?.emergency_preferences]);
 
   const isOnboarding = searchParams.get('onboarding') === 'true';
   const lastUpdated = qrCard?.last_updated ? formatQrDate(qrCard.last_updated) : null;
@@ -142,12 +150,24 @@ export function QrCardPageClient() {
             {qrUrl ? <QrCardContent elderName={qrCard.elder_name} qrUrl={qrUrl} lastUpdated={lastUpdated} /> : null}
 
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,420px)]">
-              <QrPreview profile={qrCard.profile} medications={qrCard.medications} visibility={previewVisibility ?? qrCard.visibility} />
-              <QrVisibilityControls
-                profileId={qrCard.profile_id}
-                initialVisibility={qrCard.visibility}
-                onVisibilityChange={(nextVisibility) => setPreviewVisibility(nextVisibility)}
+              <QrPreview
+                profile={qrCard.profile}
+                medications={qrCard.medications}
+                visibility={previewVisibility ?? qrCard.visibility}
+                emergencyPreferences={previewPreferences ?? qrCard.emergency_preferences}
               />
+              <div className="space-y-6">
+                <QrEmergencySettings
+                  profileId={qrCard.profile_id}
+                  initialPreferences={qrCard.emergency_preferences}
+                  onPreferencesChange={(nextPreferences) => setPreviewPreferences(nextPreferences)}
+                />
+                <QrVisibilityControls
+                  profileId={qrCard.profile_id}
+                  initialVisibility={qrCard.visibility}
+                  onVisibilityChange={(nextVisibility) => setPreviewVisibility(nextVisibility)}
+                />
+              </div>
             </div>
           </div>
         )}

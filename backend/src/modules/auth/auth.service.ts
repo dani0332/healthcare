@@ -162,10 +162,6 @@ export class AuthService {
       };
     }
 
-    if (freshUser.isAdmin) {
-      return this.completeLogin(freshUser, ipAddress);
-    }
-
     const loginVerification = await this.buildLoginVerificationChallenge(freshUser);
     await this.deliverAuthEmailOrThrow(
       'Login verification email delivery',
@@ -227,10 +223,6 @@ export class AuthService {
       await this.usersService.updateMfaSecret(freshUser.id, freshUser.mfaSecret, updatedBackupHashes, true);
     }
 
-    if (freshUser.isAdmin) {
-      return this.completeLogin(freshUser, ipAddress);
-    }
-
     const loginVerification = await this.buildLoginVerificationChallenge(freshUser);
     await this.deliverAuthEmailOrThrow(
       'Post-MFA login verification email delivery',
@@ -273,7 +265,7 @@ export class AuthService {
 
   async resendLoginVerificationChallenge(userId: string): Promise<AuthResponsePayload> {
     const user = await this.usersService.requireById(userId, { includeSensitive: true });
-    if (!user.emailVerified || user.isAdmin) {
+    if (!user.emailVerified) {
       throw new BadRequestException('A login verification code cannot be sent for this account.');
     }
 
