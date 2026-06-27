@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ListAuditLogsQueryDto } from './dto/list-audit-logs-query.dto';
@@ -7,6 +7,8 @@ import { mapAuditLogEntry } from './audit.mapper';
 
 @Injectable()
 export class AuditService {
+  private readonly logger = new Logger(AuditService.name);
+
   constructor(
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
@@ -37,7 +39,8 @@ export class AuditService {
         userAgent: input.userAgent ?? null,
         metadata: input.metadata ?? {},
       }));
-    } catch {
+    } catch (error) {
+      this.logger.warn(`Audit event could not be recorded: ${input.action}`, error instanceof Error ? error.stack : undefined);
       // Audit persistence must not interrupt the primary user action.
     }
   }
@@ -59,7 +62,7 @@ export class AuditService {
       builder.andWhere('audit.resourceType = :resourceType', { resourceType: query.resourceType.trim() });
     }
 
-    const logs = await builder.getMany();
-    return { logs: logs.map((log) => mapAuditLogEntry(log)), total: logs.length };
+    const [logs, total] = await builder.getManyAndCount();
+    return { logs: logs.map((log) => mapAuditLogEntry(log)), total };
   }
 }
