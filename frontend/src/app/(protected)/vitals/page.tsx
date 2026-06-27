@@ -69,10 +69,10 @@ export default function VitalsPage() {
   const statCards = useMemo(
     () => buildVitalStatCards(
       vitalsResponse?.total ?? 0,
-      vitalsResponse?.summary.flaggedCount ?? null,
-      trend?.summary.latestReading ?? vitals[0] ?? null,
+      vitalsResponse?.summary?.flaggedCount ?? null,
+      trend?.summary?.latestReading ?? vitals[0] ?? null,
     ),
-    [trend?.summary.latestReading, vitals, vitalsResponse?.summary.flaggedCount, vitalsResponse?.total],
+    [trend?.summary?.latestReading, vitals, vitalsResponse?.summary?.flaggedCount, vitalsResponse?.total],
   );
 
   useEffect(() => {

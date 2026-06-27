@@ -11,7 +11,7 @@ import {
   profileGenderOptions,
   profileRelationshipOptions,
 } from '@/lib/profiles';
-import type { CareProfile, CareProfileGender, CareProfileRelationship, CareSituation, BloodType } from '@/types/profiles';
+import type { BloodType, CareProfile, CareProfileEmergencyContact, CareProfileGender, CareProfileRelationship, CareSituation } from '@/types/profiles';
 import { ProfileTagInput } from './profile-tag-input';
 import { ProfilePhotoUploader } from './profile-photo-uploader';
 
@@ -37,6 +37,10 @@ type FormState = {
   emergencyContactName: string;
   emergencyContactPhone: string;
   emergencyContactRelationship: string;
+  preferredHospitalName: string;
+  preferredHospitalLocation: string;
+  preferredLanguage: string;
+  additionalEmergencyContacts: CareProfileEmergencyContact[];
   primaryCareDoctor: string;
   primaryCareDoctorPhone: string;
   insuranceProvider: string;
@@ -62,6 +66,24 @@ function normalizeStringArray(values: string[] | null | undefined) {
   return (values ?? []).map((value) => value.trim()).filter(Boolean);
 }
 
+function normalizeEmergencyContacts(values: CareProfileEmergencyContact[] | null | undefined) {
+  return (values ?? []).map((contact) => ({
+    name: contact.name ?? '',
+    phone: contact.phone ?? '',
+    relationship: contact.relationship ?? '',
+  }));
+}
+
+function cleanEmergencyContacts(values: CareProfileEmergencyContact[]) {
+  return values
+    .map((contact) => ({
+      name: contact.name.trim(),
+      phone: contact.phone.trim(),
+      relationship: contact.relationship?.trim() || undefined,
+    }))
+    .filter((contact) => contact.name && contact.phone);
+}
+
 function buildInitialState(profile: CareProfile): FormState {
   return {
     fullName: profile.fullName ?? '',
@@ -78,6 +100,10 @@ function buildInitialState(profile: CareProfile): FormState {
     emergencyContactName: profile.emergencyContactName ?? '',
     emergencyContactPhone: profile.emergencyContactPhone ?? '',
     emergencyContactRelationship: profile.emergencyContactRelationship ?? '',
+    preferredHospitalName: profile.preferredHospitalName ?? '',
+    preferredHospitalLocation: profile.preferredHospitalLocation ?? '',
+    preferredLanguage: profile.preferredLanguage ?? '',
+    additionalEmergencyContacts: normalizeEmergencyContacts(profile.additionalEmergencyContacts),
     primaryCareDoctor: profile.primaryCareDoctor ?? '',
     primaryCareDoctorPhone: profile.primaryCareDoctorPhone ?? '',
     insuranceProvider: profile.insuranceProvider ?? '',
@@ -188,6 +214,10 @@ export function ProfileEditForm({ profile }: Props) {
           emergencyContactName: state.emergencyContactName.trim() || undefined,
           emergencyContactPhone: state.emergencyContactPhone.trim() || undefined,
           emergencyContactRelationship: state.emergencyContactRelationship.trim() || undefined,
+          preferredHospitalName: state.preferredHospitalName.trim() || undefined,
+          preferredHospitalLocation: state.preferredHospitalLocation.trim() || undefined,
+          preferredLanguage: state.preferredLanguage.trim() || undefined,
+          additionalEmergencyContacts: cleanEmergencyContacts(state.additionalEmergencyContacts),
           primaryCareDoctor: state.primaryCareDoctor.trim() || undefined,
           primaryCareDoctorPhone: state.primaryCareDoctorPhone.trim() || undefined,
           insuranceProvider: state.insuranceProvider.trim() || undefined,
@@ -416,7 +446,10 @@ export function ProfileEditForm({ profile }: Props) {
       </section>
 
       <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
-        <SectionTitle title="Emergency contact" />
+        <SectionTitle
+          title="Emergency QR details"
+          description="These details are shown on the emergency QR card when the related visibility toggles are enabled."
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ecName">
@@ -451,6 +484,126 @@ export function ProfileEditForm({ profile }: Props) {
               onChange={(event) => setField('emergencyContactRelationship', event.target.value)}
               className={fieldClass}
             />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="preferredHospitalName">
+              Preferred hospital name
+            </label>
+            <input
+              id="preferredHospitalName"
+              value={state.preferredHospitalName}
+              onChange={(event) => setField('preferredHospitalName', event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. Northside Medical Center"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="preferredHospitalLocation">
+              Preferred hospital location
+            </label>
+            <input
+              id="preferredHospitalLocation"
+              value={state.preferredHospitalLocation}
+              onChange={(event) => setField('preferredHospitalLocation', event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. 123 Main St, Austin, TX"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="preferredLanguage">
+              Preferred language
+            </label>
+            <input
+              id="preferredLanguage"
+              value={state.preferredLanguage}
+              onChange={(event) => setField('preferredLanguage', event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. English"
+            />
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E8E0D8] bg-[#FDF8F4] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-[#2d4a38]">Additional emergency contacts</p>
+              <p className="mt-1 text-xs text-[#5c6d5f]">Add a second emergency number or more if first responders need alternates.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setField('additionalEmergencyContacts', [...state.additionalEmergencyContacts, { name: '', phone: '', relationship: '' }])}
+              className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+            >
+              Add contact
+            </button>
+          </div>
+
+          <div className="mt-4 space-y-4">
+            {state.additionalEmergencyContacts.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-[#D8CFC4] bg-white px-4 py-3 text-sm text-[#5c6d5f]">
+                No additional contacts yet.
+              </p>
+            ) : (
+              state.additionalEmergencyContacts.map((contact, index) => (
+                <div key={index} className="grid gap-3 rounded-xl border border-[#E8E0D8] bg-white p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                  <input
+                    value={contact.name}
+                    onChange={(event) =>
+                      setField(
+                        'additionalEmergencyContacts',
+                        state.additionalEmergencyContacts.map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, name: event.target.value } : item,
+                        ),
+                      )
+                    }
+                    className={fieldClass}
+                    placeholder="Contact name"
+                  />
+                  <input
+                    value={contact.phone}
+                    onChange={(event) =>
+                      setField(
+                        'additionalEmergencyContacts',
+                        state.additionalEmergencyContacts.map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, phone: event.target.value } : item,
+                        ),
+                      )
+                    }
+                    className={fieldClass}
+                    placeholder="Phone number"
+                    type="tel"
+                  />
+                  <input
+                    value={contact.relationship ?? ''}
+                    onChange={(event) =>
+                      setField(
+                        'additionalEmergencyContacts',
+                        state.additionalEmergencyContacts.map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, relationship: event.target.value } : item,
+                        ),
+                      )
+                    }
+                    className={fieldClass}
+                    placeholder="Relationship"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setField(
+                        'additionalEmergencyContacts',
+                        state.additionalEmergencyContacts.filter((_, itemIndex) => itemIndex !== index),
+                      )
+                    }
+                    className="rounded-full border border-[#E8E0D8] px-4 py-2 text-sm font-semibold text-[#9B4336] transition hover:bg-[#FDF0E8]"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </section>

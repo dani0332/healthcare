@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, IsNull, Repository } from 'typeorm';
@@ -27,6 +27,7 @@ type AdminContext = {
 
 @Injectable()
 export class AdminService {
+  private readonly logger = new Logger(AdminService.name);
   private readonly env = getEnvironment();
 
   constructor(
@@ -101,6 +102,7 @@ export class AdminService {
 
     const logs = await this.auditLogRepository.find({
       where: { userId },
+      relations: { user: true },
       order: { createdAt: 'DESC' },
       take: 50,
     });
@@ -126,7 +128,20 @@ export class AdminService {
       );
     }
     if (query.action?.trim()) {
-      builder.andWhere('audit.action = :action', { action: query.action.trim() });
+      const actionSearch = query.action.trim().replace(/\s+/g, '_').replace(/[%_]/g, '\\$&');
+      builder.andWhere('audit.action ILIKE :action', { action: `%${actionSearch}%` });
+    }
+    if (query.resourceType?.trim()) {
+      const resourceSearch = query.resourceType.trim().replace(/\s+/g, '_').replace(/[%_]/g, '\\$&');
+      builder.andWhere('audit.resourceType ILIKE :resourceType', {
+        resourceType: `%${resourceSearch}%`,
+      });
+    }
+    if (query.userId?.trim()) {
+      builder.andWhere('audit.userId = :userId', { userId: query.userId.trim() });
+    }
+    if (query.profileId?.trim()) {
+      builder.andWhere('audit.profileId = :profileId', { profileId: query.profileId.trim() });
     }
 
     const [logs, total] = await builder.getManyAndCount();
@@ -267,19 +282,23 @@ export class AdminService {
   }
 
   private async logAdminAction(context: AdminContext, action: string, metadata: Record<string, unknown>) {
-    await this.auditLogRepository.save(
-      this.auditLogRepository.create({
-        userId: context.userId,
-        userEmail: context.userEmail,
-        userName: context.userFullName ?? context.userEmail,
-        action,
-        resourceType: 'admin',
-        resourceId: null,
-        profileId: null,
-        ipAddress: context.ipAddress ?? null,
-        userAgent: context.userAgent ?? null,
-        metadata,
-      }),
-    );
+    try {
+      await this.auditLogRepository.save(
+        this.auditLogRepository.create({
+          userId: context.userId,
+          userEmail: context.userEmail,
+          userName: context.userFullName ?? context.userEmail,
+          action,
+          resourceType: 'admin',
+          resourceId: null,
+          profileId: null,
+          ipAddress: context.ipAddress ?? null,
+          userAgent: context.userAgent ?? null,
+          metadata,
+        }),
+      );
+    } catch (error) {
+      this.logger.warn(`Admin audit event could not be recorded: ${action}`, error instanceof Error ? error.stack : undefined);
+    }
   }
 }

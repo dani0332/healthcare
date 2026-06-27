@@ -6,6 +6,16 @@ function normalizeArray(values: string[] | null | undefined) {
   return (values ?? []).map((value) => value.trim()).filter((value) => value.length > 0);
 }
 
+function normalizeEmergencyContacts(values: CareProfileEntity['additionalEmergencyContacts']) {
+  return (Array.isArray(values) ? values : [])
+    .map((contact) => ({
+      name: contact.name?.trim() ?? '',
+      phone: contact.phone?.trim() ?? '',
+      relationship: contact.relationship?.trim() || null,
+    }))
+    .filter((contact) => contact.name || contact.phone);
+}
+
 export function mapCareProfileEntity(
   profile: CareProfileEntity,
   photoStorage?: S3StorageService,
@@ -29,6 +39,10 @@ export function mapCareProfileEntity(
     emergencyContactName: profile.emergencyContactName,
     emergencyContactPhone: profile.emergencyContactPhone,
     emergencyContactRelationship: profile.emergencyContactRelationship,
+    preferredHospitalName: profile.preferredHospitalName,
+    preferredHospitalLocation: profile.preferredHospitalLocation,
+    preferredLanguage: profile.preferredLanguage,
+    additionalEmergencyContacts: normalizeEmergencyContacts(profile.additionalEmergencyContacts),
     primaryCareDoctor: profile.primaryCareDoctor,
     primaryCareDoctorPhone: profile.primaryCareDoctorPhone,
     insuranceProvider: profile.insuranceProvider,

@@ -25,4 +25,19 @@ export class AdminAuditQueryDto {
   @IsOptional()
   @IsString()
   action?: string;
+
+  @ApiPropertyOptional({ example: 'appointment' })
+  @IsOptional()
+  @IsString()
+  resourceType?: string;
+
+  @ApiPropertyOptional({ example: 'f9b5d4f4-2f1a-44ac-badf-315f1ddc736a' })
+  @IsOptional()
+  @IsString()
+  userId?: string;
+
+  @ApiPropertyOptional({ example: '457086f1-75fd-4c50-89d3-472a9c9b6dfd' })
+  @IsOptional()
+  @IsString()
+  profileId?: string;
 }

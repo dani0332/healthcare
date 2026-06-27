@@ -1,8 +1,10 @@
-import { promises as dns } from 'node:dns';
+import { promises as dns, setDefaultResultOrder } from 'node:dns';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleAsyncOptions, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { DataSourceOptions } from 'typeorm';
 import { assertDatabaseEnvironment, ConfigLike, getEnvironment } from './environment';
+
+setDefaultResultOrder('ipv4first');
 
 type DatabaseCoreOptions = {
   type: 'postgres';
@@ -76,25 +78,23 @@ function buildPreferredDatabaseUrls(primaryUrl: string, fallbackUrl: string) {
   if (primaryUrl) {
     candidates.push(primaryUrl);
 
-    // Supabase pooler rewrite is inactive while AWS RDS is the active database.
-    // Preserved for rollback/testing:
-    // try {
-    //   const parsed = new URL(primaryUrl);
-    //   const isSupabasePooler = parsed.hostname.endsWith('.pooler.supabase.com');
-    //   const isSessionPooler = parsed.port === '5432';
-    //   const hasTransactionFlag = parsed.searchParams.get('pgbouncer') === 'true';
-    //
-    //   if (isSupabasePooler && isSessionPooler) {
-    //     const runtimePooler = new URL(primaryUrl);
-    //     runtimePooler.port = '6543';
-    //     if (!hasTransactionFlag) {
-    //       runtimePooler.searchParams.set('pgbouncer', 'true');
-    //     }
-    //     candidates.unshift(runtimePooler.toString());
-    //   }
-    // } catch {
-    //   Ignore malformed URLs here; validation happens elsewhere.
-    // }
+    try {
+      const parsed = new URL(primaryUrl);
+      const isSupabasePooler = parsed.hostname.endsWith('.pooler.supabase.com');
+      const isSessionPooler = parsed.port === '5432';
+      const hasTransactionFlag = parsed.searchParams.get('pgbouncer') === 'true';
+
+      if (isSupabasePooler && isSessionPooler) {
+        const runtimePooler = new URL(primaryUrl);
+        runtimePooler.port = '6543';
+        if (!hasTransactionFlag) {
+          runtimePooler.searchParams.set('pgbouncer', 'true');
+        }
+        candidates.unshift(runtimePooler.toString());
+      }
+    } catch {
+      // Ignore malformed URLs here; validation happens elsewhere.
+    }
   }
 
   if (fallbackUrl) {

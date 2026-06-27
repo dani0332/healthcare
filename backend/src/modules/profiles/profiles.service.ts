@@ -44,6 +44,17 @@ function normalizeArray(values: string[] | undefined | null) {
   );
 }
 
+function normalizeEmergencyContacts(contacts: CreateCareProfileDto['additionalEmergencyContacts']) {
+  return (contacts ?? [])
+    .map((contact) => ({
+      name: normalizeText(contact.name),
+      phone: normalizeText(contact.phone),
+      relationship: normalizeText(contact.relationship),
+    }))
+    .filter((contact): contact is { name: string; phone: string; relationship: string | null } => Boolean(contact.name && contact.phone))
+    .slice(0, 5);
+}
+
 @Injectable()
 export class ProfilesService {
   constructor(
@@ -105,6 +116,10 @@ export class ProfilesService {
         emergencyContactName: null,
         emergencyContactPhone: null,
         emergencyContactRelationship: null,
+        preferredHospitalName: null,
+        preferredHospitalLocation: null,
+        preferredLanguage: null,
+        additionalEmergencyContacts: [],
         primaryCareDoctor: null,
         primaryCareDoctorPhone: null,
         insuranceProvider: null,
@@ -171,6 +186,10 @@ export class ProfilesService {
       emergencyContactName: normalizeText(dto.emergencyContactName),
       emergencyContactPhone: normalizeText(dto.emergencyContactPhone),
       emergencyContactRelationship: normalizeText(dto.emergencyContactRelationship),
+      preferredHospitalName: normalizeText(dto.preferredHospitalName),
+      preferredHospitalLocation: normalizeText(dto.preferredHospitalLocation),
+      preferredLanguage: normalizeText(dto.preferredLanguage),
+      additionalEmergencyContacts: normalizeEmergencyContacts(dto.additionalEmergencyContacts),
       primaryCareDoctor: normalizeText(dto.primaryCareDoctor),
       primaryCareDoctorPhone: normalizeText(dto.primaryCareDoctorPhone),
       insuranceProvider: normalizeText(dto.insuranceProvider),
@@ -262,6 +281,22 @@ export class ProfilesService {
 
     if (dto.emergencyContactRelationship !== undefined) {
       profile.emergencyContactRelationship = normalizeText(dto.emergencyContactRelationship);
+    }
+
+    if (dto.preferredHospitalName !== undefined) {
+      profile.preferredHospitalName = normalizeText(dto.preferredHospitalName);
+    }
+
+    if (dto.preferredHospitalLocation !== undefined) {
+      profile.preferredHospitalLocation = normalizeText(dto.preferredHospitalLocation);
+    }
+
+    if (dto.preferredLanguage !== undefined) {
+      profile.preferredLanguage = normalizeText(dto.preferredLanguage);
+    }
+
+    if (dto.additionalEmergencyContacts !== undefined) {
+      profile.additionalEmergencyContacts = normalizeEmergencyContacts(dto.additionalEmergencyContacts);
     }
 
     if (dto.primaryCareDoctor !== undefined) {

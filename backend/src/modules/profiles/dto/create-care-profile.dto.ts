@@ -9,8 +9,29 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
 import { BloodType, CareProfileGender, CareProfileRelationship, CareSituation } from '../../shared/enums/domain.enums';
+
+export class CareProfileEmergencyContactDto {
+  @ApiPropertyOptional({ example: 'Mark Smith' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  name?: string;
+
+  @ApiPropertyOptional({ example: '(555) 222-4444' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  phone?: string;
+
+  @ApiPropertyOptional({ example: 'Son' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  relationship?: string;
+}
 
 export class CreateCareProfileDto {
   @ApiProperty({ example: 'Alex Morgan' })
@@ -90,6 +111,31 @@ export class CreateCareProfileDto {
   @IsString()
   @MaxLength(100)
   emergencyContactRelationship?: string;
+
+  @ApiPropertyOptional({ example: 'Northside Medical Center' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  preferredHospitalName?: string;
+
+  @ApiPropertyOptional({ example: '123 Main St, Austin, TX' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  preferredHospitalLocation?: string;
+
+  @ApiPropertyOptional({ example: 'English' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  preferredLanguage?: string;
+
+  @ApiPropertyOptional({ type: [CareProfileEmergencyContactDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CareProfileEmergencyContactDto)
+  additionalEmergencyContacts?: CareProfileEmergencyContactDto[];
 
   @ApiPropertyOptional({ example: 'Dr. Sarah Chen' })
   @IsOptional()

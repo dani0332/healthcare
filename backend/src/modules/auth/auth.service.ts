@@ -153,7 +153,7 @@ export class AuthService {
       throw new ForbiddenException('Please verify your email before logging in.');
     }
 
-    if (freshUser.mfaEnabled) {
+    if (freshUser.mfaEnabled && dto.portal !== AUTH_LOGIN_PORTALS.admin) {
       return {
         authenticated: false,
         user: mapUserToAuthResponse(freshUser),
@@ -265,7 +265,7 @@ export class AuthService {
 
   async resendLoginVerificationChallenge(userId: string): Promise<AuthResponsePayload> {
     const user = await this.usersService.requireById(userId, { includeSensitive: true });
-    if (!user.emailVerified) {
+    if (!user.emailVerified && !user.isAdmin) {
       throw new BadRequestException('A login verification code cannot be sent for this account.');
     }
 

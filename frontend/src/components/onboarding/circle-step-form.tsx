@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/lib/api-client';
 import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
 import { useInviteCircleMemberMutation } from '@/store/api/circleApi';
 import type { CircleMemberRole } from '@/types/circle';
@@ -99,9 +100,10 @@ export function CircleStepForm() {
 
       toast.success('Care circle invitation sent.');
       finishFlow('invited');
-    } catch {
-      setError('We could not send the care circle invite right now.');
-      toast.error('We could not send the care circle invite right now.');
+    } catch (inviteError) {
+      const message = getApiErrorMessage(inviteError, 'We could not send the care circle invite right now.');
+      setError(message);
+      toast.error(message);
     }
   }
 
@@ -109,7 +111,7 @@ export function CircleStepForm() {
     <OnboardingCard
       step={7}
       title="Invite your care circle"
-      description="Bring one trusted person into the care plan now. You can add more people and adjust access later."
+      description="Bring one trusted WellunaCare user into the care plan now. You can invite only people whose account already exists."
       footer={
         <div className="space-y-3">
           <button
@@ -158,7 +160,7 @@ export function CircleStepForm() {
 
         <div>
           <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-circle-email">
-            Email address
+            Welluna user email
           </label>
           <input
             id="onboarding-circle-email"
@@ -168,6 +170,9 @@ export function CircleStepForm() {
             className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
             placeholder="caregiver@example.com"
           />
+          <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
+            This email must already belong to a WellunaCare account before an invitation can be sent.
+          </p>
         </div>
 
         <div>

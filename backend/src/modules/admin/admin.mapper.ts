@@ -1,4 +1,5 @@
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { normalizeAuditAction, normalizeAuditResourceType } from '../audit/audit.mapper';
 import { UserEntity } from '../users/entities/user.entity';
 
 export type AdminUserDetails = {
@@ -58,8 +59,8 @@ export function mapAuditLog(log: AuditLogEntity): AdminAuditLogEntry {
   return {
     id: log.id,
     user_id: log.userId,
-    action: log.action,
-    resource_type: log.resourceType,
+    action: normalizeAuditAction(log.action),
+    resource_type: normalizeAuditResourceType(log.resourceType),
     resource_id: log.resourceId,
     profile_id: log.profileId,
     metadata: log.metadata ?? {},

@@ -23,7 +23,7 @@ export const adminApi = createApi({
       query: (params) => ({ url: '/admin/users', method: 'GET', params }),
       providesTags: ['AdminUsers'],
     }),
-    getAdminAudit: builder.query<AdminAuditResponse, { page?: number; limit?: number; filterEmail?: string; action?: string } | void>({
+    getAdminAudit: builder.query<AdminAuditResponse, { page?: number; limit?: number; filterEmail?: string; action?: string; resourceType?: string; userId?: string; profileId?: string } | void>({
       query: (params) => ({ url: '/admin/audit', method: 'GET', params }),
       providesTags: ['AdminAudit'],
     }),

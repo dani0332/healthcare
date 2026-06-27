@@ -8,6 +8,7 @@ import { AuthSessionUser } from '../auth/auth.types';
 import { EmailService } from '../notifications/email.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { CircleMemberRole, CircleMemberStatus } from '../shared/enums/domain.enums';
+import { UsersService } from '../users/users.service';
 import { AcceptCircleInviteDto } from './dto/accept-circle-invite.dto';
 import { InviteCircleMemberDto } from './dto/invite-circle-member.dto';
 import { UpdateCircleMemberDto } from './dto/update-circle-member.dto';
@@ -47,6 +48,7 @@ export class CircleService {
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
     private readonly emailService: EmailService,
+    private readonly usersService: UsersService,
   ) {}
 
   async listMembers(ownerId: string, profileId: string, context: CircleAuditContext) {
@@ -82,6 +84,13 @@ export class CircleService {
       throw new BadRequestException('You already own this care profile, so you do not need to invite yourself.');
     }
 
+    const inviteeUser = await this.usersService.findByEmail(email);
+    if (!inviteeUser) {
+      throw new BadRequestException(
+        'This email is not registered on WellunaCare. Please ask the person to create a Welluna account before inviting them.',
+      );
+    }
+
     const existingMember = await this.circleRepository.findOne({
       where: {
         profileId: dto.profileId,
@@ -98,7 +107,7 @@ export class CircleService {
 
     const member = existingMember ?? this.circleRepository.create({ profileId: dto.profileId });
     member.email = email;
-    member.fullName = fullName;
+    member.fullName = inviteeUser.fullName?.trim() || fullName;
     member.role = dto.role;
     member.status = CircleMemberStatus.PENDING;
     member.inviteToken = inviteToken;
@@ -185,7 +194,15 @@ export class CircleService {
       throw new BadRequestException('This person has already accepted the invitation.');
     }
 
+    const inviteeUser = await this.usersService.findByEmail(member.email);
+    if (!inviteeUser) {
+      throw new BadRequestException(
+        'This email is not registered on WellunaCare. Please ask the person to create a Welluna account before inviting them.',
+      );
+    }
+
     member.userId = null;
+    member.fullName = inviteeUser.fullName?.trim() || member.fullName;
     member.status = CircleMemberStatus.PENDING;
     member.inviteAccepted = false;
     member.inviteAcceptedAt = null;

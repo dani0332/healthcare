@@ -113,26 +113,26 @@ export class QrService {
   }
 
   async updateSettings(ownerId: string, profileId: string, dto: UpdateQrSettingsDto, context: QrAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+    const profile = await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
     const visibility = await this.ensureVisibility(profileId);
 
     if (dto.preferredHospitalName !== undefined) {
-      visibility.preferredHospitalName = normalizeText(dto.preferredHospitalName);
+      profile.preferredHospitalName = normalizeText(dto.preferredHospitalName);
     }
 
     if (dto.preferredHospitalLocation !== undefined) {
-      visibility.preferredHospitalLocation = normalizeText(dto.preferredHospitalLocation);
+      profile.preferredHospitalLocation = normalizeText(dto.preferredHospitalLocation);
     }
 
     if (dto.language !== undefined) {
-      visibility.language = normalizeText(dto.language);
+      profile.preferredLanguage = normalizeText(dto.language);
     }
 
     if (dto.emergencyContacts !== undefined) {
-      visibility.extraEmergencyContacts = normalizeEmergencyContacts(dto.emergencyContacts);
+      profile.additionalEmergencyContacts = normalizeEmergencyContacts(dto.emergencyContacts);
     }
 
-    const saved = await this.qrRepository.save(visibility);
+    const saved = await this.profileRepository.save(profile);
     const preferences = mapQrEmergencyPreferences(saved);
 
     await this.logAudit(context, {
@@ -188,7 +188,7 @@ export class QrService {
       qr_url: `${this.env.frontendUrl}${emergencyPath}`,
       last_updated: profile.updatedAt.toISOString(),
       visibility: mapQrVisibility(visibility),
-      emergency_preferences: mapQrEmergencyPreferences(visibility),
+      emergency_preferences: mapQrEmergencyPreferences(profile),
       profile: mapQrProfileSnapshot(profile),
       medications: medications.map((medication) => mapQrMedicationSnapshot(medication)),
     };
@@ -230,7 +230,7 @@ export class QrService {
       elder_name: profile.fullName.trim() || 'Care profile',
       last_updated: profile.updatedAt.toISOString(),
       visibility: mapQrVisibility(visibility),
-      emergency_preferences: mapQrEmergencyPreferences(visibility),
+      emergency_preferences: mapQrEmergencyPreferences(profile),
       profile: mapPublicQrProfileSnapshot(profile, visibility),
       medications: visibility.showMedications
         ? medications.map((medication) => mapPublicQrMedicationSnapshot(medication, visibility))

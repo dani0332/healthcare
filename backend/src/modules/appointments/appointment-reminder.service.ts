@@ -10,7 +10,19 @@ import { AppointmentEntity } from './entities/appointment.entity';
 const REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
 const POLL_INTERVAL_MS = 60 * 1000;
 const INITIAL_POLL_DELAY_MS = 15 * 1000;
-const FAILURE_BACKOFF_MS = 5 * 60 * 1000;
+const FAILURE_BACKOFF_MS = 15 * 60 * 1000;
+const TRANSIENT_DATABASE_ERROR_CODES = new Set([
+  '08000',
+  '08001',
+  '08003',
+  '08006',
+  '57P01',
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ENOTFOUND',
+  'ETIMEDOUT',
+  'EAI_AGAIN',
+]);
 
 @Injectable()
 export class AppointmentReminderService implements OnModuleInit, OnModuleDestroy {
@@ -71,10 +83,46 @@ export class AppointmentReminderService implements OnModuleInit, OnModuleDestroy
       this.lastFailureAt = 0;
     } catch (error) {
       this.lastFailureAt = Date.now();
+      if (this.isTransientDatabaseError(error)) {
+        const code = this.getErrorCode(error);
+        const message = error instanceof Error ? error.message : String(error);
+        this.logger.warn(
+          `Appointment reminder processing paused for ${Math.round(FAILURE_BACKOFF_MS / 60000)} minutes after a transient database connection failure${code ? ` (${code})` : ''}: ${message}`,
+        );
+        return;
+      }
+
       this.logger.error('Appointment reminder processing failed.', error instanceof Error ? error.stack : String(error));
     } finally {
       this.processing = false;
     }
+  }
+
+  private isTransientDatabaseError(error: unknown): boolean {
+    const code = this.getErrorCode(error);
+    if (code && TRANSIENT_DATABASE_ERROR_CODES.has(code)) {
+      return true;
+    }
+
+    const message = error instanceof Error ? error.message : String(error);
+    return /connection terminated|connect econnrefused|connect etimedout|getaddrinfo enotfound|timeout|network/i.test(message);
+  }
+
+  private getErrorCode(error: unknown): string | null {
+    if (!error || typeof error !== 'object') {
+      return null;
+    }
+
+    const code = 'code' in error ? String((error as { code?: unknown }).code ?? '') : '';
+    if (code) {
+      return code;
+    }
+
+    if ('cause' in error) {
+      return this.getErrorCode((error as { cause?: unknown }).cause);
+    }
+
+    return null;
   }
 
   private async sendReminder(appointment: AppointmentEntity) {

@@ -24,6 +24,14 @@ const CANONICAL_ACTIONS: Record<string, string> = {
   list_todos: 'view_todos',
 };
 
+export function normalizeAuditAction(action: string) {
+  return CANONICAL_ACTIONS[action] ?? action;
+}
+
+export function normalizeAuditResourceType(resourceType: string) {
+  return resourceType === 'care_profile' ? 'profile' : resourceType;
+}
+
 export function mapAuditLogEntry(log: AuditLogEntity): AuditLogEntry {
   const persistedName = log.userName?.trim() || null;
   const resolvedName = persistedName && persistedName !== log.userEmail
@@ -34,8 +42,8 @@ export function mapAuditLogEntry(log: AuditLogEntity): AuditLogEntry {
     user_id: log.userId,
     user_email: log.userEmail,
     user_name: resolvedName ?? (typeof log.metadata?.userFullName === 'string' ? log.metadata.userFullName : log.userEmail),
-    action: CANONICAL_ACTIONS[log.action] ?? log.action,
-    resource_type: log.resourceType === 'care_profile' ? 'profile' : log.resourceType,
+    action: normalizeAuditAction(log.action),
+    resource_type: normalizeAuditResourceType(log.resourceType),
     resource_id: log.resourceId,
     profile_id: log.profileId,
     metadata: log.metadata ?? {},
