@@ -32,7 +32,11 @@ function NavIcon({ label }: { label: string }) {
 
 export function SidebarNav({ items }: SidebarNavProps) {
   const pathname = usePathname();
-  const sections = ['Care', 'Wellness', 'Manage'] as const;
+  const dashboardItem = items.find((item) => item.label === 'Dashboard') ?? null;
+  const groupedSections = (['Care', 'Wellness', 'Manage'] as const).map((section) => ({
+    section,
+    items: items.filter((item) => (item.section ?? 'Care') === section && item.label !== 'Dashboard'),
+  }));
 
   function renderNavLink(item: NavItem, nested = false) {
     const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -62,80 +66,68 @@ export function SidebarNav({ items }: SidebarNavProps) {
     );
   }
 
+  function renderNestedGroup(section: 'Care' | 'Wellness' | 'Manage', sectionItems: NavItem[]) {
+    if (!sectionItems.length) return null;
+
+    const active = sectionItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+
+    return (
+      <div key={section} className="group/menu">
+        <button
+          type="button"
+          className={clsx(
+            'flex w-full items-center gap-3 border px-6 py-3 text-left text-sm font-semibold transition duration-200',
+            active
+              ? 'border-[#7BAE8A] bg-[#4A7A5C] text-white shadow-[0_10px_22px_rgba(74,122,92,0.22)]'
+              : 'border-transparent bg-white text-[#4A7A5C] hover:border-[#DDE8E1] hover:bg-[#F4F8F5] hover:text-[#1A2E22]',
+          )}
+          aria-expanded={active}
+        >
+          <span
+            className={clsx(
+              'flex h-8 w-8 shrink-0 items-center justify-center transition',
+              active ? 'bg-white/18 text-white' : 'bg-[#EBF4EE] text-[#4A7A5C] group-hover/menu:bg-white',
+            )}
+          >
+            <NavIcon label={section === 'Care' ? 'Caregiver Guide' : section} />
+          </span>
+          <span className="flex-1 truncate">{section}</span>
+          <svg
+            className="h-4 w-4 shrink-0 transition group-hover/menu:rotate-180 group-focus-within/menu:rotate-180"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden
+          >
+            <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <ul
+          className={clsx(
+            'max-h-0 overflow-hidden border-l border-[#DDE8E1] bg-[#FBF8F4] pl-4 transition-all duration-200 group-hover/menu:max-h-[520px] group-focus-within/menu:max-h-[520px]',
+            active ? 'max-h-[520px]' : '',
+          )}
+        >
+          {sectionItems.map((item) => (
+            <li key={item.href} className="py-1">
+              {renderNavLink(item, true)}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
   return (
     <nav aria-label="Primary" className="w-full">
-      {sections.map((section) => {
-        const sectionItems = items.filter((item) => (item.section ?? 'Care') === section);
-        if (!sectionItems.length) return null;
-        if (section === 'Wellness') {
-          const active = sectionItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
-
-          return (
-            <div key={section} className="mb-4">
-              <div className="mb-4">
-                <p className="px-6 pb-2 pt-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#7A8A7F]">{section}</p>
-                <ul className="space-y-1">
-                  {sectionItems.map((item) => (
-                    <li key={item.href}>
-                      {renderNavLink(item)}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                <p className="px-6 pb-2 pt-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#7A8A7F]">Wellness menu</p>
-                <div className="group/wellness">
-                  <button
-                    type="button"
-                    className={clsx(
-                      'flex w-full items-center gap-3 border px-6 py-3 text-left text-sm font-semibold transition duration-200',
-                      active
-                        ? 'border-[#7BAE8A] bg-[#4A7A5C] text-white shadow-[0_10px_22px_rgba(74,122,92,0.22)]'
-                        : 'border-transparent bg-white text-[#4A7A5C] hover:border-[#DDE8E1] hover:bg-[#F4F8F5] hover:text-[#1A2E22]',
-                    )}
-                    aria-expanded={active}
-                  >
-                    <span
-                      className={clsx(
-                        'flex h-8 w-8 shrink-0 items-center justify-center transition',
-                        active ? 'bg-white/18 text-white' : 'bg-[#EBF4EE] text-[#4A7A5C] group-hover/wellness:bg-white',
-                      )}
-                    >
-                      <NavIcon label="Wellness" />
-                    </span>
-                    <span className="flex-1 truncate">Wellness</span>
-                    <svg className="h-4 w-4 shrink-0 transition group-hover/wellness:rotate-180 group-focus-within/wellness:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-                      <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                  <ul className="max-h-0 overflow-hidden border-l border-[#DDE8E1] bg-[#FBF8F4] pl-4 transition-all duration-200 group-hover/wellness:max-h-80 group-focus-within/wellness:max-h-80">
-                    {sectionItems.map((item) => (
-                      <li key={item.href} className="py-1">
-                        {renderNavLink(item, true)}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </div>
-          );
-        }
-        return (
-          <div key={section} className="mb-4">
-            <p className="px-6 pb-2 pt-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#7A8A7F]">{section}</p>
-            <ul className="space-y-1">
-        {sectionItems.map((item) => {
-          return (
-            <li key={item.href}>
-              {renderNavLink(item)}
-            </li>
-          );
-        })}
-            </ul>
-          </div>
-        );
-      })}
+      {/* Previous flat section rendering is intentionally hidden for the new 4-menu sidebar requirement. */}
+      <ul className="space-y-1">
+        {dashboardItem ? <li>{renderNavLink(dashboardItem)}</li> : null}
+        {groupedSections.map(({ section, items: sectionItems }) => (
+          <li key={section}>{renderNestedGroup(section, sectionItems)}</li>
+        ))}
+      </ul>
     </nav>
   );
 }

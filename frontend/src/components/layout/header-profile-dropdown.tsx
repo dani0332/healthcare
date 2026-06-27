@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import clsx from 'clsx';
 import { formatProfileSubtitle, profileRelationshipLabels } from '@/lib/profiles';
+import { profileRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
@@ -121,6 +122,11 @@ export function HeaderProfileDropdown() {
     }
   };
 
+  const handleAddProfile = () => {
+    setIsOpen(false);
+    router.push(profileRoutes.create);
+  };
+
   if (!activeProfile && !showLoading) {
     return null;
   }
@@ -135,7 +141,10 @@ export function HeaderProfileDropdown() {
         aria-expanded={isOpen}
         aria-label="Select active profile"
         title="Select active profile"
-        className="group relative flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#4A7A5C] shadow-sm outline-none transition hover:border-[#7BAE8A]/60 hover:bg-[#EBF4EE] focus:border-[#7bae8a] focus:ring-4 focus:ring-[#7bae8a]/15 disabled:cursor-wait disabled:opacity-70 lg:h-auto lg:w-full lg:justify-center lg:border-[#e6ddd3] lg:bg-[#fbf8f4] lg:py-2.5 lg:pl-7 lg:pr-11 lg:text-sm lg:font-semibold lg:text-[#1a2e22] lg:hover:border-[#cfded4] lg:hover:bg-white"
+        className={clsx(
+          'group relative flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#4A7A5C] shadow-sm outline-none transition hover:border-[#7BAE8A]/60 hover:bg-[#EBF4EE] focus:border-[#7bae8a] focus:ring-4 focus:ring-[#7bae8a]/15 disabled:cursor-wait disabled:opacity-70 lg:h-auto lg:w-full lg:justify-center lg:border-[#e6ddd3] lg:bg-[#fbf8f4] lg:py-2.5 lg:pl-7 lg:pr-11 lg:text-sm lg:font-semibold lg:text-[#1a2e22] lg:hover:border-[#cfded4] lg:hover:bg-white',
+          isOpen ? 'lg:border-[#7BAE8A] lg:bg-white' : '',
+        )}
       >
         <svg className="h-5 w-5 lg:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
@@ -158,7 +167,7 @@ export function HeaderProfileDropdown() {
       </button>
 
       {isOpen ? (
-        <div className="absolute right-0 top-[calc(100%+1px)] z-50 w-[220px] lg:left-1/2 lg:right-auto lg:w-[240px] lg:-translate-x-1/2">
+        <div className="absolute left-0 top-[calc(100%+1px)] z-50 w-[220px] overflow-hidden rounded-2xl border border-[#7BAE8A] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)] lg:w-[240px]">
           <div role="listbox" aria-label="Select active care profile" className="max-h-72 overflow-y-auto">
             {profiles.length > 0 ? (
               profiles.map((profile) => {
@@ -172,7 +181,7 @@ export function HeaderProfileDropdown() {
                     aria-selected={selected}
                     onClick={() => handleSelect(profile.id)}
                     className={clsx(
-                      'flex w-full items-center justify-between gap-3 rounded-2xl border border-[#7bae8a] px-4 py-3 text-left shadow-[0_10px_30px_rgba(26,46,34,0.12)] transition',
+                      'flex w-full items-center justify-between gap-3 border-b border-[#D7E5DA] px-4 py-3 text-left transition last:border-b-0',
                       selected ? 'bg-[#EBF4EE] text-[#1A2E22]' : 'bg-white text-[#5C6D5F] hover:bg-[#F8F4EF] hover:text-[#1A2E22]',
                     )}
                   >
@@ -189,6 +198,16 @@ export function HeaderProfileDropdown() {
               <div className="rounded-xl bg-[#F8F4EF] px-3 py-3 text-sm text-[#5C6D5F]">Loading profiles...</div>
             )}
           </div>
+          <button
+            type="button"
+            onClick={handleAddProfile}
+            className="flex w-full items-center gap-3 border-t border-[#D7E5DA] bg-white px-4 py-3 text-left text-sm font-semibold text-[#4A7A5C] transition hover:bg-[#EBF4EE] hover:text-[#1A2E22]"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EBF4EE] text-lg leading-none text-[#4A7A5C]" aria-hidden>
+              +
+            </span>
+            <span>Add new profile</span>
+          </button>
         </div>
       ) : null}
     </div>

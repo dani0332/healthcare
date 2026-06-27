@@ -1,20 +1,35 @@
 import { calculateAge, formatQrDate } from '@/lib/qr-card';
-import type { QrMedicationSnapshot, QrProfileSnapshot, QrVisibility } from '@/types/qr';
+import type { QrEmergencyPreferences, QrMedicationSnapshot, QrProfileSnapshot, QrVisibility } from '@/types/qr';
 
 type QrPreviewProps = {
   profile: QrProfileSnapshot;
   medications: QrMedicationSnapshot[];
   visibility: QrVisibility;
+  emergencyPreferences: QrEmergencyPreferences;
 };
 
-export function QrPreview({ profile, medications, visibility }: QrPreviewProps) {
+export function QrPreview({ profile, medications, visibility, emergencyPreferences }: QrPreviewProps) {
   const age = profile.age ?? calculateAge(profile.date_of_birth);
   const allergies = profile.allergies.filter(Boolean);
   const conditions = profile.medical_conditions.filter(Boolean);
 
-  const hasEmergencyContact =
-    (visibility.show_emergency_contact_name && profile.emergency_contact_name) ||
-    (visibility.show_emergency_contact_phone && profile.emergency_contact_phone);
+  const primaryEmergencyContact =
+    (visibility.show_emergency_contact_name && profile.emergency_contact_name) || (visibility.show_emergency_contact_phone && profile.emergency_contact_phone)
+      ? {
+          name: visibility.show_emergency_contact_name ? profile.emergency_contact_name : null,
+          phone: visibility.show_emergency_contact_phone ? profile.emergency_contact_phone : null,
+          relationship: profile.emergency_contact_relationship,
+        }
+      : null;
+
+  const extraEmergencyContacts = emergencyPreferences.emergency_contacts.filter((contact) => contact.name || contact.phone);
+  const emergencyContacts = [primaryEmergencyContact, ...extraEmergencyContacts].filter(Boolean) as {
+    name: string | null;
+    phone: string | null;
+    relationship: string | null;
+  }[];
+  const hasEmergencyContact = emergencyContacts.length > 0;
+  const hasPreferredHospital = emergencyPreferences.preferred_hospital_name || emergencyPreferences.preferred_hospital_location;
 
   return (
     <div className="rounded-2xl border-2 border-[#7BAE8A]/40 bg-white p-6 shadow-sm">
@@ -32,6 +47,11 @@ export function QrPreview({ profile, medications, visibility }: QrPreviewProps) 
           ) : null}
           {visibility.show_blood_type && profile.blood_type ? (
             <span className="rounded-full border border-[#F2A97E]/45 bg-[#FDF0E8] px-3 py-0.5 text-sm font-semibold text-[#b85a2c]">{profile.blood_type}</span>
+          ) : null}
+          {emergencyPreferences.language ? (
+            <span className="rounded-full border border-[#7BAE8A]/30 bg-[#EBF4EE] px-3 py-0.5 text-sm text-[#2d5c3d]">
+              Language: {emergencyPreferences.language}
+            </span>
           ) : null}
         </div>
       </div>
@@ -96,16 +116,32 @@ export function QrPreview({ profile, medications, visibility }: QrPreviewProps) 
 
         {hasEmergencyContact ? (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">Emergency Contact</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">Emergency Contacts</p>
+            <div className="space-y-2">
+              {emergencyContacts.map((contact, index) => (
+                <div key={`${contact.name ?? 'contact'}-${contact.phone ?? index}`} className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-sm">
+                  {contact.name ? (
+                    <p className="font-semibold text-[#1A2E22]">
+                      {contact.name}
+                      {contact.relationship ? ` (${contact.relationship})` : ''}
+                    </p>
+                  ) : null}
+                  {contact.phone ? <p className="text-[#5C6D5F]">{contact.phone}</p> : null}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {hasPreferredHospital ? (
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">Preferred Hospital</p>
             <div className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-sm">
-              {visibility.show_emergency_contact_name && profile.emergency_contact_name ? (
-                <p className="font-semibold text-[#1A2E22]">
-                  {profile.emergency_contact_name}
-                  {profile.emergency_contact_relationship ? ` (${profile.emergency_contact_relationship})` : ''}
-                </p>
+              {emergencyPreferences.preferred_hospital_name ? (
+                <p className="font-semibold text-[#1A2E22]">{emergencyPreferences.preferred_hospital_name}</p>
               ) : null}
-              {visibility.show_emergency_contact_phone && profile.emergency_contact_phone ? (
-                <p className="text-[#5C6D5F]">{profile.emergency_contact_phone}</p>
+              {emergencyPreferences.preferred_hospital_location ? (
+                <p className="text-[#5C6D5F]">{emergencyPreferences.preferred_hospital_location}</p>
               ) : null}
             </div>
           </div>
@@ -142,6 +178,8 @@ export function QrPreview({ profile, medications, visibility }: QrPreviewProps) 
         !visibility.show_allergies &&
         !visibility.show_medications &&
         !hasEmergencyContact &&
+        !hasPreferredHospital &&
+        !emergencyPreferences.language &&
         !visibility.show_primary_care_doctor &&
         !visibility.show_insurance &&
         !visibility.show_pinned_notes ? (

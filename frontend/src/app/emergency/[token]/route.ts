@@ -15,7 +15,7 @@ function notFoundHtml(message = 'Emergency card not found.') {
 }
 
 function buildEmergencyHtml(record: QrEmergencyCardRecord) {
-  const { elder_name, last_updated, medications, profile, visibility } = record;
+  const { elder_name, emergency_preferences, last_updated, medications, profile, visibility } = record;
   const allergies = profile.allergies.filter(Boolean);
   const conditions = profile.medical_conditions.filter(Boolean);
   const age = profile.age ?? calculateAge(profile.date_of_birth);
@@ -69,19 +69,47 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
           )
           .join('');
 
-  const emergencyContactName = visibility.show_emergency_contact_name ? profile.emergency_contact_name : null;
-  const emergencyContactPhone = visibility.show_emergency_contact_phone ? profile.emergency_contact_phone : null;
-  const hasEmergencyContact = emergencyContactName || emergencyContactPhone;
+  const primaryEmergencyContact =
+    (visibility.show_emergency_contact_name && profile.emergency_contact_name) || (visibility.show_emergency_contact_phone && profile.emergency_contact_phone)
+      ? {
+          name: visibility.show_emergency_contact_name ? profile.emergency_contact_name : null,
+          phone: visibility.show_emergency_contact_phone ? profile.emergency_contact_phone : null,
+          relationship: profile.emergency_contact_relationship,
+        }
+      : null;
 
-  const emergencyContactCard = hasEmergencyContact
+  const emergencyContacts = [
+    primaryEmergencyContact,
+    ...emergency_preferences.emergency_contacts
+      .filter((contact) => contact.name || contact.phone)
+      .map((contact) => ({
+        name: contact.name || null,
+        phone: contact.phone || null,
+        relationship: contact.relationship || null,
+      })),
+  ].filter(Boolean) as { name: string | null; phone: string | null; relationship: string | null }[];
+  const hasEmergencyContact = emergencyContacts.length > 0;
+  const hasPreferredHospital = emergency_preferences.preferred_hospital_name || emergency_preferences.preferred_hospital_location;
+  const pageLanguage = emergency_preferences.language?.trim() || 'en';
+
+  const emergencyContactCards = emergencyContacts
+    .map(
+      (contact) => `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;margin-bottom:10px;">
+        ${contact.name ? `<div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(contact.name)}${contact.relationship ? ` (${htmlEscape(contact.relationship)})` : ''}</div>` : ''}
+        ${contact.phone ? `<div style="margin-top:4px;font-size:20px;font-weight:700;color:#1A5FA0;"><a href="tel:${htmlEscape(contact.phone)}" style="color:#1A5FA0;text-decoration:none;">${htmlEscape(contact.phone)}</a></div>` : ''}
+      </div>`,
+    )
+    .join('');
+
+  const preferredHospitalCard = hasPreferredHospital
     ? `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;">
-        ${emergencyContactName ? `<div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(emergencyContactName)}${profile.emergency_contact_relationship ? ` (${htmlEscape(profile.emergency_contact_relationship)})` : ''}</div>` : ''}
-        ${emergencyContactPhone ? `<div style="margin-top:4px;font-size:20px;font-weight:700;color:#1A5FA0;"><a href="tel:${htmlEscape(emergencyContactPhone)}" style="color:#1A5FA0;text-decoration:none;">${htmlEscape(emergencyContactPhone)}</a></div>` : ''}
+        ${emergency_preferences.preferred_hospital_name ? `<div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(emergency_preferences.preferred_hospital_name)}</div>` : ''}
+        ${emergency_preferences.preferred_hospital_location ? `<div style="margin-top:4px;color:#5C6D5F;font-size:15px;">${htmlEscape(emergency_preferences.preferred_hospital_location)}</div>` : ''}
       </div>`
     : '';
 
   return `<!doctype html>
-<html lang="en">
+<html lang="${htmlEscape(pageLanguage)}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -115,9 +143,11 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
         ${visibility.show_blood_type && profile.blood_type ? `<div class="blood-type">Blood Type: ${htmlEscape(profile.blood_type)}</div>` : ''}
         ${visibility.show_age && age !== null ? `<div style="margin-top:10px;font-size:15px;color:#1A2E22;"><strong>Age:</strong> ${age}</div>` : ''}
         ${visibility.show_date_of_birth && dateOfBirth ? `<div style="margin-top:6px;font-size:15px;color:#1A2E22;"><strong>Date of birth:</strong> ${htmlEscape(dateOfBirth)}</div>` : ''}
+        ${emergency_preferences.language ? `<div style="margin-top:6px;font-size:15px;color:#1A2E22;"><strong>Preferred language:</strong> ${htmlEscape(emergency_preferences.language)}</div>` : ''}
       </div>
 
-      ${hasEmergencyContact ? `<div class="section"><p class="section-label">Emergency Contact</p>${emergencyContactCard}</div>` : ''}
+      ${hasEmergencyContact ? `<div class="section"><p class="section-label">Emergency Contacts</p>${emergencyContactCards}</div>` : ''}
+      ${hasPreferredHospital ? `<div class="section"><p class="section-label">Preferred Hospital</p>${preferredHospitalCard}</div>` : ''}
       ${visibility.show_medical_conditions ? `<div class="section"><p class="section-label">Medical Conditions</p><div>${conditionChips}</div></div>` : ''}
       ${visibility.show_allergies ? `<div class="section"><p class="section-label">Allergies &amp; Reactions</p><div>${allergyChips}</div></div>` : ''}
       ${visibility.show_medications ? `<div class="section"><p class="section-label">Active Medications</p>${medicationCards}</div>` : ''}

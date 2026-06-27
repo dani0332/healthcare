@@ -83,7 +83,7 @@ export function HeaderSearchToggle() {
       </button>
 
       {open ? (
-        <div className="fixed left-4 right-4 top-[4.25rem] z-50 origin-top animate-in fade-in zoom-in-95 duration-150 sm:left-auto sm:right-0 sm:top-[calc(100%+0.55rem)] sm:w-[320px] sm:origin-top-right">
+        <div className="fixed left-4 right-4 top-[4.25rem] z-50 origin-top animate-in fade-in zoom-in-95 duration-150 sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+0.55rem)] sm:w-[320px] sm:origin-top-right">
           <SearchBar />
         </div>
       ) : null}
