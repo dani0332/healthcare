@@ -15,6 +15,7 @@ import {
   mapQrProfileSnapshot,
   mapPublicQrMedicationSnapshot,
   mapPublicQrProfileSnapshot,
+  mapPublicQrEmergencyPreferences,
   mapQrEmergencyPreferences,
   mapQrVisibility,
   type QrCardResponse,
@@ -98,6 +99,9 @@ export class QrService {
     visibility.showPrimaryCareDoctor = dto.showPrimaryCareDoctor ?? visibility.showPrimaryCareDoctor;
     visibility.showInsurance = dto.showInsurance ?? visibility.showInsurance;
     visibility.showPinnedNotes = dto.showPinnedNotes ?? visibility.showPinnedNotes;
+    visibility.showPreferredHospital = dto.showPreferredHospital ?? visibility.showPreferredHospital;
+    visibility.showPreferredLanguage = dto.showPreferredLanguage ?? visibility.showPreferredLanguage;
+    visibility.showAdditionalEmergencyContacts = dto.showAdditionalEmergencyContacts ?? visibility.showAdditionalEmergencyContacts;
 
     const saved = await this.qrRepository.save(visibility);
 
@@ -230,7 +234,7 @@ export class QrService {
       elder_name: profile.fullName.trim() || 'Care profile',
       last_updated: profile.updatedAt.toISOString(),
       visibility: mapQrVisibility(visibility),
-      emergency_preferences: mapQrEmergencyPreferences(profile),
+      emergency_preferences: mapPublicQrEmergencyPreferences(profile, visibility),
       profile: mapPublicQrProfileSnapshot(profile, visibility),
       medications: visibility.showMedications
         ? medications.map((medication) => mapPublicQrMedicationSnapshot(medication, visibility))
@@ -295,6 +299,9 @@ export class QrService {
         showPrimaryCareDoctor: QR_VISIBILITY_DEFAULTS.showPrimaryCareDoctor,
         showInsurance: QR_VISIBILITY_DEFAULTS.showInsurance,
         showPinnedNotes: QR_VISIBILITY_DEFAULTS.showPinnedNotes,
+        showPreferredHospital: QR_VISIBILITY_DEFAULTS.showPreferredHospital,
+        showPreferredLanguage: QR_VISIBILITY_DEFAULTS.showPreferredLanguage,
+        showAdditionalEmergencyContacts: QR_VISIBILITY_DEFAULTS.showAdditionalEmergencyContacts,
         preferredHospitalName: null,
         preferredHospitalLocation: null,
         language: null,

@@ -11,6 +11,7 @@ import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/aut
 import { selectActiveProfileId, selectProfiles, setActiveProfileId, setProfiles } from '@/store/slices/profileSlice';
 import type { ProfileOption } from '@/types/layout';
 import type { CareProfile } from '@/types/profiles';
+import { ProfileAvatarPlaceholder } from '@/components/profiles/profile-avatar-placeholder';
 
 function mapProfilesToOptions(profiles: CareProfile[] | undefined): ProfileOption[] {
   return (profiles ?? []).map((profile) => ({
@@ -185,7 +186,17 @@ export function HeaderProfileDropdown() {
                       selected ? 'bg-[#EBF4EE] text-[#1A2E22]' : 'bg-white text-[#5C6D5F] hover:bg-[#F8F4EF] hover:text-[#1A2E22]',
                     )}
                   >
-                    <span className="min-w-0 truncate text-sm font-semibold">{profile.label}</span>
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EBF4EE] text-[#4A7A5C]">
+                        {profile.photoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={profile.photoUrl} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <ProfileAvatarPlaceholder className="h-5 w-5" />
+                        )}
+                      </span>
+                      <span className="min-w-0 truncate text-sm font-semibold">{profile.label}</span>
+                    </span>
                     {selected ? (
                       <svg className="h-4 w-4 shrink-0 text-[#4A7A5C]" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                         <path d="m5 10 3 3 7-7" strokeLinecap="round" strokeLinejoin="round" />

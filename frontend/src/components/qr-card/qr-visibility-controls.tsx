@@ -23,6 +23,10 @@ const FIELD_GROUPS: { label: string; fields: (keyof QrVisibility)[] }[] = [
     fields: ['show_medical_conditions', 'show_allergies', 'show_medications', 'show_primary_care_doctor'],
   },
   {
+    label: 'Emergency details',
+    fields: ['show_preferred_hospital', 'show_preferred_language', 'show_additional_emergency_contacts'],
+  },
+  {
     label: 'Other',
     fields: ['show_insurance', 'show_pinned_notes'],
   },

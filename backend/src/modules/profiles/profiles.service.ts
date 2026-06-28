@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   forwardRef,
   Inject,
   Injectable,
@@ -16,6 +17,7 @@ import {
   CareProfileGender,
   CareProfileRelationship,
   CareSituation,
+  CircleMemberRole,
   CircleMemberStatus,
 } from '../shared/enums/domain.enums';
 import { S3StorageService } from '../storage/storage.service';
@@ -42,6 +44,20 @@ function normalizeArray(values: string[] | undefined | null) {
         .filter((value) => value.length > 0),
     ),
   );
+}
+
+const WRITE_PROFILE_ROLES = new Set<CircleMemberRole>([
+  CircleMemberRole.ADMIN,
+  CircleMemberRole.EDITOR,
+  CircleMemberRole.CAREGIVER,
+]);
+
+function profileAccessFromRole(role: CircleMemberRole) {
+  return {
+    role,
+    canEdit: WRITE_PROFILE_ROLES.has(role),
+    canManageCircle: role === CircleMemberRole.ADMIN,
+  };
 }
 
 function normalizeEmergencyContacts(contacts: CreateCareProfileDto['additionalEmergencyContacts']) {
@@ -81,8 +97,9 @@ export class ProfilesService {
         status: CircleMemberStatus.ACTIVE,
         inviteAccepted: true,
       },
-      select: { profileId: true },
+      select: { profileId: true, role: true },
     });
+    const membershipRoleByProfile = new Map(memberships.map((membership) => [membership.profileId, membership.role]));
     const sharedProfileIds = Array.from(new Set(memberships.map((membership) => membership.profileId)));
 
     let profiles = await this.profileRepository.find({
@@ -144,19 +161,22 @@ export class ProfilesService {
       metadata: { count: profiles.length },
     });
 
-    return profiles.map((profile) => mapCareProfileEntity(profile, this.photoStorage));
+    return profiles.map((profile) => {
+      const role = profile.ownerId === ownerId ? CircleMemberRole.ADMIN : membershipRoleByProfile.get(profile.id) ?? CircleMemberRole.VIEWER;
+      return mapCareProfileEntity(profile, this.photoStorage, profileAccessFromRole(role));
+    });
   }
 
   async getProfile(ownerId: string, profileId: string, context: ProfileAuditContext): Promise<CareProfileResponse> {
-    const profile = await this.requireAccessibleProfile(ownerId, profileId);
+    const access = await this.requireProfileAccess(ownerId, profileId);
     await this.logAudit(context, {
       action: 'view_profile',
       resourceType: 'care_profile',
-      resourceId: profile.id,
-      profileId: profile.id,
+      resourceId: access.profile.id,
+      profileId: access.profile.id,
     });
 
-    return mapCareProfileEntity(profile, this.photoStorage);
+    return mapCareProfileEntity(access.profile, this.photoStorage, profileAccessFromRole(access.role));
   }
 
   async createProfile(
@@ -423,10 +443,28 @@ export class ProfilesService {
   }
 
   async requireAccessibleProfileEntity(userId: string, profileId: string) {
-    return this.requireAccessibleProfile(userId, profileId);
+    const access = await this.requireProfileAccess(userId, profileId);
+    return access.profile;
+  }
+
+  async requireWritableProfileEntity(userId: string, profileId: string) {
+    const access = await this.requireProfileAccess(userId, profileId);
+    if (!access.canEdit) {
+      throw new ForbiddenException('Your care circle role is view-only. Ask the profile owner for editor access to make changes.');
+    }
+    return access.profile;
+  }
+
+  async getProfileAccess(userId: string, profileId: string) {
+    return this.requireProfileAccess(userId, profileId);
   }
 
   private async requireAccessibleProfile(userId: string, profileId: string) {
+    const access = await this.requireProfileAccess(userId, profileId);
+    return access.profile;
+  }
+
+  private async requireProfileAccess(userId: string, profileId: string) {
     const profile = await this.profileRepository.findOne({
       where: { id: profileId, deletedAt: IsNull() },
     });
@@ -436,7 +474,13 @@ export class ProfilesService {
     }
 
     if (profile.ownerId === userId) {
-      return profile;
+      return {
+        profile,
+        role: CircleMemberRole.ADMIN,
+        isOwner: true,
+        canEdit: true,
+        canManageCircle: true,
+      };
     }
 
     const membership = await this.circleRepository.findOne({
@@ -446,14 +490,19 @@ export class ProfilesService {
         status: CircleMemberStatus.ACTIVE,
         inviteAccepted: true,
       },
-      select: { id: true },
+      select: { id: true, role: true },
     });
 
     if (!membership) {
       throw new NotFoundException('Care profile not found.');
     }
 
-    return profile;
+    const access = profileAccessFromRole(membership.role);
+    return {
+      profile,
+      isOwner: false,
+      ...access,
+    };
   }
 
   private async requireOwnedProfile(ownerId: string, profileId: string) {

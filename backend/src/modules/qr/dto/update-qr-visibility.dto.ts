@@ -66,4 +66,19 @@ export class UpdateQrVisibilityDto {
   @IsOptional()
   @IsBoolean()
   showPinnedNotes?: boolean;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  showPreferredHospital?: boolean;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  showPreferredLanguage?: boolean;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  showAdditionalEmergencyContacts?: boolean;
 }

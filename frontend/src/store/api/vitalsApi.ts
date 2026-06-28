@@ -69,7 +69,10 @@ export const vitalsApi = createApi({
         params: query,
       }),
       transformResponse: (response: VitalTrendResponse | undefined, _meta, query) => normalizeVitalTrendResponse(response, query),
-      providesTags: (_result, _error, query) => [{ type: 'Vitals', id: `TREND-${query.profileId}-${query.type}` }],
+      providesTags: (_result, _error, query) => [
+        { type: 'Vitals', id: 'TREND-LIST' },
+        { type: 'Vitals', id: `TREND-${query.profileId}-${query.type}` },
+      ],
     }),
     createVital: builder.mutation<Vital, VitalCreateInput>({
       query: (body) => ({
@@ -77,7 +80,7 @@ export const vitalsApi = createApi({
         method: 'POST',
         data: body,
       }),
-      invalidatesTags: [{ type: 'Vitals', id: 'LIST' }],
+      invalidatesTags: [{ type: 'Vitals', id: 'LIST' }, { type: 'Vitals', id: 'TREND-LIST' }],
     }),
     updateVital: builder.mutation<Vital, { vitalId: string; data: VitalUpdateInput }>({
       query: ({ vitalId, data }) => ({
@@ -87,6 +90,7 @@ export const vitalsApi = createApi({
       }),
       invalidatesTags: (_result, _error, arg) => [
         { type: 'Vitals', id: 'LIST' },
+        { type: 'Vitals', id: 'TREND-LIST' },
         { type: 'Vitals', id: arg.vitalId },
       ],
     }),
@@ -97,6 +101,7 @@ export const vitalsApi = createApi({
       }),
       invalidatesTags: (_result, _error, vitalId) => [
         { type: 'Vitals', id: 'LIST' },
+        { type: 'Vitals', id: 'TREND-LIST' },
         { type: 'Vitals', id: vitalId },
       ],
     }),

@@ -115,8 +115,11 @@ export class PreventiveCareService {
   ) {}
 
   async listForProfile(ownerId: string, profileId: string, context: PreventiveCareAuditContext) {
-    const profile = await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
-    await this.seedForProfile(profile.id, profile.dateOfBirth, profile.gender);
+    const profile = await this.profilesService.requireAccessibleProfileEntity(ownerId, profileId);
+    const access = await this.profilesService.getProfileAccess(ownerId, profileId);
+    if (access.canEdit) {
+      await this.seedForProfile(profile.id, profile.dateOfBirth, profile.gender);
+    }
 
     const items = await this.preventiveCareRepository.find({
       where: {
@@ -152,7 +155,7 @@ export class PreventiveCareService {
   }
 
   async createPreventiveCare(ownerId: string, dto: CreatePreventiveCareDto, context: PreventiveCareAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
     await this.assertNoActiveDuplicate(dto.profileId, dto.careType);
 
     const lastCompletedDate = normalizeDateOnly(dto.lastCompletedDate, 'lastCompletedDate');
@@ -171,7 +174,7 @@ export class PreventiveCareService {
     });
 
     const saved = await this.preventiveCareRepository.save(item);
-    const hydrated = await this.requireOwnedPreventiveCare(ownerId, saved.id);
+    const hydrated = await this.requireAccessiblePreventiveCare(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'create_preventive_care',
@@ -187,10 +190,10 @@ export class PreventiveCareService {
   }
 
   async updatePreventiveCare(ownerId: string, id: string, dto: UpdatePreventiveCareDto, context: PreventiveCareAuditContext) {
-    const item = await this.requireOwnedPreventiveCare(ownerId, id);
+    const item = await this.requireWritablePreventiveCare(ownerId, id);
 
     if (dto.profileId && dto.profileId !== item.profileId) {
-      await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
       item.profileId = dto.profileId;
     }
 
@@ -229,7 +232,7 @@ export class PreventiveCareService {
 
     item.nextDueDate = calcNextDueDate(item.lastCompletedDate, item.recommendedIntervalMonths);
     const saved = await this.preventiveCareRepository.save(item);
-    const hydrated = await this.requireOwnedPreventiveCare(ownerId, saved.id);
+    const hydrated = await this.requireAccessiblePreventiveCare(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'update_preventive_care',
@@ -245,13 +248,13 @@ export class PreventiveCareService {
   }
 
   async markDone(ownerId: string, id: string, dto: MarkPreventiveCareDoneDto, context: PreventiveCareAuditContext) {
-    const item = await this.requireOwnedPreventiveCare(ownerId, id);
+    const item = await this.requireWritablePreventiveCare(ownerId, id);
     item.lastCompletedDate = normalizeDateOnly(dto.completedDate, 'completedDate');
     item.nextDueDate = calcNextDueDate(item.lastCompletedDate, item.recommendedIntervalMonths);
     item.snoozedUntil = null;
 
     const saved = await this.preventiveCareRepository.save(item);
-    const hydrated = await this.requireOwnedPreventiveCare(ownerId, saved.id);
+    const hydrated = await this.requireAccessiblePreventiveCare(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'complete_preventive_care',
@@ -268,11 +271,11 @@ export class PreventiveCareService {
   }
 
   async snooze(ownerId: string, id: string, dto: SnoozePreventiveCareDto, context: PreventiveCareAuditContext) {
-    const item = await this.requireOwnedPreventiveCare(ownerId, id);
+    const item = await this.requireWritablePreventiveCare(ownerId, id);
     item.snoozedUntil = normalizeDateOnly(dto.snoozedUntil, 'snoozedUntil', { allowFuture: true, requireFuture: true });
 
     const saved = await this.preventiveCareRepository.save(item);
-    const hydrated = await this.requireOwnedPreventiveCare(ownerId, saved.id);
+    const hydrated = await this.requireAccessiblePreventiveCare(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'snooze_preventive_care',
@@ -289,7 +292,7 @@ export class PreventiveCareService {
   }
 
   async deletePreventiveCare(ownerId: string, id: string, context: PreventiveCareAuditContext) {
-    const item = await this.requireOwnedPreventiveCare(ownerId, id);
+    const item = await this.requireWritablePreventiveCare(ownerId, id);
     item.isActive = false;
 
     await this.preventiveCareRepository.save(item);
@@ -369,14 +372,11 @@ export class PreventiveCareService {
     }
   }
 
-  private async requireOwnedPreventiveCare(ownerId: string, id: string) {
+  private async requireAccessiblePreventiveCare(ownerId: string, id: string) {
     const item = await this.preventiveCareRepository.findOne({
       where: {
         id,
         isActive: true,
-        profile: {
-          ownerId,
-        },
       },
       relations: {
         profile: true,
@@ -387,6 +387,13 @@ export class PreventiveCareService {
       throw new NotFoundException('Preventive care item not found.');
     }
 
+    await this.profilesService.requireAccessibleProfileEntity(ownerId, item.profileId);
+    return item;
+  }
+
+  private async requireWritablePreventiveCare(ownerId: string, id: string) {
+    const item = await this.requireAccessiblePreventiveCare(ownerId, id);
+    await this.profilesService.requireWritableProfileEntity(ownerId, item.profileId);
     return item;
   }
 

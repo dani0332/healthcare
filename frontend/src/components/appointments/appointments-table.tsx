@@ -10,7 +10,7 @@ import type { Appointment, AppointmentStatus } from '@/types/appointments';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 import { downloadAppointmentsCalendar } from '@/lib/calendar';
 
-type Props = { appointments: Appointment[] };
+type Props = { appointments: Appointment[]; canEdit?: boolean };
 type StatusFilter = 'all' | AppointmentStatus;
 
 const PAGE_SIZE = 15;
@@ -38,7 +38,7 @@ function appointmentDate(value: string) {
       };
 }
 
-export function AppointmentsTable({ appointments }: Props) {
+export function AppointmentsTable({ appointments, canEdit = true }: Props) {
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [page, setPage] = useState(1);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -105,11 +105,11 @@ export function AppointmentsTable({ appointments }: Props) {
                     <td className="px-3 py-4"><Link href={appointmentRoutes.detail(appointment.id)} className="block truncate font-semibold text-[#1A2E22] hover:text-[#4A7A5C] hover:underline">{appointment.title}</Link><span className="mt-1 block truncate text-xs text-[#8A9A8D]">{appointment.specialty || appointment.location || 'General visit'}</span></td>
                     <td className="px-3 py-4"><span className="block truncate">{appointment.doctorName || 'Not set'}</span></td>
                     <td className="px-3 py-4">
-                      <select aria-label={`Status for ${appointment.title}`} value={appointment.status} disabled={updatingId === appointment.id} onChange={(event) => void changeStatus(appointment, event.target.value as AppointmentStatus)} className={`w-full rounded-full border px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#7BAE8A]/30 disabled:opacity-60 ${statusClasses[appointment.status]}`}>
+                      <select aria-label={`Status for ${appointment.title}`} value={appointment.status} disabled={!canEdit || updatingId === appointment.id} onChange={(event) => void changeStatus(appointment, event.target.value as AppointmentStatus)} className={`w-full rounded-full border px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#7BAE8A]/30 disabled:opacity-60 ${statusClasses[appointment.status]}`}>
                         {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                       </select>
                     </td>
-                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={[{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, { label: 'Edit', href: appointmentRoutes.edit(appointment.id) }, { label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }]} /></td>
+                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={canEdit ? [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, { label: 'Edit', href: appointmentRoutes.edit(appointment.id) }, { label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }] : [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }]} /></td>
                   </tr>
                 );
               })}

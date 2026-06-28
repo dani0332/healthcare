@@ -21,6 +21,7 @@ export type BloodType =
   | 'unknown';
 
 export type CareSituation = 'independent' | 'family' | 'professional' | 'facility';
+export type CareProfileAccessRole = 'admin' | 'editor' | 'caregiver' | 'viewer';
 
 export type CareProfileEmergencyContact = {
   name: string;
@@ -31,6 +32,9 @@ export type CareProfileEmergencyContact = {
 export type CareProfile = {
   id: string;
   ownerId: string;
+  accessRole: CareProfileAccessRole;
+  canEdit: boolean;
+  canManageCircle: boolean;
   fullName: string;
   isSelf: boolean;
   relationship: CareProfileRelationship;

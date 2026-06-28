@@ -15,9 +15,10 @@ type Props = {
   medications: Medication[];
   profileId: string;
   zipCode: string | null;
+  canEdit?: boolean;
 };
 
-export function MedicationsTable({ medications, profileId, zipCode }: Props) {
+export function MedicationsTable({ medications, profileId, zipCode, canEdit = true }: Props) {
   const [updateStatus, statusState] = useUpdateMedicationStatusMutation();
   const [deleteMedication, deleteState] = useDeleteMedicationMutation();
   const [updateProfile, updateProfileState] = useUpdateProfileMutation();
@@ -80,7 +81,7 @@ export function MedicationsTable({ medications, profileId, zipCode }: Props) {
                 <td className="px-4 py-4">
                   {zipCode ? (
                     <a href={buildGoodRxEstimateUrl(medication.name, zipCode)} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#45785A] underline underline-offset-2 hover:text-[#1A2E22]">View GoodRx estimate<span className="mt-0.5 block text-xs font-normal text-[#8A9A8D]">ZIP {zipCode}</span></a>
-                  ) : showZipForm ? (
+                  ) : canEdit && showZipForm ? (
                     <div className="w-44 space-y-2">
                       <input
                         value={zipInput}
@@ -99,12 +100,14 @@ export function MedicationsTable({ medications, profileId, zipCode }: Props) {
                         <button type="button" onClick={() => { setShowZipForm(false); setZipError(null); }} className="rounded-full border border-[#E8E0D8] px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]">Cancel</button>
                       </div>
                     </div>
-                  ) : (
+                  ) : canEdit ? (
                     <button type="button" onClick={() => setShowZipForm(true)} className="font-semibold text-[#45785A] underline underline-offset-2 hover:text-[#1A2E22]">Add ZIP code</button>
+                  ) : (
+                    <span className="text-[#8A9A8D]">ZIP not set</span>
                   )}
                 </td>
                 <td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${medication.isActive ? 'bg-[#EBF4EE] text-[#4A7A5C]' : 'bg-[#F1EFE9] text-[#6E6256]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
-                <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${medication.name}`} items={[{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }, { label: 'Edit', href: medicationRoutes.edit(medication.id) }, { label: medication.isActive ? 'Deactivate' : 'Activate', onSelect: () => toggle(medication), disabled: statusState.isLoading }, { label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }]} /></td>
+                <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${medication.name}`} items={canEdit ? [{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }, { label: 'Edit', href: medicationRoutes.edit(medication.id) }, { label: medication.isActive ? 'Deactivate' : 'Activate', onSelect: () => toggle(medication), disabled: statusState.isLoading }, { label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }] : [{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }]} /></td>
               </tr>
             ))}
           </tbody>

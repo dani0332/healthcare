@@ -97,7 +97,9 @@ export class BillsService {
       .andWhere('bill.deletedAt IS NULL');
 
     if (query.profileId) {
-      builder.andWhere('bill.profileId = :profileId', { profileId: query.profileId });
+      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+      builder.where('bill.profileId = :profileId', { profileId: query.profileId });
+      builder.andWhere('bill.deletedAt IS NULL');
     }
 
     const bills = await builder
@@ -116,7 +118,7 @@ export class BillsService {
   }
 
   async getBill(ownerId: string, billId: string, context: BillAuditContext) {
-    const bill = await this.requireOwnedBill(ownerId, billId);
+    const bill = await this.requireAccessibleBill(ownerId, billId);
 
     await this.logAudit(context, {
       action: 'view_bill',
@@ -129,7 +131,7 @@ export class BillsService {
   }
 
   async createBill(ownerId: string, dto: CreateBillDto, context: BillAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
 
     const name = dto.name.trim();
     if (!name) {
@@ -155,7 +157,7 @@ export class BillsService {
     });
 
     const saved = await this.billRepository.save(bill);
-    const hydrated = await this.requireOwnedBill(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleBill(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'create_bill',
@@ -173,10 +175,10 @@ export class BillsService {
   }
 
   async updateBill(ownerId: string, billId: string, dto: UpdateBillDto, context: BillAuditContext) {
-    const bill = await this.requireOwnedBill(ownerId, billId);
+    const bill = await this.requireWritableBill(ownerId, billId);
 
     if (dto.profileId && dto.profileId !== bill.profileId) {
-      await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
       bill.profileId = dto.profileId;
     }
 
@@ -212,7 +214,7 @@ export class BillsService {
     }
 
     const saved = await this.billRepository.save(bill);
-    const hydrated = await this.requireOwnedBill(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleBill(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'update_bill',
@@ -229,7 +231,7 @@ export class BillsService {
   }
 
   async updateBillStatus(ownerId: string, billId: string, dto: UpdateBillStatusDto, context: BillAuditContext) {
-    const bill = await this.requireOwnedBill(ownerId, billId);
+    const bill = await this.requireWritableBill(ownerId, billId);
     bill.status = dto.status;
     bill.paidDate = dto.status === BillStatus.PAID ? normalizeDateOnly(dto.paidDate ?? new Date().toISOString().slice(0, 10), 'paidDate') : null;
 
@@ -250,7 +252,7 @@ export class BillsService {
   }
 
   async uploadReceipt(ownerId: string, billId: string, file: BufferedUploadFile | undefined, context: BillAuditContext) {
-    const bill = await this.requireOwnedBill(ownerId, billId);
+    const bill = await this.requireWritableBill(ownerId, billId);
     const uploadFile = validateReceiptFile(file);
 
     if (!this.storageService.isConfigured()) {
@@ -287,7 +289,7 @@ export class BillsService {
   }
 
   async deleteBill(ownerId: string, billId: string, context: BillAuditContext) {
-    const bill = await this.requireOwnedBill(ownerId, billId);
+    const bill = await this.requireWritableBill(ownerId, billId);
     await this.billRepository.softDelete(bill.id);
 
     await this.logAudit(context, {
@@ -313,14 +315,11 @@ export class BillsService {
     return recurrence;
   }
 
-  private async requireOwnedBill(ownerId: string, billId: string) {
+  private async requireAccessibleBill(ownerId: string, billId: string) {
     const bill = await this.billRepository.findOne({
       where: {
         id: billId,
         deletedAt: IsNull(),
-        profile: {
-          ownerId,
-        },
       },
       relations: {
         profile: true,
@@ -331,6 +330,13 @@ export class BillsService {
       throw new NotFoundException('Bill not found.');
     }
 
+    await this.profilesService.requireAccessibleProfileEntity(ownerId, bill.profileId);
+    return bill;
+  }
+
+  private async requireWritableBill(ownerId: string, billId: string) {
+    const bill = await this.requireAccessibleBill(ownerId, billId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, bill.profileId);
     return bill;
   }
 

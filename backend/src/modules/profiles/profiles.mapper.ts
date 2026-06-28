@@ -1,6 +1,7 @@
 import { CareProfileEntity } from './entities/care-profile.entity';
 import { S3StorageService } from '../storage/storage.service';
 import { CareProfileResponse } from './types/profiles.types';
+import { CircleMemberRole } from '../shared/enums/domain.enums';
 
 function normalizeArray(values: string[] | null | undefined) {
   return (values ?? []).map((value) => value.trim()).filter((value) => value.length > 0);
@@ -19,12 +20,17 @@ function normalizeEmergencyContacts(values: CareProfileEntity['additionalEmergen
 export function mapCareProfileEntity(
   profile: CareProfileEntity,
   photoStorage?: S3StorageService,
+  access?: { role?: CircleMemberRole; canEdit?: boolean; canManageCircle?: boolean },
 ): CareProfileResponse {
   const photoUrl = profile.photoKey ? photoStorage?.buildImageUrl(profile.photoKey) ?? null : null;
+  const accessRole = access?.role ?? CircleMemberRole.ADMIN;
 
   return {
     id: profile.id,
     ownerId: profile.ownerId,
+    accessRole,
+    canEdit: access?.canEdit ?? true,
+    canManageCircle: access?.canManageCircle ?? accessRole === CircleMemberRole.ADMIN,
     fullName: profile.fullName,
     isSelf: profile.isSelf,
     relationship: profile.relationship,

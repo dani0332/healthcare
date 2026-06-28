@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import clsx from 'clsx';
 import type { NavItem } from '@/types/layout';
 
 type SidebarNavProps = {
   items: NavItem[];
+  onNavigate?: () => void;
 };
 
 function NavIcon({ label }: { label: string }) {
@@ -30,8 +32,9 @@ function NavIcon({ label }: { label: string }) {
   return <svg {...common} aria-hidden><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /></svg>;
 }
 
-export function SidebarNav({ items }: SidebarNavProps) {
+export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
   const pathname = usePathname();
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   const dashboardItem = items.find((item) => item.label === 'Dashboard') ?? null;
   const groupedSections = (['Care', 'Wellness', 'Manage'] as const).map((section) => ({
     section,
@@ -44,6 +47,7 @@ export function SidebarNav({ items }: SidebarNavProps) {
     return (
       <Link
         href={item.href}
+        onClick={onNavigate}
         className={clsx(
           'group flex w-full items-center gap-3 border text-sm font-semibold transition duration-200',
           nested ? 'px-5 py-2.5' : 'px-6 py-3',
@@ -70,18 +74,20 @@ export function SidebarNav({ items }: SidebarNavProps) {
     if (!sectionItems.length) return null;
 
     const active = sectionItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+    const expanded = active || Boolean(openSections[section]);
 
     return (
       <div key={section} className="group/menu">
         <button
           type="button"
+          onClick={() => setOpenSections((current) => ({ ...current, [section]: !current[section] }))}
           className={clsx(
             'flex w-full items-center gap-3 border px-6 py-3 text-left text-sm font-semibold transition duration-200',
             active
               ? 'border-[#7BAE8A] bg-[#4A7A5C] text-white shadow-[0_10px_22px_rgba(74,122,92,0.22)]'
               : 'border-transparent bg-white text-[#4A7A5C] hover:border-[#DDE8E1] hover:bg-[#F4F8F5] hover:text-[#1A2E22]',
           )}
-          aria-expanded={active}
+          aria-expanded={expanded}
         >
           <span
             className={clsx(
@@ -93,7 +99,10 @@ export function SidebarNav({ items }: SidebarNavProps) {
           </span>
           <span className="flex-1 truncate">{section}</span>
           <svg
-            className="h-4 w-4 shrink-0 transition group-hover/menu:rotate-180 group-focus-within/menu:rotate-180"
+            className={clsx(
+              'h-4 w-4 shrink-0 transition lg:group-hover/menu:rotate-180 lg:group-focus-within/menu:rotate-180',
+              expanded ? 'rotate-180' : '',
+            )}
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -105,8 +114,9 @@ export function SidebarNav({ items }: SidebarNavProps) {
         </button>
         <ul
           className={clsx(
-            'max-h-0 overflow-hidden border-l border-[#DDE8E1] bg-[#FBF8F4] pl-4 transition-all duration-200 group-hover/menu:max-h-[520px] group-focus-within/menu:max-h-[520px]',
-            active ? 'max-h-[520px]' : '',
+            'max-h-0 overflow-hidden border-l border-[#DDE8E1] bg-[#FBF8F4] pl-4 transition-all duration-200',
+            'lg:group-hover/menu:max-h-[520px] lg:group-focus-within/menu:max-h-[520px]',
+            expanded ? 'max-h-[520px]' : '',
           )}
         >
           {sectionItems.map((item) => (

@@ -11,6 +11,8 @@ export type Todo = {
   status: TodoStatus;
   assignedToEmail: string | null;
   assignedToName: string | null;
+  assignedProfileId: string | null;
+  assignedProfileName: string | null;
   dueDate: string | null;
   notifyOnComplete: boolean;
   completedAt: string | null;
@@ -27,6 +29,7 @@ export type TodoCreateInput = {
   status?: TodoStatus;
   assignedToEmail?: string;
   assignedToName?: string;
+  assignedProfileId?: string | null;
   dueDate?: string;
   notifyOnComplete?: boolean;
 };

@@ -75,7 +75,7 @@ export function MobileNav({ items, open, onClose, onSignOut }: MobileNavProps) {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto py-5">
-          <SidebarNav items={items} />
+          <SidebarNav items={items} onNavigate={onClose} />
         </div>
 
         <div className="border-t border-[#E8E0D8] p-4">

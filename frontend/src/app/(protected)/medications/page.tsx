@@ -29,6 +29,7 @@ export default function MedicationsPage() {
   const activeMedications = medications?.filter((item) => item.isActive) ?? [];
   const inactiveMedications = medications?.filter((item) => !item.isActive) ?? [];
   const zipCode = profile?.zipCode ?? null;
+  const canEdit = profile?.canEdit ?? true;
   const createHref = profileId ? `${medicationRoutes.create}?profileId=${encodeURIComponent(profileId)}` : medicationRoutes.create;
   const importHref = profileId ? `${medicationRoutes.import}?profileId=${encodeURIComponent(profileId)}` : medicationRoutes.import;
 
@@ -44,10 +45,10 @@ export default function MedicationsPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
           <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">Your Medications</h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {canEdit ? <div className="flex flex-wrap gap-2">
           <Link href={importHref} className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#7BAE8A] bg-white px-4 py-2.5 text-sm font-semibold text-[#45785A] shadow-sm transition-all duration-200 hover:bg-[#EBF4EE]"><UploadIcon />Import medications</Link>
           <Link href={createHref} className="inline-flex items-center justify-center rounded-2xl bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#6a9e7a]">Add medication</Link>
-        </div>
+        </div> : <span className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}
       </div>
 
       {!profilesLoading && !profileId ? (
@@ -65,15 +66,15 @@ export default function MedicationsPage() {
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden><rect x="6" y="8" width="12" height="8" rx="2" /><path d="M9 8V6a3 3 0 0 1 6 0v2" strokeLinecap="round" /><path d="M12 11v3M10.5 12.5h3" strokeLinecap="round" /></svg>
           </span>
           <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl font-medium tracking-[-0.02em] text-[#1A2E22]">No medications tracked yet</h2>
-          <p className="mx-auto mt-2 max-w-xs text-[15px] leading-relaxed text-[#5C6D5F]">Adding medications takes 30 seconds - and you&apos;ll never miss a dose again.</p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <p className="mx-auto mt-2 max-w-xs text-[15px] leading-relaxed text-[#5C6D5F]">{canEdit ? 'Adding medications takes 30 seconds - and you\'ll never miss a dose again.' : 'This profile has not shared any medications yet. Your current role is view-only.'}</p>
+          {canEdit ? <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link href={createHref} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#6a9e7a]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden><path d="M12 5v14M5 12h14" strokeLinecap="round" /></svg>Add first medication</Link>
             <Link href={importHref} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] shadow-sm transition-all duration-200 hover:bg-[#EBF4EE]"><UploadIcon />Import from CSV</Link>
-          </div>
+          </div> : null}
         </section>
       ) : (
         <div className="mt-8 space-y-4">
-          <MedicationsTable medications={medications} profileId={profileId} zipCode={zipCode} />
+          <MedicationsTable medications={medications} profileId={profileId} zipCode={zipCode} canEdit={canEdit} />
           {activeMedications.length >= 2 ? <section className="rounded-2xl border border-[#E8E0D8] bg-white p-5"><MedicationInteractionChecker medications={activeMedications} /></section> : null}
         </div>
       )}

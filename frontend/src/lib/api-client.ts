@@ -1,6 +1,11 @@
 import axios, { AxiosError, type AxiosRequestConfig } from 'axios';
 
-const apiBaseUrl = '/api/v1';
+function normalizeApiBaseUrl(value: string | undefined) {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed.replace(/\/+$/, '') : '';
+}
+
+const apiBaseUrl = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL) || '/api/v1';
 
 export const API_BASE_URL = apiBaseUrl;
 

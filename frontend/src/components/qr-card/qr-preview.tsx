@@ -22,14 +22,17 @@ export function QrPreview({ profile, medications, visibility, emergencyPreferenc
         }
       : null;
 
-  const extraEmergencyContacts = emergencyPreferences.emergency_contacts.filter((contact) => contact.name || contact.phone);
+  const extraEmergencyContacts = visibility.show_additional_emergency_contacts
+    ? emergencyPreferences.emergency_contacts.filter((contact) => contact.name || contact.phone)
+    : [];
   const emergencyContacts = [primaryEmergencyContact, ...extraEmergencyContacts].filter(Boolean) as {
     name: string | null;
     phone: string | null;
     relationship: string | null;
   }[];
   const hasEmergencyContact = emergencyContacts.length > 0;
-  const hasPreferredHospital = emergencyPreferences.preferred_hospital_name || emergencyPreferences.preferred_hospital_location;
+  const hasPreferredHospital =
+    visibility.show_preferred_hospital && (emergencyPreferences.preferred_hospital_name || emergencyPreferences.preferred_hospital_location);
 
   return (
     <div className="rounded-2xl border-2 border-[#7BAE8A]/40 bg-white p-6 shadow-sm">
@@ -48,7 +51,7 @@ export function QrPreview({ profile, medications, visibility, emergencyPreferenc
           {visibility.show_blood_type && profile.blood_type ? (
             <span className="rounded-full border border-[#F2A97E]/45 bg-[#FDF0E8] px-3 py-0.5 text-sm font-semibold text-[#b85a2c]">{profile.blood_type}</span>
           ) : null}
-          {emergencyPreferences.language ? (
+          {visibility.show_preferred_language && emergencyPreferences.language ? (
             <span className="rounded-full border border-[#7BAE8A]/30 bg-[#EBF4EE] px-3 py-0.5 text-sm text-[#2d5c3d]">
               Language: {emergencyPreferences.language}
             </span>
@@ -179,7 +182,7 @@ export function QrPreview({ profile, medications, visibility, emergencyPreferenc
         !visibility.show_medications &&
         !hasEmergencyContact &&
         !hasPreferredHospital &&
-        !emergencyPreferences.language &&
+        !(visibility.show_preferred_language && emergencyPreferences.language) &&
         !visibility.show_primary_care_doctor &&
         !visibility.show_insurance &&
         !visibility.show_pinned_notes ? (

@@ -1,4 +1,4 @@
-import { BadRequestException, HttpException, HttpStatus, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomBytes } from 'crypto';
 import { IsNull, MoreThanOrEqual, Repository } from 'typeorm';
@@ -35,6 +35,7 @@ type FeedAccess = {
   profile: CareProfileEntity;
   role: string;
   isAdmin: boolean;
+  canEdit: boolean;
 };
 
 const MAX_NOTE_LENGTH = 1000;
@@ -119,6 +120,7 @@ export class CareFeedService {
       currentUserName: user.fullName?.trim() || user.email,
       currentUserRole: access.role,
       isAdmin: access.isAdmin,
+      canEdit: access.canEdit,
       isSelf: access.profile.isSelf,
       firstName,
       title: access.profile.isSelf ? 'Your Care Feed' : `${firstName}'s Care Feed`,
@@ -130,6 +132,7 @@ export class CareFeedService {
 
   async createNote(user: AuthSessionUser, dto: CreateCareFeedNoteDto, context: CareFeedAuditContext) {
     const access = await this.requireFeedAccess(dto.profileId, user.id);
+    this.assertFeedWritable(access);
     const content = normalizeText(dto.content);
 
     if (!content) {
@@ -198,7 +201,8 @@ export class CareFeedService {
       throw new BadRequestException('Deleted notes cannot be edited.');
     }
 
-    await this.requireFeedAccess(note.profileId, user.id);
+    const access = await this.requireFeedAccess(note.profileId, user.id);
+    this.assertFeedWritable(access);
 
     const content = normalizeText(dto.content);
     if (!content) {
@@ -234,7 +238,8 @@ export class CareFeedService {
       throw new BadRequestException('You can only delete your own notes.');
     }
 
-    await this.requireFeedAccess(note.profileId, user.id);
+    const access = await this.requireFeedAccess(note.profileId, user.id);
+    this.assertFeedWritable(access);
 
     note.isDeleted = true;
     note.isPinned = false;
@@ -501,7 +506,7 @@ export class CareFeedService {
     }
 
     if (profile.ownerId === userId) {
-      return { profile, role: 'admin', isAdmin: true };
+      return { profile, role: 'admin', isAdmin: true, canEdit: true };
     }
 
     const member = await this.circleRepository.findOne({
@@ -517,7 +522,18 @@ export class CareFeedService {
       throw new BadRequestException('Access denied.');
     }
 
-    return { profile, role: member.role, isAdmin: member.role === 'admin' };
+    return {
+      profile,
+      role: member.role,
+      isAdmin: member.role === 'admin',
+      canEdit: member.role === 'admin' || member.role === 'editor' || member.role === 'caregiver',
+    };
+  }
+
+  private assertFeedWritable(access: FeedAccess) {
+    if (!access.canEdit) {
+      throw new ForbiddenException('Your care circle role is view-only. Ask the profile owner for editor access to make changes.');
+    }
   }
 
   private async requireAdminAccess(profileId: string, userId: string) {
@@ -587,6 +603,9 @@ export class CareFeedService {
         showPrimaryCareDoctor: QR_VISIBILITY_DEFAULTS.showPrimaryCareDoctor,
         showInsurance: QR_VISIBILITY_DEFAULTS.showInsurance,
         showPinnedNotes: QR_VISIBILITY_DEFAULTS.showPinnedNotes,
+        showPreferredHospital: QR_VISIBILITY_DEFAULTS.showPreferredHospital,
+        showPreferredLanguage: QR_VISIBILITY_DEFAULTS.showPreferredLanguage,
+        showAdditionalEmergencyContacts: QR_VISIBILITY_DEFAULTS.showAdditionalEmergencyContacts,
         wellWishesEnabled: false,
         publicSlug: null,
         publicPageBio: null,

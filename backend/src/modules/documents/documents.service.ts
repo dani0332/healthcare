@@ -7,7 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
-import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { ProfilesService } from '../profiles/profiles.service';
 import { DocumentCategory } from '../shared/enums/domain.enums';
 import { S3StorageService } from '../storage/storage.service';
 import { BufferedUploadFile } from '../storage/types';
@@ -64,11 +64,10 @@ export class DocumentsService {
   constructor(
     @InjectRepository(DocumentEntity)
     private readonly documentRepository: Repository<DocumentEntity>,
-    @InjectRepository(CareProfileEntity)
-    private readonly profileRepository: Repository<CareProfileEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly storageService: S3StorageService,
+    private readonly profilesService: ProfilesService,
   ) {}
 
   async listDocuments(
@@ -76,7 +75,7 @@ export class DocumentsService {
     query: ListDocumentsQueryDto,
     context: DocumentsAuditContext,
   ): Promise<DocumentResponse[]> {
-    const profile = await this.requireOwnedProfile(ownerId, query.profileId);
+    const profile = await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
 
     const documents = await this.documentRepository.find({
       where: {
@@ -108,7 +107,7 @@ export class DocumentsService {
       throw new BadRequestException('Please choose a file to upload.');
     }
 
-    const profile = await this.requireOwnedProfile(ownerId, dto.profileId);
+    const profile = await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
     this.validateDocumentFile(file);
 
     if (!this.storageService.isConfigured()) {
@@ -160,7 +159,7 @@ export class DocumentsService {
   }
 
   async getDownloadUrl(ownerId: string, documentId: string, context: DocumentsAuditContext) {
-    const document = await this.requireOwnedDocument(ownerId, documentId);
+    const document = await this.requireWritableDocument(ownerId, documentId);
 
     if (!document.filePath?.trim()) {
       throw new BadRequestException('This document is missing its storage path and cannot be downloaded.');
@@ -186,7 +185,7 @@ export class DocumentsService {
   }
 
   async getDownloadFile(ownerId: string, documentId: string) {
-    const document = await this.requireOwnedDocument(ownerId, documentId);
+    const document = await this.requireWritableDocument(ownerId, documentId);
 
     if (!document.filePath?.trim()) {
       throw new BadRequestException('This document is missing its storage path and cannot be downloaded.');
@@ -209,7 +208,7 @@ export class DocumentsService {
   }
 
   async deleteDocument(ownerId: string, documentId: string, context: DocumentsAuditContext) {
-    const document = await this.requireOwnedDocument(ownerId, documentId);
+    const document = await this.requireWritableDocument(ownerId, documentId);
 
     await this.storageService.destroyRawFile(document.filePath);
     await this.documentRepository.softDelete(document.id);
@@ -225,22 +224,7 @@ export class DocumentsService {
     return { message: 'Document deleted successfully.' };
   }
 
-  private async requireOwnedProfile(ownerId: string, profileId: string) {
-    const profile = await this.profileRepository.findOne({
-      where: {
-        id: profileId,
-        ownerId,
-      },
-    });
-
-    if (!profile) {
-      throw new NotFoundException('Care profile not found.');
-    }
-
-    return profile;
-  }
-
-  private async requireOwnedDocument(ownerId: string, documentId: string) {
+  private async requireAccessibleDocument(ownerId: string, documentId: string) {
     const document = await this.documentRepository.findOne({
       where: {
         id: documentId,
@@ -251,10 +235,17 @@ export class DocumentsService {
       },
     });
 
-    if (!document || document.profile.ownerId !== ownerId) {
+    if (!document) {
       throw new NotFoundException('Document not found.');
     }
 
+    await this.profilesService.requireAccessibleProfileEntity(ownerId, document.profileId);
+    return document;
+  }
+
+  private async requireWritableDocument(ownerId: string, documentId: string) {
+    const document = await this.requireAccessibleDocument(ownerId, documentId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, document.profileId);
     return document;
   }
 

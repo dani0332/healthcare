@@ -29,13 +29,13 @@ function tabHref(profileId: string, tab: AppointmentTab) {
   return `/appointments?profileId=${encodeURIComponent(profileId)}&tab=${tab}`;
 }
 
-function EmptyAppointments({ profileId }: { profileId: string }) {
+function EmptyAppointments({ profileId, canEdit }: { profileId: string; canEdit: boolean }) {
   return (
     <div className="flex min-h-[450px] flex-col items-center justify-center rounded-2xl border border-[#7BAE8A]/25 bg-white p-10 text-center shadow-sm">
       <span className="flex h-[84px] w-[84px] items-center justify-center rounded-3xl bg-[#EBF4EE] text-[#7BAE8A]"><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 11h16M8 15h8" /></svg></span>
       <h3 className="mt-8 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">No upcoming appointments</h3>
       <p className="mt-3 max-w-md text-base leading-7 text-[#5C6D5F]">Add your next appointment and your care circle<br className="hidden sm:block" /> will always know where you need to be.</p>
-      <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-8 inline-flex items-center gap-2 rounded-2xl bg-[#7BAE8A] px-8 py-3 text-sm font-semibold text-white shadow-sm"><span className="text-xl font-light">+</span>Schedule first appointment</Link>
+      {canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-8 inline-flex items-center gap-2 rounded-2xl bg-[#7BAE8A] px-8 py-3 text-sm font-semibold text-white shadow-sm"><span className="text-xl font-light">+</span>Schedule first appointment</Link> : <p className="mt-6 rounded-full border border-[#E8E0D8] bg-[#F9F6F2] px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</p>}
     </div>
   );
 }
@@ -71,6 +71,8 @@ export default function AppointmentsPage() {
   const { data: preventiveCare = [], isLoading: preventiveLoading, isError: preventiveError } = useGetPreventiveCareQuery(profileId ?? '', { skip: !profileId || activeTab !== 'preventive' });
 
   const filteredTodos = todos.filter((todo) => todoFilter === 'all' || todo.status === todoFilter);
+  const activeProfile = profiles?.find((profile) => profile.id === profileId);
+  const canEdit = activeProfile?.canEdit ?? true;
 
   return (
     <main className="mx-auto w-full max-w-3xl pb-12">
@@ -89,8 +91,8 @@ export default function AppointmentsPage() {
 
           {activeTab === 'upcoming' ? (
             <section className="mt-5 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{appointments?.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(appointments, 'wellunacare-appointments')} className="rounded-lg border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#EBF4EE]">Export calendar (.ics)</button> : null}<Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Add appointment</Link></div></div>
-              {appointmentsError ? <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p> : appointmentsLoading || appointmentsFetching ? <p className="rounded-xl bg-white p-4 text-sm text-[#5C6D5F]">Loading appointments...</p> : appointments?.length ? <AppointmentsTable appointments={appointments} /> : <EmptyAppointments profileId={profileId} />}
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{appointments?.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(appointments, 'wellunacare-appointments')} className="rounded-lg border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#EBF4EE]">Export calendar (.ics)</button> : null}{canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Add appointment</Link> : <span className="rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
+              {appointmentsError ? <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p> : appointmentsLoading || appointmentsFetching ? <p className="rounded-xl bg-white p-4 text-sm text-[#5C6D5F]">Loading appointments...</p> : appointments?.length ? <AppointmentsTable appointments={appointments} canEdit={canEdit} /> : <EmptyAppointments profileId={profileId} canEdit={canEdit} />}
             </section>
           ) : null}
 
@@ -98,10 +100,10 @@ export default function AppointmentsPage() {
             <section className="mt-7">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap gap-2">{([['all', 'All'], ['pending', 'Pending'], ['in_progress', 'In Progress'], ['completed', 'Completed']] as const).map(([value, label]) => <button key={value} type="button" onClick={() => setTodoFilter(value)} className={`rounded-full border px-5 py-2 text-sm font-semibold ${todoFilter === value ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'}`}>{label}</button>)}</div>
-                <button type="button" onClick={() => setTaskModalOpen(true)} className="rounded-2xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#6a9e7a]">+ Add task</button>
+                {canEdit ? <button type="button" onClick={() => setTaskModalOpen(true)} className="rounded-2xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#6a9e7a]">+ Add task</button> : <span className="rounded-2xl border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}
               </div>
               <div className="mt-7 min-h-[265px] rounded-2xl border border-[#E8E0D8] bg-white p-8 shadow-sm">
-                {todosError ? <p className="text-sm text-[#9b4336]">We could not load tasks right now.</p> : todosLoading ? <p className="text-sm text-[#5C6D5F]">Loading tasks...</p> : filteredTodos.length ? <TodosTable todos={filteredTodos} /> : <div className="flex min-h-[200px] flex-col items-center justify-center text-center"><p className="text-base text-[#5C6D5F]">No tasks yet.</p><button type="button" onClick={() => setTaskModalOpen(true)} className="mt-6 rounded-2xl bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white">Add first task</button></div>}
+                {todosError ? <p className="text-sm text-[#9b4336]">We could not load tasks right now.</p> : todosLoading ? <p className="text-sm text-[#5C6D5F]">Loading tasks...</p> : filteredTodos.length ? <TodosTable todos={filteredTodos} /> : <div className="flex min-h-[200px] flex-col items-center justify-center text-center"><p className="text-base text-[#5C6D5F]">No tasks yet.</p>{canEdit ? <button type="button" onClick={() => setTaskModalOpen(true)} className="mt-6 rounded-2xl bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white">Add first task</button> : <p className="mt-4 text-sm text-[#8A9A8D]">Your current role is view-only.</p>}</div>}
               </div>
             </section>
           ) : null}

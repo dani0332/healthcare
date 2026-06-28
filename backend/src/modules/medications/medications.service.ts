@@ -185,15 +185,12 @@ export class MedicationsService {
   ) {}
 
   async listMedications(ownerId: string, query: ListMedicationsQueryDto, context: MedicationAuditContext) {
+    const accessibleProfile = query.profileId ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId) : null;
     const builder = this.medicationRepository
       .createQueryBuilder('medication')
       .leftJoinAndSelect('medication.profile', 'profile')
-      .where('profile.ownerId = :ownerId', { ownerId })
+      .where(accessibleProfile ? 'medication.profileId = :profileId' : 'profile.ownerId = :ownerId', accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId })
       .andWhere('medication.deletedAt IS NULL');
-
-    if (query.profileId) {
-      builder.andWhere('medication.profileId = :profileId', { profileId: query.profileId });
-    }
 
     if (typeof query.isActive === 'boolean') {
       builder.andWhere('medication.isActive = :isActive', { isActive: query.isActive });
@@ -219,7 +216,7 @@ export class MedicationsService {
   }
 
   async getMedication(ownerId: string, medicationId: string, context: MedicationAuditContext) {
-    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const medication = await this.requireAccessibleMedication(ownerId, medicationId);
 
     await this.logAudit(context, {
       action: 'view_medication',
@@ -232,7 +229,7 @@ export class MedicationsService {
   }
 
   async createMedication(ownerId: string, dto: CreateMedicationDto, context: MedicationAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
     const name = dto.name.trim();
     if (!name) {
       throw new BadRequestException('Please enter a medication name.');
@@ -255,7 +252,7 @@ export class MedicationsService {
     });
 
     const saved = await this.medicationRepository.save(medication);
-    const hydrated = await this.requireOwnedMedication(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleMedication(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'create_medication',
@@ -272,10 +269,10 @@ export class MedicationsService {
   }
 
   async updateMedication(ownerId: string, medicationId: string, dto: UpdateMedicationDto, context: MedicationAuditContext) {
-    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const medication = await this.requireWritableMedication(ownerId, medicationId);
 
     if (dto.profileId && dto.profileId !== medication.profileId) {
-      await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
       medication.profileId = dto.profileId;
     }
 
@@ -332,7 +329,7 @@ export class MedicationsService {
     }
 
     const saved = await this.medicationRepository.save(medication);
-    const hydrated = await this.requireOwnedMedication(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleMedication(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'update_medication',
@@ -349,7 +346,7 @@ export class MedicationsService {
   }
 
   async uploadMedicationAttachment(ownerId: string, medicationId: string, file: BufferedUploadFile | undefined, context: MedicationAuditContext) {
-    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const medication = await this.requireWritableMedication(ownerId, medicationId);
     const uploadFile = validateAttachmentFile(file);
 
     if (!this.storageService.isConfigured()) {
@@ -386,7 +383,7 @@ export class MedicationsService {
   }
 
   async importMedications(ownerId: string, dto: ImportMedicationsDto, context: MedicationAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
 
     const rows = dto.medications
       .map((item) => ({
@@ -477,10 +474,10 @@ export class MedicationsService {
   }
 
   async updateMedicationStatus(ownerId: string, medicationId: string, dto: UpdateMedicationStatusDto, context: MedicationAuditContext) {
-    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const medication = await this.requireWritableMedication(ownerId, medicationId);
     medication.isActive = dto.isActive;
     const saved = await this.medicationRepository.save(medication);
-    const hydrated = await this.requireOwnedMedication(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleMedication(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: dto.isActive ? 'activate_medication' : 'deactivate_medication',
@@ -496,7 +493,7 @@ export class MedicationsService {
   }
 
   async deleteMedication(ownerId: string, medicationId: string, context: MedicationAuditContext) {
-    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const medication = await this.requireWritableMedication(ownerId, medicationId);
     await this.medicationRepository.softDelete(medication.id);
 
     await this.logAudit(context, {
@@ -513,7 +510,7 @@ export class MedicationsService {
   }
 
   async getTodayDoseCount(ownerId: string, medicationId: string, query: TodayDoseQueryDto, context: MedicationAuditContext) {
-    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const medication = await this.requireAccessibleMedication(ownerId, medicationId);
     const scheduledDate = resolveDoseDay(query.date);
 
     const count = await this.medicationDoseRepository.count({
@@ -536,7 +533,7 @@ export class MedicationsService {
   }
 
   async getTodayDoses(ownerId: string, medicationId: string, query: TodayDoseQueryDto, context: MedicationAuditContext) {
-    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const medication = await this.requireAccessibleMedication(ownerId, medicationId);
     const scheduledDate = resolveDoseDay(query.date);
 
     const doses = await this.medicationDoseRepository.find({
@@ -655,7 +652,7 @@ export class MedicationsService {
   }
 
   async getDoseHistory(ownerId: string, profileId: string, startDate: string, endDate: string, context: MedicationAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+    await this.profilesService.requireAccessibleProfileEntity(ownerId, profileId);
 
     const start = resolveDoseDay(startDate);
     const end = resolveDoseDay(endDate);
@@ -758,7 +755,7 @@ export class MedicationsService {
   }
 
   async recordDose(ownerId: string, medicationId: string, dto: RecordMedicationDoseDto, context: MedicationAuditContext) {
-    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const medication = await this.requireWritableMedication(ownerId, medicationId);
     const takenAt = resolveDoseDate(dto.takenAt);
 
     const dose = await this.medicationDoseRepository.save(
@@ -792,7 +789,7 @@ export class MedicationsService {
   }
 
   async undoDose(ownerId: string, medicationId: string, doseId: string, context: MedicationAuditContext) {
-    const medication = await this.requireOwnedMedication(ownerId, medicationId);
+    const medication = await this.requireWritableMedication(ownerId, medicationId);
     const dose = await this.medicationDoseRepository.findOne({
       where: {
         id: doseId,
@@ -820,14 +817,11 @@ export class MedicationsService {
     return { message: 'Dose removed successfully.' };
   }
 
-  private async requireOwnedMedication(ownerId: string, medicationId: string) {
+  private async requireAccessibleMedication(ownerId: string, medicationId: string) {
     const medication = await this.medicationRepository.findOne({
       where: {
         id: medicationId,
         deletedAt: IsNull(),
-        profile: {
-          ownerId,
-        },
       },
       relations: {
         profile: true,
@@ -838,6 +832,13 @@ export class MedicationsService {
       throw new NotFoundException('Medication not found.');
     }
 
+    await this.profilesService.requireAccessibleProfileEntity(ownerId, medication.profileId);
+    return medication;
+  }
+
+  private async requireWritableMedication(ownerId: string, medicationId: string) {
+    const medication = await this.requireAccessibleMedication(ownerId, medicationId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, medication.profileId);
     return medication;
   }
 
