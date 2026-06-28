@@ -109,6 +109,7 @@ type ThreadedPostProps = {
   depth: number;
   currentUserId: string;
   isAdmin: boolean;
+  canEdit: boolean;
   replyingTo: string | null;
   setReplyingTo: (value: string | null) => void;
   onDelete: (noteId: string) => Promise<void>;
@@ -123,6 +124,7 @@ function ThreadedPost({
   depth,
   currentUserId,
   isAdmin,
+  canEdit,
   replyingTo,
   setReplyingTo,
   onDelete,
@@ -178,7 +180,7 @@ function ThreadedPost({
               <p className="mt-0.5 text-[10px] text-[#8A9A8D]">edited</p>
             ) : null}
 
-            {!node.isDeleted ? (
+            {!node.isDeleted && canEdit ? (
               <div className="mt-3 flex items-center gap-3 text-sm text-[#5C6D5F]">
                 <button type="button" onClick={() => setReplyingTo(node.id)} className="hover:text-[#1A2E22]">
                   Reply
@@ -234,7 +236,7 @@ function ThreadedPost({
           </div>
         </div>
 
-        {replyingTo === node.id ? (
+        {canEdit && replyingTo === node.id ? (
           <div className="mt-3 rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3">
             <textarea
               ref={replyRef}
@@ -334,6 +336,7 @@ function ThreadedPost({
                   depth={depth + 1}
                   currentUserId={currentUserId}
                   isAdmin={isAdmin}
+                  canEdit={canEdit}
                   replyingTo={replyingTo}
                   setReplyingTo={setReplyingTo}
                   onDelete={onDelete}
@@ -451,6 +454,7 @@ export function CareFeedPageClient() {
   const nonPinnedRoots = useMemo(() => roots.filter((root) => !root.isPinned), [roots]);
   const nodeByIdMap = useMemo(() => buildNodeByIdMap(roots), [roots]);
   const depthByIdMap = useMemo(() => buildDepthByIdMap(roots), [roots]);
+  const canEditFeed = Boolean(feed?.canEdit);
 
   function handleSelectProfile(profileId: string) {
     dispatch(setActiveProfileId(profileId));
@@ -637,6 +641,7 @@ export function CareFeedPageClient() {
                         depth={depth}
                         currentUserId={feed?.currentUserId ?? ''}
                         isAdmin={Boolean(feed?.isAdmin)}
+                        canEdit={canEditFeed}
                         replyingTo={replyingTo}
                         setReplyingTo={setReplyingTo}
                         onDelete={handleDelete}
@@ -653,44 +658,50 @@ export function CareFeedPageClient() {
             </section>
           ) : null}
 
-          <section className="mb-6 rounded-xl border border-[#E8E0D8] bg-white p-4">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#4A7A5C]">
-                {initials(feed?.currentUserName ?? 'Care')}
-              </div>
-              <div className="min-w-0 flex-1">
-                <textarea
-                  ref={composerRef}
-                  value={composer}
-                  onChange={(event) => setComposer(event.target.value)}
-                  placeholder="Share an update with your care circle..."
-                  className="min-h-[100px] w-full rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
-                />
-                <div className="mt-2 flex items-center justify-between">
-                  <span className={`text-xs ${composer.length > 900 ? 'text-[#A32D2D]' : 'text-[#8A9A8D]'}`}>
-                    {composer.length > 0 ? `${composer.length}/1000` : ''}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isPosting || !composer.trim()}
-                    onClick={async () => {
-                      await handleCreate(composer.trim());
-                      setComposer('');
-                    }}
-                    className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60"
-                  >
-                    {isPosting ? 'Posting...' : 'Post'}
-                  </button>
+          {canEditFeed ? (
+            <section className="mb-6 rounded-xl border border-[#E8E0D8] bg-white p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#4A7A5C]">
+                  {initials(feed?.currentUserName ?? 'Care')}
                 </div>
-                {composerSuccess ? (
-                  <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#4A7A5C]">
-                    {composerSuccess}
-                  </p>
-                ) : null}
-                {!composerSuccess && composerError ? <p className="mt-2 text-sm text-red-500">{composerError}</p> : null}
+                <div className="min-w-0 flex-1">
+                  <textarea
+                    ref={composerRef}
+                    value={composer}
+                    onChange={(event) => setComposer(event.target.value)}
+                    placeholder="Share an update with your care circle..."
+                    className="min-h-[100px] w-full rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
+                  />
+                  <div className="mt-2 flex items-center justify-between">
+                    <span className={`text-xs ${composer.length > 900 ? 'text-[#A32D2D]' : 'text-[#8A9A8D]'}`}>
+                      {composer.length > 0 ? `${composer.length}/1000` : ''}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isPosting || !composer.trim()}
+                      onClick={async () => {
+                        await handleCreate(composer.trim());
+                        setComposer('');
+                      }}
+                      className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60"
+                    >
+                      {isPosting ? 'Posting...' : 'Post'}
+                    </button>
+                  </div>
+                  {composerSuccess ? (
+                    <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#4A7A5C]">
+                      {composerSuccess}
+                    </p>
+                  ) : null}
+                  {!composerSuccess && composerError ? <p className="mt-2 text-sm text-red-500">{composerError}</p> : null}
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          ) : (
+            <section className="mb-6 rounded-xl border border-[#E8E0D8] bg-[#F8F4EF] px-4 py-3 text-sm text-[#5C6D5F]">
+              You have view-only access to this care feed.
+            </section>
+          )}
 
           <section className="space-y-3">
             {isError ? (
@@ -709,13 +720,15 @@ export function CareFeedPageClient() {
                     ? "This is where your care circle shares updates. Post your first update to get the conversation started."
                     : `This is where your circle shares updates about ${feed?.firstName ?? 'your loved one'}'s care. Be the first to post.`}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => composerRef.current?.focus()}
-                  className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C]"
-                >
-                  Post first update
-                </button>
+                {canEditFeed ? (
+                  <button
+                    type="button"
+                    onClick={() => composerRef.current?.focus()}
+                    className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C]"
+                  >
+                    Post first update
+                  </button>
+                ) : null}
               </div>
             ) : (
               nonPinnedRoots.map((node) => (
@@ -725,6 +738,7 @@ export function CareFeedPageClient() {
                   depth={0}
                   currentUserId={feed?.currentUserId ?? ''}
                   isAdmin={Boolean(feed?.isAdmin)}
+                  canEdit={canEditFeed}
                   replyingTo={replyingTo}
                   setReplyingTo={setReplyingTo}
                   onDelete={handleDelete}

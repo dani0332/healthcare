@@ -110,17 +110,19 @@ export function resolveAuthLandingPath(isAdmin: boolean, value: string | null | 
 }
 
 export function buildInternalUrl(pathname: string, params?: Record<string, string | undefined>) {
-  const url = new URL(pathname, 'http://localhost');
+  const [pathOnly, existingQuery = ''] = pathname.split('?');
+  const searchParams = new URLSearchParams(existingQuery);
 
   if (params) {
     for (const [key, value] of Object.entries(params)) {
       if (value) {
-        url.searchParams.set(key, value);
+        searchParams.set(key, value);
       }
     }
   }
 
-  return `${url.pathname}${url.search}`;
+  const query = searchParams.toString();
+  return query ? `${pathOnly}?${query}` : pathOnly;
 }
 
 export const profileRoutes = {

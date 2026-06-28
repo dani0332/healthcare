@@ -18,7 +18,12 @@ function normalizeOrigins(frontendUrl: string) {
     .filter(Boolean);
 }
 
-function describePublicBaseUrl(port: number) {
+function describePublicBaseUrl() {
+  const configured = process.env.PUBLIC_BASE_URL?.trim() || process.env.API_PUBLIC_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, '');
+  }
+
   const vercelProductionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   if (vercelProductionUrl) {
     return `https://${vercelProductionUrl}`;
@@ -29,7 +34,7 @@ function describePublicBaseUrl(port: number) {
     return `https://${vercelPreviewUrl}`;
   }
 
-  return `http://localhost:${port}`;
+  return '';
 }
 
 function describeDatabaseTarget(dataSource: DataSource) {
@@ -59,13 +64,38 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const environment = getEnvironment();
   const app = await NestFactory.create(AppModule, { cors: false, rawBody: true });
-  const publicBaseUrl = describePublicBaseUrl(environment.port);
+  const publicBaseUrl = describePublicBaseUrl();
 
   app.setGlobalPrefix('api/v1', {
     exclude: [{ path: 'subscriptions/webhook', method: RequestMethod.POST }],
   });
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.use(helmet());
+  app.use((_request: Request, response: Response, next: () => void) => {
+    response.setHeader(
+      'Permissions-Policy',
+      [
+        'accelerometer=()',
+        'autoplay=()',
+        'bluetooth=()',
+        'camera=()',
+        'display-capture=()',
+        'encrypted-media=()',
+        'fullscreen=(self)',
+        'geolocation=()',
+        'gyroscope=()',
+        'hid=()',
+        'local-fonts=()',
+        'magnetometer=()',
+        'microphone=()',
+        'midi=()',
+        'payment=()',
+        'serial=()',
+        'usb=()',
+      ].join(', '),
+    );
+    next();
+  });
   app.use(compression());
   app.use(cookieParser());
   app.enableCors({
@@ -105,7 +135,7 @@ async function bootstrap() {
   const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('docs', app, swaggerDocument, {
     swaggerOptions: {
-      url: `${publicBaseUrl}/api/v1/docs-json`,
+      url: publicBaseUrl ? `${publicBaseUrl}/api/v1/docs-json` : '/api/v1/docs-json',
     },
   });
 

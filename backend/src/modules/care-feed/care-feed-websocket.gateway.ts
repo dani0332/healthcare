@@ -22,6 +22,19 @@ import {
 } from './dto/websocket.dto';
 import { AuthSessionUser, AuthTokenPayload } from '../auth/auth.types';
 
+function resolveGatewayCorsOrigin() {
+  const configured = (process.env.FRONTEND_URL || process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  if (configured.length > 0) {
+    return configured;
+  }
+
+  return [];
+}
+
 /**
  * Custom WebSocket Exception Filter for proper error handling
  */
@@ -51,7 +64,7 @@ export class WebSocketExceptionFilter extends BaseWsExceptionFilter {
 @WebSocketGateway({
   namespace: '/care-circle',
   cors: {
-    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+    origin: resolveGatewayCorsOrigin(),
     credentials: true,
   },
   transports: ['websocket', 'polling'],

@@ -559,9 +559,9 @@ function ScreeningCard({
                   <dd className="font-medium text-[#1A2E22]">
                     {item.providerName}
                     {item.providerPhone ? (
-                      <a href={`tel:${item.providerPhone}`} className="ml-2 text-[#45785A] underline-offset-2 hover:underline">
+                      <span className="ml-2 text-[#45785A]">
                         {item.providerPhone}
-                      </a>
+                      </span>
                     ) : null}
                   </dd>
                 </div>
@@ -639,9 +639,9 @@ function ScreeningCard({
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {item.providerPhone ? (
-              <a href={`tel:${item.providerPhone}`} className="inline-flex rounded-full bg-[#7BAE8A] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#6a9e7a]">
-                Call {item.providerName}
-              </a>
+              <span className="inline-flex rounded-full bg-[#EBF4EE] px-4 py-1.5 text-xs font-semibold text-[#45785A]">
+                {item.providerPhone}
+              </span>
             ) : null}
             <button
               type="button"
