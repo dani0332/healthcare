@@ -46,14 +46,14 @@ function ContactCard({
           </div>
           {contact.title || contact.organization ? <p className="mt-1 text-sm text-[#5C6D5F]">{[contact.title, contact.organization].filter(Boolean).join(' - ')}</p> : null}
           {contact.phone ? (
-            <a href={`tel:${contact.phone}`} onClick={(event) => event.stopPropagation()} className="mt-1 block text-sm font-medium text-[#45785A] hover:underline">
+            <span className="mt-1 block text-sm font-medium text-[#45785A]">
               {contact.phone}
-            </a>
+            </span>
           ) : null}
           {contact.email ? (
-            <a href={`mailto:${contact.email}`} onClick={(event) => event.stopPropagation()} className="mt-0.5 block text-sm text-[#5C6D5F] hover:underline">
+            <span className="mt-0.5 block text-sm text-[#5C6D5F]">
               {contact.email}
-            </a>
+            </span>
           ) : null}
         </div>
         <span className={`text-[#8A9A8D] transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}>v</span>
@@ -65,11 +65,7 @@ function ContactCard({
             {contact.phone_alt ? (
               <div className="flex gap-2">
                 <dt className="w-28 shrink-0 text-[#8A9A8D]">Alt phone</dt>
-                <dd>
-                  <a href={`tel:${contact.phone_alt}`} className="text-[#45785A] hover:underline">
-                    {contact.phone_alt}
-                  </a>
-                </dd>
+                <dd className="text-[#45785A]">{contact.phone_alt}</dd>
               </div>
             ) : null}
             {contact.address ? (
@@ -136,8 +132,8 @@ function ContactsTable({
                   <td className="px-5 py-4 font-semibold text-[#1A2E22]">{contact.is_favorite ? <span className="mr-2 text-[#C28B2C]" title="Favorite">*</span> : null}{fullName}</td>
                   <td className="px-4 py-4"><CategoryBadge category={contact.category} /></td>
                   <td className="px-4 py-4 text-[#5C6D5F]">{[contact.organization, contact.title].filter(Boolean).join(' - ') || '-'}</td>
-                  <td className="px-4 py-4">{contact.phone ? <a href={`tel:${contact.phone}`} className="font-medium text-[#45785A] hover:underline">{contact.phone}</a> : '-'}</td>
-                  <td className="px-4 py-4">{contact.email ? <a href={`mailto:${contact.email}`} className="text-[#45785A] hover:underline">{contact.email}</a> : '-'}</td>
+                  <td className="px-4 py-4">{contact.phone ? <span className="font-medium text-[#45785A]">{contact.phone}</span> : '-'}</td>
+                  <td className="px-4 py-4">{contact.email ? <span className="text-[#45785A]">{contact.email}</span> : '-'}</td>
                   <td className="max-w-[220px] px-4 py-4 text-[#5C6D5F]">{[contact.city, contact.state, contact.zip].filter(Boolean).join(', ') || contact.address || '-'}</td>
                   <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${fullName}`} items={[{ label: contact.is_favorite ? 'Remove favorite' : 'Add favorite', onSelect: () => onToggleFavorite(contact.id, !contact.is_favorite) }, { label: 'Edit', onSelect: () => onEdit(contact) }, { label: 'Delete', onSelect: () => onDelete(contact.id), destructive: true }]} /></td>
                 </tr>

@@ -50,7 +50,7 @@ export function SubscriptionSection() {
         {!isFreePlan ? <button type="button" disabled={cancelState.isLoading || subscription?.cancel_at_period_end} onClick={() => void cancelSubscription().unwrap()} className="rounded-full border border-[#E8E0D8] px-4 py-2 text-sm font-medium text-[#5C6D5F] hover:border-[#A32D2D] hover:text-[#A32D2D] disabled:opacity-60">{subscription?.cancel_at_period_end ? 'Cancellation scheduled' : cancelState.isLoading ? 'Cancelling...' : 'Cancel plan'}</button> : null}
       </div>
 
-      <p className="mt-4 text-xs text-[#5C6D5F]">Billing is managed securely via Stripe. To update payment details or view invoices, contact <a href="mailto:support@getkincare.com" className="text-[#7BAE8A] underline underline-offset-2">support@getkincare.com</a>.</p>
+      <p className="mt-4 text-xs text-[#5C6D5F]">Billing is managed securely via Stripe. To update payment details or view invoices, contact <span className="text-[#7BAE8A]">support@getkincare.com</span>.</p>
     </section>
   );
 }

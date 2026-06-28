@@ -2,7 +2,27 @@ import axios, { AxiosError, type AxiosRequestConfig } from 'axios';
 
 function normalizeApiBaseUrl(value: string | undefined) {
   const trimmed = value?.trim();
-  return trimmed ? trimmed.replace(/\/+$/, '') : '';
+  if (!trimmed) {
+    return '';
+  }
+
+  const normalized = trimmed.replace(/\/+$/, '');
+  if (typeof window === 'undefined') {
+    return normalized;
+  }
+
+  const isLoopbackHost = (hostname: string) => hostname === 'localhost' || hostname.startsWith('127.');
+  const apiHostname = (() => {
+    try {
+      return new URL(normalized).hostname;
+    } catch {
+      return '';
+    }
+  })();
+  const isBrowserLocal = isLoopbackHost(window.location.hostname);
+  const pointsToLocalApi = isLoopbackHost(apiHostname);
+
+  return pointsToLocalApi && !isBrowserLocal ? '' : normalized;
 }
 
 const apiBaseUrl = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL) || '/api/v1';

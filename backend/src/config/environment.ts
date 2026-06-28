@@ -57,7 +57,11 @@ function resolveFrontendUrl() {
     }
   }
 
-  return 'http://localhost:3000';
+  throw new Error(
+    allowLocal
+      ? 'Frontend URL is not configured. Set FRONTEND_URL, NEXT_PUBLIC_APP_URL, or APP_URL in the environment.'
+      : 'Frontend URL is not configured for production. Set FRONTEND_URL, NEXT_PUBLIC_APP_URL, APP_URL, or Vercel URL environment variables.',
+  );
 }
 
 function parseBoolean(value: string | undefined, fallback = false) {

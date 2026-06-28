@@ -19,6 +19,11 @@ import { CircleMemberRole, CircleMemberStatus } from '../shared/enums/domain.enu
 @Injectable()
 export class CareFeedWebSocketService {
   private readonly logger = new Logger(CareFeedWebSocketService.name);
+  private readonly writableRoles = new Set<CircleMemberRole>([
+    CircleMemberRole.ADMIN,
+    CircleMemberRole.EDITOR,
+    CircleMemberRole.CAREGIVER,
+  ]);
 
   constructor(
     @InjectRepository(CareFeedNoteEntity)
@@ -96,6 +101,12 @@ export class CareFeedWebSocketService {
     }
   }
 
+  private assertWritableRole(role: CircleMemberRole | null): asserts role is CircleMemberRole {
+    if (!role || !this.writableRoles.has(role)) {
+      throw new ForbiddenException('Your care circle role is view-only. Ask the profile owner for editor access to make changes.');
+    }
+  }
+
   /**
    * Create a new message in the care feed
    */
@@ -115,6 +126,7 @@ export class CareFeedWebSocketService {
       if (!role) {
         throw new ForbiddenException('User role not found');
       }
+      this.assertWritableRole(role);
 
       // Get parent note if replying
       let parentNote: CareFeedNoteEntity | null = null;
@@ -192,6 +204,9 @@ export class CareFeedWebSocketService {
         throw new ForbiddenException('Access denied to this profile');
       }
 
+      const role = await this.getUserRole(note.profileId, user.id);
+      this.assertWritableRole(role);
+
       // Update the note
       note.content = dto.content.trim();
       note.updatedAt = new Date();
@@ -230,7 +245,9 @@ export class CareFeedWebSocketService {
       }
 
       const isAuthor = note.authorId === user.id;
-      const isAdmin = profile.ownerId === user.id;
+      const role = await this.getUserRole(note.profileId, user.id);
+      this.assertWritableRole(role);
+      const isAdmin = role === CircleMemberRole.ADMIN || profile.ownerId === user.id;
 
       if (!isAuthor && !isAdmin) {
         throw new ForbiddenException('You can only delete your own messages or be an admin');

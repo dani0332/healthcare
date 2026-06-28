@@ -27,8 +27,6 @@ function normalizeAbsoluteUrl(value: string | undefined, options?: { allowLocal?
 }
 
 function resolveBackendBaseUrl() {
-  const isHostedProduction = process.env.NODE_ENV === 'production' && process.env.VERCEL === '1';
-  const allowLocal = !isHostedProduction;
   const directCandidates = [
     process.env.API_URL,
     process.env.BACKEND_URL,
@@ -36,32 +34,24 @@ function resolveBackendBaseUrl() {
   ];
 
   for (const candidate of directCandidates) {
-    const normalized = normalizeAbsoluteUrl(candidate, { allowLocal });
+    const normalized = normalizeAbsoluteUrl(candidate, { allowLocal: process.env.NODE_ENV !== 'production' });
     if (normalized) {
       return normalized;
     }
   }
 
-  if (allowLocal) {
-    return 'http://localhost:4000/api/v1';
-  }
-
   throw new Error(
-    'Backend API URL is not configured for production. Set API_URL, BACKEND_URL, or NEXT_PUBLIC_API_URL to your deployed backend /api/v1 base URL.',
+    'Backend API URL is not configured. Set API_URL, BACKEND_URL, or NEXT_PUBLIC_API_URL to the backend /api/v1 base URL.',
   );
 }
 
-const backendBaseUrl = resolveBackendBaseUrl();
-
 function buildTargetUrl(request: NextRequest, path: string[]) {
-  
+  const backendBaseUrl = resolveBackendBaseUrl();
   const url = new URL(backendBaseUrl);
-  console.log(`Backend request URL: ${request.url}`);
   const cleanBasePath = url.pathname.replace(/\/$/, '');
   const joinedPath = path.map((segment) => encodeURIComponent(segment)).join('/');
   url.pathname = `${cleanBasePath}/${joinedPath}`;
   url.search = request.nextUrl.search;
-  console.log(`Proxying request to: ${url.toString()}`);
   return url;
 }
 

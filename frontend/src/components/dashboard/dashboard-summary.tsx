@@ -28,9 +28,7 @@ import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profil
 import type { Appointment } from '@/types/appointments';
 import type { CareFeedNote } from '@/types/care-feed';
 import type { Medication } from '@/types/medications';
-import type { CareProfile } from '@/types/profiles';
 import type { Vital } from '@/types/vitals';
-import { ProfileAvatarPlaceholder } from '@/components/profiles/profile-avatar-placeholder';
 
 type Tone = 'green' | 'amber' | 'red' | 'slate' | 'blue' | 'purple';
 
@@ -121,56 +119,6 @@ function isMultiDose(frequency: string | null | undefined) {
   );
 }
 
-function ProfileSwitcherBar({
-  profiles,
-  activeProfileId,
-  onSwitch,
-}: {
-  profiles: CareProfile[];
-  activeProfileId: string;
-  onSwitch: (profileId: string) => void;
-}) {
-  return (
-    <div className="border-t border-white/10 bg-[#14251B] px-6 py-4">
-      <div className="flex items-stretch gap-2 overflow-x-auto">
-        {profiles.map((profile) => {
-          const active = profile.id === activeProfileId;
-          return (
-            <button
-              key={profile.id}
-              type="button"
-              onClick={() => onSwitch(profile.id)}
-              className={`flex min-w-[220px] flex-1 items-center gap-3 rounded-xl border px-3 py-2 text-left text-xs transition ${
-                active ? 'border-[#7BAE8A]/40 bg-[#294936] text-white' : 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10'
-              }`}
-            >
-              {profile.photoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={profile.photoUrl} alt="" className="h-6 w-6 rounded-full object-cover" />
-              ) : (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#7BAE8A] text-[10px] text-white">
-                  <ProfileAvatarPlaceholder className="h-4 w-4" />
-                </span>
-              )}
-              <span className="min-w-0">
-                <span className="block truncate text-xs font-semibold underline decoration-white/30 underline-offset-2">{profile.fullName}</span>
-                <span className="mt-0.5 block text-[10px] font-normal text-white/45">{profile.isSelf ? 'Self' : 'Care profile'}</span>
-              </span>
-            </button>
-          );
-        })}
-        <Link
-          href={profileRoutes.create}
-          aria-label="Add care profile"
-          className="flex w-12 shrink-0 items-center justify-center rounded-xl border border-dashed border-white/15 text-2xl font-light text-white/35 transition hover:border-[#7BAE8A] hover:text-[#7BAE8A]"
-        >
-          +
-        </Link>
-      </div>
-    </div>
-  );
-}
-
 function EmptyDashboard() {
   return (
     <section className="rounded-[1.75rem] border border-[#E8E0D8] bg-white p-8 text-center shadow-sm">
@@ -201,19 +149,21 @@ function GettingStartedChecklist({
   canManageCircle: boolean;
 }) {
   const items = [
-    { label: 'Add a care profile', complete: true, href: profileRoutes.list },
     ...(canEdit ? [{ label: 'Add a medication', complete: hasMedication, href: `${medicationRoutes.create}?profileId=${encodeURIComponent(activeProfileId)}` }] : []),
     ...(canEdit ? [{ label: 'Set up your emergency card', complete: hasQrCard, href: qrRoutes.list }] : []),
     ...(canManageCircle ? [{ label: 'Invite a circle member', complete: hasCircleMember, href: circleRoutes.list }] : []),
   ];
+  const completedCount = items.filter((item) => item.complete).length;
+  const progress = items.length ? (completedCount / items.length) * 100 : 0;
+
   return (
     <section className="rounded-[14px] border border-[#E2DAD2] bg-white p-6">
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-base font-semibold text-[#1A2E22]">Getting Started</h3>
-        <p className="text-xs text-[#5C6D5F]">{items.filter((item) => item.complete).length} of {items.length} complete</p>
+        <p className="text-xs text-[#5C6D5F]">{completedCount} of {items.length} complete</p>
       </div>
       <div className="mt-4 h-1.5 rounded-full bg-[#E8E0D8]">
-        <div className="h-1.5 rounded-full bg-[#7BAE8A]" style={{ width: `${(items.filter((item) => item.complete).length / items.length) * 100}%` }} />
+        <div className="h-1.5 rounded-full bg-[#7BAE8A]" style={{ width: `${progress}%` }} />
       </div>
       <div className="mt-4 space-y-3">
         {items.map((item) => (
@@ -408,13 +358,6 @@ export function DashboardSummary() {
   const activeCircleMemberCount = circleMembers?.filter((member) => member.status === 'active').length ?? 0;
   const hasQrCard = Boolean(qrVisibility);
 
-  function handleProfileSwitch(profileId: string) {
-    dispatch(setActiveProfileId(profileId));
-    const next = new URLSearchParams(searchParams.toString());
-    next.set('profileId', profileId);
-    router.push(`${pathname}?${next.toString()}`);
-  }
-
   const bpStatus = statusFromBloodPressure(latestBP);
   const bsStatus = statusFromBloodSugar(latestBS);
   const appointmentTime = appointmentToday
@@ -450,8 +393,6 @@ export function DashboardSummary() {
             </div>
           </div>
         </section>
-
-        <ProfileSwitcherBar profiles={profiles} activeProfileId={resolvedProfileId} onSwitch={handleProfileSwitch} />
 
         <section className="overflow-hidden rounded-b-2xl border border-t-0 border-[#E2DAD2] bg-white">
           <div className="border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">

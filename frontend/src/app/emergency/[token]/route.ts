@@ -99,7 +99,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
     .map(
       (contact) => `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;margin-bottom:10px;">
         ${contact.name ? `<div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(contact.name)}${contact.relationship ? ` (${htmlEscape(contact.relationship)})` : ''}</div>` : ''}
-        ${contact.phone ? `<div style="margin-top:4px;font-size:20px;font-weight:700;color:#1A5FA0;"><a href="tel:${htmlEscape(contact.phone)}" style="color:#1A5FA0;text-decoration:none;">${htmlEscape(contact.phone)}</a></div>` : ''}
+        ${contact.phone ? `<div style="margin-top:4px;font-size:20px;font-weight:700;color:#1A5FA0;">${htmlEscape(contact.phone)}</div>` : ''}
       </div>`,
     )
     .join('');
@@ -136,7 +136,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
         <span style="font-size:22px;" aria-hidden>🚨</span>
         <div>
           <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.85;">Emergency</div>
-          <a href="tel:911">Call 911</a>
+          <div style="color:#ffffff;font-weight:700;font-size:20px;">Call 911</div>
         </div>
       </div>
 

@@ -35,6 +35,7 @@ export type CareFeedResponse = {
   currentUserName: string;
   currentUserRole: string | null;
   isAdmin: boolean;
+  canEdit: boolean;
   isSelf: boolean;
   firstName: string;
   title: string;
