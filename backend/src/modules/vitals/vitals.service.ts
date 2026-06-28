@@ -111,37 +111,43 @@ function applyFlaggedFilter(builder: SelectQueryBuilder<VitalEntity>, type: Vita
       return builder.andWhere(`
         (
           CASE
-            WHEN vital.bloodSugarUnit = :mmolUnit THEN vital.bloodSugarValue * 18
-            ELSE vital.bloodSugarValue
+            WHEN "vital"."blood_sugar_unit" = :mmolUnit THEN "vital"."blood_sugar_value" * 18
+            ELSE "vital"."blood_sugar_value"
           END < 70
           OR (
-            vital.bloodSugarContext = :fastingContext
-            AND CASE WHEN vital.bloodSugarUnit = :mmolUnit THEN vital.bloodSugarValue * 18 ELSE vital.bloodSugarValue END >= 100
+            "vital"."blood_sugar_context" = :fastingContext
+            AND CASE
+              WHEN "vital"."blood_sugar_unit" = :mmolUnit THEN "vital"."blood_sugar_value" * 18
+              ELSE "vital"."blood_sugar_value"
+            END >= 100
           )
           OR (
-            (vital.bloodSugarContext IS NULL OR vital.bloodSugarContext <> :fastingContext)
-            AND CASE WHEN vital.bloodSugarUnit = :mmolUnit THEN vital.bloodSugarValue * 18 ELSE vital.bloodSugarValue END >= 140
+            ("vital"."blood_sugar_context" IS NULL OR "vital"."blood_sugar_context" <> :fastingContext)
+            AND CASE
+              WHEN "vital"."blood_sugar_unit" = :mmolUnit THEN "vital"."blood_sugar_value" * 18
+              ELSE "vital"."blood_sugar_value"
+            END >= 140
           )
         )
       `, { mmolUnit: BloodSugarUnit.MMOL_L, fastingContext: BloodSugarContext.FASTING });
     case VitalType.OXYGEN:
-      return builder.andWhere('vital.oxygenSaturation < 95');
+      return builder.andWhere('"vital"."oxygen_saturation" < 95');
     case VitalType.TEMPERATURE:
       return builder.andWhere(`
         (
           CASE
-            WHEN UPPER(vital.temperatureUnit) = 'C' THEN vital.temperatureValue * (9.0 / 5.0) + 32
-            ELSE vital.temperatureValue
+            WHEN UPPER("vital"."temperature_unit") = 'C' THEN "vital"."temperature_value" * (9.0 / 5.0) + 32
+            ELSE "vital"."temperature_value"
           END < 95
           OR
           CASE
-            WHEN UPPER(vital.temperatureUnit) = 'C' THEN vital.temperatureValue * (9.0 / 5.0) + 32
-            ELSE vital.temperatureValue
+            WHEN UPPER("vital"."temperature_unit") = 'C' THEN "vital"."temperature_value" * (9.0 / 5.0) + 32
+            ELSE "vital"."temperature_value"
           END >= 100.4
         )
       `);
     case VitalType.HEART_RATE:
-      return builder.andWhere('(vital.heartRate < 60 OR vital.heartRate > 100)');
+      return builder.andWhere('("vital"."heart_rate" < 60 OR "vital"."heart_rate" > 100)');
     case VitalType.WEIGHT:
     default:
       return null;
@@ -191,7 +197,9 @@ export class VitalsService {
       .andWhere('vital.deletedAt IS NULL');
 
     if (query.profileId) {
-      builder.andWhere('vital.profileId = :profileId', { profileId: query.profileId });
+      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+      builder.where('vital.profileId = :profileId', { profileId: query.profileId });
+      builder.andWhere('vital.deletedAt IS NULL');
     }
 
     if (query.type) {
@@ -238,7 +246,7 @@ export class VitalsService {
   }
 
   async getVital(ownerId: string, vitalId: string, context: VitalAuditContext) {
-    const record = await this.requireOwnedVital(ownerId, vitalId);
+    const record = await this.requireAccessibleVital(ownerId, vitalId);
 
     await this.logAudit(context, {
       action: 'view_vital',
@@ -251,7 +259,7 @@ export class VitalsService {
   }
 
   async createVital(ownerId: string, dto: CreateVitalDto, context: VitalAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
     normalizeLegacyVitalPayload(dto);
 
     const vital = this.vitalRepository.create({
@@ -265,7 +273,7 @@ export class VitalsService {
     this.applyVitalPayload(vital, dto.vitalType, dto);
 
     const saved = await this.vitalRepository.save(vital);
-    const hydrated = await this.requireOwnedVital(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleVital(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'create_vital',
@@ -281,11 +289,11 @@ export class VitalsService {
   }
 
   async updateVital(ownerId: string, vitalId: string, dto: UpdateVitalDto, context: VitalAuditContext) {
-    const vital = await this.requireOwnedVital(ownerId, vitalId);
+    const vital = await this.requireWritableVital(ownerId, vitalId);
     normalizeLegacyVitalPayload(dto);
 
     if (dto.profileId && dto.profileId !== vital.profileId) {
-      await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
       vital.profileId = dto.profileId;
     }
 
@@ -303,7 +311,7 @@ export class VitalsService {
     vital.loggedByName = context.userFullName ?? context.userEmail;
 
     const saved = await this.vitalRepository.save(vital);
-    const hydrated = await this.requireOwnedVital(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleVital(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'update_vital',
@@ -340,7 +348,7 @@ export class VitalsService {
   }
 
   async deleteVital(ownerId: string, vitalId: string, context: VitalAuditContext) {
-    const vital = await this.requireOwnedVital(ownerId, vitalId);
+    const vital = await this.requireWritableVital(ownerId, vitalId);
     await this.vitalRepository.softDelete(vital.id);
 
     await this.logAudit(context, {
@@ -357,13 +365,12 @@ export class VitalsService {
   }
 
   async getVitalTrends(ownerId: string, query: VitalTrendQueryDto, context: VitalAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, query.profileId);
+    await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
 
     const builder = this.vitalRepository
       .createQueryBuilder('vital')
       .leftJoin('vital.profile', 'profile')
-      .where('profile.ownerId = :ownerId', { ownerId })
-      .andWhere('vital.profileId = :profileId', { profileId: query.profileId })
+      .where('vital.profileId = :profileId', { profileId: query.profileId })
       .andWhere('vital.vitalType = :type', { type: query.type })
       .andWhere('vital.deletedAt IS NULL');
 
@@ -466,14 +473,11 @@ export class VitalsService {
     }
   }
 
-  private async requireOwnedVital(ownerId: string, vitalId: string) {
+  private async requireAccessibleVital(ownerId: string, vitalId: string) {
     const vital = await this.vitalRepository.findOne({
       where: {
         id: vitalId,
         deletedAt: IsNull(),
-        profile: {
-          ownerId,
-        },
       },
       relations: {
         profile: true,
@@ -484,6 +488,13 @@ export class VitalsService {
       throw new NotFoundException('Vital reading not found.');
     }
 
+    await this.profilesService.requireAccessibleProfileEntity(ownerId, vital.profileId);
+    return vital;
+  }
+
+  private async requireWritableVital(ownerId: string, vitalId: string) {
+    const vital = await this.requireAccessibleVital(ownerId, vitalId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, vital.profileId);
     return vital;
   }
 

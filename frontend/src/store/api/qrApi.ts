@@ -39,6 +39,9 @@ export const qrApi = createApi({
           showPrimaryCareDoctor: data.show_primary_care_doctor,
           showInsurance: data.show_insurance,
           showPinnedNotes: data.show_pinned_notes,
+          showPreferredHospital: data.show_preferred_hospital,
+          showPreferredLanguage: data.show_preferred_language,
+          showAdditionalEmergencyContacts: data.show_additional_emergency_contacts,
         },
       }),
       invalidatesTags: (_result, _error, arg) => [

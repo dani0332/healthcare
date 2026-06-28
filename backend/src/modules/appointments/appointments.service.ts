@@ -70,15 +70,12 @@ export class AppointmentsService {
   ) {}
 
   async listAppointments(ownerId: string, query: ListAppointmentsQueryDto, context: AppointmentAuditContext) {
+    const accessibleProfile = query.profileId ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId) : null;
     const builder = this.appointmentRepository
       .createQueryBuilder('appointment')
       .leftJoinAndSelect('appointment.profile', 'profile')
-      .where('profile.ownerId = :ownerId', { ownerId })
+      .where(accessibleProfile ? 'appointment.profileId = :profileId' : 'profile.ownerId = :ownerId', accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId })
       .andWhere('appointment.deletedAt IS NULL');
-
-    if (query.profileId) {
-      builder.andWhere('appointment.profileId = :profileId', { profileId: query.profileId });
-    }
 
     if (query.from) {
       builder.andWhere('appointment.appointmentDate >= :from', { from: query.from });
@@ -118,20 +115,17 @@ export class AppointmentsService {
   }
 
   async getUpcomingAppointments(ownerId: string, query: UpcomingAppointmentsQueryDto, context: AppointmentAuditContext) {
+    const accessibleProfile = query.profileId ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId) : null;
     const nowIso = query.from ?? new Date().toISOString();
     const builder = this.appointmentRepository
       .createQueryBuilder('appointment')
       .leftJoinAndSelect('appointment.profile', 'profile')
-      .where('profile.ownerId = :ownerId', { ownerId })
+      .where(accessibleProfile ? 'appointment.profileId = :profileId' : 'profile.ownerId = :ownerId', accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId })
       .andWhere('appointment.deletedAt IS NULL')
       .andWhere('appointment.status IN (:...activeStatuses)', {
         activeStatuses: [AppointmentStatus.UPCOMING, AppointmentStatus.PENDING],
       })
       .andWhere('appointment.appointmentDate >= :from', { from: nowIso });
-
-    if (query.profileId) {
-      builder.andWhere('appointment.profileId = :profileId', { profileId: query.profileId });
-    }
 
     if (query.to) {
       builder.andWhere('appointment.appointmentDate <= :to', { to: query.to });
@@ -158,7 +152,7 @@ export class AppointmentsService {
   }
 
   async getAppointment(ownerId: string, appointmentId: string, context: AppointmentAuditContext) {
-    const appointment = await this.requireOwnedAppointment(ownerId, appointmentId);
+    const appointment = await this.requireAccessibleAppointment(ownerId, appointmentId);
 
     await this.logAudit(context, {
       action: 'view_appointment',
@@ -171,7 +165,7 @@ export class AppointmentsService {
   }
 
   async createAppointment(ownerId: string, dto: CreateAppointmentDto, context: AppointmentAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
     const title = dto.title.trim();
     if (!title) {
       throw new BadRequestException('Please enter an appointment title.');
@@ -192,7 +186,7 @@ export class AppointmentsService {
     });
 
     const saved = await this.appointmentRepository.save(appointment);
-    const hydrated = await this.requireOwnedAppointment(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleAppointment(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'create_appointment',
@@ -210,10 +204,10 @@ export class AppointmentsService {
   }
 
   async updateAppointment(ownerId: string, appointmentId: string, dto: UpdateAppointmentDto, context: AppointmentAuditContext) {
-    const appointment = await this.requireOwnedAppointment(ownerId, appointmentId);
+    const appointment = await this.requireWritableAppointment(ownerId, appointmentId);
 
     if (dto.profileId && dto.profileId !== appointment.profileId) {
-      await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
       appointment.profileId = dto.profileId;
     }
 
@@ -256,7 +250,7 @@ export class AppointmentsService {
     }
 
     const saved = await this.appointmentRepository.save(appointment);
-    const hydrated = await this.requireOwnedAppointment(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleAppointment(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'update_appointment',
@@ -274,7 +268,7 @@ export class AppointmentsService {
   }
 
   async uploadAppointmentAttachment(ownerId: string, appointmentId: string, file: BufferedUploadFile | undefined, context: AppointmentAuditContext) {
-    const appointment = await this.requireOwnedAppointment(ownerId, appointmentId);
+    const appointment = await this.requireWritableAppointment(ownerId, appointmentId);
     const uploadFile = validateAttachmentFile(file);
 
     if (!this.storageService.isConfigured()) {
@@ -311,7 +305,7 @@ export class AppointmentsService {
   }
 
   async deleteAppointment(ownerId: string, appointmentId: string, context: AppointmentAuditContext) {
-    const appointment = await this.requireOwnedAppointment(ownerId, appointmentId);
+    const appointment = await this.requireWritableAppointment(ownerId, appointmentId);
     await this.appointmentRepository.softDelete(appointment.id);
 
     await this.logAudit(context, {
@@ -328,14 +322,11 @@ export class AppointmentsService {
     return { message: 'Appointment deleted successfully.' };
   }
 
-  private async requireOwnedAppointment(ownerId: string, appointmentId: string) {
+  private async requireAccessibleAppointment(ownerId: string, appointmentId: string) {
     const appointment = await this.appointmentRepository.findOne({
       where: {
         id: appointmentId,
         deletedAt: IsNull(),
-        profile: {
-          ownerId,
-        },
       },
       relations: {
         profile: true,
@@ -346,6 +337,13 @@ export class AppointmentsService {
       throw new NotFoundException('Appointment not found.');
     }
 
+    await this.profilesService.requireAccessibleProfileEntity(ownerId, appointment.profileId);
+    return appointment;
+  }
+
+  private async requireWritableAppointment(ownerId: string, appointmentId: string) {
+    const appointment = await this.requireAccessibleAppointment(ownerId, appointmentId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, appointment.profileId);
     return appointment;
   }
 

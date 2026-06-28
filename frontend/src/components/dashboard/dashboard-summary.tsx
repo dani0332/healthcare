@@ -190,17 +190,21 @@ function GettingStartedChecklist({
   hasMedication,
   hasQrCard,
   hasCircleMember,
+  canEdit,
+  canManageCircle,
 }: {
   activeProfileId: string;
   hasMedication: boolean;
   hasQrCard: boolean;
   hasCircleMember: boolean;
+  canEdit: boolean;
+  canManageCircle: boolean;
 }) {
   const items = [
     { label: 'Add a care profile', complete: true, href: profileRoutes.list },
-    { label: 'Add a medication', complete: hasMedication, href: `${medicationRoutes.create}?profileId=${encodeURIComponent(activeProfileId)}` },
-    { label: 'Set up your emergency card', complete: hasQrCard, href: qrRoutes.list },
-    { label: 'Invite a circle member', complete: hasCircleMember, href: circleRoutes.list },
+    ...(canEdit ? [{ label: 'Add a medication', complete: hasMedication, href: `${medicationRoutes.create}?profileId=${encodeURIComponent(activeProfileId)}` }] : []),
+    ...(canEdit ? [{ label: 'Set up your emergency card', complete: hasQrCard, href: qrRoutes.list }] : []),
+    ...(canManageCircle ? [{ label: 'Invite a circle member', complete: hasCircleMember, href: circleRoutes.list }] : []),
   ];
   return (
     <section className="rounded-[14px] border border-[#E2DAD2] bg-white p-6">
@@ -314,6 +318,7 @@ export function DashboardSummary() {
   }, [activeProfileId, dispatch, pathname, profiles, queryProfileId, resolvedProfileId, router, searchParams]);
 
   const activeProfile = profiles?.find((profile) => profile.id === resolvedProfileId) ?? null;
+  const canEditActiveProfile = activeProfile?.canEdit ?? true;
 
   const { data: medications } = useGetMedicationsQuery(
     resolvedProfileId ? { profileId: resolvedProfileId, isActive: true } : undefined,
@@ -546,9 +551,11 @@ export function DashboardSummary() {
         <p className="mb-[8px] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A9A8D]">Quick actions</p>
         <div className="grid grid-cols-2 gap-[8px] sm:grid-cols-4">
           {[
-            { href: `${medicationRoutes.create}?profileId=${encodeURIComponent(resolvedProfileId)}`, label: 'Add medication', tone: 'green' as Tone },
-            { href: `${vitalRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`, label: 'Log vitals', tone: 'slate' as Tone },
-            { href: `${appointmentRoutes.create}?profileId=${encodeURIComponent(resolvedProfileId)}`, label: 'Add appointment', tone: 'amber' as Tone },
+            ...(canEditActiveProfile ? [
+              { href: `${medicationRoutes.create}?profileId=${encodeURIComponent(resolvedProfileId)}`, label: 'Add medication', tone: 'green' as Tone },
+              { href: `${vitalRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`, label: 'Log vitals', tone: 'slate' as Tone },
+              { href: `${appointmentRoutes.create}?profileId=${encodeURIComponent(resolvedProfileId)}`, label: 'Add appointment', tone: 'amber' as Tone },
+            ] : []),
             { href: `${careFeedRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`, label: 'View care feed', tone: 'blue' as Tone },
           ].map((action) => (
             <Link key={action.label} href={action.href} className="flex items-center gap-[10px] rounded-[12px] border border-[#E2DAD2] bg-white px-[14px] py-[12px] transition hover:border-[#7BAE8A] hover:shadow-sm">
@@ -574,6 +581,8 @@ export function DashboardSummary() {
         hasMedication={dueMedications.length > 0}
         hasQrCard={hasQrCard}
         hasCircleMember={activeCircleMemberCount > 0}
+        canEdit={canEditActiveProfile}
+        canManageCircle={activeProfile.canManageCircle}
       />
 
       <section className="grid gap-[14px] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

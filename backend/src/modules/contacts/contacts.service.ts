@@ -45,7 +45,9 @@ export class ContactsService {
       .andWhere('contact.deletedAt IS NULL');
 
     if (query.profileId) {
-      builder.andWhere('contact.profileId = :profileId', { profileId: query.profileId });
+      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+      builder.where('contact.profileId = :profileId', { profileId: query.profileId });
+      builder.andWhere('contact.deletedAt IS NULL');
     }
 
     if (query.category) {
@@ -72,7 +74,7 @@ export class ContactsService {
   }
 
   async getContact(ownerId: string, contactId: string, context: ContactAuditContext) {
-    const contact = await this.requireOwnedContact(ownerId, contactId);
+    const contact = await this.requireAccessibleContact(ownerId, contactId);
 
     await this.logAudit(context, {
       action: 'view_contact',
@@ -92,7 +94,7 @@ export class ContactsService {
 
     const profileId = dto.profileId ?? null;
     if (profileId) {
-      await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+      await this.profilesService.requireWritableProfileEntity(ownerId, profileId);
     }
 
     const contact = this.contactRepository.create({
@@ -116,7 +118,7 @@ export class ContactsService {
     });
 
     const saved = await this.contactRepository.save(contact);
-    const hydrated = await this.requireOwnedContact(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleContact(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'create_contact',
@@ -134,11 +136,11 @@ export class ContactsService {
   }
 
   async updateContact(ownerId: string, contactId: string, dto: UpdateContactDto, context: ContactAuditContext) {
-    const contact = await this.requireOwnedContact(ownerId, contactId);
+    const contact = await this.requireWritableContact(ownerId, contactId);
 
     if (dto.profileId !== undefined) {
       if (dto.profileId) {
-        await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+        await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
         contact.profileId = dto.profileId;
       } else {
         contact.profileId = null;
@@ -211,7 +213,7 @@ export class ContactsService {
     }
 
     const saved = await this.contactRepository.save(contact);
-    const hydrated = await this.requireOwnedContact(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleContact(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'update_contact',
@@ -229,7 +231,7 @@ export class ContactsService {
   }
 
   async setFavorite(ownerId: string, contactId: string, dto: SetContactFavoriteDto, context: ContactAuditContext) {
-    const contact = await this.requireOwnedContact(ownerId, contactId);
+    const contact = await this.requireWritableContact(ownerId, contactId);
     contact.isFavorite = dto.isFavorite;
     const saved = await this.contactRepository.save(contact);
 
@@ -247,7 +249,7 @@ export class ContactsService {
   }
 
   async deleteContact(ownerId: string, contactId: string, context: ContactAuditContext) {
-    const contact = await this.requireOwnedContact(ownerId, contactId);
+    const contact = await this.requireWritableContact(ownerId, contactId);
     await this.contactRepository.softDelete(contact.id);
 
     await this.logAudit(context, {
@@ -265,16 +267,38 @@ export class ContactsService {
     return { message: 'Contact deleted.' };
   }
 
-  private async requireOwnedContact(ownerId: string, contactId: string) {
+  private async requireAccessibleContact(ownerId: string, contactId: string) {
     const contact = await this.contactRepository.findOne({
       where: {
         id: contactId,
-        ownerId,
         deletedAt: IsNull(),
       },
     });
 
     if (!contact) {
+      throw new NotFoundException('Contact not found.');
+    }
+
+    if (contact.profileId) {
+      await this.profilesService.requireAccessibleProfileEntity(ownerId, contact.profileId);
+      return contact;
+    }
+
+    if (contact.ownerId !== ownerId) {
+      throw new NotFoundException('Contact not found.');
+    }
+
+    return contact;
+  }
+
+  private async requireWritableContact(ownerId: string, contactId: string) {
+    const contact = await this.requireAccessibleContact(ownerId, contactId);
+    if (contact.profileId) {
+      await this.profilesService.requireWritableProfileEntity(ownerId, contact.profileId);
+      return contact;
+    }
+
+    if (contact.ownerId !== ownerId) {
       throw new NotFoundException('Contact not found.');
     }
 

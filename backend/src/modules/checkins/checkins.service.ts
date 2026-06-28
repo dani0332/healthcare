@@ -55,7 +55,8 @@ export class CheckinsService {
       .where('profile.ownerId = :ownerId', { ownerId });
 
     if (query.profileId) {
-      builder.andWhere('checkin.profileId = :profileId', { profileId: query.profileId });
+      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+      builder.where('checkin.profileId = :profileId', { profileId: query.profileId });
     }
 
     if (query.from) {
@@ -86,7 +87,7 @@ export class CheckinsService {
   }
 
   async upsertCheckin(ownerId: string, dto: UpsertCheckinDto, context: CheckinAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
     const normalizedDate = normalizeDateOnly(dto.checkinDate);
 
     await this.checkinRepository.upsert(
@@ -108,7 +109,7 @@ export class CheckinsService {
       },
     );
 
-    const hydrated = await this.requireOwnedCheckinForDate(ownerId, dto.profileId, normalizedDate);
+    const hydrated = await this.requireAccessibleCheckinForDate(ownerId, dto.profileId, normalizedDate);
 
     await this.logAudit(context, {
       action: 'log_checkin',
@@ -125,14 +126,11 @@ export class CheckinsService {
     return mapDailyCheckinEntity(hydrated);
   }
 
-  private async requireOwnedCheckinForDate(ownerId: string, profileId: string, checkinDate: string) {
+  private async requireAccessibleCheckinForDate(ownerId: string, profileId: string, checkinDate: string) {
     const checkin = await this.checkinRepository.findOne({
       where: {
         profileId,
         checkinDate,
-        profile: {
-          ownerId,
-        },
       },
       relations: {
         profile: true,
@@ -143,6 +141,7 @@ export class CheckinsService {
       throw new NotFoundException('Daily check-in not found.');
     }
 
+    await this.profilesService.requireAccessibleProfileEntity(ownerId, checkin.profileId);
     return checkin;
   }
 

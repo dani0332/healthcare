@@ -12,6 +12,9 @@ export const QR_VISIBILITY_DEFAULTS = {
   showPrimaryCareDoctor: false,
   showInsurance: false,
   showPinnedNotes: false,
+  showPreferredHospital: false,
+  showPreferredLanguage: false,
+  showAdditionalEmergencyContacts: false,
 } as const;
 
 export const QR_VISIBLE_FIELDS = [
@@ -28,6 +31,9 @@ export const QR_VISIBLE_FIELDS = [
   'showPrimaryCareDoctor',
   'showInsurance',
   'showPinnedNotes',
+  'showPreferredHospital',
+  'showPreferredLanguage',
+  'showAdditionalEmergencyContacts',
 ] as const;
 
 export type QrVisibilityField = (typeof QR_VISIBLE_FIELDS)[number];

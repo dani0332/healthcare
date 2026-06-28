@@ -14,6 +14,9 @@ export const QR_VISIBILITY_DEFAULTS: QrVisibility = {
   show_primary_care_doctor: false,
   show_insurance: false,
   show_pinned_notes: false,
+  show_preferred_hospital: false,
+  show_preferred_language: false,
+  show_additional_emergency_contacts: false,
 };
 
 export const QR_VISIBILITY_LABELS: Record<keyof QrVisibility, string> = {
@@ -30,6 +33,9 @@ export const QR_VISIBILITY_LABELS: Record<keyof QrVisibility, string> = {
   show_primary_care_doctor: 'Primary care doctor',
   show_insurance: 'Insurance information',
   show_pinned_notes: 'Pinned notes',
+  show_preferred_hospital: 'Preferred hospital',
+  show_preferred_language: 'Preferred language',
+  show_additional_emergency_contacts: 'Additional emergency contacts',
 };
 
 export function calculateAge(dateOfBirth: string | null) {
@@ -72,7 +78,8 @@ export function hasAnyQrPreviewSection(record: Pick<QrEmergencyCardRecord, 'emer
   const hasEmergencyContact =
     (visibility.show_emergency_contact_name && Boolean(profile.emergency_contact_name)) ||
     (visibility.show_emergency_contact_phone && Boolean(profile.emergency_contact_phone)) ||
-    emergency_preferences.emergency_contacts.some((contact) => Boolean(contact.name || contact.phone));
+    (visibility.show_additional_emergency_contacts &&
+      emergency_preferences.emergency_contacts.some((contact) => Boolean(contact.name || contact.phone)));
 
   return Boolean(
     (visibility.show_age && (profile.age ?? calculateAge(profile.date_of_birth)) !== null) ||
@@ -81,9 +88,9 @@ export function hasAnyQrPreviewSection(record: Pick<QrEmergencyCardRecord, 'emer
       (visibility.show_medical_conditions && profile.medical_conditions.length > 0) ||
       visibility.show_allergies ||
       visibility.show_medications ||
-      emergency_preferences.preferred_hospital_name ||
-      emergency_preferences.preferred_hospital_location ||
-      emergency_preferences.language ||
+      (visibility.show_preferred_hospital &&
+        (emergency_preferences.preferred_hospital_name || emergency_preferences.preferred_hospital_location)) ||
+      (visibility.show_preferred_language && emergency_preferences.language) ||
       hasEmergencyContact ||
       (visibility.show_primary_care_doctor && profile.primary_care_doctor) ||
       (visibility.show_insurance && profile.insurance_provider) ||

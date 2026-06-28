@@ -33,6 +33,13 @@ export class TodoEntity {
   @Column({ name: 'assigned_to_name', type: 'varchar', length: 200, nullable: true })
   assignedToName!: string | null;
 
+  @Column({ name: 'assigned_profile_id', type: 'uuid', nullable: true })
+  assignedProfileId!: string | null;
+
+  @ManyToOne(() => CareProfileEntity, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'assigned_profile_id' })
+  assignedProfile!: CareProfileEntity | null;
+
   @Column({ name: 'due_date', type: 'date', nullable: true })
   dueDate!: string | null;
 

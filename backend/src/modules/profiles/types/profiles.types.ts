@@ -1,4 +1,4 @@
-import { BloodType, CareProfileGender, CareProfileRelationship, CareSituation } from '../../shared/enums/domain.enums';
+import { BloodType, CareProfileGender, CareProfileRelationship, CareSituation, CircleMemberRole } from '../../shared/enums/domain.enums';
 
 export interface CareProfileEmergencyContact {
   name: string;
@@ -9,6 +9,9 @@ export interface CareProfileEmergencyContact {
 export interface CareProfileResponse {
   id: string;
   ownerId: string;
+  accessRole: CircleMemberRole;
+  canEdit: boolean;
+  canManageCircle: boolean;
   fullName: string;
   isSelf: boolean;
   relationship: CareProfileRelationship;

@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { VitalEntryModal } from '@/components/vitals/vital-entry-modal';
 import { VitalsTrendChart } from '@/components/vitals/vitals-trend-chart';
 import { VitalsReadingsTable } from '@/components/vitals/vitals-readings-table';
-import { buildVitalStatCards, getVitalErrorMessage, getVitalTypeLabel, vitalTypeOptions } from '@/lib/vitals';
+import { buildVitalStatCards, formatVitalDateTime, getVitalErrorMessage, getVitalTypeLabel, vitalTypeOptions } from '@/lib/vitals';
 import { useDeleteVitalMutation, useGetVitalTrendsQuery, useGetVitalsQuery } from '@/store/api/vitalsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppSelector } from '@/store/hooks';
@@ -22,6 +22,7 @@ export default function VitalsPage() {
 
   const [selectedType, setSelectedType] = useState<VitalType>('blood_pressure');
   const [trendRange, setTrendRange] = useState<'30' | '90' | 'all'>('30');
+  const [printRange, setPrintRange] = useState<'7' | '30' | '60'>('30');
   const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVital, setEditingVital] = useState<Vital | null>(null);
@@ -37,6 +38,7 @@ export default function VitalsPage() {
     if (trendRange === 'all') return undefined;
     return new Date(Date.now() - Number(trendRange) * 24 * 60 * 60 * 1000).toISOString();
   }, [trendRange]);
+  const printFrom = useMemo(() => new Date(Date.now() - Number(printRange) * 24 * 60 * 60 * 1000).toISOString(), [printRange]);
 
   const { data: vitalsResponse, isLoading, isFetching, isError } = useGetVitalsQuery(
     resolvedProfileId
@@ -64,15 +66,53 @@ export default function VitalsPage() {
       skip: !authInitialized || !isAuthenticated || !resolvedProfileId,
     },
   );
+  const { data: printVitalsResponse, isFetching: isPrintVitalsFetching } = useGetVitalsQuery(
+    resolvedProfileId
+      ? {
+          profileId: resolvedProfileId,
+          from: printFrom,
+          page: 1,
+          limit: 500,
+        }
+      : undefined,
+    {
+      skip: !authInitialized || !isAuthenticated || !resolvedProfileId,
+    },
+  );
 
   const vitals = vitalsResponse?.items ?? [];
+  const printVitals = useMemo(
+    () => [...(printVitalsResponse?.items ?? [])].sort((left, right) => new Date(right.measuredAt).getTime() - new Date(left.measuredAt).getTime()),
+    [printVitalsResponse?.items],
+  );
+  const trendForChart = useMemo(() => {
+    if (trend && trend.points.length >= 2) {
+      return trend;
+    }
+
+    if (vitals.length < 2) {
+      return trend;
+    }
+
+    const points = [...vitals].sort((left, right) => new Date(left.measuredAt).getTime() - new Date(right.measuredAt).getTime());
+
+    return {
+      type: selectedType,
+      points,
+      summary: {
+        count: points.length,
+        trendDirection: trend?.summary?.trendDirection ?? null,
+        latestReading: points[points.length - 1] ?? null,
+      },
+    };
+  }, [selectedType, trend, vitals]);
   const statCards = useMemo(
     () => buildVitalStatCards(
       vitalsResponse?.total ?? 0,
       vitalsResponse?.summary?.flaggedCount ?? null,
-      trend?.summary?.latestReading ?? vitals[0] ?? null,
+      trendForChart?.summary?.latestReading ?? vitals[0] ?? null,
     ),
-    [trend?.summary?.latestReading, vitals, vitalsResponse?.summary?.flaggedCount, vitalsResponse?.total],
+    [trendForChart?.summary?.latestReading, vitals, vitalsResponse?.summary?.flaggedCount, vitalsResponse?.total],
   );
 
   useEffect(() => {
@@ -103,8 +143,18 @@ export default function VitalsPage() {
     setIsModalOpen(true);
   }
 
+  function handlePrintVitals() {
+    if (isPrintVitalsFetching) {
+      toast.info('Preparing vitals report. Please try again in a moment.');
+      return;
+    }
+
+    window.print();
+  }
+
   return (
-    <main className="mx-auto w-full max-w-4xl space-y-6 pb-12">
+    <main className="mx-auto w-full max-w-4xl space-y-6 pb-12 print:max-w-none print:space-y-0 print:p-0">
+      <div className="space-y-6 print:hidden">
       <header>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
@@ -169,6 +219,31 @@ export default function VitalsPage() {
                 </button>
               ))}
             </div>
+            <div className="mt-4 flex flex-col gap-3 border-t border-[#efe7de] pt-4 md:flex-row md:items-center md:justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#8b7d6d]">Print period</span>
+                {([['7', 'Last 7 days'], ['30', 'Last 30 days'], ['60', 'Last 60 days']] as const).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setPrintRange(value)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                      printRange === value ? 'bg-[#1A2E22] text-white' : 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={handlePrintVitals}
+                className="inline-flex items-center justify-center rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={isPrintVitalsFetching}
+              >
+                {isPrintVitalsFetching ? 'Preparing report...' : 'Print vitals'}
+              </button>
+            </div>
           </section>
 
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -180,7 +255,7 @@ export default function VitalsPage() {
             ))}
           </section>
 
-          <VitalsTrendChart type={selectedType} trend={trend} isLoading={isTrendLoading} />
+          <VitalsTrendChart type={selectedType} trend={trendForChart} isLoading={isTrendLoading} />
 
           {isLoading || isFetching ? (
             <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
@@ -251,6 +326,56 @@ export default function VitalsPage() {
         selectedType={editingVital?.vitalType ?? selectedType}
         vital={editingVital}
       />
+      </div>
+
+      <section className="hidden bg-white text-[#1A2E22] print:block">
+        <header className="border-b border-[#d8d0c8] pb-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">WellunaCare vitals report</p>
+          <h1 className="mt-2 font-serif text-3xl">Vitals for {activeProfileName ?? 'active profile'}</h1>
+          <div className="mt-3 grid gap-1 text-sm text-[#5C6D5F]">
+            <p>Period: Last {printRange} days</p>
+            <p>Generated: {formatVitalDateTime(new Date().toISOString())}</p>
+            <p>Total readings: {printVitalsResponse?.total ?? printVitals.length}</p>
+          </div>
+        </header>
+
+        {printVitals.length > 0 ? (
+          <table className="mt-6 w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#d8d0c8] bg-[#F3EEE8]">
+                <th className="p-2">Date and time</th>
+                <th className="p-2">Type</th>
+                <th className="p-2">Reading</th>
+                <th className="p-2">Context</th>
+                <th className="p-2">Status</th>
+                <th className="p-2">Logged by</th>
+                <th className="p-2">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {printVitals.map((vital) => (
+                <tr key={vital.id} className="border-b border-[#ece4dc] align-top">
+                  <td className="p-2">{formatVitalDateTime(vital.measuredAt)}</td>
+                  <td className="p-2">{getVitalTypeLabel(vital.vitalType)}</td>
+                  <td className="p-2 font-semibold">{vital.displayValue}</td>
+                  <td className="p-2">
+                    {vital.vitalType === 'blood_pressure'
+                      ? vital.heartRate != null ? `${vital.heartRate} BPM` : '-'
+                      : vital.vitalType === 'blood_sugar'
+                        ? vital.bloodSugarContext?.replace('_', ' ') ?? '-'
+                        : '-'}
+                  </td>
+                  <td className="p-2">{vital.classification?.label ?? '-'}</td>
+                  <td className="p-2">{vital.loggedByName ?? 'Caregiver'}</td>
+                  <td className="p-2">{vital.notes?.trim() || '-'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="mt-6 rounded-xl border border-[#d8d0c8] p-4 text-sm text-[#5C6D5F]">No vitals were logged in the selected period.</p>
+        )}
+      </section>
     </main>
   );
 }

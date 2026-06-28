@@ -80,16 +80,19 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
 
   const emergencyContacts = [
     primaryEmergencyContact,
-    ...emergency_preferences.emergency_contacts
-      .filter((contact) => contact.name || contact.phone)
-      .map((contact) => ({
-        name: contact.name || null,
-        phone: contact.phone || null,
-        relationship: contact.relationship || null,
-      })),
+    ...(visibility.show_additional_emergency_contacts
+      ? emergency_preferences.emergency_contacts
+          .filter((contact) => contact.name || contact.phone)
+          .map((contact) => ({
+            name: contact.name || null,
+            phone: contact.phone || null,
+            relationship: contact.relationship || null,
+          }))
+      : []),
   ].filter(Boolean) as { name: string | null; phone: string | null; relationship: string | null }[];
   const hasEmergencyContact = emergencyContacts.length > 0;
-  const hasPreferredHospital = emergency_preferences.preferred_hospital_name || emergency_preferences.preferred_hospital_location;
+  const hasPreferredHospital =
+    visibility.show_preferred_hospital && (emergency_preferences.preferred_hospital_name || emergency_preferences.preferred_hospital_location);
   const pageLanguage = emergency_preferences.language?.trim() || 'en';
 
   const emergencyContactCards = emergencyContacts
@@ -143,7 +146,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
         ${visibility.show_blood_type && profile.blood_type ? `<div class="blood-type">Blood Type: ${htmlEscape(profile.blood_type)}</div>` : ''}
         ${visibility.show_age && age !== null ? `<div style="margin-top:10px;font-size:15px;color:#1A2E22;"><strong>Age:</strong> ${age}</div>` : ''}
         ${visibility.show_date_of_birth && dateOfBirth ? `<div style="margin-top:6px;font-size:15px;color:#1A2E22;"><strong>Date of birth:</strong> ${htmlEscape(dateOfBirth)}</div>` : ''}
-        ${emergency_preferences.language ? `<div style="margin-top:6px;font-size:15px;color:#1A2E22;"><strong>Preferred language:</strong> ${htmlEscape(emergency_preferences.language)}</div>` : ''}
+        ${visibility.show_preferred_language && emergency_preferences.language ? `<div style="margin-top:6px;font-size:15px;color:#1A2E22;"><strong>Preferred language:</strong> ${htmlEscape(emergency_preferences.language)}</div>` : ''}
       </div>
 
       ${hasEmergencyContact ? `<div class="section"><p class="section-label">Emergency Contacts</p>${emergencyContactCards}</div>` : ''}

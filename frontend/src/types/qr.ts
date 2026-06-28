@@ -12,6 +12,9 @@ export type QrVisibility = {
   show_primary_care_doctor: boolean;
   show_insurance: boolean;
   show_pinned_notes: boolean;
+  show_preferred_hospital: boolean;
+  show_preferred_language: boolean;
+  show_additional_emergency_contacts: boolean;
 };
 
 export type QrEmergencyContact = {

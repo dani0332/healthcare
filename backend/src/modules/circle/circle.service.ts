@@ -285,13 +285,22 @@ export class CircleService {
       throw new BadRequestException('This invite link has already been used.');
     }
 
-    if (normalizeEmail(member.email) !== normalizeEmail(user.email)) {
+    const invitedUser = await this.usersService.findByEmail(member.email);
+    if (!invitedUser) {
+      throw new BadRequestException(
+        'This invitation is no longer linked to a registered WellunaCare account. Please request a new invitation.',
+      );
+    }
+
+    if (invitedUser.id !== user.id) {
       throw new BadRequestException(
         'This invitation was sent to a different email address. Please sign in with the invited email.',
       );
     }
 
-    member.userId = user.id;
+    member.userId = invitedUser.id;
+    member.email = normalizeEmail(invitedUser.email);
+    member.fullName = invitedUser.fullName?.trim() || member.fullName;
     member.status = CircleMemberStatus.ACTIVE;
     member.inviteAccepted = true;
     member.inviteAcceptedAt = new Date();

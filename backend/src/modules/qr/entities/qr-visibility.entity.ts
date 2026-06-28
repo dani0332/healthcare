@@ -57,6 +57,15 @@ export class QrVisibilityEntity {
   @Column({ name: 'show_pinned_notes', type: 'boolean', default: false })
   showPinnedNotes!: boolean;
 
+  @Column({ name: 'show_preferred_hospital', type: 'boolean', default: false })
+  showPreferredHospital!: boolean;
+
+  @Column({ name: 'show_preferred_language', type: 'boolean', default: false })
+  showPreferredLanguage!: boolean;
+
+  @Column({ name: 'show_additional_emergency_contacts', type: 'boolean', default: false })
+  showAdditionalEmergencyContacts!: boolean;
+
   @Column({ name: 'preferred_hospital_name', type: 'varchar', length: 200, nullable: true })
   preferredHospitalName!: string | null;
 

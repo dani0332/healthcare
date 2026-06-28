@@ -16,6 +16,9 @@ export type QrVisibilityResponse = {
   show_primary_care_doctor: boolean;
   show_insurance: boolean;
   show_pinned_notes: boolean;
+  show_preferred_hospital: boolean;
+  show_preferred_language: boolean;
+  show_additional_emergency_contacts: boolean;
 };
 
 export type QrEmergencyContactResponse = {
@@ -93,6 +96,9 @@ export function mapQrVisibility(entity: QrVisibilityEntity): QrVisibilityRespons
     show_primary_care_doctor: entity.showPrimaryCareDoctor,
     show_insurance: entity.showInsurance,
     show_pinned_notes: entity.showPinnedNotes,
+    show_preferred_hospital: entity.showPreferredHospital,
+    show_preferred_language: entity.showPreferredLanguage,
+    show_additional_emergency_contacts: entity.showAdditionalEmergencyContacts,
   };
 }
 
@@ -110,6 +116,20 @@ export function mapQrEmergencyPreferences(profile: CareProfileEntity): QrEmergen
         phone: contact.phone,
         relationship: contact.relationship ?? null,
       })),
+  };
+}
+
+export function mapPublicQrEmergencyPreferences(
+  profile: CareProfileEntity,
+  visibility: QrVisibilityEntity,
+): QrEmergencyPreferencesResponse {
+  const preferences = mapQrEmergencyPreferences(profile);
+
+  return {
+    preferred_hospital_name: visibility.showPreferredHospital ? preferences.preferred_hospital_name : null,
+    preferred_hospital_location: visibility.showPreferredHospital ? preferences.preferred_hospital_location : null,
+    language: visibility.showPreferredLanguage ? preferences.language : null,
+    emergency_contacts: visibility.showAdditionalEmergencyContacts ? preferences.emergency_contacts : [],
   };
 }
 

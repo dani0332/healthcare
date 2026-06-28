@@ -13,13 +13,27 @@ import type { CareProfileRelationship } from '@/types/profiles';
 
 const relationships: CareProfileRelationship[] = ['parent', 'spouse', 'sibling', 'child', 'friend', 'other', 'self'];
 
+function splitProfileName(fullName: string | null | undefined) {
+  const normalized = (fullName ?? '').trim().replace(/\s+/g, ' ');
+  if (!normalized) {
+    return { firstName: '', lastName: '' };
+  }
+
+  const [firstName = '', ...lastNameParts] = normalized.split(' ');
+  return {
+    firstName,
+    lastName: lastNameParts.join(' '),
+  };
+}
+
 export function ProfileStepForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { state, isLoading, isSaving, saveState } = useOnboardingStep('profile', onboardingRoutes.profile);
   const [createProfile, createProfileMeta] = useCreateProfileMutation();
   const [updateProfile, updateProfileMeta] = useUpdateProfileMutation();
-  const [fullName, setFullName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [relationship, setRelationship] = useState<CareProfileRelationship>('other');
   const [medicalConditions, setMedicalConditions] = useState<string[]>([]);
   const [allergies, setAllergies] = useState<string[]>([]);
@@ -40,7 +54,9 @@ export function ProfileStepForm() {
     const profile = profileQuery.data;
     if (!profile || hydratedProfileIdRef.current === profile.id) return;
     hydratedProfileIdRef.current = profile.id;
-    setFullName(profile.fullName);
+    const name = splitProfileName(profile.fullName);
+    setFirstName(name.firstName);
+    setLastName(name.lastName);
     setRelationship(profile.relationship);
     setMedicalConditions(profile.medicalConditions);
     setAllergies(profile.allergies);
@@ -57,8 +73,12 @@ export function ProfileStepForm() {
     if (submittingRef.current) return;
     setError(null);
 
-    if (fullName.trim().length < 2) {
-      setError('Please enter a full name for the care profile.');
+    const normalizedFirstName = firstName.trim().replace(/\s+/g, ' ');
+    const normalizedLastName = lastName.trim().replace(/\s+/g, ' ');
+    const fullName = [normalizedFirstName, normalizedLastName].filter(Boolean).join(' ');
+
+    if (!normalizedFirstName || !normalizedLastName) {
+      setError('Please enter both first and last name for the care profile.');
       return;
     }
 
@@ -71,7 +91,7 @@ export function ProfileStepForm() {
     try {
       const existingProfileId = profileId ?? savedProfileIdRef.current;
       const profileData = {
-        fullName: fullName.trim(),
+        fullName,
         isSelf,
         relationship: isSelf ? 'self' : relationship,
         medicalConditions,
@@ -133,17 +153,33 @@ export function ProfileStepForm() {
         ) : null}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-full-name">
-              {isSelf ? 'Your full name' : 'Their full name'}
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-first-name">
+              {isSelf ? 'Your first name' : 'Their first name'}
             </label>
             <input
-              id="onboarding-full-name"
+              id="onboarding-first-name"
               type="text"
-              value={fullName}
-              onChange={(event) => setFullName(event.target.value)}
+              value={firstName}
+              onChange={(event) => setFirstName(event.target.value)}
               className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-              placeholder={isSelf ? 'Your name' : 'Their name'}
+              placeholder={isSelf ? 'First name' : 'Their first name'}
+              autoComplete="given-name"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-last-name">
+              {isSelf ? 'Your last name' : 'Their last name'}
+            </label>
+            <input
+              id="onboarding-last-name"
+              type="text"
+              value={lastName}
+              onChange={(event) => setLastName(event.target.value)}
+              className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+              placeholder={isSelf ? 'Last name' : 'Their last name'}
+              autoComplete="family-name"
             />
           </div>
 

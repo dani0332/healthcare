@@ -100,7 +100,9 @@ export class SymptomsService {
       .andWhere('symptom.deletedAt IS NULL');
 
     if (query.profileId) {
-      builder.andWhere('symptom.profileId = :profileId', { profileId: query.profileId });
+      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+      builder.where('symptom.profileId = :profileId', { profileId: query.profileId });
+      builder.andWhere('symptom.deletedAt IS NULL');
     }
 
     if (query.from) {
@@ -135,7 +137,7 @@ export class SymptomsService {
   }
 
   async createSymptom(ownerId: string, dto: CreateSymptomDto, context: SymptomsAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
 
     const symptom = dto.symptom.trim();
     if (!symptom) {
@@ -160,7 +162,7 @@ export class SymptomsService {
     });
 
     const saved = await this.symptomRepository.save(entry);
-    const hydrated = await this.requireOwnedSymptom(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleSymptom(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'log_symptom',
@@ -177,7 +179,7 @@ export class SymptomsService {
   }
 
   async getSymptom(ownerId: string, id: string, context: SymptomsAuditContext) {
-    const entry = await this.requireOwnedSymptom(ownerId, id);
+    const entry = await this.requireAccessibleSymptom(ownerId, id);
 
     await this.logAudit(context, {
       action: 'view_symptoms',
@@ -190,10 +192,10 @@ export class SymptomsService {
   }
 
   async updateSymptom(ownerId: string, id: string, dto: UpdateSymptomDto, context: SymptomsAuditContext) {
-    const entry = await this.requireOwnedSymptom(ownerId, id);
+    const entry = await this.requireWritableSymptom(ownerId, id);
 
     if (dto.profileId && dto.profileId !== entry.profileId) {
-      await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
       entry.profileId = dto.profileId;
     }
 
@@ -226,7 +228,7 @@ export class SymptomsService {
     }
 
     const saved = await this.symptomRepository.save(entry);
-    const hydrated = await this.requireOwnedSymptom(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleSymptom(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'update_symptom',
@@ -243,7 +245,7 @@ export class SymptomsService {
   }
 
   async getSymptomPhotoUrl(ownerId: string, id: string, context: SymptomsAuditContext) {
-    const entry = await this.requireOwnedSymptom(ownerId, id);
+    const entry = await this.requireAccessibleSymptom(ownerId, id);
     if (!entry.photoKey) {
       throw new NotFoundException('Symptom photo not found.');
     }
@@ -271,7 +273,7 @@ export class SymptomsService {
     file: BufferedUploadFile | undefined,
     context: SymptomsAuditContext,
   ) {
-    const entry = await this.requireOwnedSymptom(ownerId, id);
+    const entry = await this.requireWritableSymptom(ownerId, id);
     this.validateSymptomPhoto(file);
 
     if (!this.storageService.isConfigured()) {
@@ -304,12 +306,12 @@ export class SymptomsService {
       },
     });
 
-    const hydrated = await this.requireOwnedSymptom(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleSymptom(ownerId, saved.id);
     return mapSymptomJournalEntry(hydrated, this.storageService);
   }
 
   async deleteSymptom(ownerId: string, id: string, context: SymptomsAuditContext) {
-    const entry = await this.requireOwnedSymptom(ownerId, id);
+    const entry = await this.requireWritableSymptom(ownerId, id);
 
     if (entry.photoKey) {
       await this.storageService.destroyPrivateImage(entry.photoKey);
@@ -331,7 +333,7 @@ export class SymptomsService {
   }
 
   async deleteSymptomPhoto(ownerId: string, id: string, _photoId: string, context: SymptomsAuditContext) {
-    const entry = await this.requireOwnedSymptom(ownerId, id);
+    const entry = await this.requireWritableSymptom(ownerId, id);
     if (!entry.photoKey) {
       throw new NotFoundException('Symptom photo not found.');
     }
@@ -347,18 +349,15 @@ export class SymptomsService {
       profileId: saved.profileId,
     });
 
-    const hydrated = await this.requireOwnedSymptom(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleSymptom(ownerId, saved.id);
     return mapSymptomJournalEntry(hydrated, this.storageService);
   }
 
-  private async requireOwnedSymptom(ownerId: string, id: string) {
+  private async requireAccessibleSymptom(ownerId: string, id: string) {
     const entry = await this.symptomRepository.findOne({
       where: {
         id,
         deletedAt: IsNull(),
-        profile: {
-          ownerId,
-        },
       },
       relations: {
         profile: true,
@@ -369,6 +368,13 @@ export class SymptomsService {
       throw new NotFoundException('Symptom entry not found.');
     }
 
+    await this.profilesService.requireAccessibleProfileEntity(ownerId, entry.profileId);
+    return entry;
+  }
+
+  private async requireWritableSymptom(ownerId: string, id: string) {
+    const entry = await this.requireAccessibleSymptom(ownerId, id);
+    await this.profilesService.requireWritableProfileEntity(ownerId, entry.profileId);
     return entry;
   }
 

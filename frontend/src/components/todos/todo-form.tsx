@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { getTodoErrorMessage, TODO_PRIORITY_LABELS, TODO_STATUS_LABELS } from '@/lib/todos';
 import { todoRoutes } from '@/lib/routes';
 import { useGetCircleMembersQuery } from '@/store/api/circleApi';
+import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useCreateTodoMutation, useUpdateTodoMutation } from '@/store/api/todosApi';
 import type { Todo, TodoPriority, TodoStatus } from '@/types/todos';
 
@@ -38,6 +39,7 @@ type TodoEditorState = {
   status: TodoStatus;
   assignedToName: string;
   assignedToEmail: string;
+  assignedProfileId: string;
   dueDate: string;
   notifyOnComplete: boolean;
 };
@@ -58,6 +60,7 @@ function buildInitialState(todo?: Todo): TodoEditorState {
     status: todo?.status ?? 'pending',
     assignedToName: todo?.assignedToName ?? '',
     assignedToEmail: todo?.assignedToEmail ?? '',
+    assignedProfileId: todo?.assignedProfileId ?? '',
     dueDate: todo?.dueDate ?? '',
     notifyOnComplete: todo?.notifyOnComplete ?? false,
   };
@@ -76,6 +79,7 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
   const router = useRouter();
   const [createTodo, createState] = useCreateTodoMutation();
   const [updateTodo, updateState] = useUpdateTodoMutation();
+  const { data: profiles = [] } = useGetProfilesQuery();
   const { data: circleMembers = [] } = useGetCircleMembersQuery(profileId, { skip: !profileId });
   const [state, setState] = useState<TodoEditorState>(() => buildInitialState(todo));
 
@@ -140,6 +144,10 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
     }
   }
 
+  function handleAssignedProfileSelect(value: string) {
+    setState((current) => ({ ...current, assignedProfileId: value }));
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -164,6 +172,7 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
       status: state.status,
       assignedToName: trimmedAssignedName || undefined,
       assignedToEmail: trimmedAssignedEmail || undefined,
+      assignedProfileId: state.assignedProfileId || null,
       dueDate: state.dueDate || undefined,
       notifyOnComplete: state.notifyOnComplete,
     };
@@ -208,6 +217,13 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
           <div className="flex gap-2">{PRIORITIES.map((priority) => <button key={priority} type="button" onClick={() => setField('priority', priority)} className={`rounded-full border px-5 py-2 text-sm font-semibold ${state.priority === priority ? `${PRIORITY_BUTTON_CLASSES[priority]} border-transparent` : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'}`}>{TODO_PRIORITY_LABELS[priority]}</button>)}</div>
         </div>
         <div><label className={labelClass} htmlFor="todo-due-date">Due date</label><input id="todo-due-date" type="date" value={state.dueDate} onChange={(event) => setField('dueDate', event.target.value)} className={fieldClass} /></div>
+        <div>
+          <label className={labelClass} htmlFor="todo-assigned-profile">Assign to care recipient</label>
+          <select id="todo-assigned-profile" value={state.assignedProfileId} onChange={(event) => handleAssignedProfileSelect(event.target.value)} className={fieldClass}>
+            <option value="">No care recipient assignee</option>
+            {profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}
+          </select>
+        </div>
         <div>
           <label className={labelClass} htmlFor="todo-assigned-member">Assign to</label>
           {circleMembers.filter((member) => member.status === 'active').length ? <select id="todo-assigned-member" value={state.assignedToEmail} onChange={(event) => handleMemberSelect(event.target.value)} className={fieldClass}><option value="">Unassigned</option>{circleMembers.filter((member) => member.status === 'active').map((member) => <option key={member.id} value={member.email}>{member.fullName}</option>)}</select> : <p className="text-sm text-[#8A9A8D]">No care circle members yet. Invite members from the Care Circle page.</p>}
@@ -304,6 +320,28 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
 
       <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
         <SectionTitle title="Assignment & timing" description="Record who owns the task and when it should be done." />
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assigned-profile">
+            Assign to care recipient
+          </label>
+          <select
+            id="todo-assigned-profile"
+            value={state.assignedProfileId}
+            onChange={(event) => handleAssignedProfileSelect(event.target.value)}
+            className={fieldClass}
+          >
+            <option value="">No care recipient assignee</option>
+            {profiles.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.fullName}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-[#8A9A8D]">
+            Tasks assigned to a care recipient also appear when that profile is selected.
+          </p>
+        </div>
 
         <div>
           <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assigned-member">

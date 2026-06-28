@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { authRoutes, profileRoutes } from '@/lib/routes';
+import { authRoutes } from '@/lib/routes';
 import { formatQrDate } from '@/lib/qr-card';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { ProfileSelectorNav } from '@/components/shared/profile-selector';
@@ -12,7 +12,7 @@ import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useGetQrCardQuery, useRegenerateQrTokenMutation } from '@/store/api/qrApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
-import type { QrEmergencyPreferences, QrVisibility } from '@/types/qr';
+import type { QrVisibility } from '@/types/qr';
 import { QrCardContent } from './qr-card-content';
 import { QrPreview } from './qr-preview';
 import { QrVisibilityControls } from './qr-visibility-controls';
@@ -24,7 +24,6 @@ export function QrCardPageClient() {
   const queryProfileId = searchParams.get('profileId');
   const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
   const [previewVisibility, setPreviewVisibility] = useState<QrVisibility | null>(null);
-  const [previewPreferences, setPreviewPreferences] = useState<QrEmergencyPreferences | null>(null);
   const [regenerateQrToken, { isLoading: isRegenerating }] = useRegenerateQrTokenMutation();
 
   useEffect(() => {
@@ -50,12 +49,6 @@ export function QrCardPageClient() {
       setPreviewVisibility(qrCard.visibility);
     }
   }, [qrCard?.visibility]);
-
-  useEffect(() => {
-    if (qrCard?.emergency_preferences) {
-      setPreviewPreferences(qrCard.emergency_preferences);
-    }
-  }, [qrCard?.emergency_preferences]);
 
   const isOnboarding = searchParams.get('onboarding') === 'true';
   const lastUpdated = qrCard?.last_updated ? formatQrDate(qrCard.last_updated) : null;
@@ -153,24 +146,9 @@ export function QrCardPageClient() {
                 profile={qrCard.profile}
                 medications={qrCard.medications}
                 visibility={previewVisibility ?? qrCard.visibility}
-                emergencyPreferences={previewPreferences ?? qrCard.emergency_preferences}
+                emergencyPreferences={qrCard.emergency_preferences}
               />
               <div className="space-y-6">
-                <section className="rounded-[1.5rem] border border-[#E8E0D8] bg-white p-5 shadow-sm">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7BAE8A]">Profile-managed details</p>
-                  <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
-                    Hospital, language, and contacts
-                  </h2>
-                  <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">
-                    Emergency contacts, preferred hospital, and preferred language come from the care profile so the QR card stays aligned with the profile record.
-                  </p>
-                  <Link
-                    href={profileRoutes.edit(qrCard.profile_id)}
-                    className="mt-4 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
-                  >
-                    Edit profile emergency details
-                  </Link>
-                </section>
                 <QrVisibilityControls
                   profileId={qrCard.profile_id}
                   initialVisibility={qrCard.visibility}

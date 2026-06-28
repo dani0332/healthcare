@@ -41,6 +41,11 @@ export class CreateTodoDto {
   @MaxLength(200)
   assignedToName?: string;
 
+  @ApiPropertyOptional({ format: 'uuid', description: 'Care recipient profile this task is assigned to.' })
+  @IsOptional()
+  @IsUUID()
+  assignedProfileId?: string | null;
+
   @ApiPropertyOptional({ example: '2026-06-20' })
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Due date must be in YYYY-MM-DD format.' })

@@ -6,8 +6,6 @@ import {
   Line,
   LineChart,
   ResponsiveContainer,
-  Scatter,
-  ScatterChart,
   Tooltip,
   XAxis,
   YAxis,
@@ -109,24 +107,24 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
               <YAxis stroke="#8b7d6d" tickLine={false} axisLine={false} />
               <Tooltip />
               <Legend />
-              <Line type="monotone" dataKey="systolic" stroke="#4A7A5C" strokeWidth={2.5} dot={{ r: 4 }} name="Systolic" />
-              <Line type="monotone" dataKey="diastolic" stroke="#D98B73" strokeWidth={2.5} dot={{ r: 4 }} name="Diastolic" />
+              <Line connectNulls type="monotone" dataKey="systolic" stroke="#4A7A5C" strokeWidth={2.5} dot={{ r: 4 }} name="Systolic" />
+              <Line connectNulls type="monotone" dataKey="diastolic" stroke="#D98B73" strokeWidth={2.5} dot={{ r: 4 }} name="Diastolic" />
             </LineChart>
-          ) : type === 'blood_sugar' ? (
-            <ScatterChart>
-              <CartesianGrid stroke="#efe7de" strokeDasharray="3 3" />
-              <XAxis dataKey="label" stroke="#8b7d6d" tickLine={false} axisLine={false} />
-              <YAxis dataKey="value" stroke="#8b7d6d" tickLine={false} axisLine={false} name="Blood sugar (mg/dL)" />
-              <Tooltip cursor={{ strokeDasharray: '3 3' }} />
-              <Scatter data={data} fill="#4A7A5C" />
-            </ScatterChart>
           ) : (
             <LineChart data={data}>
               <CartesianGrid stroke="#efe7de" strokeDasharray="3 3" />
               <XAxis dataKey="label" stroke="#8b7d6d" tickLine={false} axisLine={false} />
               <YAxis stroke="#8b7d6d" tickLine={false} axisLine={false} />
               <Tooltip />
-              <Line type="monotone" dataKey="value" stroke="#4A7A5C" strokeWidth={2.5} dot={{ r: 4 }} name={getVitalTypeLabel(type)} />
+              <Line
+                connectNulls
+                type="monotone"
+                dataKey="value"
+                stroke="#4A7A5C"
+                strokeWidth={2.5}
+                dot={{ r: 4 }}
+                name={type === 'blood_sugar' ? 'Blood sugar (mg/dL)' : getVitalTypeLabel(type)}
+              />
             </LineChart>
           )}
         </ResponsiveContainer>

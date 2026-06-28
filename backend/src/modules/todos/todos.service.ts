@@ -65,11 +65,14 @@ export class TodosService {
     const builder = this.todoRepository
       .createQueryBuilder('todo')
       .leftJoinAndSelect('todo.profile', 'profile')
+      .leftJoinAndSelect('todo.assignedProfile', 'assignedProfile')
       .where('profile.ownerId = :ownerId', { ownerId })
       .andWhere('todo.deletedAt IS NULL');
 
     if (query.profileId) {
-      builder.andWhere('todo.profileId = :profileId', { profileId: query.profileId });
+      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+      builder.where('(todo.profileId = :profileId OR todo.assignedProfileId = :profileId)', { profileId: query.profileId });
+      builder.andWhere('todo.deletedAt IS NULL');
     }
 
     const normalizedStatus = normalizeTodoStatus(query.status);
@@ -136,7 +139,7 @@ export class TodosService {
   }
 
   async getTodo(ownerId: string, todoId: string, context: TodoAuditContext) {
-    const todo = await this.requireOwnedTodo(ownerId, todoId);
+    const todo = await this.requireAccessibleTodo(ownerId, todoId);
 
     await this.logAudit(context, {
       action: 'view_todo',
@@ -149,7 +152,10 @@ export class TodosService {
   }
 
   async createTodo(ownerId: string, dto: CreateTodoDto, context: TodoAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+    const assignedProfile = dto.assignedProfileId
+      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, dto.assignedProfileId)
+      : null;
     const title = dto.title.trim();
     if (!title) {
       throw new BadRequestException('Please enter a task title.');
@@ -167,6 +173,7 @@ export class TodosService {
       status: normalizeTodoStatus(dto.status) ?? TodoStatus.PENDING,
       assignedToEmail: normalizeText(dto.assignedToEmail),
       assignedToName: normalizeText(dto.assignedToName),
+      assignedProfileId: assignedProfile?.id ?? null,
       dueDate: normalizeDate(dto.dueDate),
       notifyOnComplete: dto.notifyOnComplete ?? false,
       completedAt: isClosedStatus(normalizeTodoStatus(dto.status) ?? TodoStatus.PENDING) ? new Date() : null,
@@ -174,7 +181,7 @@ export class TodosService {
     });
 
     const saved = await this.todoRepository.save(todo);
-    const hydrated = await this.requireOwnedTodo(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleTodo(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'create_todo',
@@ -185,6 +192,7 @@ export class TodosService {
         title: hydrated.title,
         status: hydrated.status,
         priority: hydrated.priority,
+        assignedProfileId: hydrated.assignedProfileId,
       },
     });
 
@@ -192,10 +200,10 @@ export class TodosService {
   }
 
   async updateTodo(ownerId: string, todoId: string, dto: UpdateTodoDto, context: TodoAuditContext) {
-    const todo = await this.requireOwnedTodo(ownerId, todoId);
+    const todo = await this.requireWritableTodo(ownerId, todoId);
 
     if (dto.profileId && dto.profileId !== todo.profileId) {
-      await this.profilesService.requireOwnedProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
       todo.profileId = dto.profileId;
     }
 
@@ -228,6 +236,15 @@ export class TodosService {
       todo.assignedToName = normalizeText(dto.assignedToName);
     }
 
+    if (dto.assignedProfileId !== undefined) {
+      if (dto.assignedProfileId) {
+        await this.profilesService.requireAccessibleProfileEntity(ownerId, dto.assignedProfileId);
+        todo.assignedProfileId = dto.assignedProfileId;
+      } else {
+        todo.assignedProfileId = null;
+      }
+    }
+
     if (todo.assignedToEmail && !todo.assignedToName) {
       throw new BadRequestException('Assigned tasks should include a name.');
     }
@@ -241,7 +258,7 @@ export class TodosService {
     }
 
     const saved = await this.todoRepository.save(todo);
-    const hydrated = await this.requireOwnedTodo(ownerId, saved.id);
+    const hydrated = await this.requireAccessibleTodo(ownerId, saved.id);
 
     await this.logAudit(context, {
       action: 'update_todo',
@@ -252,6 +269,7 @@ export class TodosService {
         title: hydrated.title,
         status: hydrated.status,
         priority: hydrated.priority,
+        assignedProfileId: hydrated.assignedProfileId,
       },
     });
 
@@ -259,7 +277,7 @@ export class TodosService {
   }
 
   async deleteTodo(ownerId: string, todoId: string, context: TodoAuditContext) {
-    const todo = await this.requireOwnedTodo(ownerId, todoId);
+    const todo = await this.requireWritableTodo(ownerId, todoId);
     await this.todoRepository.softDelete(todo.id);
 
     await this.logAudit(context, {
@@ -288,7 +306,14 @@ export class TodosService {
       });
 
     if (query.profileId) {
-      builder.andWhere('todo.profileId = :profileId', { profileId: query.profileId });
+      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+      builder.where('(todo.profileId = :profileId OR todo.assignedProfileId = :profileId)', { profileId: query.profileId });
+      builder.andWhere('todo.deletedAt IS NULL')
+        .andWhere('todo.dueDate IS NOT NULL')
+        .andWhere('todo.dueDate < :today', { today: startOfToday() })
+        .andWhere('todo.status NOT IN (:...closedStatuses)', {
+          closedStatuses: [TodoStatus.COMPLETED, TodoStatus.CANCELED, TodoStatus.DONE],
+        });
     }
 
     const count = await builder.getCount();
@@ -303,17 +328,15 @@ export class TodosService {
     return { count };
   }
 
-  private async requireOwnedTodo(ownerId: string, todoId: string) {
+  private async requireAccessibleTodo(ownerId: string, todoId: string) {
     const todo = await this.todoRepository.findOne({
       where: {
         id: todoId,
         deletedAt: IsNull(),
-        profile: {
-          ownerId,
-        },
       },
       relations: {
         profile: true,
+        assignedProfile: true,
       },
     });
 
@@ -321,6 +344,28 @@ export class TodosService {
       throw new NotFoundException('Task not found.');
     }
 
+    if (todo.profileId) {
+      try {
+        await this.profilesService.requireAccessibleProfileEntity(ownerId, todo.profileId);
+        return todo;
+      } catch (error) {
+        if (!todo.assignedProfileId) {
+          throw error;
+        }
+      }
+    }
+
+    if (todo.assignedProfileId) {
+      await this.profilesService.requireAccessibleProfileEntity(ownerId, todo.assignedProfileId);
+      return todo;
+    }
+
+    return todo;
+  }
+
+  private async requireWritableTodo(ownerId: string, todoId: string) {
+    const todo = await this.requireAccessibleTodo(ownerId, todoId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, todo.profileId);
     return todo;
   }
 
