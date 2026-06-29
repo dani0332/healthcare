@@ -25,7 +25,6 @@ export function AcceptInvitePageClient({ token }: Props) {
   const [error, setError] = useState<string | null>(null);
   const returnPath = token ? buildInternalUrl(authRoutes.acceptInvite, { token }) : '';
   const loginHref = returnPath ? buildInternalUrl(authRoutes.userLogin, { returnTo: returnPath }) : authRoutes.userLogin;
-  const signupHref = returnPath ? buildInternalUrl(authRoutes.userSignup, { returnTo: returnPath }) : authRoutes.userSignup;
 
   async function handleAccept() {
     setError(null);
@@ -63,19 +62,16 @@ export function AcceptInvitePageClient({ token }: Props) {
           <p className="mt-6 text-sm text-[#5C6D5F]">Checking your secure session...</p>
         ) : !session?.authenticated ? (
           <div className="mt-6">
-            <p className="text-sm text-[#1A2E22]">Sign in with the invited email, or create an account using that email.</p>
-            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+            <p className="text-sm text-[#1A2E22]">Sign in with the email address this invitation was sent to.</p>
+            <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
+              Care circle invitations can only be accepted by existing WellunaCare users.
+            </p>
+            <div className="mt-3">
               <Link
                 href={loginHref}
                 className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
               >
                 Sign in
-              </Link>
-              <Link
-                href={signupHref}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
-              >
-                Create account
               </Link>
             </div>
           </div>

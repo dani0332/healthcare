@@ -9,6 +9,7 @@ import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { ListAppointmentsQueryDto } from './dto/list-appointments-query.dto';
 import { UpcomingAppointmentsQueryDto } from './dto/upcoming-appointments-query.dto';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto';
+import { AppointmentReminderService } from './appointment-reminder.service';
 import { AppointmentEntity } from './entities/appointment.entity';
 import { AppointmentSpecialtyEntity } from './entities/appointment-specialty.entity';
 import { mapAppointmentEntity } from './appointments.mapper';
@@ -67,6 +68,7 @@ export class AppointmentsService {
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
     private readonly storageService: S3StorageService,
+    private readonly appointmentReminderService: AppointmentReminderService,
   ) {}
 
   async listAppointments(ownerId: string, query: ListAppointmentsQueryDto, context: AppointmentAuditContext) {
@@ -187,6 +189,7 @@ export class AppointmentsService {
 
     const saved = await this.appointmentRepository.save(appointment);
     const hydrated = await this.requireAccessibleAppointment(ownerId, saved.id);
+    await this.appointmentReminderService.scheduleAppointmentReminder(hydrated);
 
     await this.logAudit(context, {
       action: 'create_appointment',
@@ -247,10 +250,14 @@ export class AppointmentsService {
 
     if (dto.status !== undefined) {
       appointment.status = dto.status;
+      if ([AppointmentStatus.UPCOMING, AppointmentStatus.PENDING].includes(dto.status)) {
+        appointment.reminderSent = false;
+      }
     }
 
     const saved = await this.appointmentRepository.save(appointment);
     const hydrated = await this.requireAccessibleAppointment(ownerId, saved.id);
+    await this.appointmentReminderService.scheduleAppointmentReminder(hydrated);
 
     await this.logAudit(context, {
       action: 'update_appointment',
@@ -307,6 +314,7 @@ export class AppointmentsService {
   async deleteAppointment(ownerId: string, appointmentId: string, context: AppointmentAuditContext) {
     const appointment = await this.requireWritableAppointment(ownerId, appointmentId);
     await this.appointmentRepository.softDelete(appointment.id);
+    await this.appointmentReminderService.cancelAppointmentReminder(appointment.id, 'appointment_deleted');
 
     await this.logAudit(context, {
       action: 'delete_appointment',

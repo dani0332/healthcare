@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import { QR_VISIBILITY_LABELS } from '@/lib/qr-card';
+import { QR_VISIBILITY_LABELS, QR_VISIBLE_TOGGLE_FIELDS, normalizeQrVisibility } from '@/lib/qr-card';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { useUpdateQrVisibilityMutation } from '@/store/api/qrApi';
 import type { QrVisibility } from '@/types/qr';
@@ -42,7 +42,7 @@ const COMBINED_FIELDS: { label: string; group: string; fields: (keyof QrVisibili
 
 export function QrVisibilityControls({ profileId, initialVisibility, onVisibilityChange }: QrVisibilityControlsProps) {
   const [open, setOpen] = useState(false);
-  const [visibility, setVisibility] = useState<QrVisibility>(initialVisibility);
+  const [visibility, setVisibility] = useState<QrVisibility>(() => normalizeQrVisibility(initialVisibility));
   const [updateVisibility] = useUpdateQrVisibilityMutation();
   const [isPending, startTransition] = useTransition();
   const prevProfileId = useRef(profileId);
@@ -52,16 +52,12 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
       prevProfileId.current = profileId;
     }
 
-    setVisibility(initialVisibility);
+    setVisibility(normalizeQrVisibility(initialVisibility));
   }, [initialVisibility, profileId]);
 
-  const enabledCount = (Object.keys(visibility) as (keyof QrVisibility)[])
-    .filter((field) => field !== 'show_prescribing_doctors' && field !== 'show_pharmacy')
-    .filter((field) => visibility[field]).length;
-
-  const totalCount = (Object.keys(visibility) as (keyof QrVisibility)[]).filter(
-    (field) => field !== 'show_prescribing_doctors' && field !== 'show_pharmacy',
-  ).length;
+  const activeCount = QR_VISIBLE_TOGGLE_FIELDS.filter((field) => visibility[field]).length;
+  const totalCount = QR_VISIBLE_TOGGLE_FIELDS.length;
+  const inactiveCount = totalCount - activeCount;
 
   function persistVisibility(nextVisibility: QrVisibility, previousVisibility: QrVisibility) {
     setVisibility(nextVisibility);
@@ -80,16 +76,16 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
   }
 
   function toggle(field: keyof QrVisibility) {
-    const previousVisibility = visibility;
-    const nextVisibility = { ...visibility, [field]: !visibility[field] };
+    const previousVisibility = normalizeQrVisibility(visibility);
+    const nextVisibility = normalizeQrVisibility({ ...previousVisibility, [field]: !previousVisibility[field] });
     persistVisibility(nextVisibility, previousVisibility);
   }
 
   function toggleCombined(fields: (keyof QrVisibility)[]) {
-    const previousVisibility = visibility;
-    const nextState = !fields.every((field) => visibility[field]);
+    const previousVisibility = normalizeQrVisibility(visibility);
+    const nextState = !fields.every((field) => previousVisibility[field]);
     const nextVisibility = {
-      ...visibility,
+      ...previousVisibility,
       ...Object.fromEntries(fields.map((field) => [field, nextState])),
     } as QrVisibility;
 
@@ -102,7 +98,7 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
         <div>
           <p className="text-sm font-semibold text-[#1A2E22]">Customize what&apos;s visible</p>
           <p className="mt-0.5 text-xs text-[#8A9A8D]">
-            {enabledCount} of {totalCount} fields shown to emergency responders
+            {activeCount} active / {inactiveCount} inactive · {totalCount} total fields
           </p>
         </div>
         <div className="flex items-center gap-2">

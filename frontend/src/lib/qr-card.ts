@@ -38,6 +38,30 @@ export const QR_VISIBILITY_LABELS: Record<keyof QrVisibility, string> = {
   show_additional_emergency_contacts: 'Additional emergency contacts',
 };
 
+export const QR_VISIBLE_TOGGLE_FIELDS: (keyof QrVisibility)[] = [
+  'show_age',
+  'show_date_of_birth',
+  'show_blood_type',
+  'show_medical_conditions',
+  'show_allergies',
+  'show_medications',
+  'show_emergency_contact_name',
+  'show_emergency_contact_phone',
+  'show_primary_care_doctor',
+  'show_insurance',
+  'show_pinned_notes',
+  'show_preferred_hospital',
+  'show_preferred_language',
+  'show_additional_emergency_contacts',
+];
+
+export function normalizeQrVisibility(visibility?: Partial<QrVisibility> | null): QrVisibility {
+  return {
+    ...QR_VISIBILITY_DEFAULTS,
+    ...(visibility ?? {}),
+  };
+}
+
 export function calculateAge(dateOfBirth: string | null) {
   if (!dateOfBirth) {
     return null;
