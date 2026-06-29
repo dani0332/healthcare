@@ -1,6 +1,7 @@
 import { MedicationEntity } from '../medications/entities/medication.entity';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { QrVisibilityEntity } from './entities/qr-visibility.entity';
+import { QR_VISIBILITY_DEFAULTS } from './qr.constants';
 
 export type QrVisibilityResponse = {
   show_age: boolean;
@@ -83,22 +84,23 @@ export type QrEmergencyCardResponse = {
 
 export function mapQrVisibility(entity: QrVisibilityEntity): QrVisibilityResponse {
   return {
-    show_age: entity.showAge,
-    show_date_of_birth: entity.showDateOfBirth,
-    show_blood_type: entity.showBloodType,
-    show_medical_conditions: entity.showMedicalConditions,
-    show_allergies: entity.showAllergies,
-    show_medications: entity.showMedications,
-    show_prescribing_doctors: entity.showPrescribingDoctors,
-    show_pharmacy: entity.showPharmacy,
-    show_emergency_contact_name: entity.showEmergencyContactName,
-    show_emergency_contact_phone: entity.showEmergencyContactPhone,
-    show_primary_care_doctor: entity.showPrimaryCareDoctor,
-    show_insurance: entity.showInsurance,
-    show_pinned_notes: entity.showPinnedNotes,
-    show_preferred_hospital: entity.showPreferredHospital,
-    show_preferred_language: entity.showPreferredLanguage,
-    show_additional_emergency_contacts: entity.showAdditionalEmergencyContacts,
+    show_age: entity.showAge ?? QR_VISIBILITY_DEFAULTS.showAge,
+    show_date_of_birth: entity.showDateOfBirth ?? QR_VISIBILITY_DEFAULTS.showDateOfBirth,
+    show_blood_type: entity.showBloodType ?? QR_VISIBILITY_DEFAULTS.showBloodType,
+    show_medical_conditions: entity.showMedicalConditions ?? QR_VISIBILITY_DEFAULTS.showMedicalConditions,
+    show_allergies: entity.showAllergies ?? QR_VISIBILITY_DEFAULTS.showAllergies,
+    show_medications: entity.showMedications ?? QR_VISIBILITY_DEFAULTS.showMedications,
+    show_prescribing_doctors: entity.showPrescribingDoctors ?? QR_VISIBILITY_DEFAULTS.showPrescribingDoctors,
+    show_pharmacy: entity.showPharmacy ?? QR_VISIBILITY_DEFAULTS.showPharmacy,
+    show_emergency_contact_name: entity.showEmergencyContactName ?? QR_VISIBILITY_DEFAULTS.showEmergencyContactName,
+    show_emergency_contact_phone: entity.showEmergencyContactPhone ?? QR_VISIBILITY_DEFAULTS.showEmergencyContactPhone,
+    show_primary_care_doctor: entity.showPrimaryCareDoctor ?? QR_VISIBILITY_DEFAULTS.showPrimaryCareDoctor,
+    show_insurance: entity.showInsurance ?? QR_VISIBILITY_DEFAULTS.showInsurance,
+    show_pinned_notes: entity.showPinnedNotes ?? QR_VISIBILITY_DEFAULTS.showPinnedNotes,
+    show_preferred_hospital: entity.showPreferredHospital ?? QR_VISIBILITY_DEFAULTS.showPreferredHospital,
+    show_preferred_language: entity.showPreferredLanguage ?? QR_VISIBILITY_DEFAULTS.showPreferredLanguage,
+    show_additional_emergency_contacts:
+      entity.showAdditionalEmergencyContacts ?? QR_VISIBILITY_DEFAULTS.showAdditionalEmergencyContacts,
   };
 }
 

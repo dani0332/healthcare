@@ -8,10 +8,11 @@ import { AppointmentReminderService } from './appointment-reminder.service';
 import { AppointmentsController } from './appointments.controller';
 import { AppointmentsService } from './appointments.service';
 import { AppointmentEntity } from './entities/appointment.entity';
+import { AppointmentReminderJobEntity } from './entities/appointment-reminder-job.entity';
 import { AppointmentSpecialtyEntity } from './entities/appointment-specialty.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([AppointmentEntity, AppointmentSpecialtyEntity, AuditLogEntity]), ProfilesModule, NotificationsModule, StorageModule],
+  imports: [TypeOrmModule.forFeature([AppointmentEntity, AppointmentReminderJobEntity, AppointmentSpecialtyEntity, AuditLogEntity]), ProfilesModule, NotificationsModule, StorageModule],
   controllers: [AppointmentsController],
   providers: [AppointmentsService, AppointmentReminderService],
   exports: [AppointmentsService],

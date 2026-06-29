@@ -16,6 +16,20 @@ export const BILL_RECURRENCE_LABELS: Record<BillRecurrence, string> = {
   annually: 'Annually',
 };
 
+export const BILL_BUCKET_LABELS: Record<BillBucket, string> = {
+  paid: 'Paid',
+  overdue: 'Past due',
+  dueSoon: 'Due soon',
+  upcoming: 'Upcoming',
+};
+
+export const BILL_BUCKET_CLASSES: Record<BillBucket, string> = {
+  paid: 'bg-[#EBF4EE] text-[#45785A]',
+  overdue: 'bg-[#FDF4F2] text-[#9B4336]',
+  dueSoon: 'bg-[#FFF4E8] text-[#8B4A24]',
+  upcoming: 'bg-[#EEF5FB] text-[#426A88]',
+};
+
 function parseLocalDate(isoDate: string) {
   return new Date(`${isoDate}T12:00:00`);
 }

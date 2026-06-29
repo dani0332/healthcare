@@ -1,5 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { axiosBaseQuery } from './axios-base-query';
+import { normalizeQrVisibility } from '@/lib/qr-card';
 import type { QrCardRecord, QrEmergencyPreferences, QrTokenResponse, QrVisibility } from '@/types/qr';
 
 export const qrApi = createApi({
@@ -12,6 +13,10 @@ export const qrApi = createApi({
         url: `/qr/${encodeURIComponent(profileId)}/card`,
         method: 'GET',
       }),
+      transformResponse: (response: QrCardRecord) => ({
+        ...response,
+        visibility: normalizeQrVisibility(response.visibility),
+      }),
       providesTags: (_result, _error, profileId) => [{ type: 'QrCard', id: profileId }],
     }),
     getQrVisibility: builder.query<QrVisibility, string>({
@@ -19,6 +24,7 @@ export const qrApi = createApi({
         url: `/qr/${encodeURIComponent(profileId)}/visibility`,
         method: 'GET',
       }),
+      transformResponse: (response: QrVisibility) => normalizeQrVisibility(response),
       providesTags: (_result, _error, profileId) => [{ type: 'QrCard', id: `${profileId}:visibility` }],
     }),
     updateQrVisibility: builder.mutation<QrVisibility, { profileId: string; data: Partial<QrVisibility> }>({
@@ -44,6 +50,7 @@ export const qrApi = createApi({
           showAdditionalEmergencyContacts: data.show_additional_emergency_contacts,
         },
       }),
+      transformResponse: (response: QrVisibility) => normalizeQrVisibility(response),
       invalidatesTags: (_result, _error, arg) => [
         { type: 'QrCard', id: arg.profileId },
         { type: 'QrCard', id: `${arg.profileId}:visibility` },

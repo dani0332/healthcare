@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { authRoutes } from '@/lib/routes';
-import { formatQrDate } from '@/lib/qr-card';
+import { formatQrDate, normalizeQrVisibility } from '@/lib/qr-card';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { ProfileSelectorNav } from '@/components/shared/profile-selector';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -46,7 +46,7 @@ export function QrCardPageClient() {
 
   useEffect(() => {
     if (qrCard?.visibility) {
-      setPreviewVisibility(qrCard.visibility);
+      setPreviewVisibility(normalizeQrVisibility(qrCard.visibility));
     }
   }, [qrCard?.visibility]);
 
@@ -145,13 +145,13 @@ export function QrCardPageClient() {
               <QrPreview
                 profile={qrCard.profile}
                 medications={qrCard.medications}
-                visibility={previewVisibility ?? qrCard.visibility}
+                visibility={previewVisibility ?? normalizeQrVisibility(qrCard.visibility)}
                 emergencyPreferences={qrCard.emergency_preferences}
               />
               <div className="space-y-6">
                 <QrVisibilityControls
                   profileId={qrCard.profile_id}
-                  initialVisibility={qrCard.visibility}
+                  initialVisibility={normalizeQrVisibility(qrCard.visibility)}
                   onVisibilityChange={(nextVisibility) => setPreviewVisibility(nextVisibility)}
                 />
               </div>

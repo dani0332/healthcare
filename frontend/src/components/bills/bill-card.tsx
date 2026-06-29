@@ -1,4 +1,4 @@
-import { BILL_CATEGORY_LABELS, BILL_RECURRENCE_LABELS, formatBillCurrency, formatBillDate } from '@/lib/bills';
+import { BILL_BUCKET_LABELS, BILL_CATEGORY_LABELS, BILL_RECURRENCE_LABELS, formatBillCurrency, formatBillDate } from '@/lib/bills';
 import type { BillBucket, BillRecord } from '@/types/bills';
 import { BillRowActions } from './bill-row-actions';
 
@@ -17,9 +17,9 @@ export function BillCard({ bill, variant }: { bill: BillRecord; variant: BillBuc
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            {variant === 'paid' ? (
+            {variant === 'paid' || variant === 'overdue' || variant === 'dueSoon' || variant === 'upcoming' ? (
               <span className="rounded-full border border-[#7BAE8A]/35 bg-white px-2 py-0.5 text-xs font-semibold text-[#45785A]">
-                Paid
+                {BILL_BUCKET_LABELS[variant]}
               </span>
             ) : null}
             <h3 className="font-semibold text-[#1a2e22]">{bill.name}</h3>

@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { ProfilesService } from '../profiles/profiles.service';
-import { BillCategory, BillStatus } from '../shared/enums/domain.enums';
+import { BillCategory, BillRecurrence, BillStatus } from '../shared/enums/domain.enums';
 import { S3StorageService } from '../storage/storage.service';
 import { BufferedUploadFile } from '../storage/types';
 import { CreateBillDto } from './dto/create-bill.dto';
@@ -76,6 +76,42 @@ function normalizeAmount(value: string | undefined | null) {
   }
 
   return parsed.toFixed(2);
+}
+
+function addDays(date: Date, days: number) {
+  const next = new Date(date);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next;
+}
+
+function addMonthsClamped(date: Date, months: number) {
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth();
+  const day = date.getUTCDate();
+  const lastDayOfTargetMonth = new Date(Date.UTC(year, month + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month + months, Math.min(day, lastDayOfTargetMonth)));
+}
+
+function addYearsClamped(date: Date, years: number) {
+  const year = date.getUTCFullYear() + years;
+  const month = date.getUTCMonth();
+  const day = date.getUTCDate();
+  const lastDayOfTargetMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(day, lastDayOfTargetMonth)));
+}
+
+function getNextRecurringDueDate(dueDate: string, recurrence: BillRecurrence) {
+  const parsed = new Date(`${dueDate}T00:00:00.000Z`);
+  const next =
+    recurrence === BillRecurrence.WEEKLY
+      ? addDays(parsed, 7)
+      : recurrence === BillRecurrence.MONTHLY
+        ? addMonthsClamped(parsed, 1)
+        : recurrence === BillRecurrence.QUARTERLY
+          ? addMonthsClamped(parsed, 3)
+          : addYearsClamped(parsed, 1);
+
+  return next.toISOString().slice(0, 10);
 }
 
 @Injectable()
@@ -236,6 +272,10 @@ export class BillsService {
     bill.paidDate = dto.status === BillStatus.PAID ? normalizeDateOnly(dto.paidDate ?? new Date().toISOString().slice(0, 10), 'paidDate') : null;
 
     const saved = await this.billRepository.save(bill);
+    const nextRecurringBill =
+      saved.status === BillStatus.PAID && saved.isRecurring && saved.recurrence
+        ? await this.ensureNextRecurringBill(saved, context)
+        : null;
 
     await this.logAudit(context, {
       action: 'update_bill',
@@ -245,6 +285,7 @@ export class BillsService {
       metadata: {
         status: saved.status,
         paidDate: saved.paidDate,
+        nextRecurringBillId: nextRecurringBill?.id ?? null,
       },
     });
 
@@ -313,6 +354,56 @@ export class BillsService {
     }
 
     return recurrence;
+  }
+
+  private async ensureNextRecurringBill(paidBill: BillEntity, context: BillAuditContext) {
+    if (!paidBill.recurrence) {
+      return null;
+    }
+
+    const nextDueDate = getNextRecurringDueDate(paidBill.dueDate, paidBill.recurrence);
+    const existing = await this.billRepository
+      .createQueryBuilder('bill')
+      .where('bill.profileId = :profileId', { profileId: paidBill.profileId })
+      .andWhere('bill.deletedAt IS NULL')
+      .andWhere('bill.isRecurring = true')
+      .andWhere('bill.recurrence = :recurrence', { recurrence: paidBill.recurrence })
+      .andWhere('bill.name = :name', { name: paidBill.name })
+      .andWhere('bill.category = :category', { category: paidBill.category })
+      .andWhere('bill.dueDate = :nextDueDate', { nextDueDate })
+      .getOne();
+
+    if (existing) {
+      return existing;
+    }
+
+    const nextBill = this.billRepository.create({
+      profileId: paidBill.profileId,
+      name: paidBill.name,
+      category: paidBill.category,
+      amount: paidBill.amount,
+      dueDate: nextDueDate,
+      isRecurring: true,
+      recurrence: paidBill.recurrence,
+      status: BillStatus.DUE,
+      notes: paidBill.notes,
+      paidDate: null,
+    });
+    const saved = await this.billRepository.save(nextBill);
+
+    await this.logAudit(context, {
+      action: 'create_recurring_bill',
+      resourceType: 'bill',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: {
+        sourceBillId: paidBill.id,
+        recurrence: saved.recurrence,
+        dueDate: saved.dueDate,
+      },
+    });
+
+    return saved;
   }
 
   private async requireAccessibleBill(ownerId: string, billId: string) {
