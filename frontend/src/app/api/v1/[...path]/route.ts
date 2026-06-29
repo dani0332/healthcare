@@ -28,8 +28,6 @@ function normalizeAbsoluteUrl(value: string | undefined, options?: { allowLocal?
 
 function resolveBackendBaseUrl() {
   const directCandidates = [
-    process.env.API_URL,
-    process.env.BACKEND_URL,
     process.env.NEXT_PUBLIC_API_URL,
   ];
 
