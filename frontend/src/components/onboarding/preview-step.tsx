@@ -35,8 +35,8 @@ export function PreviewStep() {
       title={isSelf ? 'Everything stays in one secure place.' : `Build a calm, shared care plan for ${name}.`}
       description={
         isSelf
-          ? 'WellunaCare will help you keep medications, appointments, and emergency details easy to find.'
-          : 'WellunaCare gives your family one secure place to coordinate medications, appointments, and emergency details.'
+          ? 'Welluna will help you keep medications, appointments, and emergency details easy to find.'
+          : 'Welluna gives your family one secure place to coordinate medications, appointments, and emergency details.'
       }
       footer={
         <div className="space-y-3">

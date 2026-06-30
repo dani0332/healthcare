@@ -90,7 +90,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               className={`flex h-[52px] w-[52px] items-center justify-center rounded-2xl border-2 text-[28px] transition-all sm:h-14 sm:w-14 sm:text-[32px] ${
                 feeling === item.score
                   ? 'border-[#7BAE8A] bg-[#EBF4EE] shadow-md ring-2 ring-[#7BAE8A]/30'
-                  : 'border-[#E8E0D8] bg-[#FDF8F4] hover:border-[#F2A97E]/45'
+                  : 'border-[#7BAE8A]/35 bg-white hover:border-[#7BAE8A]'
               }`}
               aria-label={item.label}
             >
@@ -109,7 +109,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               type="button"
               onClick={() => setMeds(value)}
               className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
-                meds === value ? 'bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#E8E0D8] bg-[#FDF8F4] text-[#5C6D5F]'
+                meds === value ? 'bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
               }`}
             >
               {value}
@@ -127,7 +127,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               type="button"
               onClick={() => setAppetite(value.toLowerCase() as CheckinAppetite)}
               className={`rounded-full px-4 py-2 text-sm font-semibold ${
-                appetite === value.toLowerCase() ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                appetite === value.toLowerCase() ? 'bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
               }`}
             >
               {value}
@@ -145,7 +145,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               type="button"
               onClick={() => setSleep(value.toLowerCase() as CheckinQuality)}
               className={`rounded-full px-4 py-2 text-sm font-semibold ${
-                sleep === value.toLowerCase() ? 'bg-[#A89CC8] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                sleep === value.toLowerCase() ? 'bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
               }`}
             >
               {value}
@@ -164,8 +164,8 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               onClick={() => setMood(item.value)}
               className={`rounded-full px-4 py-2 text-sm font-semibold ${
                 mood === item.value
-                  ? 'border-2 border-[#7BAE8A] bg-[#EBF4EE] text-[#2d5c3d]'
-                  : 'border border-[#E8E0D8] bg-[#FDF8F4] text-[#5C6D5F]'
+                  ? 'border border-[#7BAE8A] bg-[#7BAE8A] text-white shadow-sm'
+                  : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
               }`}
             >
               {item.label}

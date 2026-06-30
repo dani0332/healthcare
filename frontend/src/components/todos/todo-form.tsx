@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { getTodoErrorMessage, TODO_PRIORITY_LABELS, TODO_STATUS_LABELS } from '@/lib/todos';
 import { todoRoutes } from '@/lib/routes';
-import { useGetCircleMembersQuery } from '@/store/api/circleApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useCreateTodoMutation, useUpdateTodoMutation } from '@/store/api/todosApi';
 import type { Todo, TodoPriority, TodoStatus } from '@/types/todos';
@@ -18,16 +17,16 @@ const PRIORITIES: TodoPriority[] = ['low', 'medium', 'high'];
 const STATUSES: TodoStatus[] = ['pending', 'in_progress', 'completed', 'cancelled'];
 
 const PRIORITY_BUTTON_CLASSES: Record<TodoPriority, string> = {
-  low: 'bg-[#EBF4EE] text-[#2d5c3d]',
-  medium: 'bg-[#FEF7E8] text-[#9b6a18]',
-  high: 'bg-[#fdf4f2] text-[#9b4336]',
+  low: 'bg-[#7BAE8A] text-white shadow-sm',
+  medium: 'bg-[#7BAE8A] text-white shadow-sm',
+  high: 'bg-[#7BAE8A] text-white shadow-sm',
 };
 
 const STATUS_BUTTON_CLASSES: Record<TodoStatus, string> = {
-  pending: 'bg-[#F3EEE8] text-[#5C6D5F]',
-  in_progress: 'bg-[#EBF4EE] text-[#2d5c3d]',
-  completed: 'bg-[#F0EEF8] text-[#4a3d7a]',
-  cancelled: 'bg-[#f4f1ec] text-[#6d6257]',
+  pending: 'bg-[#7BAE8A] text-white shadow-sm',
+  in_progress: 'bg-[#7BAE8A] text-white shadow-sm',
+  completed: 'bg-[#7BAE8A] text-white shadow-sm',
+  cancelled: 'bg-[#7BAE8A] text-white shadow-sm',
 };
 
 type TodoFormMode = 'create' | 'edit';
@@ -60,7 +59,7 @@ function buildInitialState(todo?: Todo): TodoEditorState {
     status: todo?.status ?? 'pending',
     assignedToName: todo?.assignedToName ?? '',
     assignedToEmail: todo?.assignedToEmail ?? '',
-    assignedProfileId: todo?.assignedProfileId ?? '',
+    assignedProfileId: todo?.profileId ?? '',
     dueDate: todo?.dueDate ?? '',
     notifyOnComplete: todo?.notifyOnComplete ?? false,
   };
@@ -80,13 +79,30 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
   const [createTodo, createState] = useCreateTodoMutation();
   const [updateTodo, updateState] = useUpdateTodoMutation();
   const { data: profiles = [] } = useGetProfilesQuery();
-  const { data: circleMembers = [] } = useGetCircleMembersQuery(profileId, { skip: !profileId });
   const [state, setState] = useState<TodoEditorState>(() => buildInitialState(todo));
+  const editableProfiles = useMemo(() => profiles.filter((profile) => profile.canEdit), [profiles]);
 
   const busy = createState.isLoading || updateState.isLoading;
   const initialSnapshot = useMemo(() => JSON.stringify(buildInitialState(todo)), [todo]);
   const currentSnapshot = useMemo(() => JSON.stringify(state), [state]);
   const hasUnsavedChanges = mode === 'edit' ? initialSnapshot !== currentSnapshot : false;
+
+  useEffect(() => {
+    if (!editableProfiles.length) {
+      return;
+    }
+
+    const selectedIsEditable = editableProfiles.some((profile) => profile.id === state.assignedProfileId);
+    if (selectedIsEditable) {
+      return;
+    }
+
+    const activeEditableProfile = editableProfiles.find((profile) => profile.id === profileId);
+    setState((current) => ({
+      ...current,
+      assignedProfileId: activeEditableProfile?.id ?? editableProfiles[0].id,
+    }));
+  }, [editableProfiles, profileId, state.assignedProfileId]);
 
   useEffect(() => {
     if (mode !== 'edit' || !hasUnsavedChanges || busy) {
@@ -132,18 +148,6 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
     setState((current) => ({ ...current, [key]: value }));
   }
 
-  function handleMemberSelect(value: string) {
-    if (!value) {
-      setState((current) => ({ ...current, assignedToName: '', assignedToEmail: '' }));
-      return;
-    }
-
-    const member = circleMembers.find((item) => item.email === value);
-    if (member) {
-      setState((current) => ({ ...current, assignedToName: member.fullName, assignedToEmail: member.email }));
-    }
-  }
-
   function handleAssignedProfileSelect(value: string) {
     setState((current) => ({ ...current, assignedProfileId: value }));
   }
@@ -157,22 +161,18 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
       return;
     }
 
-    const trimmedAssignedEmail = state.assignedToEmail.trim();
-    const trimmedAssignedName = state.assignedToName.trim();
-    if (trimmedAssignedEmail && !trimmedAssignedName) {
-      toast.error('Assigned tasks should include a name.');
+    const taskProfileId = state.assignedProfileId.trim();
+    if (!taskProfileId) {
+      toast.error('Please select a care recipient for this task.');
       return;
     }
 
     const payload = {
-      profileId,
+      profileId: taskProfileId,
       title: trimmedTitle,
       description: state.description.trim() || undefined,
       priority: state.priority,
       status: state.status,
-      assignedToName: trimmedAssignedName || undefined,
-      assignedToEmail: trimmedAssignedEmail || undefined,
-      assignedProfileId: state.assignedProfileId || null,
       dueDate: state.dueDate || undefined,
       notifyOnComplete: state.notifyOnComplete,
     };
@@ -214,19 +214,15 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
         <div><label className={labelClass} htmlFor="todo-description">Description</label><textarea id="todo-description" rows={4} value={state.description} onChange={(event) => setField('description', event.target.value)} className={fieldClass} placeholder="Additional details or instructions..." /></div>
         <div>
           <p className={labelClass}>Priority</p>
-          <div className="flex gap-2">{PRIORITIES.map((priority) => <button key={priority} type="button" onClick={() => setField('priority', priority)} className={`rounded-full border px-5 py-2 text-sm font-semibold ${state.priority === priority ? `${PRIORITY_BUTTON_CLASSES[priority]} border-transparent` : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'}`}>{TODO_PRIORITY_LABELS[priority]}</button>)}</div>
+          <div className="flex gap-2">{PRIORITIES.map((priority) => <button key={priority} type="button" onClick={() => setField('priority', priority)} className={`rounded-full border px-5 py-2 text-sm font-semibold transition ${state.priority === priority ? `${PRIORITY_BUTTON_CLASSES[priority]} border-[#7BAE8A]` : 'border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'}`}>{TODO_PRIORITY_LABELS[priority]}</button>)}</div>
         </div>
         <div><label className={labelClass} htmlFor="todo-due-date">Due date</label><input id="todo-due-date" type="date" value={state.dueDate} onChange={(event) => setField('dueDate', event.target.value)} className={fieldClass} /></div>
         <div>
           <label className={labelClass} htmlFor="todo-assigned-profile">Assign to care recipient</label>
           <select id="todo-assigned-profile" value={state.assignedProfileId} onChange={(event) => handleAssignedProfileSelect(event.target.value)} className={fieldClass}>
-            <option value="">No care recipient assignee</option>
-            {profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}
+            <option value="">Select care recipient</option>
+            {editableProfiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}
           </select>
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="todo-assigned-member">Assign to</label>
-          {circleMembers.filter((member) => member.status === 'active').length ? <select id="todo-assigned-member" value={state.assignedToEmail} onChange={(event) => handleMemberSelect(event.target.value)} className={fieldClass}><option value="">Unassigned</option>{circleMembers.filter((member) => member.status === 'active').map((member) => <option key={member.id} value={member.email}>{member.fullName}</option>)}</select> : <p className="text-sm text-[#8A9A8D]">No care circle members yet. Invite members from the Care Circle page.</p>}
         </div>
         <div className="flex items-center gap-3"><button type="button" role="switch" aria-checked={state.notifyOnComplete} onClick={() => setField('notifyOnComplete', !state.notifyOnComplete)} className={`relative h-6 w-11 rounded-full ${state.notifyOnComplete ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${state.notifyOnComplete ? 'left-5' : 'left-0.5'}`} /></button><span className="text-sm text-[#5C6D5F]">Notify when completed</span></div>
         <div className="flex justify-end gap-3 border-t border-[#E8E0D8] pt-5"><button type="button" onClick={onSaved} className="rounded-full border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F]">Cancel</button><button type="submit" disabled={busy} className="rounded-full bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Saving...' : 'Add task'}</button></div>
@@ -286,8 +282,8 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
                   onClick={() => setField('priority', priority)}
                   className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors border ${
                     state.priority === priority
-                      ? `${PRIORITY_BUTTON_CLASSES[priority]} border-transparent`
-                      : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F3EEE8]'
+                      ? `${PRIORITY_BUTTON_CLASSES[priority]} border-[#7BAE8A]`
+                      : 'border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
                   }`}
                 >
                   {TODO_PRIORITY_LABELS[priority]}
@@ -306,8 +302,8 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
                   onClick={() => setField('status', status)}
                   className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors border ${
                     state.status === status
-                      ? `${STATUS_BUTTON_CLASSES[status]} border-transparent`
-                      : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F3EEE8]'
+                      ? `${STATUS_BUTTON_CLASSES[status]} border-[#7BAE8A]`
+                      : 'border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
                   }`}
                 >
                   {TODO_STATUS_LABELS[status]}
@@ -331,8 +327,8 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
             onChange={(event) => handleAssignedProfileSelect(event.target.value)}
             className={fieldClass}
           >
-            <option value="">No care recipient assignee</option>
-            {profiles.map((profile) => (
+            <option value="">Select care recipient</option>
+            {editableProfiles.map((profile) => (
               <option key={profile.id} value={profile.id}>
                 {profile.fullName}
               </option>
@@ -341,61 +337,6 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
           <p className="mt-1 text-xs text-[#8A9A8D]">
             Tasks assigned to a care recipient also appear when that profile is selected.
           </p>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assigned-member">
-            Assign to
-          </label>
-          {circleMembers.length > 0 ? (
-            <select
-              id="todo-assigned-member"
-              value={state.assignedToEmail}
-              onChange={(event) => handleMemberSelect(event.target.value)}
-              className={fieldClass}
-            >
-              <option value="">Unassigned</option>
-              {circleMembers
-                .filter((member) => member.status === 'active')
-                .map((member) => (
-                  <option key={member.id} value={member.email}>
-                    {member.fullName} ({member.email})
-                  </option>
-                ))}
-            </select>
-          ) : (
-            <p className="rounded-2xl border border-[#E8E0D8] bg-[#F3EEE8] px-4 py-3 text-sm text-[#8A9A8D]">
-              No care circle members yet. Invite members from the Care Circle page.
-            </p>
-          )}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assigned-name">
-              Assigned to name
-            </label>
-            <input
-              id="todo-assigned-name"
-              value={state.assignedToName}
-              onChange={(event) => setField('assignedToName', event.target.value)}
-              className={fieldClass}
-              placeholder="e.g. Care coordinator"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assigned-email">
-              Assigned to email
-            </label>
-            <input
-              id="todo-assigned-email"
-              type="email"
-              value={state.assignedToEmail}
-              onChange={(event) => setField('assignedToEmail', event.target.value)}
-              className={fieldClass}
-              placeholder="caregiver@example.com"
-            />
-          </div>
         </div>
 
         <div className="max-w-xs">

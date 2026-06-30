@@ -22,7 +22,7 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
   const [updateStatus, statusState] = useUpdateMedicationStatusMutation();
   const [deleteMedication, deleteState] = useDeleteMedicationMutation();
   const [updateProfile, updateProfileState] = useUpdateProfileMutation();
-  const [showZipForm, setShowZipForm] = useState(false);
+  const [zipFormMedicationId, setZipFormMedicationId] = useState<string | null>(null);
   const [zipInput, setZipInput] = useState(zipCode ?? '');
   const [zipError, setZipError] = useState<string | null>(null);
   const rows = [...medications].sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name));
@@ -37,7 +37,7 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
     try {
       await updateProfile({ profileId, data: { zipCode: trimmedZip } }).unwrap();
       toast.success('ZIP code saved for local price estimates.');
-      setShowZipForm(false);
+      setZipFormMedicationId(null);
       setZipError(null);
     } catch {
       toast.error('Could not save ZIP code.');
@@ -81,7 +81,7 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
                 <td className="px-4 py-4">
                   {zipCode ? (
                     <a href={buildGoodRxEstimateUrl(medication.name, zipCode)} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#45785A] underline underline-offset-2 hover:text-[#1A2E22]">View GoodRx estimate<span className="mt-0.5 block text-xs font-normal text-[#8A9A8D]">ZIP {zipCode}</span></a>
-                  ) : canEdit && showZipForm ? (
+                  ) : canEdit && zipFormMedicationId === medication.id ? (
                     <div className="w-44 space-y-2">
                       <input
                         value={zipInput}
@@ -97,11 +97,13 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
                       {zipError ? <p className="text-xs text-[#9B4336]">{zipError}</p> : null}
                       <div className="flex gap-2">
                         <button type="button" disabled={updateProfileState.isLoading} onClick={saveZipCode} className="rounded-full bg-[#7BAE8A] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60">Save</button>
-                        <button type="button" onClick={() => { setShowZipForm(false); setZipError(null); }} className="rounded-full border border-[#E8E0D8] px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]">Cancel</button>
+                        <button type="button" onClick={() => { setZipFormMedicationId(null); setZipError(null); }} className="rounded-full border border-[#E8E0D8] px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]">Cancel</button>
                       </div>
                     </div>
                   ) : canEdit ? (
-                    <button type="button" onClick={() => setShowZipForm(true)} className="font-semibold text-[#45785A] underline underline-offset-2 hover:text-[#1A2E22]">Add ZIP code</button>
+                    <button type="button" onClick={() => { setZipInput(zipCode ?? ''); setZipError(null); setZipFormMedicationId(medication.id); }} className="font-semibold text-[#45785A] underline underline-offset-2 hover:text-[#1A2E22]">
+                      Add ZIP for GoodRx
+                    </button>
                   ) : (
                     <span className="text-[#8A9A8D]">ZIP not set</span>
                   )}

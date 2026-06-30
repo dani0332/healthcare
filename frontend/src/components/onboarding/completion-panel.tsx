@@ -11,7 +11,7 @@ import { OnboardingCard } from './onboarding-card';
 import { OnboardingLoadingCard } from './onboarding-loading-card';
 import { useOnboardingStep } from './use-onboarding-step';
 
-const POST_ONBOARDING_DESTINATION_KEY = 'wellunacare:post-onboarding-destination';
+const POST_ONBOARDING_DESTINATION_KEY = 'Welluna:post-onboarding-destination';
 
 function statusBadge(done: boolean) {
   return done ? (
@@ -37,7 +37,7 @@ export function CompletionPanel() {
       if (
         event.origin === window.location.origin &&
         event.source === termsFrameRef.current?.contentWindow &&
-        event.data?.type === 'wellunacare:terms-read'
+        event.data?.type === 'Welluna:terms-read'
       ) {
         setTermsRead(true);
         setError(null);
@@ -161,7 +161,7 @@ export function CompletionPanel() {
                 <iframe
                   ref={termsFrameRef}
                   src="/terms"
-                  title="WellunaCare Terms of Service"
+                  title="Welluna Terms of Service"
                   className="h-[420px] w-full bg-[#F3EEE8]"
                 />
               </section>

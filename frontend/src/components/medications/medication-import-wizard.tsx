@@ -269,7 +269,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
             </button>
           </div>
 
-          <button type="button" onClick={() => method === 'csv' ? fileInputRef.current?.click() : setStarted(true)} className="mt-7 rounded-full bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#6A9E7A]">Continue</button>
+          <button type="button" onClick={() => method === 'csv' ? fileInputRef.current?.click() : setStarted(true)} className="mt-7 rounded-full bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Continue</button>
           <input ref={fileInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) handleCsvFile(file); }} />
         </section>
       </main>
@@ -287,14 +287,14 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${reviewMode ? 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#fbf8f4]' : 'bg-[#7BAE8A] text-white hover:bg-[#6A9E7A]'}`}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${reviewMode ? 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#fbf8f4]' : 'bg-[#7BAE8A] text-white hover:bg-[#4A7A5C]'}`}
           >
             Upload CSV
           </button>
           <button
             type="button"
             onClick={() => setReviewMode(true)}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${reviewMode ? 'bg-[#7BAE8A] text-white shadow-sm hover:bg-[#6A9E7A]' : 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#fbf8f4]'}`}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${reviewMode ? 'bg-[#7BAE8A] text-white shadow-sm hover:bg-[#4A7A5C]' : 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#fbf8f4]'}`}
           >
             Review import
           </button>
@@ -333,7 +333,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
               type="button"
               onClick={handleImport}
               disabled={importState.isLoading || validImportCount === 0}
-              className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6A9E7A] disabled:cursor-not-allowed disabled:bg-[#B9C8BD]"
+              className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:bg-[#B9C8BD]"
             >
               {importState.isLoading ? 'Saving...' : `Save medication${validImportCount === 1 ? '' : 's'}`}
             </button>

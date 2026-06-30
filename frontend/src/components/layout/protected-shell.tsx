@@ -264,7 +264,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                   <HeaderSearchToggle />
                   <Link
                     href={qrRoutes.list}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#F2A97E]/45 bg-[#FDF3EC] text-[#C47A3A] transition hover:bg-[#F9E8DB]"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#7BAE8A]/45 bg-[#EBF4EE] text-[#4A7A5C] transition hover:bg-[#DDEFE4]"
                     aria-label="Open emergency QR card"
                     title="Emergency QR card"
                   >
@@ -279,7 +279,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                   <HeaderSearchToggle />
                   <Link
                     href={qrRoutes.list}
-                    className="inline-flex items-center gap-2 rounded-full border border-[#F2A97E]/45 bg-[#FDF3EC] px-4 py-2 text-sm font-semibold text-[#C47A3A] transition hover:bg-[#F9E8DB]"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#7BAE8A]/45 bg-[#EBF4EE] px-4 py-2 text-sm font-semibold text-[#4A7A5C] transition hover:bg-[#DDEFE4]"
                   >
                     <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
                       <rect x="5" y="3" width="14" height="18" rx="2" />

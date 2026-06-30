@@ -116,7 +116,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>WellunaCare Emergency Card — ${htmlEscape(elder_name)}</title>
+    <title>Welluna Emergency Card — ${htmlEscape(elder_name)}</title>
     <style>
       * { box-sizing: border-box; }
       body { margin: 0; background: #F3EEE8; color: #1A2E22; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
@@ -141,7 +141,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
       </div>
 
       <div class="section">
-        <p class="section-label">WellunaCare Emergency Card</p>
+        <p class="section-label">Welluna Emergency Card</p>
         <h1>${htmlEscape(elder_name)}</h1>
         ${visibility.show_blood_type && profile.blood_type ? `<div class="blood-type">Blood Type: ${htmlEscape(profile.blood_type)}</div>` : ''}
         ${visibility.show_age && age !== null ? `<div style="margin-top:10px;font-size:15px;color:#1A2E22;"><strong>Age:</strong> ${age}</div>` : ''}
@@ -160,7 +160,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
 
       <div class="footer">
         <p style="margin:0;color:#5C6D5F;font-size:13px;">Last updated: ${htmlEscape(updatedAt)}</p>
-        <p style="margin:6px 0 0 0;color:#1A2E22;font-size:13px;font-weight:600;">Information provided by WellunaCare. For emergencies call 911.</p>
+        <p style="margin:6px 0 0 0;color:#1A2E22;font-size:13px;font-weight:600;">Information provided by Welluna. For emergencies call 911.</p>
       </div>
     </div>
   </body>

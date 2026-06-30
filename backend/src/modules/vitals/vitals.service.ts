@@ -189,18 +189,18 @@ export class VitalsService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const offset = (page - 1) * limit;
+    const accessibleProfile = query.profileId
+      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      : null;
 
     const builder = this.vitalRepository
       .createQueryBuilder('vital')
       .leftJoinAndSelect('vital.profile', 'profile')
-      .where('profile.ownerId = :ownerId', { ownerId })
+      .where(
+        accessibleProfile ? 'vital.profileId = :profileId' : 'profile.ownerId = :ownerId',
+        accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId },
+      )
       .andWhere('vital.deletedAt IS NULL');
-
-    if (query.profileId) {
-      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
-      builder.where('vital.profileId = :profileId', { profileId: query.profileId });
-      builder.andWhere('vital.deletedAt IS NULL');
-    }
 
     if (query.type) {
       builder.andWhere('vital.vitalType = :type', { type: query.type });

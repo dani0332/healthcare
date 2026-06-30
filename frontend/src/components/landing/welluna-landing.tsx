@@ -108,7 +108,7 @@ function FeatureIcon({ tone, label }: { tone: string; label: string }) {
   );
 }
 
-export function KinCareLanding({ fontClassName }: Props) {
+export function WellunaLanding({ fontClassName }: Props) {
   return (
     <div className={`${fontClassName} min-h-screen bg-[#f3eee8] text-[#1A2E22]`}>
       <LandingNav />
@@ -131,7 +131,7 @@ export function KinCareLanding({ fontClassName }: Props) {
               </h1>
 
               <p className="mt-6 max-w-lg text-[18px] leading-[1.75] text-[#5C6D5F] sm:text-[20px]">
-                WellunaCare brings your whole family together to manage medications, appointments, and daily care
+                Welluna brings your whole family together to manage medications, appointments, and daily care
                 securely and beautifully.
               </p>
 
@@ -333,7 +333,7 @@ export function KinCareLanding({ fontClassName }: Props) {
               <p className="mt-3 max-w-xs text-sm leading-[1.75] text-white/70">
                 Care, coordinated. Family, connected.
               </p>
-              <p className="mt-6 text-xs text-white/50">© 2026 WellunaCare. All rights reserved.</p>
+              <p className="mt-6 text-xs text-white/50">© 2026 Welluna. All rights reserved.</p>
             </div>
 
             <div>

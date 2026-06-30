@@ -39,7 +39,7 @@ type ParsedSender = {
 };
 
 const PLACEHOLDER_SENDGRID_KEY_PREFIX = 'YOUR_';
-const PLACEHOLDER_SENDGRID_FROM = 'WellunaCare <verified-sender@yourdomain.com>';
+const PLACEHOLDER_SENDGRID_FROM = 'Welluna <verified-sender@yourdomain.com>';
 const SENDGRID_MAIL_SEND_URL = 'https://api.sendgrid.com/v3/mail/send';
 
 @Injectable()
@@ -128,7 +128,7 @@ export class EmailService {
   private async sendWithSendgrid(input: AuthEmailInput, from: string) {
     const sender = this.parseSender(from);
     if (!sender) {
-      throw new Error('SENDGRID_FROM_EMAIL must be a verified sender email address, for example "WellunaCare <noreply@example.com>".');
+      throw new Error('SENDGRID_FROM_EMAIL must be a verified sender email address, for example "Welluna <noreply@example.com>".');
     }
 
     const response = await fetch(SENDGRID_MAIL_SEND_URL, {

@@ -53,6 +53,7 @@ export function QrCardPageClient() {
   const isOnboarding = searchParams.get('onboarding') === 'true';
   const lastUpdated = qrCard?.last_updated ? formatQrDate(qrCard.last_updated) : null;
   const qrUrl = qrCard?.qr_url ?? '';
+  const canEditQrCard = Boolean(activeProfile?.canEdit);
 
   async function handleRegenerateToken() {
     if (!activeProfile?.id) {
@@ -81,7 +82,7 @@ export function QrCardPageClient() {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1a2e22]">Create a care profile first</h2>
         <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">QR emergency cards are attached to care profiles. Create a profile first, then return here to set what first responders can see.</p>
-        <Link href="/profiles/new" className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9e7a]">
+        <Link href="/profiles/new" className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]">
           Create profile
         </Link>
       </section>
@@ -91,7 +92,7 @@ export function QrCardPageClient() {
   return (
     <div className="space-y-6">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
           QR card for {qrCard?.elder_name ?? activeProfile?.fullName ?? 'Care profile'}
         </h1>
@@ -123,14 +124,20 @@ export function QrCardPageClient() {
       <section className="rounded-[1.75rem] border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
-          <button
-            type="button"
-            onClick={handleRegenerateToken}
-            disabled={isRegenerating || !activeProfile?.id}
-            className="inline-flex items-center justify-center rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F] shadow-sm transition hover:bg-[#F3EEE8] disabled:opacity-60"
-          >
-            {isRegenerating ? 'Refreshing...' : 'Regenerate code'}
-          </button>
+          {canEditQrCard ? (
+            <button
+              type="button"
+              onClick={handleRegenerateToken}
+              disabled={isRegenerating || !activeProfile?.id}
+              className="inline-flex items-center justify-center rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F] shadow-sm transition hover:bg-[#F3EEE8] disabled:opacity-60"
+            >
+              {isRegenerating ? 'Refreshing...' : 'Regenerate code'}
+            </button>
+          ) : (
+            <span className="inline-flex items-center justify-center rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F] shadow-sm">
+              View-only access
+            </span>
+          )}
         </div>
 
         {isLoading || isFetching ? (
@@ -148,13 +155,15 @@ export function QrCardPageClient() {
                 visibility={previewVisibility ?? normalizeQrVisibility(qrCard.visibility)}
                 emergencyPreferences={qrCard.emergency_preferences}
               />
-              <div className="space-y-6">
-                <QrVisibilityControls
-                  profileId={qrCard.profile_id}
-                  initialVisibility={normalizeQrVisibility(qrCard.visibility)}
-                  onVisibilityChange={(nextVisibility) => setPreviewVisibility(nextVisibility)}
-                />
-              </div>
+              {canEditQrCard ? (
+                <div className="space-y-6">
+                  <QrVisibilityControls
+                    profileId={qrCard.profile_id}
+                    initialVisibility={normalizeQrVisibility(qrCard.visibility)}
+                    onVisibilityChange={(nextVisibility) => setPreviewVisibility(nextVisibility)}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         )}

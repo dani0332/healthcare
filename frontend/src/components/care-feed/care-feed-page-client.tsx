@@ -435,9 +435,9 @@ export function CareFeedPageClient() {
   }, [activeProfile?.id, refetch]);
 
   useEffect(() => {
-    const previousVisit = Number(window.localStorage.getItem('wellunacare_care_feed_last_visit') ?? '0');
+    const previousVisit = Number(window.localStorage.getItem('Welluna_care_feed_last_visit') ?? '0');
     setLastVisit(previousVisit);
-    window.localStorage.setItem('wellunacare_care_feed_last_visit', String(Date.now()));
+    window.localStorage.setItem('Welluna_care_feed_last_visit', String(Date.now()));
   }, [activeProfile?.id]);
 
   useEffect(() => {
@@ -559,7 +559,7 @@ export function CareFeedPageClient() {
         </p>
         <Link
           href={profileRoutes.create}
-          className="mt-5 inline-flex rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
+          className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
         >
           Create profile
         </Link>
@@ -570,7 +570,7 @@ export function CareFeedPageClient() {
   return (
     <main className="space-y-6">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
         <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
           {feed?.title ?? 'Care Feed'}
         </h2>

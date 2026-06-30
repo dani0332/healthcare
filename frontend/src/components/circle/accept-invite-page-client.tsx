@@ -46,7 +46,7 @@ export function AcceptInvitePageClient({ token }: Props) {
   return (
     <main className="min-h-screen bg-[#F3EEE8] px-4 py-12 sm:px-6">
       <div className="mx-auto w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-8">
-        <BrandLogo ariaLabel="WellunaCare home" priority imageClassName="w-[170px]" />
+        <BrandLogo ariaLabel="Welluna home" priority imageClassName="w-[170px]" />
 
         <h1 className="mt-6 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1A2E22]">
           Care circle invitation
@@ -64,7 +64,7 @@ export function AcceptInvitePageClient({ token }: Props) {
           <div className="mt-6">
             <p className="text-sm text-[#1A2E22]">Sign in with the email address this invitation was sent to.</p>
             <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
-              Care circle invitations can only be accepted by existing WellunaCare users.
+              Care circle invitations can only be accepted by existing Welluna users.
             </p>
             <div className="mt-3">
               <Link

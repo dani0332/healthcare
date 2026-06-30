@@ -93,17 +93,18 @@ export class SymptomsService {
       throw new BadRequestException('The start date must be before the end date.');
     }
 
+    const accessibleProfile = query.profileId
+      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      : null;
+
     const builder = this.symptomRepository
       .createQueryBuilder('symptom')
       .leftJoinAndSelect('symptom.profile', 'profile')
-      .where('profile.ownerId = :ownerId', { ownerId })
+      .where(
+        accessibleProfile ? 'symptom.profileId = :profileId' : 'profile.ownerId = :ownerId',
+        accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId },
+      )
       .andWhere('symptom.deletedAt IS NULL');
-
-    if (query.profileId) {
-      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
-      builder.where('symptom.profileId = :profileId', { profileId: query.profileId });
-      builder.andWhere('symptom.deletedAt IS NULL');
-    }
 
     if (query.from) {
       builder.andWhere('symptom.occurredAt >= :from', { from: query.from });

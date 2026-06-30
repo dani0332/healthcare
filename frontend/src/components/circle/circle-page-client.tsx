@@ -152,7 +152,7 @@ export function CirclePageClient() {
         </p>
         <Link
           href={profileRoutes.create}
-          className="mt-5 inline-flex rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
+          className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
         >
           Create profile
         </Link>
@@ -163,7 +163,7 @@ export function CirclePageClient() {
   return (
     <main className="space-y-6">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
         <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
           {elderName}&apos;s Care circle
         </h2>
@@ -288,7 +288,7 @@ export function CirclePageClient() {
             <button
               type="button"
               onClick={() => setInviteOpen(true)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6a9e7a]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C]"
             >
               Invite member
             </button>
@@ -317,7 +317,7 @@ export function CirclePageClient() {
               <div>
                 <h2 id="invite-circle-title" className="font-display text-2xl text-[#1A2E22]">Enter Welluna User</h2>
                 <p className="mt-1 text-sm text-[#5C6D5F]">
-                  You can invite only people whose WellunaCare account already exists.
+                  You can invite only people whose Welluna account already exists.
                 </p>
               </div>
               <button

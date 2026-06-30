@@ -40,7 +40,7 @@ export function CookieConsentBanner() {
           <div className="min-w-0 space-y-1">
             <p className="text-sm font-bold text-[#1a2e22]">Essential cookies only</p>
             <p className="max-w-3xl text-sm leading-6 text-[#5c6d5f]">
-              WellunaCare uses strictly necessary cookies to keep your session secure and remember your preferences.
+              Welluna uses strictly necessary cookies to keep your session secure and remember your preferences.
               Read more in the{' '}
               <Link href="/privacy" className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4">
                 Privacy Policy
@@ -60,7 +60,7 @@ export function CookieConsentBanner() {
             <button
               type="button"
               onClick={() => persistChoice('accepted')}
-              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full bg-[#1a2e22] px-4 text-sm font-semibold text-white transition hover:bg-[#274131] sm:px-5"
+              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full bg-[#7BAE8A] px-4 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] sm:px-5"
             >
               Accept
             </button>

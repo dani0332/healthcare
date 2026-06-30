@@ -83,3 +83,18 @@ export function getMedicationErrorMessage(error: unknown, fallback = 'Something 
 
   return readRequestError(error, fallback);
 }
+
+export function stripMedicationSectionNumber(value: string | null | undefined) {
+  if (!value) return '';
+  return value
+    .trim()
+    .replace(/^\d+\s+[A-Z][A-Z\s&,/-]+(?=\s+[A-Z][a-z]|\s+[a-z])/g, '')
+    .replace(/^\d+\s+/g, '')
+    .replace(/\(\s*\d+(\.\d+)?\s*\)/g, '.')
+    .replace(/\d+\.\d+\s+[A-Z][a-z]+.*$/g, '')
+    .replace(/\s+\./g, '.')
+    .replace(/\.{2,}/g, '.')
+    .replace(/\.\s*\./g, '.')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}

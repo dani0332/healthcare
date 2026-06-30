@@ -2,7 +2,7 @@ import { PublicCarePageClient } from '@/components/care-feed/public-care-page-cl
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Care Page | WellunaCare',
+  title: 'Care Page | Welluna',
   robots: {
     index: false,
     follow: false,

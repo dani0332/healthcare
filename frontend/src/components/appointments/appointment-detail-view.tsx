@@ -77,7 +77,7 @@ export function AppointmentDetailView({ appointment }: Props) {
             </button>
             <Link
               href={appointmentRoutes.edit(appointment.id)}
-              className="rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
+              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
             >
               Edit appointment
             </Link>

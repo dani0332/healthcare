@@ -56,8 +56,8 @@ async function bootstrap() {
   });
 // Swagger setup
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('KinCare API')
-    .setDescription('KinCare backend API for secure healthcare coordination.')
+    .setTitle('Welluna API')
+    .setDescription('Welluna backend API for secure healthcare coordination.')
 
     .setVersion('v1')
     .addBearerAuth(

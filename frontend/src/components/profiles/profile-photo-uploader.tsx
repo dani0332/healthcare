@@ -88,7 +88,7 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl }: P
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
-            className="rounded-full bg-[#1a2e22] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#274131] disabled:opacity-60"
+            className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60"
           >
             {photoUrl ? 'Change photo' : 'Upload photo'}
           </button>

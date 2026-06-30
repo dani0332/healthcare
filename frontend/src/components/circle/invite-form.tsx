@@ -110,7 +110,7 @@ export function InviteForm({ profileId, onSuccess }: Props) {
           autoComplete="email"
         />
         <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
-          The invite can be sent only if this email already belongs to a WellunaCare account.
+          The invite can be sent only if this email already belongs to a Welluna account.
         </p>
       </div>
 
@@ -126,7 +126,7 @@ export function InviteForm({ profileId, onSuccess }: Props) {
           value={fullName}
           onChange={(event) => setFullName(event.target.value)}
           className={fieldClass}
-          placeholder="Their name as it should appear in WellunaCare"
+          placeholder="Their name as it should appear in Welluna"
           autoComplete="name"
         />
       </div>
@@ -157,7 +157,7 @@ export function InviteForm({ profileId, onSuccess }: Props) {
         <button
           type="submit"
           disabled={isLoading}
-          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6a9e7a] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           {isLoading ? (
             <span className="inline-flex items-center gap-2">

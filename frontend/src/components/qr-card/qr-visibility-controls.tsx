@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import { QR_VISIBILITY_LABELS, QR_VISIBLE_TOGGLE_FIELDS, normalizeQrVisibility } from '@/lib/qr-card';
+import { QR_VISIBILITY_LABELS, normalizeQrVisibility } from '@/lib/qr-card';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { useUpdateQrVisibilityMutation } from '@/store/api/qrApi';
 import type { QrVisibility } from '@/types/qr';
@@ -40,12 +40,31 @@ const COMBINED_FIELDS: { label: string; group: string; fields: (keyof QrVisibili
   },
 ];
 
+const VISIBLE_FIELD_ROWS = [
+  ...FIELD_GROUPS.flatMap((group) => group.fields.map((field) => ({ type: 'single' as const, field }))),
+  ...COMBINED_FIELDS.map((combined) => ({ type: 'combined' as const, fields: combined.fields })),
+];
+
+function countVisibleFieldRows(visibility: QrVisibility) {
+  return VISIBLE_FIELD_ROWS.filter((row) => {
+    if (row.type === 'single') {
+      return Boolean(visibility[row.field]);
+    }
+
+    return row.fields.some((field) => Boolean(visibility[field]));
+  }).length;
+}
+
 export function QrVisibilityControls({ profileId, initialVisibility, onVisibilityChange }: QrVisibilityControlsProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [visibility, setVisibility] = useState<QrVisibility>(() => normalizeQrVisibility(initialVisibility));
   const [updateVisibility] = useUpdateQrVisibilityMutation();
   const [isPending, startTransition] = useTransition();
   const prevProfileId = useRef(profileId);
+  const initialVisibilityFingerprint = useMemo(
+    () => JSON.stringify(normalizeQrVisibility(initialVisibility)),
+    [initialVisibility],
+  );
 
   useEffect(() => {
     if (prevProfileId.current !== profileId) {
@@ -53,10 +72,10 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
     }
 
     setVisibility(normalizeQrVisibility(initialVisibility));
-  }, [initialVisibility, profileId]);
+  }, [initialVisibilityFingerprint, profileId]);
 
-  const activeCount = QR_VISIBLE_TOGGLE_FIELDS.filter((field) => visibility[field]).length;
-  const totalCount = QR_VISIBLE_TOGGLE_FIELDS.length;
+  const activeCount = countVisibleFieldRows(visibility);
+  const totalCount = VISIBLE_FIELD_ROWS.length;
   const inactiveCount = totalCount - activeCount;
 
   function persistVisibility(nextVisibility: QrVisibility, previousVisibility: QrVisibility) {
@@ -65,8 +84,10 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
 
     startTransition(async () => {
       try {
-        await updateVisibility({ profileId, data: nextVisibility }).unwrap();
-        toast.success('Visibility updated.');
+        const savedVisibility = await updateVisibility({ profileId, data: nextVisibility }).unwrap();
+        const normalizedSavedVisibility = normalizeQrVisibility(savedVisibility);
+        setVisibility(normalizedSavedVisibility);
+        onVisibilityChange?.(normalizedSavedVisibility);
       } catch (error) {
         setVisibility(previousVisibility);
         onVisibilityChange?.(previousVisibility);

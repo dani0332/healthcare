@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
 import { TodoPriority, TodoStatus } from '../../shared/enums/domain.enums';
 
@@ -42,6 +43,7 @@ export class CreateTodoDto {
   assignedToName?: string;
 
   @ApiPropertyOptional({ format: 'uuid', description: 'Care recipient profile this task is assigned to.' })
+  @Transform(({ value }) => (value === '' || value === null ? undefined : value))
   @IsOptional()
   @IsUUID()
   assignedProfileId?: string | null;

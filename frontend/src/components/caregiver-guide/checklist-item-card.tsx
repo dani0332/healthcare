@@ -79,7 +79,7 @@ export function ChecklistItemCard({ item, initialChecked, onToggle }: Props) {
               href={featureHrefs[item.kinCareFeature]}
               className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#7BAE8A] hover:text-[#4A7A5C]"
             >
-              Do this in WellunaCare
+              Do this in Welluna
             </Link>
           ) : null}
         </div>

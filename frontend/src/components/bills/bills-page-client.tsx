@@ -116,7 +116,7 @@ export function BillsPageClient() {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1a2e22]">Create a care profile first</h2>
         <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">Bills are attached to care profiles. Create a profile first, then return here to track premiums and healthcare costs.</p>
-        <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9e7a]">
+        <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]">
           Create profile
         </Link>
       </section>
@@ -128,7 +128,7 @@ export function BillsPageClient() {
   return (
     <div className="space-y-6">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">{elderName}&apos;s Bills</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">Stay ahead of premiums, utilities, and care-related expenses in one calm place.</p>
 
@@ -142,7 +142,7 @@ export function BillsPageClient() {
                   type="button"
                   onClick={() => handleSelectProfile(profile.id)}
                   className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                    isActive ? 'border-[#7BAE8A] bg-[#EBF4EE] text-[#2d6a4f]' : 'border-[#e8e0d8] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]'
+                    isActive ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white shadow-sm' : 'border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
                   }`}
                 >
                   {profile.fullName}
@@ -158,7 +158,7 @@ export function BillsPageClient() {
           <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
           <a
             href={addBillHref}
-            className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#6a9e7a]"
+            className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]"
           >
             Add bill
           </a>

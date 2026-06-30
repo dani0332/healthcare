@@ -32,12 +32,12 @@ function buildEvent(appointment: Appointment, generatedAt: Date) {
   const description = [
     appointment.doctorName ? `Doctor: ${appointment.doctorName}` : null,
     appointment.specialty ? `Specialty: ${appointment.specialty}` : null,
-    'Created from WellunaCare. Confirm appointment details with the provider.',
+    'Created from Welluna. Confirm appointment details with the provider.',
   ].filter(Boolean).join('\n');
 
   return [
     'BEGIN:VEVENT',
-    `UID:${escapeIcsText(appointment.id)}@wellunacare`,
+    `UID:${escapeIcsText(appointment.id)}@Welluna`,
     `DTSTAMP:${formatIcsDate(generatedAt)}`,
     `DTSTART:${formatIcsDate(startsAt)}`,
     `DTEND:${formatIcsDate(endsAt)}`,
@@ -57,10 +57,10 @@ export function buildAppointmentsCalendar(appointments: Appointment[]) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//WellunaCare//Appointments//EN',
+    'PRODID:-//Welluna//Appointments//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:WellunaCare Appointments',
+    'X-WR-CALNAME:Welluna Appointments',
     ...events.flat(),
     'END:VCALENDAR',
   ];

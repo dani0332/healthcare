@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { formatDisplayDate } from '@/lib/date';
-import { formatMedicationSchedule, getMedicationErrorMessage } from '@/lib/medications';
+import { formatMedicationSchedule, getMedicationErrorMessage, stripMedicationSectionNumber } from '@/lib/medications';
 import { medicationRoutes, profileRoutes } from '@/lib/routes';
 import { buildGoodRxEstimateUrl } from '@/lib/goodrx';
 import { useDeleteMedicationMutation, useUpdateMedicationStatusMutation } from '@/store/api/medicationsApi';
@@ -26,6 +26,8 @@ export function MedicationDetailView({ medication }: Props) {
   const { data: activeMedications = [] } = useGetMedicationsQuery({ profileId: medication.profileId, isActive: true });
   const { data: profiles = [] } = useGetProfilesQuery();
   const zipCode = profiles.find((profile) => profile.id === medication.profileId)?.zipCode?.trim() || null;
+  const medicationUses = stripMedicationSectionNumber(medication.uses);
+  const medicationSideEffects = stripMedicationSectionNumber(medication.sideEffects);
 
   async function handleDeleteMedication() {
     if (!window.confirm('Delete this medication? This action cannot be undone.')) {
@@ -107,7 +109,7 @@ export function MedicationDetailView({ medication }: Props) {
             </button>
             <Link
               href={medicationRoutes.edit(medication.id)}
-              className="rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
+              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
             >
               Edit medication
             </Link>
@@ -146,12 +148,12 @@ export function MedicationDetailView({ medication }: Props) {
           <div className="mt-4 grid gap-4">
             <div className="rounded-[1.35rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Uses</p>
-              <p className="mt-2 text-sm leading-7 text-[#5c6d5f]">{medication.uses?.trim() || 'No medication purpose recorded yet.'}</p>
+              <p className="mt-2 text-sm leading-7 text-[#5c6d5f]">{medicationUses || 'No medication purpose recorded yet.'}</p>
             </div>
             <div className="rounded-[1.35rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Side effects</p>
               <p className="mt-2 text-sm leading-7 text-[#5c6d5f]">
-                {medication.sideEffects?.trim() || 'No side-effect guidance recorded yet.'}
+                {medicationSideEffects || 'No side-effect guidance recorded yet.'}
               </p>
             </div>
             <div className="rounded-[1.35rem] border border-[#efe7de] bg-[#fbf8f4] p-4">

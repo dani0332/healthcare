@@ -42,7 +42,7 @@ export function PreventiveCareBanner({ overdueCount, dueSoonCount, profileId }: 
         className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
           overdueCount > 0
             ? 'border-[#c45c4a]/30 bg-white text-[#9b4336] hover:bg-[#fdf4f2]'
-            : 'border-[#F2A97E]/50 bg-white text-[#8b4a24] hover:bg-[#FDF3EC]'
+            : 'border-[#7BAE8A]/50 bg-white text-[#4A7A5C] hover:bg-[#EBF4EE]'
         }`}
       >
         Review →

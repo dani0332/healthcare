@@ -50,7 +50,7 @@ export function PublicCarePageClient({ slug }: Props) {
   return (
     <main className="min-h-screen bg-[#F3EEE8]">
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <BrandLogo ariaLabel="WellunaCare home" priority />
+        <BrandLogo ariaLabel="Welluna home" priority />
 
         <section className="mt-6 rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Care Circle</p>
@@ -92,10 +92,10 @@ export function PublicCarePageClient({ slug }: Props) {
         </section>
 
         <section className="mt-12 border-t border-[#E8E0D8] py-8 text-center">
-          <p className="text-sm font-semibold text-[#1A2E22]">WellunaCare</p>
+          <p className="text-sm font-semibold text-[#1A2E22]">Welluna</p>
           <p className="mt-1 text-xs text-[#5C6D5F]">Care, coordinated. Family, connected.</p>
           <p className="mt-1 text-xs text-[#5C6D5F]">
-            Coordinating care for a loved one? WellunaCare is free to get started.
+            Coordinating care for a loved one? Welluna is free to get started.
           </p>
           <Link
             href="/signup"

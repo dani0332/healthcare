@@ -52,7 +52,7 @@ export function QrCardContent({ elderName, qrUrl, lastUpdated }: QrCardContentPr
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#6a9e7a]"
+          className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]"
         >
           Print QR card
         </button>

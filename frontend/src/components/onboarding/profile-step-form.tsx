@@ -125,7 +125,7 @@ export function ProfileStepForm() {
       step={isSelf ? 4 : 3}
       title={isSelf ? 'Create your health profile' : "What is the name of the person you're caring for?"}
       description={isSelf
-        ? 'Start with the basics so WellunaCare can anchor medications, reminders, and doctor information to the right person.'
+        ? 'Start with the basics so Welluna can anchor medications, reminders, and doctor information to the right person.'
         : 'Enter their name so their care information is saved under the correct profile and shown on your dashboard.'}
       footer={
         <div className="space-y-3">

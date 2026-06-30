@@ -49,15 +49,17 @@ export class CheckinsService {
   ) {}
 
   async listCheckins(ownerId: string, query: ListCheckinsQueryDto, context: CheckinAuditContext) {
+    const accessibleProfile = query.profileId
+      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      : null;
+
     const builder = this.checkinRepository
       .createQueryBuilder('checkin')
       .leftJoinAndSelect('checkin.profile', 'profile')
-      .where('profile.ownerId = :ownerId', { ownerId });
-
-    if (query.profileId) {
-      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
-      builder.where('checkin.profileId = :profileId', { profileId: query.profileId });
-    }
+      .where(
+        accessibleProfile ? 'checkin.profileId = :profileId' : 'profile.ownerId = :ownerId',
+        accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId },
+      );
 
     if (query.from) {
       builder.andWhere('checkin.checkinDate >= :from', { from: query.from.slice(0, 10) });

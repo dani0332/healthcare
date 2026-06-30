@@ -64,7 +64,7 @@ export function SettingsOverview() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `wellunacare-data-${new Date().toISOString().slice(0, 10)}.json`;
+      link.download = `Welluna-data-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -79,7 +79,7 @@ export function SettingsOverview() {
     <main className="-mx-4 -my-6 min-h-full bg-[#F3EEE8] px-4 pb-12 pt-6 sm:-mx-6 sm:px-6 sm:pb-16 sm:pt-8 lg:-mx-6">
       <div className="mx-auto w-full max-w-none">
         <div className="mb-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
           <h1 className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">Settings</h1>
           <p className="mt-1 text-sm text-[#5C6D5F]">Manage your account, security, and notification preferences.</p>
           <Link href="/pricing" className="mt-2 inline-flex text-sm text-[#7BAE8A] underline underline-offset-2 hover:text-[#4A7A5C]">View all plans →</Link>

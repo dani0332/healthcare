@@ -57,7 +57,7 @@ export const CAREGIVER_GUIDE_CHECKLIST_CATEGORIES: CaregiverGuideChecklistCatego
         title: 'Organize Financial Accounts and Documents',
         explanation: 'Create a master list of all bank accounts, investment accounts, insurance policies, debts, and income sources with account numbers and contact information.',
         whyItMatters: 'Not knowing where accounts are can delay access to funds needed for care. This list also helps if you ever need to apply for Medicaid.',
-        proTip: 'Store this document securely in WellunaCare\'s document vault or encrypted digital storage. Never email it.',
+        proTip: 'Store this document securely in Welluna\'s document vault or encrypted digital storage. Never email it.',
         kinCareFeature: 'documents',
       },
       {
@@ -86,7 +86,7 @@ export const CAREGIVER_GUIDE_CHECKLIST_CATEGORIES: CaregiverGuideChecklistCatego
         title: 'Build and Maintain a Complete Medication List',
         explanation: 'Document every medication including dosage, frequency, prescribing doctor, and pharmacy. Review and update it at every appointment.',
         whyItMatters: 'Medication errors are one of the leading causes of preventable harm in elderly patients. ER doctors rely on this list when your loved one cannot communicate.',
-        proTip: 'Use WellunaCare\'s medication tracker to keep this current and accessible. The emergency QR card makes this available to first responders instantly.',
+        proTip: 'Use Welluna\'s medication tracker to keep this current and accessible. The emergency QR card makes this available to first responders instantly.',
         kinCareFeature: 'medications',
       },
       {
@@ -163,7 +163,7 @@ export const CAREGIVER_GUIDE_CHECKLIST_CATEGORIES: CaregiverGuideChecklistCatego
         title: 'Create and Post an Emergency Contacts List',
         explanation: 'Print a clearly readable list of emergency contacts and post it in a visible location — typically on the refrigerator or near the front door.',
         whyItMatters: 'First responders look for this list. So do neighbors or home health aides if something happens when you are not present.',
-        proTip: 'Use WellunaCare\'s emergency QR card as the digital complement — first responders can scan it for medical information immediately.',
+        proTip: 'Use Welluna\'s emergency QR card as the digital complement — first responders can scan it for medical information immediately.',
         kinCareFeature: 'qr-card',
       },
       {
@@ -185,7 +185,7 @@ export const CAREGIVER_GUIDE_CHECKLIST_CATEGORIES: CaregiverGuideChecklistCatego
         title: 'Align Family Members on Roles Early',
         explanation: 'Hold a family meeting to clearly assign responsibilities: who manages medical appointments, who handles finances, who provides day-to-day support.',
         whyItMatters: 'Written role clarity prevents conflict at the worst possible time.',
-        proTip: 'Use WellunaCare\'s Care Circle to formalize roles digitally. This gives everyone visibility without requiring constant group texts.',
+        proTip: 'Use Welluna\'s Care Circle to formalize roles digitally. This gives everyone visibility without requiring constant group texts.',
         kinCareFeature: 'circle',
       },
       {
@@ -193,7 +193,7 @@ export const CAREGIVER_GUIDE_CHECKLIST_CATEGORIES: CaregiverGuideChecklistCatego
         title: 'Create a Basic Care Plan Document',
         explanation: 'Document the current care situation: diagnosis summary, daily routine, dietary restrictions, mobility limitations, and preferences.',
         whyItMatters: 'When a new home health aide, neighbor, or family member steps in, they need a fast orientation. This document is that orientation.',
-        proTip: 'Store this in WellunaCare\'s document vault and keep it updated after major medical changes.',
+        proTip: 'Store this in Welluna\'s document vault and keep it updated after major medical changes.',
         kinCareFeature: 'documents',
       },
       {

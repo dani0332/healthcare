@@ -51,10 +51,7 @@ export const qrApi = createApi({
         },
       }),
       transformResponse: (response: QrVisibility) => normalizeQrVisibility(response),
-      invalidatesTags: (_result, _error, arg) => [
-        { type: 'QrCard', id: arg.profileId },
-        { type: 'QrCard', id: `${arg.profileId}:visibility` },
-      ],
+      invalidatesTags: (_result, _error, arg) => [{ type: 'QrCard', id: `${arg.profileId}:visibility` }],
     }),
     updateQrSettings: builder.mutation<QrEmergencyPreferences, { profileId: string; data: QrEmergencyPreferences }>({
       query: ({ profileId, data }) => ({

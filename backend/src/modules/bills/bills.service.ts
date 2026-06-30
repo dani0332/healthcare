@@ -126,17 +126,18 @@ export class BillsService {
   ) {}
 
   async listBills(ownerId: string, query: ListBillsQueryDto, context: BillAuditContext) {
+    const accessibleProfile = query.profileId
+      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      : null;
+
     const builder = this.billRepository
       .createQueryBuilder('bill')
       .leftJoin('bill.profile', 'profile')
-      .where('profile.ownerId = :ownerId', { ownerId })
+      .where(
+        accessibleProfile ? 'bill.profileId = :profileId' : 'profile.ownerId = :ownerId',
+        accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId },
+      )
       .andWhere('bill.deletedAt IS NULL');
-
-    if (query.profileId) {
-      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
-      builder.where('bill.profileId = :profileId', { profileId: query.profileId });
-      builder.andWhere('bill.deletedAt IS NULL');
-    }
 
     const bills = await builder
       .orderBy('bill.dueDate', 'ASC')

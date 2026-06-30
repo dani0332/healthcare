@@ -62,7 +62,7 @@ export default function TodosPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl pb-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
       <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">To-Dos</h1>
       <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Coordinate tasks across your care circle.</p>
 
@@ -73,13 +73,13 @@ export default function TodosPage() {
               key={option.value}
               type="button"
               onClick={() => setFilter(option.value)}
-              className={`rounded-full border px-5 py-2 text-sm font-semibold transition ${filter === option.value ? 'border-[#1A2E22] bg-[#1A2E22] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-white/70'}`}
+              className={`rounded-full border px-5 py-2 text-sm font-semibold transition ${filter === option.value ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white shadow-sm' : 'border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'}`}
             >
               {option.label}
             </button>
           ))}
         </div>
-        <Link href={todoRoutes.create} className="rounded-2xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#6a9e7a]">
+        <Link href={todoRoutes.create} className="rounded-2xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">
           + Add task
         </Link>
       </div>
@@ -108,7 +108,7 @@ export default function TodosPage() {
         ) : (
           <div className="flex min-h-[200px] flex-col items-center justify-center text-center">
             <p className="text-base text-[#5C6D5F]">No tasks yet.</p>
-            <Link href={todoRoutes.create} className="mt-6 rounded-2xl bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white">
+            <Link href={todoRoutes.create} className="mt-6 rounded-2xl bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white hover:bg-[#4A7A5C]">
               Add first task
             </Link>
           </div>
