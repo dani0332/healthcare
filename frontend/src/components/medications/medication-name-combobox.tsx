@@ -16,13 +16,20 @@ export function MedicationNameCombobox({ id, value, onChange, onSelected, disabl
   const generatedId = useId();
   const listboxId = `${generatedId}-medication-suggestions`;
   const [debouncedValue, setDebouncedValue] = useState('');
-  const [selectedValue, setSelectedValue] = useState('');
+  const [selectedValue, setSelectedValue] = useState(value.trim());
   const [open, setOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedValue(value.trim()), 300);
     return () => window.clearTimeout(timer);
+  }, [value]);
+
+  useEffect(() => {
+    if (!value.trim()) {
+      setSelectedValue('');
+      setOpen(false);
+    }
   }, [value]);
 
   const search = useSearchMedicationNamesQuery(debouncedValue, {

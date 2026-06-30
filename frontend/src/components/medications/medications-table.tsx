@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { formatMedicationSchedule, formatRefillStatus, getMedicationErrorMessage } from '@/lib/medications';
+import { calculateDaysToRefill, formatMedicationSchedule, formatRefillStatus, getMedicationErrorMessage, getMedicationRefillTone, getRefillToneClasses } from '@/lib/medications';
 import { medicationRoutes } from '@/lib/routes';
 import { useDeleteMedicationMutation, useUpdateMedicationStatusMutation } from '@/store/api/medicationsApi';
 import type { Medication } from '@/types/medications';
@@ -71,13 +71,37 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
             <tr><th className="px-5 py-3">Medication</th><th className="px-4 py-3">Dose / frequency</th><th className="px-4 py-3">Prescriber</th><th className="px-4 py-3">Pharmacy</th><th className="px-4 py-3">Refill</th><th className="px-4 py-3">Local price</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Actions</th></tr>
           </thead>
           <tbody className="divide-y divide-[#E8E0D8]">
-            {rows.map((medication) => (
-              <tr key={medication.id} className="align-top hover:bg-[#FDF8F4]">
+            {rows.map((medication) => {
+              const refillTone = getMedicationRefillTone(calculateDaysToRefill(medication.refillDate));
+              const refillOverdue = medication.isActive && refillTone === 'overdue';
+
+              return (
+              <tr key={medication.id} className={`align-top hover:bg-[#FDF8F4] ${refillOverdue ? 'bg-[#fff7f5]' : ''}`}>
                 <td className="px-5 py-4"><Link href={medicationRoutes.detail(medication.id)} className="font-semibold text-[#1A2E22] hover:underline">{medication.name}</Link>{medication.needsReview ? <span className="ml-2 rounded-full bg-[#FDF0E8] px-2 py-0.5 text-[11px] font-semibold text-[#8B4A24]">Needs review</span> : null}</td>
                 <td className="px-4 py-4 text-[#5C6D5F]">{formatMedicationSchedule(medication)}</td>
                 <td className="px-4 py-4 text-[#5C6D5F]">{medication.prescribingDoctor || '-'}</td>
                 <td className="px-4 py-4 text-[#5C6D5F]">{medication.pharmacy || '-'}</td>
-                <td className="px-4 py-4 text-[#5C6D5F]">{formatRefillStatus(medication.refillDate)}{medication.refillsRemaining != null ? <span className="block text-xs text-[#8A9A8D]">{medication.refillsRemaining} remaining</span> : null}</td>
+                <td className="px-4 py-4 text-[#5C6D5F]">
+                  {refillOverdue ? (
+                    <div className="inline-flex max-w-[180px] flex-col rounded-xl border border-[#E6B8AF] bg-[#FFF7F5] px-3 py-2 shadow-[0_8px_18px_rgba(155,67,54,0.08)]">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9B4336]">
+                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#C45C4A] text-[10px] leading-none text-white" aria-hidden>
+                          !
+                        </span>
+                        Past due refill
+                      </span>
+                      <span className="mt-1 text-xs font-semibold text-[#7A3D32]">{formatRefillStatus(medication.refillDate)}</span>
+                      {medication.refillsRemaining != null ? <span className="mt-1 text-xs text-[#7D8F83]">{medication.refillsRemaining} remaining</span> : null}
+                    </div>
+                  ) : (
+                    <>
+                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getRefillToneClasses(refillTone)}`}>
+                        {formatRefillStatus(medication.refillDate)}
+                      </span>
+                      {medication.refillsRemaining != null ? <span className="mt-1 block text-xs text-[#8A9A8D]">{medication.refillsRemaining} remaining</span> : null}
+                    </>
+                  )}
+                </td>
                 <td className="px-4 py-4">
                   {zipCode ? (
                     <a href={buildGoodRxEstimateUrl(medication.name, zipCode)} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#45785A] underline underline-offset-2 hover:text-[#1A2E22]">View GoodRx estimate<span className="mt-0.5 block text-xs font-normal text-[#8A9A8D]">ZIP {zipCode}</span></a>
@@ -111,7 +135,8 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
                 <td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${medication.isActive ? 'bg-[#EBF4EE] text-[#4A7A5C]' : 'bg-[#F1EFE9] text-[#6E6256]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
                 <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${medication.name}`} items={canEdit ? [{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }, { label: 'Edit', href: medicationRoutes.edit(medication.id) }, { label: medication.isActive ? 'Deactivate' : 'Activate', onSelect: () => toggle(medication), disabled: statusState.isLoading }, { label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }] : [{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }]} /></td>
               </tr>
-            ))}
+            );
+            })}
           </tbody>
         </table>
       </div>

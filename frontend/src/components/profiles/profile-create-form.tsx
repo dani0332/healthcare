@@ -45,8 +45,8 @@ export function ProfileCreateForm() {
   const router = useRouter();
   const [createProfile, { isLoading }] = useCreateProfileMutation();
   const [fullName, setFullName] = useState('');
-  const [isSelf, setIsSelf] = useState(false);
-  const [relationship, setRelationship] = useState<CareProfileRelationship>('other');
+  const [isSelf, setIsSelf] = useState(true);
+  const [relationship, setRelationship] = useState<CareProfileRelationship>('self');
   const [gender, setGender] = useState<CareProfileGender>('prefer_not_to_say');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [bloodType, setBloodType] = useState<BloodType>('unknown');
@@ -145,20 +145,32 @@ export function ProfileCreateForm() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Is this profile for you?</p>
-            <button
-              type="button"
-              onClick={() => {
-                setIsSelf((current) => !current);
-                setRelationship((current) => (current === 'self' ? 'other' : 'self'));
-              }}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                isSelf
-                  ? 'bg-[#7BAE8A] text-white'
-                  : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
-              }`}
-            >
-              {isSelf ? 'Yes, this is me' : 'No, this is someone I care for'}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSelf(true);
+                  setRelationship('self');
+                }}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  isSelf ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                }`}
+              >
+                Yes
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSelf(false);
+                  setRelationship('other');
+                }}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  !isSelf ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                }`}
+              >
+                No, this is someone I care for
+              </button>
+            </div>
           </div>
 
           <div>
@@ -268,7 +280,7 @@ export function ProfileCreateForm() {
                   onClick={() => setCareSituation(option.value)}
                   className={`rounded-2xl border px-4 py-3 text-left text-sm transition ${
                     selected
-                      ? 'border-[#7BAE8A] bg-[#EBF4EE] text-[#1A2E22]'
+                      ? 'border-[#7BAE8A] bg-[#7BAE8A] font-semibold text-white'
                       : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'
                   }`}
                 >
@@ -298,7 +310,7 @@ export function ProfileCreateForm() {
           values={allergies}
           onChange={setAllergies}
           placeholder="e.g. Penicillin"
-          accentClassName="bg-[#F2A97E]"
+          accentClassName="bg-[#7BAE8A]"
         />
 
         <div>

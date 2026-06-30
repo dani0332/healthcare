@@ -38,21 +38,22 @@ import { HeaderSearchToggle } from '@/components/search/search-bar';
 import { HeaderProfileDropdown } from './header-profile-dropdown';
 
 const navItems: NavItem[] = [
-  { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview', section: 'Care' },
-  { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning', section: 'Care' },
-  { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes', section: 'Care' },
-  { href: todoRoutes.list, label: 'To-Dos', hint: 'To-dos, ownership, and follow-up', section: 'Care' },
-  { href: vitalRoutes.list, label: 'Health Vitals', hint: 'Trends, readings, and recent entries', section: 'Care' },
-  { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads', section: 'Care' },
-  { href: profileRoutes.list, label: 'Profiles', hint: 'People, health details, and photos', section: 'Care' },
-  { href: caregiverGuideRoutes.list, label: 'Caregiver Guide', hint: 'Caregiver checklist and resources', section: 'Care' },
-  { href: checkinRoutes.list, label: 'Daily Check-in', hint: 'Mood, sleep, appetite, and medication notes', section: 'Wellness' },
-  { href: preventiveCareRoutes.list, label: 'Preventive Care', hint: 'Screenings and due reminders', section: 'Wellness' },
-  { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Wellness' },
-  { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Shared updates, notes, and replies', section: 'Wellness' },
-  { href: circleRoutes.list, label: 'Care Circle', hint: 'Invites, shared access, and roles', section: 'Manage' },
-  { href: contactRoutes.list, label: 'Contacts', hint: 'Providers, legal contacts, and helpers', section: 'Manage' },
-  { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses', section: 'Manage' },
+  { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview', section: 'Daily care' },
+  { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning', section: 'Daily care' },
+  { href: vitalRoutes.list, label: 'Health Vitals', hint: 'Trends, readings, and recent entries', section: 'Daily care' },
+  { href: checkinRoutes.list, label: 'Daily Check-in', hint: 'Mood, sleep, appetite, and medication notes', section: 'Daily care' },
+  { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Daily care' },
+  { href: todoRoutes.list, label: 'To-Dos', hint: 'To-dos, ownership, and follow-up', section: 'Daily care' },
+  { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes', section: 'Planning & records' },
+  { href: preventiveCareRoutes.list, label: 'Preventive Care', hint: 'Screenings and due reminders', section: 'Planning & records' },
+  { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads', section: 'Planning & records' },
+  { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses', section: 'Planning & records' },
+  { href: caregiverGuideRoutes.list, label: 'Caregiver Guide', hint: 'Caregiver checklist and resources', section: 'Planning & records' },
+  { href: profileRoutes.list, label: 'Profiles', hint: 'People, health details, and photos', section: 'People' },
+  { href: circleRoutes.list, label: 'Care Circle', hint: 'Invites, shared access, and roles', section: 'People' },
+  { href: contactRoutes.list, label: 'Contacts', hint: 'Providers, legal contacts, and helpers', section: 'People' },
+  { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Shared updates, notes, and replies', section: 'People' },
+  { href: authRoutes.settings, label: 'Settings', hint: 'Account, notifications, and preferences', section: 'Settings' },
 ];
 
 export function ProtectedShell({ children, hideNavigation = false }: ProtectedShellProps) {
@@ -204,7 +205,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
           <div className="mt-6 pb-6">
             <SidebarNav
               items={user?.isAdmin
-                ? [...navItems, { href: '/admin/dashboard', label: 'Admin', hint: 'Administration dashboard', section: 'Manage' }]
+                ? [...navItems, { href: '/admin/dashboard', label: 'Admin', hint: 'Administration dashboard', section: 'Settings' }]
                 : navItems}
             />
           </div>
@@ -231,7 +232,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
               </div>
             ) : (
               <div className="grid grid-cols-[auto_1fr_auto] items-center gap-4">
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-center gap-2">
                   {!hideNavigation ? (
                     <button
                       type="button"
@@ -248,7 +249,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                   <HeaderProfileDropdown />
                   <Link
                     href={profileRoutes.create}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#4A7A5C] transition hover:border-[#7BAE8A]/60 hover:bg-[#EBF4EE]"
+                    className="hidden h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#4A7A5C] transition hover:border-[#7BAE8A]/60 hover:bg-[#EBF4EE] sm:inline-flex"
                     aria-label="Add new profile"
                     title="Add new profile"
                   >
@@ -286,21 +287,6 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                       <path d="M8 8h3v3H8zM13 8h3M13 12h3M8 16h8" />
                     </svg>
                     Emergency Card
-                  </Link>
-                  <Link
-                    href={authRoutes.settings}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#4A7A5C] transition hover:border-[#7BAE8A]/60 hover:bg-[#EBF4EE]"
-                    aria-label="Open settings"
-                    title="Settings"
-                  >
-                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .98l-.03.08A2 2 0 0 1 12.1 22h-.2a2 2 0 0 1-1.87-1.54l-.03-.08a1.7 1.7 0 0 0-1-.98 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.98-1l-.08-.03A2 2 0 0 1 2 12.1v-.2a2 2 0 0 1 1.54-1.87l.08-.03a1.7 1.7 0 0 0 .98-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.98l.03-.08A2 2 0 0 1 11.9 2h.2a2 2 0 0 1 1.87 1.54l.03.08a1.7 1.7 0 0 0 1 .98 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.2.43.55.78.98 1l.08.03A2 2 0 0 1 22 11.9v.2a2 2 0 0 1-1.54 1.87l-.08.03a1.7 1.7 0 0 0-.98 1Z"
-                      />
-                    </svg>
                   </Link>
                   <button
                     type="button"
@@ -349,7 +335,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
       {!hideNavigation ? (
         <MobileNav
           items={user?.isAdmin
-            ? [...navItems, { href: '/admin/dashboard', label: 'Admin', hint: 'Administration dashboard', section: 'Manage' }]
+            ? [...navItems, { href: '/admin/dashboard', label: 'Admin', hint: 'Administration dashboard', section: 'Settings' }]
             : navItems}
           open={mobileMenuOpen}
           onClose={() => setMobileMenuOpen(false)}

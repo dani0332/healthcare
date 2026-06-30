@@ -41,6 +41,8 @@ type ParsedSender = {
 const PLACEHOLDER_SENDGRID_KEY_PREFIX = 'YOUR_';
 const PLACEHOLDER_SENDGRID_FROM = 'Welluna <verified-sender@yourdomain.com>';
 const SENDGRID_MAIL_SEND_URL = 'https://api.sendgrid.com/v3/mail/send';
+const WELLUNA_FROM_ADDRESS = 'Welluna <noreply@getwelluna.com>';
+const WELLUNA_BRAND_NAME = 'Welluna';
 
 @Injectable()
 export class EmailService {
@@ -53,8 +55,8 @@ export class EmailService {
 
   private getFromAddress() {
     const candidate = this.hasRealSendgridKey()
-      ? this.env.sendgridFromEmail || this.env.mailFrom || ''
-      : this.env.mailFrom || this.env.sendgridFromEmail || '';
+      ? WELLUNA_FROM_ADDRESS
+      : this.env.mailFrom || this.env.sendgridFromEmail || WELLUNA_FROM_ADDRESS;
 
     if (!candidate) {
       return null;
@@ -195,7 +197,7 @@ export class EmailService {
       name,
       link,
       verificationCode,
-      subject: `${this.env.appName} - Login verification code`,
+      subject: `${WELLUNA_BRAND_NAME} - Login verification code`,
       heading: 'Confirm this sign-in',
       intro: `Hi${name ? ` ${name}` : ''}, enter the code below to finish signing in to your account.`,
       actionText: 'Open sign-in verification',

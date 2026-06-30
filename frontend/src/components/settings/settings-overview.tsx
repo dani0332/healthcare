@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { SubscriptionSection } from '@/components/subscription/subscription-section';
+import { escapePrintableHtml, openPrintablePdf } from '@/lib/pdf-export';
 import { authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
 import { useDeleteProfileMutation, useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useExportMyDataMutation, useUpdateMeMutation, useUpdateUserPreferencesMutation } from '@/store/api/usersApi';
@@ -60,16 +61,18 @@ export function SettingsOverview() {
   async function handleDataExport() {
     try {
       const data = await exportMyData().unwrap();
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Welluna-data-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-      toast.success('Your data export has been downloaded.');
+      const generatedAt = new Date().toLocaleString();
+      const opened = openPrintablePdf({
+        title: 'Welluna data export',
+        heading: 'Welluna data export',
+        meta: `Generated ${generatedAt}`,
+        bodyHtml: `<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 Consolas,Monaco,monospace;border:1px solid #e8e0d8;background:#fbf8f4;padding:14px;">${escapePrintableHtml(JSON.stringify(data, null, 2))}</pre>`,
+      });
+      if (!opened) {
+        throw new Error('Please allow pop-ups for this site to export your data PDF.');
+      }
+
+      toast.success('Your data export PDF is ready.');
     } catch {
       toast.error('Could not export your data. Please try again.');
     }
@@ -115,7 +118,7 @@ export function SettingsOverview() {
 
           <section className={cardClass}>
             <p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Export Data</p>
-            <p className="mb-4 text-sm text-[#5C6D5F]">Download a complete machine-readable copy of your account and owned care-profile data. Passwords, authentication secrets, session tokens, and invitation tokens are never included.</p>
+            <p className="mb-4 text-sm text-[#5C6D5F]">Export a PDF copy of your account and owned care-profile data. Passwords, authentication secrets, session tokens, and invitation tokens are never included.</p>
             <div className="flex flex-wrap gap-3">
               <button type="button" disabled={exportState.isLoading} onClick={() => void handleDataExport()} className="inline-flex items-center gap-2 rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60">{exportState.isLoading ? 'Preparing export...' : 'Export Data'}</button>
               <Link href={reportRoutes.list} className="inline-flex items-center gap-2 rounded-2xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]">Open printable health report</Link>

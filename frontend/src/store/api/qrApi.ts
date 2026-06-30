@@ -3,6 +3,26 @@ import { axiosBaseQuery } from './axios-base-query';
 import { normalizeQrVisibility } from '@/lib/qr-card';
 import type { QrCardRecord, QrEmergencyPreferences, QrTokenResponse, QrVisibility } from '@/types/qr';
 
+function buildQrVisibilityPayload(data: Partial<QrVisibility>) {
+  return Object.fromEntries(
+    Object.entries({
+      showAge: data.show_age,
+      showDateOfBirth: data.show_date_of_birth,
+      showBloodType: data.show_blood_type,
+      showMedicalConditions: data.show_medical_conditions,
+      showAllergies: data.show_allergies,
+      showMedications: data.show_medications,
+      showPrescribingDoctors: data.show_prescribing_doctors,
+      showPharmacy: data.show_pharmacy,
+      showEmergencyContactName: data.show_emergency_contact_name,
+      showEmergencyContactPhone: data.show_emergency_contact_phone,
+      showPrimaryCareDoctor: data.show_primary_care_doctor,
+      showInsurance: data.show_insurance,
+      showPinnedNotes: data.show_pinned_notes,
+    }).filter(([, value]) => value !== undefined),
+  );
+}
+
 export const qrApi = createApi({
   reducerPath: 'qrApi',
   baseQuery: axiosBaseQuery(),
@@ -31,24 +51,7 @@ export const qrApi = createApi({
       query: ({ profileId, data }) => ({
         url: `/qr/${encodeURIComponent(profileId)}/visibility`,
         method: 'PATCH',
-        data: {
-          showAge: data.show_age,
-          showDateOfBirth: data.show_date_of_birth,
-          showBloodType: data.show_blood_type,
-          showMedicalConditions: data.show_medical_conditions,
-          showAllergies: data.show_allergies,
-          showMedications: data.show_medications,
-          showPrescribingDoctors: data.show_prescribing_doctors,
-          showPharmacy: data.show_pharmacy,
-          showEmergencyContactName: data.show_emergency_contact_name,
-          showEmergencyContactPhone: data.show_emergency_contact_phone,
-          showPrimaryCareDoctor: data.show_primary_care_doctor,
-          showInsurance: data.show_insurance,
-          showPinnedNotes: data.show_pinned_notes,
-          showPreferredHospital: data.show_preferred_hospital,
-          showPreferredLanguage: data.show_preferred_language,
-          showAdditionalEmergencyContacts: data.show_additional_emergency_contacts,
-        },
+        data: buildQrVisibilityPayload(data),
       }),
       transformResponse: (response: QrVisibility) => normalizeQrVisibility(response),
       invalidatesTags: (_result, _error, arg) => [{ type: 'QrCard', id: `${arg.profileId}:visibility` }],

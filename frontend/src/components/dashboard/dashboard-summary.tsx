@@ -378,7 +378,7 @@ export function DashboardSummary() {
               {firstName(caregiverName)}.
             </h2>
             <div className="mt-[10px] flex flex-wrap items-center gap-[10px]">
-              <span className="text-[11px] text-white/45">HIPAA secure - Encrypted</span>
+              <span className="text-[11px] text-white/45">HIPAA-aligned - Encrypted</span>
               {!activeProfile.isSelf ? (
                 <>
                   <span className="h-[3px] w-[3px] rounded-full bg-white/20" aria-hidden />

@@ -297,6 +297,11 @@ export class MedicationsService {
         throw new BadRequestException('Please enter a medication name.');
       }
       medication.name = name;
+      const details = await this.getMedicationDetails(name);
+      if (details) {
+        medication.uses = normalizeText(details.uses);
+        medication.sideEffects = normalizeText(details.sideEffects);
+      }
     }
 
     if (dto.dosage !== undefined) {
@@ -321,14 +326,6 @@ export class MedicationsService {
 
     if (dto.refillsRemaining !== undefined) {
       medication.refillsRemaining = dto.refillsRemaining;
-    }
-
-    if (dto.uses !== undefined) {
-      medication.uses = normalizeText(dto.uses);
-    }
-
-    if (dto.sideEffects !== undefined) {
-      medication.sideEffects = normalizeText(dto.sideEffects);
     }
 
     if (dto.notes !== undefined) {

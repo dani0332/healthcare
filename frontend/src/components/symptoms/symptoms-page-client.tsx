@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { EmptySymptoms } from '@/components/empty-states/empty-symptoms';
 import { getApiErrorMessage } from '@/lib/api-client';
+import { escapePrintableHtml, openPrintablePdf } from '@/lib/pdf-export';
 import { authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
 import { useAppSelector } from '@/store/hooks';
 import { useDeleteSymptomMutation, useGetSymptomsQuery, useLazyGetSymptomPhotoUrlQuery } from '@/store/api/symptomsApi';
@@ -60,52 +61,21 @@ function severityStyle(severity: number | null) {
   return { backgroundColor: `hsl(${hue}, 55%, 42%)` };
 }
 
-function escapeReportValue(value: string | number | null | undefined) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 function downloadSymptomReport(profileName: string, rows: SymptomEntry[]) {
   const body = rows
     .map(
       (row) =>
-        `<tr><td>${escapeReportValue(formatWhen(row.occurredAt))}</td><td>${escapeReportValue(row.symptom)}</td><td>${escapeReportValue(row.severity)}</td><td>${escapeReportValue(row.duration)}</td><td>${escapeReportValue(row.notes)}</td></tr>`,
+        `<tr><td>${escapePrintableHtml(formatWhen(row.occurredAt))}</td><td>${escapePrintableHtml(row.symptom)}</td><td>${escapePrintableHtml(row.severity)}</td><td>${escapePrintableHtml(row.duration)}</td><td>${escapePrintableHtml(row.notes)}</td></tr>`,
     )
     .join('');
 
   const generatedAt = new Date().toLocaleString();
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Symptom report</title><style>
-    body{font-family:system-ui,sans-serif;padding:24px;color:#1a2e22;}
-    h1{margin:0 0 6px;font-size:24px;}
-    p{color:#5c6d5f;}
-    table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;}
-    th,td{border:1px solid #e8e0d8;padding:8px;text-align:left;}
-    th{background:#f3eee8;}
-  </style></head><body>
-  <h1>${escapeReportValue(profileName)} - symptom journal</h1>
-  <p>Generated ${escapeReportValue(generatedAt)}</p>
-  <p>For reference only. Consult your doctor for medical advice.</p>
-  <table><thead><tr><th>When</th><th>Symptom</th><th>Severity</th><th>Duration</th><th>Notes</th></tr></thead><tbody>${body}</tbody></table>
-  </body></html>`;
-
-  const safeName = profileName
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'profile';
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${safeName}-symptom-doctor-report-${new Date().toISOString().slice(0, 10)}.html`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  openPrintablePdf({
+    title: 'Symptom doctor visit report',
+    heading: `${profileName} - symptom journal`,
+    meta: `Generated ${generatedAt}`,
+    bodyHtml: `<p class="notice">For reference only. Consult your doctor for medical advice.</p><table><thead><tr><th>When</th><th>Symptom</th><th>Severity</th><th>Duration</th><th>Notes</th></tr></thead><tbody>${body}</tbody></table>`,
+  });
 }
 
 export function SymptomsPageClient() {
@@ -274,7 +244,7 @@ export function SymptomsPageClient() {
             disabled={flatRows.length === 0}
             className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-50"
           >
-            Download doctor visit report
+            Export doctor visit PDF
           </button>
         </div>
 

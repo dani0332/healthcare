@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { getMedicationErrorMessage, medicationFrequencyOptions, stripMedicationSectionNumber } from '@/lib/medications';
@@ -12,6 +12,8 @@ import type { Medication } from '@/types/medications';
 
 const fieldClass =
   'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+const readOnlyFieldClass =
+  'w-full rounded-lg border border-[#D7E5DA] bg-[#F6FAF7] px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none';
 
 type MedicationFormMode = 'create' | 'edit';
 
@@ -69,6 +71,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
   const [updateMedication, updateState] = useUpdateMedicationMutation();
   const [getMedicationDetails, medicationDetailsState] = useLazyGetMedicationDetailsQuery();
   const [state, setState] = useState<MedicationEditorState>(() => buildInitialState(medication));
+  const lastDetailsLookupRef = useRef('');
 
   const busy = createState.isLoading || updateState.isLoading;
   const initialSnapshot = useMemo(() => JSON.stringify(buildInitialState(medication)), [medication]);
@@ -115,6 +118,32 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
     }
   }, [medication]);
 
+  useEffect(() => {
+    const name = state.name.trim();
+    if (name.length < 2 || lastDetailsLookupRef.current === name) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      lastDetailsLookupRef.current = name;
+      void getMedicationDetails(name)
+        .unwrap()
+        .then((details) => {
+          if (!details) return;
+          setState((current) => current.name.trim() === name ? {
+            ...current,
+            uses: stripMedicationSectionNumber(details.uses),
+            sideEffects: stripMedicationSectionNumber(details.sideEffects),
+          } : current);
+        })
+        .catch(() => {
+          // OpenFDA enrichment is optional; these read-only fields remain blank if unavailable.
+        });
+    }, 650);
+
+    return () => window.clearTimeout(timer);
+  }, [getMedicationDetails, state.name]);
+
   function setField<K extends keyof MedicationEditorState>(key: K, value: MedicationEditorState[K]) {
     setState((current) => ({ ...current, [key]: value }));
   }
@@ -145,16 +174,20 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
       pharmacy: state.pharmacy.trim() || undefined,
       refillDate: state.refillDate.trim() || undefined,
       refillsRemaining,
-      uses: state.uses.trim() || undefined,
-      sideEffects: state.sideEffects.trim() || undefined,
       notes: state.notes.trim() || undefined,
       isActive: state.isActive,
       needsReview: state.needsReview,
     };
 
+    const createPayload = {
+      ...payload,
+      uses: state.uses.trim() || undefined,
+      sideEffects: state.sideEffects.trim() || undefined,
+    };
+
     try {
       if (mode === 'create') {
-        const created = await createMedication(payload).unwrap();
+        const created = await createMedication(createPayload).unwrap();
         toast.success('Medication saved.');
         router.push(medicationRoutes.detail(created.id));
         return;
@@ -178,6 +211,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
   }
 
   async function handleMedicationSelected(name: string) {
+    lastDetailsLookupRef.current = name;
     setState((current) => ({ ...current, name, uses: '', sideEffects: '' }));
     try {
       const details = await getMedicationDetails(name).unwrap();
@@ -188,7 +222,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
         sideEffects: stripMedicationSectionNumber(details.sideEffects),
       } : current);
     } catch {
-      // OpenFDA enrichment is optional; users can enter these fields manually.
+      // OpenFDA enrichment is optional; these read-only fields remain blank if unavailable.
     }
   }
 
@@ -240,12 +274,12 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
         <div>
           <label className={labelClass} htmlFor="med-uses">Uses</label>
           {medicationDetailsState.isFetching ? <p className="mb-1 text-xs text-[#5C6D5F]">Loading FDA medication details...</p> : null}
-          <textarea id="med-uses" rows={3} value={state.uses} onChange={(event) => setField('uses', event.target.value)} className={fieldClass} placeholder="What this medication is for..." />
+          <textarea id="med-uses" rows={3} value={state.uses} readOnly className={readOnlyFieldClass} placeholder="API details will appear here when available." />
         </div>
 
         <div>
           <label className={labelClass} htmlFor="med-side-effects">Side effects</label>
-          <textarea id="med-side-effects" rows={3} value={state.sideEffects} onChange={(event) => setField('sideEffects', event.target.value)} className={fieldClass} placeholder="Known or observed side effects..." />
+          <textarea id="med-side-effects" rows={3} value={state.sideEffects} readOnly className={readOnlyFieldClass} placeholder="API details will appear here when available." />
         </div>
 
         <div className="flex flex-col gap-4 border-t border-[#7BAE8A]/20 pt-6 sm:flex-row sm:items-center sm:justify-between">
@@ -387,9 +421,9 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
             id="med-uses"
             rows={4}
             value={state.uses}
-            onChange={(event) => setField('uses', event.target.value)}
-            className={fieldClass}
-            placeholder="What this medication is for..."
+            readOnly
+            className={readOnlyFieldClass}
+            placeholder="API details will appear here when available."
           />
         </div>
 
@@ -401,9 +435,9 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
             id="med-side-effects"
             rows={4}
             value={state.sideEffects}
-            onChange={(event) => setField('sideEffects', event.target.value)}
-            className={fieldClass}
-            placeholder="Known side effects or caregiver reminders..."
+            readOnly
+            className={readOnlyFieldClass}
+            placeholder="API details will appear here when available."
           />
         </div>
 

@@ -4,6 +4,7 @@ import { useMemo, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useDeleteProfileMutation, useUpdateProfileMutation } from '@/store/api/profilesApi';
+import { getApiErrorMessage } from '@/lib/api-client';
 import { profileRoutes } from '@/lib/routes';
 import {
   bloodTypeOptions,
@@ -233,7 +234,7 @@ export function ProfileEditForm({ profile }: Props) {
       setState(nextState);
       toast.success('Care profile updated.');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not update profile.');
+      toast.error(getApiErrorMessage(error, 'Could not update profile.'));
     }
   }
 
@@ -277,23 +278,38 @@ export function ProfileEditForm({ profile }: Props) {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Is this profile for you?</p>
-            <button
-              type="button"
-              onClick={() =>
-                setState((current) => ({
-                  ...current,
-                  isSelf: !current.isSelf,
-                  relationship: current.isSelf ? 'other' : 'self',
-                }))
-              }
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                state.isSelf
-                  ? 'bg-[#7BAE8A] text-white'
-                  : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
-              }`}
-            >
-              {state.isSelf ? 'Yes, this is me' : 'No, this is someone I care for'}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setState((current) => ({
+                    ...current,
+                    isSelf: true,
+                    relationship: 'self',
+                  }))
+                }
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  state.isSelf ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                }`}
+              >
+                Yes
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setState((current) => ({
+                    ...current,
+                    isSelf: false,
+                    relationship: 'other',
+                  }))
+                }
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  !state.isSelf ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                }`}
+              >
+                No, this is someone I care for
+              </button>
+            </div>
           </div>
 
           <div>
@@ -401,7 +417,7 @@ export function ProfileEditForm({ profile }: Props) {
                   onClick={() => setField('careSituation', option.value)}
                   className={`rounded-2xl border px-4 py-3 text-left text-sm transition ${
                     selected
-                      ? 'border-[#7BAE8A] bg-[#EBF4EE] text-[#1A2E22]'
+                      ? 'border-[#7BAE8A] bg-[#7BAE8A] font-semibold text-white'
                       : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'
                   }`}
                 >
@@ -429,7 +445,7 @@ export function ProfileEditForm({ profile }: Props) {
           values={state.allergies}
           onChange={(values) => setField('allergies', values)}
           placeholder="e.g. Penicillin"
-          accentClassName="bg-[#F2A97E]"
+          accentClassName="bg-[#7BAE8A]"
         />
         <div>
           <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="notes">

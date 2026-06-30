@@ -133,7 +133,7 @@ export function HeaderProfileDropdown() {
   }
 
   return (
-    <div ref={containerRef} className="relative w-10 lg:w-[240px]">
+    <div ref={containerRef} className="relative min-w-0 flex-1 sm:flex-none sm:w-[220px] lg:w-[240px]">
       <button
         type="button"
         onClick={() => setIsOpen((current) => !current)}
@@ -143,18 +143,14 @@ export function HeaderProfileDropdown() {
         aria-label="Select active profile"
         title="Select active profile"
         className={clsx(
-          'group relative flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#4A7A5C] shadow-sm outline-none transition hover:border-[#7BAE8A]/60 hover:bg-[#EBF4EE] focus:border-[#7bae8a] focus:ring-4 focus:ring-[#7bae8a]/15 disabled:cursor-wait disabled:opacity-70 lg:h-auto lg:w-full lg:justify-center lg:border-[#e6ddd3] lg:bg-[#fbf8f4] lg:py-2.5 lg:pl-7 lg:pr-11 lg:text-sm lg:font-semibold lg:text-[#1a2e22] lg:hover:border-[#cfded4] lg:hover:bg-white',
-          isOpen ? 'lg:border-[#7BAE8A] lg:bg-white' : '',
+          'group relative flex h-10 w-full min-w-0 items-center justify-center rounded-full border border-[#e6ddd3] bg-[#fbf8f4] py-2.5 pl-4 pr-9 text-sm font-semibold text-[#1a2e22] shadow-sm outline-none transition hover:border-[#cfded4] hover:bg-white focus:border-[#7bae8a] focus:ring-4 focus:ring-[#7bae8a]/15 disabled:cursor-wait disabled:opacity-70 sm:pl-6 sm:pr-10 lg:pl-7 lg:pr-11',
+          isOpen ? 'border-[#7BAE8A] bg-white' : '',
         )}
       >
-        <svg className="h-5 w-5 lg:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 20a7.5 7.5 0 0 1 15 0" />
-        </svg>
-        <span className="hidden max-w-[160px] truncate lg:block">{activeProfile?.label ?? 'Loading profiles...'}</span>
+        <span className="block min-w-0 max-w-full truncate">{activeProfile?.label ?? 'Loading profiles...'}</span>
         <svg
           className={clsx(
-            'absolute right-5 hidden h-4 w-4 text-[#4A7A5C] transition group-hover:-translate-y-0.5 lg:block',
+            'absolute right-4 h-4 w-4 text-[#4A7A5C] transition group-hover:-translate-y-0.5 sm:right-5',
             isOpen ? 'rotate-180' : '',
           )}
           viewBox="0 0 20 20"
@@ -168,7 +164,7 @@ export function HeaderProfileDropdown() {
       </button>
 
       {isOpen ? (
-        <div className="absolute left-0 top-[calc(100%+1px)] z-50 w-[220px] overflow-hidden rounded-2xl border border-[#7BAE8A] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)] lg:w-[240px]">
+        <div className="absolute left-0 top-[calc(100%+1px)] z-50 w-full min-w-[190px] overflow-hidden rounded-2xl border border-[#7BAE8A] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)] sm:min-w-[220px] lg:min-w-[240px]">
           <div role="listbox" aria-label="Select active care profile" className="max-h-72 overflow-y-auto">
             {profiles.length > 0 ? (
               profiles.map((profile) => {

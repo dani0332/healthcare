@@ -79,13 +79,15 @@ export class DocumentsController {
   async downloadDocument(
     @CurrentUser() user: AuthSessionUser,
     @Param('id') id: string,
+    @Query('disposition') disposition: 'inline' | 'attachment' | undefined,
     @Res() response: Response,
   ) {
     const file = await this.documentsService.getDownloadFile(user.id, id);
+    const contentDisposition = disposition === 'attachment' ? 'attachment' : 'inline';
 
     response.setHeader('Content-Type', file.contentType);
     response.setHeader('Content-Length', file.contentLength);
-    response.setHeader('Content-Disposition', `inline; filename="${file.filename.replace(/"/g, '')}"`);
+    response.setHeader('Content-Disposition', `${contentDisposition}; filename="${file.filename.replace(/"/g, '')}"`);
     response.send(file.buffer);
   }
 

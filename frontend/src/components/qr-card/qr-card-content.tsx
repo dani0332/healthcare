@@ -8,9 +8,14 @@ type QrCardContentProps = {
   elderName: string;
   qrUrl: string;
   lastUpdated: string | null;
+  onPreviewCard?: () => void;
 };
 
-export function QrCardContent({ elderName, qrUrl, lastUpdated }: QrCardContentProps) {
+export function QrCardContent({ elderName, qrUrl, lastUpdated, onPreviewCard }: QrCardContentProps) {
+  function handlePreviewCard() {
+    onPreviewCard?.();
+  }
+
   return (
     <div className="rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-8 shadow-sm">
       <style jsx global>{`
@@ -56,10 +61,9 @@ export function QrCardContent({ elderName, qrUrl, lastUpdated }: QrCardContentPr
         >
           Print QR card
         </button>
-        <a
-          href={qrUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
+          onClick={handlePreviewCard}
           className="inline-flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#7BAE8A]/10"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -68,7 +72,7 @@ export function QrCardContent({ elderName, qrUrl, lastUpdated }: QrCardContentPr
             <line x1="10" y1="14" x2="21" y2="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           Preview card
-        </a>
+        </button>
         <Link
           href={authRoutes.dashboard}
           className="inline-flex items-center justify-center rounded-lg border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F] shadow-sm hover:bg-[#F3EEE8]"

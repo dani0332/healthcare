@@ -1,6 +1,6 @@
 'use client';
 
-import { formatVitalDateTime, getVitalToneClass, getVitalTypeLabel } from '@/lib/vitals';
+import { formatVitalDateTime, getVitalDisplayClassification, getVitalDotClass, getVitalToneClass, getVitalTypeLabel } from '@/lib/vitals';
 import type { Vital, VitalType } from '@/types/vitals';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 
@@ -50,7 +50,9 @@ export function VitalsReadingsTable({ type, vitals, onEdit, onDelete, isDeleting
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E8E0D8]">
-            {rows.map((vital) => (
+            {rows.map((vital) => {
+              const classification = getVitalDisplayClassification(vital);
+              return (
               <tr key={vital.id} className="align-top transition-colors hover:bg-[#FDF8F4]">
                 <td className="whitespace-nowrap px-5 py-4 font-medium text-[#1A2E22]">{formatVitalDateTime(vital.measuredAt)}</td>
                 <td className="whitespace-nowrap px-4 py-4 font-semibold text-[#1A2E22]">
@@ -60,9 +62,10 @@ export function VitalsReadingsTable({ type, vitals, onEdit, onDelete, isDeleting
                   {type === 'blood_pressure' ? (vital.heartRate != null ? `${vital.heartRate} BPM` : '-') : type === 'blood_sugar' ? formatContext(vital.bloodSugarContext) : '-'}
                 </td>
                 <td className="px-4 py-4">
-                  {vital.classification ? (
-                    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${getVitalToneClass(vital.classification.tone)}`}>
-                      {vital.classification.label}
+                  {classification ? (
+                    <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${getVitalToneClass(classification.tone)}`}>
+                      <span className={`h-2 w-2 rounded-full ${getVitalDotClass(classification.tone)}`} aria-hidden />
+                      {classification.label}
                     </span>
                   ) : <span className="text-[#8A9A8D]">-</span>}
                 </td>
@@ -70,7 +73,8 @@ export function VitalsReadingsTable({ type, vitals, onEdit, onDelete, isDeleting
                 <td className="max-w-[260px] px-4 py-4 leading-6 text-[#5C6D5F]">{vital.notes?.trim() || '-'}</td>
                 <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${formatVitalDateTime(vital.measuredAt)}`} items={[{ label: 'Edit', onSelect: () => onEdit(vital) }, { label: 'Delete', onSelect: () => onDelete(vital.id), disabled: isDeleting, destructive: true }]} /></td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

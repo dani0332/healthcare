@@ -145,7 +145,7 @@ export function WellunaLanding({ fontClassName }: Props) {
               </div>
 
               <div className="mt-10 flex flex-wrap gap-3 sm:gap-4">
-                {['HIPAA Secure', 'Free forever', 'No credit card'].map((label) => (
+                {['HIPAA-aligned', 'Free forever', 'No credit card'].map((label) => (
                   <span key={label} className="inline-flex items-center gap-2 rounded-full border border-[#e8e0d8] bg-white/80 px-3 py-1.5 text-sm text-[#5C6D5F] shadow-sm backdrop-blur-sm">
                     <CheckIcon />
                     {label}
@@ -216,7 +216,7 @@ export function WellunaLanding({ fontClassName }: Props) {
               {[
                 { big: '53M+', sub: 'Caregivers in the US' },
                 { big: '1 in 5', sub: 'Adults provide eldercare' },
-                { big: 'HIPAA', sub: 'Compliant & encrypted' },
+                { big: 'HIPAA', sub: 'Aligned & encrypted' },
                 { big: 'Free', sub: 'For all families' },
                 { big: '5★', sub: 'From beta families' },
               ].map((item) => (
@@ -311,7 +311,7 @@ export function WellunaLanding({ fontClassName }: Props) {
               Your family deserves a better way to care.
             </h2>
             <p className="mt-5 text-[17px] leading-[1.75] text-white/80">
-              Free for families. Always. HIPAA-compliant. No credit card needed.
+              Free for families. Always. HIPAA-aligned. No credit card needed.
             </p>
             <Link href="/signup" className="mt-8 inline-flex items-center justify-center rounded-full bg-white px-10 py-4 text-base font-semibold text-[#4A7A5C] shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
               Start for free today

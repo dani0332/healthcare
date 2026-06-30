@@ -13,6 +13,12 @@ type TodoDeleteResponse = {
   message?: string;
 };
 
+function stripLiveUnsupportedTodoFields<T extends TodoCreateInput | TodoUpdateInput>(body: T) {
+  const safeBody: Record<string, unknown> = { ...body };
+  delete safeBody.assignedProfileId;
+  return safeBody;
+}
+
 export const todosApi = createApi({
   reducerPath: 'todosApi',
   baseQuery: axiosBaseQuery(),
@@ -48,7 +54,7 @@ export const todosApi = createApi({
       query: (body) => ({
         url: '/todos',
         method: 'POST',
-        data: body,
+        data: stripLiveUnsupportedTodoFields(body),
       }),
       invalidatesTags: [
         { type: 'Todos', id: 'LIST' },
@@ -59,7 +65,7 @@ export const todosApi = createApi({
       query: ({ todoId, data }) => ({
         url: `/todos/${encodeURIComponent(todoId)}`,
         method: 'PATCH',
-        data,
+        data: stripLiveUnsupportedTodoFields(data),
       }),
       invalidatesTags: (_result, _error, arg) => [
         { type: 'Todos', id: 'LIST' },

@@ -73,7 +73,7 @@ export function AppointmentDetailView({ appointment }: Props) {
 
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => downloadAppointmentsCalendar([appointment], appointment.title)} className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]">
-              Add to calendar (.ics)
+              Export PDF
             </button>
             <Link
               href={appointmentRoutes.edit(appointment.id)}
