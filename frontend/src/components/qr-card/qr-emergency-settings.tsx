@@ -208,7 +208,7 @@ export function QrEmergencySettings({ profileId, initialPreferences, onPreferenc
       <button
         type="submit"
         disabled={updateState.isLoading}
-        className="mt-5 w-full rounded-lg bg-[#7BAE8A] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6A9E7A] disabled:opacity-60"
+        className="mt-5 w-full rounded-lg bg-[#7BAE8A] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:opacity-60"
       >
         {updateState.isLoading ? 'Saving...' : 'Save emergency details'}
       </button>

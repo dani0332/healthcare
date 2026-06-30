@@ -83,10 +83,10 @@ export function TodoCard({ todo, onDelete, onStatusChange }: Props) {
           }}
           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-xs transition-colors ${
             todo.status === 'completed'
-              ? 'border-[#A89CC8] bg-[#A89CC8] text-white'
+              ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white'
               : todo.status === 'in_progress'
                 ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white'
-                : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                : 'border-[#7BAE8A]/40 bg-white text-[#45785A]'
           }`}
           aria-label={`Move task to ${TODO_STATUS_LABELS[nextStatus(todo.status)]}`}
         >
@@ -160,8 +160,8 @@ export function TodoCard({ todo, onDelete, onStatusChange }: Props) {
                 onClick={() => onStatusChange?.(todo.id, status)}
                 className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
                   todo.status === status
-                    ? 'border-transparent bg-[#1A2E22] text-white'
-                    : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F3EEE8]'
+                    ? 'border-transparent bg-[#7BAE8A] text-white'
+                    : 'border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
                 }`}
               >
                 {TODO_STATUS_LABELS[status]}
@@ -172,13 +172,13 @@ export function TodoCard({ todo, onDelete, onStatusChange }: Props) {
           <div className="flex flex-wrap gap-2">
             <Link
               href={todoRoutes.detail(todo.id)}
-              className="rounded-full bg-[#1a2e22] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#274131]"
+              className="rounded-full bg-[#7BAE8A] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4A7A5C]"
             >
               Open task
             </Link>
             <Link
               href={todoRoutes.edit(todo.id)}
-              className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition-colors hover:bg-[#F3EEE8]"
+              className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition-colors hover:bg-[#EBF4EE]"
             >
               Edit
             </Link>

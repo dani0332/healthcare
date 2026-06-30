@@ -69,7 +69,7 @@ export class QrService {
   ) {}
 
   async getVisibility(ownerId: string, profileId: string, context: QrAuditContext): Promise<QrVisibilityResponse> {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+    await this.profilesService.requireAccessibleProfileEntity(ownerId, profileId);
     const visibility = await this.ensureVisibility(profileId);
 
     await this.logAudit(context, {
@@ -83,7 +83,7 @@ export class QrService {
   }
 
   async updateVisibility(ownerId: string, profileId: string, dto: UpdateQrVisibilityDto, context: QrAuditContext): Promise<QrVisibilityResponse> {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, profileId);
     const visibility = await this.ensureVisibility(profileId);
 
     visibility.showAge = dto.showAge ?? visibility.showAge;
@@ -117,7 +117,7 @@ export class QrService {
   }
 
   async updateSettings(ownerId: string, profileId: string, dto: UpdateQrSettingsDto, context: QrAuditContext) {
-    const profile = await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+    const profile = await this.profilesService.requireWritableProfileEntity(ownerId, profileId);
     const visibility = await this.ensureVisibility(profileId);
 
     if (dto.preferredHospitalName !== undefined) {
@@ -151,7 +151,7 @@ export class QrService {
   }
 
   async regenerateToken(ownerId: string, profileId: string, context: QrAuditContext) {
-    await this.profilesService.requireOwnedProfileEntity(ownerId, profileId);
+    await this.profilesService.requireWritableProfileEntity(ownerId, profileId);
     const visibility = await this.ensureVisibility(profileId);
     visibility.emergencyToken = generateEmergencyToken();
     const saved = await this.qrRepository.save(visibility);
@@ -171,7 +171,7 @@ export class QrService {
   }
 
   async getCard(ownerId: string, profileId: string, context: QrAuditContext): Promise<QrCardResponse> {
-    const profile = await this.requireOwnedProfile(ownerId, profileId);
+    const profile = await this.profilesService.requireAccessibleProfileEntity(ownerId, profileId);
     const visibility = await this.ensureVisibility(profileId);
     const medications = await this.getActiveMedications(profileId);
 

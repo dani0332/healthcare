@@ -4,7 +4,7 @@ import { LandingNav } from '@/components/landing/landing-nav';
 import { PricingCards } from '@/components/subscription/pricing-cards';
 
 export const metadata: Metadata = {
-  title: 'Pricing - WellunaCare',
+  title: 'Pricing - Welluna',
   description: 'Simple pricing for family care coordination with a free Essential plan and paid tiers for larger care teams.',
 };
 

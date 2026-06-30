@@ -87,7 +87,7 @@ export class CircleService {
     const inviteeUser = await this.usersService.findByEmail(email);
     if (!inviteeUser) {
       throw new BadRequestException(
-        'This email is not registered on WellunaCare. Please ask the person to create a Welluna account before inviting them.',
+        'This email is not registered on Welluna. Please ask the person to create a Welluna account before inviting them.',
       );
     }
 
@@ -197,7 +197,7 @@ export class CircleService {
     const inviteeUser = await this.usersService.findByEmail(member.email);
     if (!inviteeUser) {
       throw new BadRequestException(
-        'This email is not registered on WellunaCare. Please ask the person to create a Welluna account before inviting them.',
+        'This email is not registered on Welluna. Please ask the person to create a Welluna account before inviting them.',
       );
     }
 
@@ -288,7 +288,7 @@ export class CircleService {
     const invitedUser = await this.usersService.findByEmail(member.email);
     if (!invitedUser) {
       throw new BadRequestException(
-        'This invitation is no longer linked to a registered WellunaCare account. Please request a new invitation.',
+        'This invitation is no longer linked to a registered Welluna account. Please request a new invitation.',
       );
     }
 

@@ -76,7 +76,7 @@ export default function AppointmentsPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl pb-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
       <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Your Appointments</h1>
       <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Keep upcoming visits visible so everyone in the care circle can plan ahead.</p>
 
@@ -91,7 +91,7 @@ export default function AppointmentsPage() {
 
           {activeTab === 'upcoming' ? (
             <section className="mt-5 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{appointments?.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(appointments, 'wellunacare-appointments')} className="rounded-lg border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#EBF4EE]">Export calendar (.ics)</button> : null}{canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Add appointment</Link> : <span className="rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{appointments?.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(appointments, 'Welluna-appointments')} className="rounded-lg border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#EBF4EE]">Export calendar (.ics)</button> : null}{canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Add appointment</Link> : <span className="rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
               {appointmentsError ? <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p> : appointmentsLoading || appointmentsFetching ? <p className="rounded-xl bg-white p-4 text-sm text-[#5C6D5F]">Loading appointments...</p> : appointments?.length ? <AppointmentsTable appointments={appointments} canEdit={canEdit} /> : <EmptyAppointments profileId={profileId} canEdit={canEdit} />}
             </section>
           ) : null}
@@ -100,7 +100,7 @@ export default function AppointmentsPage() {
             <section className="mt-7">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap gap-2">{([['all', 'All'], ['pending', 'Pending'], ['in_progress', 'In Progress'], ['completed', 'Completed']] as const).map(([value, label]) => <button key={value} type="button" onClick={() => setTodoFilter(value)} className={`rounded-full border px-5 py-2 text-sm font-semibold ${todoFilter === value ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'}`}>{label}</button>)}</div>
-                {canEdit ? <button type="button" onClick={() => setTaskModalOpen(true)} className="rounded-2xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#6a9e7a]">+ Add task</button> : <span className="rounded-2xl border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}
+                {canEdit ? <button type="button" onClick={() => setTaskModalOpen(true)} className="rounded-2xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">+ Add task</button> : <span className="rounded-2xl border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}
               </div>
               <div className="mt-7 min-h-[265px] rounded-2xl border border-[#E8E0D8] bg-white p-8 shadow-sm">
                 {todosError ? <p className="text-sm text-[#9b4336]">We could not load tasks right now.</p> : todosLoading ? <p className="text-sm text-[#5C6D5F]">Loading tasks...</p> : filteredTodos.length ? <TodosTable todos={filteredTodos} /> : <div className="flex min-h-[200px] flex-col items-center justify-center text-center"><p className="text-base text-[#5C6D5F]">No tasks yet.</p>{canEdit ? <button type="button" onClick={() => setTaskModalOpen(true)} className="mt-6 rounded-2xl bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white">Add first task</button> : <p className="mt-4 text-sm text-[#8A9A8D]">Your current role is view-only.</p>}</div>}

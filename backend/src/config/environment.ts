@@ -124,7 +124,7 @@ export function getEnvironment() {
     authDebugTokens: parseBoolean(process.env.AUTH_DEBUG_TOKENS, false),
     bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS ?? 12),
     appEncryptionKey: process.env.APP_ENCRYPTION_KEY ?? '',
-    appName: process.env.APP_NAME ?? 'WellunaCare',
+    appName: process.env.APP_NAME ?? 'Welluna',
     sendgridApiKey: process.env.SENDGRID_API_KEY ?? '',
     sendgridFromEmail: process.env.SENDGRID_FROM_EMAIL ?? '',
     mailHost: process.env.MAIL_HOST ?? '',

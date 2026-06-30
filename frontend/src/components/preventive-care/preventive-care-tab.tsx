@@ -292,14 +292,14 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
       {successMsg ? <div className="mb-4 rounded-xl border border-[#7BAE8A]/40 bg-[#EBF4EE] px-4 py-3 text-sm font-medium text-[#2d5c3d]">✓ {successMsg}</div> : null}
 
       {!disclaimerDismissed ? (
-        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-[#A89CC8]/40 bg-[#F3F0F9] px-5 py-4">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B5FA0" strokeWidth="1.9" className="mt-0.5 shrink-0" aria-hidden>
+        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-[#7BAE8A]/35 bg-[#EBF4EE] px-5 py-4">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth="1.9" className="mt-0.5 shrink-0" aria-hidden>
             <circle cx="12" cy="12" r="9" />
             <path d="M12 8v4M12 16h.01" strokeLinecap="round" />
           </svg>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-[#4A3D7A]">For guidance only</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-[#6B5FA0]">
+            <p className="text-xs font-semibold text-[#2d4a38]">For guidance only</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-[#4A7A5C]">
               These recommendations are general guidelines based on age and sex from USPSTF, CDC, and ACS sources. They are not a substitute for personalized medical advice. Always consult your doctor or care team before making health decisions.
             </p>
           </div>
@@ -307,7 +307,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
             type="button"
             onClick={() => setDisclaimerDismissed(true)}
             aria-label="Dismiss disclaimer"
-            className="shrink-0 rounded-full p-1 text-[#A89CC8] transition-colors hover:bg-[#E8E3F5] hover:text-[#6B5FA0]"
+            className="shrink-0 rounded-full p-1 text-[#4A7A5C] transition-colors hover:bg-[#DDEFE4] hover:text-[#2d4a38]"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden>
               <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
@@ -321,7 +321,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
         <button
           type="button"
           onClick={openAdd}
-          className="inline-flex items-center gap-1.5 rounded-2xl bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#6a9e7a]"
+          className="inline-flex items-center gap-1.5 rounded-2xl bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#4A7A5C]"
         >
           + Add screening
         </button>

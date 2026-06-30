@@ -79,7 +79,7 @@ export function AdminDashboard() {
     },
     {
       title: 'Back to App',
-      body: 'Return to the main WellunaCare dashboard.',
+      body: 'Return to the main Welluna dashboard.',
       href: '/dashboard',
       iconBg: '#EBF4EE',
       iconStroke: '#4A7A5C',

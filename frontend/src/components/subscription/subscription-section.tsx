@@ -24,7 +24,7 @@ export function SubscriptionSection() {
   return (
     <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6">
       <h2 className="font-display text-lg text-[#1A2E22]">Subscription</h2>
-      <p className="mt-1 text-sm text-[#5C6D5F]">Manage your WellunaCare plan and billing.</p>
+      <p className="mt-1 text-sm text-[#5C6D5F]">Manage your Welluna plan and billing.</p>
 
       <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-[#F9F6F2] p-4">
         {isLoading ? <p className="text-sm text-[#5C6D5F]">Loading subscription...</p> : (
@@ -50,7 +50,7 @@ export function SubscriptionSection() {
         {!isFreePlan ? <button type="button" disabled={cancelState.isLoading || subscription?.cancel_at_period_end} onClick={() => void cancelSubscription().unwrap()} className="rounded-full border border-[#E8E0D8] px-4 py-2 text-sm font-medium text-[#5C6D5F] hover:border-[#A32D2D] hover:text-[#A32D2D] disabled:opacity-60">{subscription?.cancel_at_period_end ? 'Cancellation scheduled' : cancelState.isLoading ? 'Cancelling...' : 'Cancel plan'}</button> : null}
       </div>
 
-      <p className="mt-4 text-xs text-[#5C6D5F]">Billing is managed securely via Stripe. To update payment details or view invoices, contact <span className="text-[#7BAE8A]">support@getkincare.com</span>.</p>
+      <p className="mt-4 text-xs text-[#5C6D5F]">Billing is managed securely via Stripe. To update payment details or view invoices, contact <span className="text-[#7BAE8A]">support@getwelluna.com</span>.</p>
     </section>
   );
 }

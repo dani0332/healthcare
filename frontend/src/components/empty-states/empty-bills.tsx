@@ -15,7 +15,7 @@ export function EmptyBills({ scrollToForm }: EmptyBillsProps) {
       <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#5c6d5f]">Add medical bills and insurance claims to stay on top of healthcare costs.</p>
       <a
         href={scrollToForm}
-        className="mt-5 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#6a9e7a]"
+        className="mt-5 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#4A7A5C]"
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden>
           <path d="M12 5v14M5 12h14" strokeLinecap="round" />

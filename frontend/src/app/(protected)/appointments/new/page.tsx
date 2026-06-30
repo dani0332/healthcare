@@ -22,7 +22,7 @@ export default function NewAppointmentPage() {
 
   return (
     <main className="mx-auto w-full max-w-xl pb-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#1A2E22]">Add appointment</h1>
       <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Track important medical visits so your care circle can stay aligned and prepared.</p>
       <section className="mt-8 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">

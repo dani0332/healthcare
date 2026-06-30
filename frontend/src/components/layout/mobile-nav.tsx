@@ -85,7 +85,7 @@ export function MobileNav({ items, open, onClose, onSignOut }: MobileNavProps) {
               onClose();
               onSignOut();
             }}
-            className="flex w-full items-center justify-center gap-2 bg-[#4A7A5C] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1A2E22]"
+            className="flex w-full items-center justify-center gap-2 bg-[#7BAE8A] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
               <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" />

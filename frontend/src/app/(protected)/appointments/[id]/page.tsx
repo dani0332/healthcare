@@ -35,7 +35,7 @@ export default function AppointmentDetailPage() {
         <p className="text-sm text-[#9b4336]">We could not load that appointment.</p>
         <Link
           href={appointmentRoutes.list}
-          className="mt-4 inline-flex rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
+          className="mt-4 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
         >
           Back to appointments
         </Link>

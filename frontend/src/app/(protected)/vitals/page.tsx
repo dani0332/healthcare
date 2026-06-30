@@ -212,7 +212,7 @@ export default function VitalsPage() {
                   type="button"
                   onClick={() => setTrendRange(value)}
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                    trendRange === value ? 'bg-[#1A2E22] text-white' : 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]'
+                    trendRange === value ? 'bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
                   }`}
                 >
                   {label}
@@ -228,7 +228,7 @@ export default function VitalsPage() {
                     type="button"
                     onClick={() => setPrintRange(value)}
                     className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                      printRange === value ? 'bg-[#1A2E22] text-white' : 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]'
+                      printRange === value ? 'bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
                     }`}
                   >
                     {label}
@@ -330,7 +330,7 @@ export default function VitalsPage() {
 
       <section className="hidden bg-white text-[#1A2E22] print:block">
         <header className="border-b border-[#d8d0c8] pb-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">WellunaCare vitals report</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Welluna vitals report</p>
           <h1 className="mt-2 font-serif text-3xl">Vitals for {activeProfileName ?? 'active profile'}</h1>
           <div className="mt-3 grid gap-1 text-sm text-[#5C6D5F]">
             <p>Period: Last {printRange} days</p>

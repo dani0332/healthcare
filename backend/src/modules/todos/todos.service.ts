@@ -62,18 +62,19 @@ export class TodosService {
   ) {}
 
   async listTodos(ownerId: string, query: ListTodosQueryDto, context: TodoAuditContext) {
+    const accessibleProfile = query.profileId
+      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      : null;
+
     const builder = this.todoRepository
       .createQueryBuilder('todo')
       .leftJoinAndSelect('todo.profile', 'profile')
       .leftJoinAndSelect('todo.assignedProfile', 'assignedProfile')
-      .where('profile.ownerId = :ownerId', { ownerId })
+      .where(
+        accessibleProfile ? '(todo.profileId = :profileId OR todo.assignedProfileId = :profileId)' : 'profile.ownerId = :ownerId',
+        accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId },
+      )
       .andWhere('todo.deletedAt IS NULL');
-
-    if (query.profileId) {
-      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
-      builder.where('(todo.profileId = :profileId OR todo.assignedProfileId = :profileId)', { profileId: query.profileId });
-      builder.andWhere('todo.deletedAt IS NULL');
-    }
 
     const normalizedStatus = normalizeTodoStatus(query.status);
     if (normalizedStatus) {
@@ -294,27 +295,23 @@ export class TodosService {
   }
 
   async getOverdueCount(ownerId: string, query: OverdueCountQueryDto, context: TodoAuditContext) {
+    const accessibleProfile = query.profileId
+      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      : null;
+
     const builder = this.todoRepository
       .createQueryBuilder('todo')
       .leftJoin('todo.profile', 'profile')
-      .where('profile.ownerId = :ownerId', { ownerId })
+      .where(
+        accessibleProfile ? '(todo.profileId = :profileId OR todo.assignedProfileId = :profileId)' : 'profile.ownerId = :ownerId',
+        accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId },
+      )
       .andWhere('todo.deletedAt IS NULL')
       .andWhere('todo.dueDate IS NOT NULL')
       .andWhere('todo.dueDate < :today', { today: startOfToday() })
       .andWhere('todo.status NOT IN (:...closedStatuses)', {
         closedStatuses: [TodoStatus.COMPLETED, TodoStatus.CANCELED, TodoStatus.DONE],
       });
-
-    if (query.profileId) {
-      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
-      builder.where('(todo.profileId = :profileId OR todo.assignedProfileId = :profileId)', { profileId: query.profileId });
-      builder.andWhere('todo.deletedAt IS NULL')
-        .andWhere('todo.dueDate IS NOT NULL')
-        .andWhere('todo.dueDate < :today', { today: startOfToday() })
-        .andWhere('todo.status NOT IN (:...closedStatuses)', {
-          closedStatuses: [TodoStatus.COMPLETED, TodoStatus.CANCELED, TodoStatus.DONE],
-        });
-    }
 
     const count = await builder.getCount();
 

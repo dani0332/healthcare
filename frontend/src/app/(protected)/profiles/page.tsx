@@ -32,7 +32,7 @@ export default function ProfilesPage() {
           <div className="flex flex-wrap gap-3">
             <Link
               href={profileRoutes.create}
-              className="rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
+              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
             >
               New profile
             </Link>
@@ -123,7 +123,7 @@ export default function ProfilesPage() {
           </p>
           <Link
             href={profileRoutes.create}
-            className="mt-5 inline-flex rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
+            className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
           >
             New profile
           </Link>

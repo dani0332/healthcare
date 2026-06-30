@@ -24,7 +24,7 @@ export function ModeStep() {
 
   async function handleContinue() {
     if (!mode) {
-      setError('Please choose who you are setting up WellunaCare for.');
+      setError('Please choose who you are setting up Welluna for.');
       return;
     }
 
@@ -56,7 +56,7 @@ export function ModeStep() {
   return (
     <OnboardingCard
       step={2}
-      title="Who are you setting up WellunaCare for?"
+      title="Who are you setting up Welluna for?"
       description="We will tailor the next steps based on whether you are tracking your own care or coordinating for someone else."
       footer={
         <div className="space-y-3">

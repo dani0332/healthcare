@@ -7,6 +7,7 @@ import { CareFeedNoteEntity } from '../care-feed/entities/care-feed-note.entity'
 import { DocumentEntity } from '../documents/entities/document.entity';
 import { MedicationEntity } from '../medications/entities/medication.entity';
 import { VitalEntity } from '../vitals/entities/vital.entity';
+import { CircleMemberStatus } from '../shared/enums/domain.enums';
 import { SEARCH_TYPE_ORDER, SearchResult, SearchResponse, SearchResultType } from './search.types';
 
 type SearchAuditContext = {
@@ -17,6 +18,16 @@ type SearchAuditContext = {
 };
 
 const RESULT_LIMIT = 50;
+const ACCESSIBLE_PROFILE_FILTER = `(
+  profile.ownerId = :userId
+  OR profile.id IN (
+    SELECT circle_member.profile_id
+    FROM care_circle_members circle_member
+    WHERE circle_member.user_id = :userId
+      AND circle_member.status = :activeCircleStatus
+      AND circle_member.invite_accepted = true
+  )
+)`;
 
 function normalizeQuery(query: string) {
   const trimmed = query.trim();
@@ -75,12 +86,13 @@ export class SearchService {
   async globalSearch(userId: string, query: string, context: SearchAuditContext): Promise<SearchResponse> {
     const trimmed = normalizeQuery(query);
     const term = `%${trimmed.replace(/[%_]/g, '\\$&')}%`;
+    const accessParams = { userId, activeCircleStatus: CircleMemberStatus.ACTIVE };
 
     const [medications, appointments, documents, notes, vitals] = await Promise.all([
       this.medicationRepository
         .createQueryBuilder('medication')
         .innerJoinAndSelect('medication.profile', 'profile')
-        .where('profile.ownerId = :userId', { userId })
+        .where(ACCESSIBLE_PROFILE_FILTER, accessParams)
         .andWhere('medication.deletedAt IS NULL')
         .andWhere('(medication.name ILIKE :term OR medication.dosage ILIKE :term OR medication.frequency ILIKE :term OR medication.notes ILIKE :term)', { term })
         .orderBy('medication.updatedAt', 'DESC')
@@ -89,7 +101,7 @@ export class SearchService {
       this.appointmentRepository
         .createQueryBuilder('appointment')
         .innerJoinAndSelect('appointment.profile', 'profile')
-        .where('profile.ownerId = :userId', { userId })
+        .where(ACCESSIBLE_PROFILE_FILTER, accessParams)
         .andWhere('appointment.deletedAt IS NULL')
         .andWhere('(appointment.title ILIKE :term OR appointment.doctorName ILIKE :term OR appointment.specialty ILIKE :term OR appointment.location ILIKE :term OR appointment.notes ILIKE :term)', { term })
         .orderBy('appointment.updatedAt', 'DESC')
@@ -98,7 +110,7 @@ export class SearchService {
       this.documentRepository
         .createQueryBuilder('document')
         .innerJoinAndSelect('document.profile', 'profile')
-        .where('profile.ownerId = :userId', { userId })
+        .where(ACCESSIBLE_PROFILE_FILTER, accessParams)
         .andWhere('document.deletedAt IS NULL')
         .andWhere('(document.name ILIKE :term OR document.description ILIKE :term OR document.originalFilename ILIKE :term)', { term })
         .orderBy('document.updatedAt', 'DESC')
@@ -107,7 +119,7 @@ export class SearchService {
       this.careFeedRepository
         .createQueryBuilder('note')
         .innerJoinAndSelect('note.profile', 'profile')
-        .where('profile.ownerId = :userId', { userId })
+        .where(ACCESSIBLE_PROFILE_FILTER, accessParams)
         .andWhere('note.isDeleted = false')
         .andWhere('(note.content ILIKE :term OR note.authorName ILIKE :term)', { term })
         .orderBy('note.updatedAt', 'DESC')
@@ -116,7 +128,7 @@ export class SearchService {
       this.vitalRepository
         .createQueryBuilder('vital')
         .innerJoinAndSelect('vital.profile', 'profile')
-        .where('profile.ownerId = :userId', { userId })
+        .where(ACCESSIBLE_PROFILE_FILTER, accessParams)
         .andWhere('vital.deletedAt IS NULL')
         .andWhere('(CAST(vital.vitalType AS text) ILIKE :term OR vital.notes ILIKE :term OR vital.loggedByName ILIKE :term)', { term })
         .orderBy('vital.updatedAt', 'DESC')

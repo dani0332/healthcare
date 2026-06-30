@@ -23,7 +23,7 @@ export default function NewMedicationPage() {
 
   return (
     <main className="mx-auto w-full max-w-[660px] pb-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
       <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium text-[#1A2E22]">Add medication</h1>
       <p className="mt-3 text-sm leading-6 text-[#5C6D5F]">Track dosing, refills, and who prescribed it so everyone on the care team stays aligned.</p>
 

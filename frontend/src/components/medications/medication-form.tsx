@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { getMedicationErrorMessage, medicationFrequencyOptions } from '@/lib/medications';
+import { getMedicationErrorMessage, medicationFrequencyOptions, stripMedicationSectionNumber } from '@/lib/medications';
 import { medicationRoutes } from '@/lib/routes';
 import { MedicationNameCombobox } from '@/components/medications/medication-name-combobox';
 import { useCreateMedicationMutation, useLazyGetMedicationDetailsQuery, useUpdateMedicationMutation } from '@/store/api/medicationsApi';
@@ -46,8 +46,8 @@ function buildInitialState(medication?: Medication): MedicationEditorState {
     pharmacy: medication?.pharmacy ?? '',
     refillDate: medication?.refillDate ?? '',
     refillsRemaining: medication?.refillsRemaining != null ? String(medication.refillsRemaining) : '',
-    uses: medication?.uses ?? '',
-    sideEffects: medication?.sideEffects ?? '',
+    uses: stripMedicationSectionNumber(medication?.uses),
+    sideEffects: stripMedicationSectionNumber(medication?.sideEffects),
     notes: medication?.notes ?? '',
     isActive: medication?.isActive ?? true,
     needsReview: medication?.needsReview ?? false,
@@ -184,8 +184,8 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
       if (!details) return;
       setState((current) => current.name === name ? {
         ...current,
-        uses: details.uses,
-        sideEffects: details.sideEffects,
+        uses: stripMedicationSectionNumber(details.uses),
+        sideEffects: stripMedicationSectionNumber(details.sideEffects),
       } : current);
     } catch {
       // OpenFDA enrichment is optional; users can enter these fields manually.
@@ -250,7 +250,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
 
         <div className="flex flex-col gap-4 border-t border-[#7BAE8A]/20 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-sm text-sm leading-5 text-[#5C6D5F]">Fields marked with <span className="text-[#b85a2c]">*</span> are required. You can edit or add a photo later from your records.</p>
-          <button type="submit" disabled={busy} className="inline-flex min-h-[52px] min-w-[150px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6a9e7a] disabled:opacity-60">{busy ? 'Saving...' : 'Save medication'}</button>
+          <button type="submit" disabled={busy} className="inline-flex min-h-[52px] min-w-[150px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:opacity-60">{busy ? 'Saving...' : 'Save medication'}</button>
         </div>
       </form>
     );

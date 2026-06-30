@@ -48,7 +48,7 @@ export function CheckinReminder({ items, todayYmd }: { items: CheckinReminderIte
           <li key={item.profileId} className="flex items-center gap-2">
             <Link
               href={`${checkinRoutes.list}?profileId=${encodeURIComponent(item.profileId)}`}
-              className="inline-flex rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#6a9e7a]"
+              className="inline-flex rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C]"
             >
               Check in · {item.elderName}
             </Link>

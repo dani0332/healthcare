@@ -92,7 +92,7 @@ export function SearchPageClient({ initialQuery }: { initialQuery: string }) {
             placeholder="Search..."
             className="min-w-0 flex-1 rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
           />
-          <button type="submit" className="rounded-full bg-[#7BAE8A] px-5 py-2 text-sm font-bold text-white hover:bg-[#6a9e7a]">Search</button>
+          <button type="submit" className="rounded-full bg-[#7BAE8A] px-5 py-2 text-sm font-bold text-white hover:bg-[#4A7A5C]">Search</button>
         </form>
         <p className="mt-3 text-sm text-[#5C6D5F]">{message}</p>
       </div>

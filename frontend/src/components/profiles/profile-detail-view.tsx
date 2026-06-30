@@ -139,7 +139,7 @@ export function ProfileDetailView({ profile }: Props) {
           <div className="flex flex-wrap gap-2">
             <Link
               href={profileRoutes.edit(profile.id)}
-              className="rounded-full bg-[#1a2e22] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#274131]"
+              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
             >
               Edit profile
             </Link>
@@ -331,7 +331,7 @@ export function ProfileDetailView({ profile }: Props) {
               ))
             )}
           </div>
-          <Link href={`${medicationRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#6a9e7a]">
+          <Link href={`${medicationRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]">
             Add medication
           </Link>
         </article>

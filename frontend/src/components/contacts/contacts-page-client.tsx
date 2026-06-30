@@ -89,11 +89,11 @@ function ContactCard({
             <button
               type="button"
               onClick={() => onToggleFavorite(contact.id, !contact.is_favorite)}
-              className="rounded-full border border-[#E8B86D]/50 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b6a18] hover:bg-[#FEF7E8] transition-colors"
+              className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] hover:bg-[#EBF4EE] transition-colors"
             >
               {contact.is_favorite ? 'Unfavorite' : 'Favorite'}
             </button>
-            <button type="button" onClick={() => onEdit(contact)} className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] hover:bg-[#F3EEE8] transition-colors">
+            <button type="button" onClick={() => onEdit(contact)} className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] hover:bg-[#EBF4EE] transition-colors">
               Edit
             </button>
             <button type="button" onClick={() => onDelete(contact.id)} className="rounded-full border border-[#c45c4a]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] hover:bg-[#fdf4f2] transition-colors">
@@ -279,7 +279,7 @@ export function ContactsPageClient() {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">WellunaCare</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
             <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">Contacts</h1>
             <p className="mt-1 text-sm text-[#5C6D5F]">Medical providers, legal advisors, care team, and more.</p>
           </div>
@@ -289,7 +289,7 @@ export function ContactsPageClient() {
               setEditingContact(null);
               setShowForm(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-2xl bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:bg-[#6a9e7a]"
+            className="inline-flex items-center gap-1.5 rounded-2xl bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:bg-[#4A7A5C]"
           >
             + Add contact
           </button>
@@ -305,7 +305,7 @@ export function ContactsPageClient() {
                 type="button"
                 onClick={() => updateFilters(category, profileFilter)}
                 className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  categoryFilter === category ? 'bg-[#1A2E22] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F3EEE8]'
+                  categoryFilter === category ? 'border border-[#7BAE8A] bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
                 }`}
               >
                 {category ? CONTACT_CATEGORY_LABELS[category] : 'All'}

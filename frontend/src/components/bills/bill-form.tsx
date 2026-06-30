@@ -121,7 +121,7 @@ export function BillForm({ profileId, isSaving = false, onSubmit }: BillFormProp
       </div>
 
       <div className="border-t border-[#7BAE8A]/20 pt-5">
-        <button type="submit" disabled={isSaving} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6a9e7a] disabled:cursor-not-allowed disabled:opacity-60">
+        <button type="submit" disabled={isSaving} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60">
           {isSaving ? 'Saving...' : 'Add bill'}
         </button>
       </div>

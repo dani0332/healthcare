@@ -168,7 +168,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
     formRef.current?.requestSubmit();
   }
 
-  const title = isSignup ? 'Save your care plan' : isAdmin ? 'Admin sign in' : 'Sign in to WellunaCare';
+  const title = isSignup ? 'Save your care plan' : isAdmin ? 'Admin sign in' : 'Sign in to Welluna';
   const subtitle = isSignup
     ? 'Already have an account?'
     : isAdmin

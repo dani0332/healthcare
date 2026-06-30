@@ -14,8 +14,8 @@ export class MfaService {
 
   generateSecret(email: string) {
     const secret = speakeasy.generateSecret({
-      name: `WellunaCare (${email})`,
-      issuer: 'WellunaCare',
+      name: `Welluna (${email})`,
+      issuer: 'Welluna',
       length: 20,
     });
 

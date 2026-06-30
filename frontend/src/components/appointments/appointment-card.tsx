@@ -40,7 +40,7 @@ export function AppointmentCard({ appointment }: Props) {
       <div className="mt-4 flex flex-wrap gap-2">
         <Link
           href={appointmentRoutes.detail(appointment.id)}
-          className="rounded-full bg-[#1a2e22] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#274131]"
+          className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
         >
           Open appointment
         </Link>

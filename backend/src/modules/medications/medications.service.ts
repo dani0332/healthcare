@@ -117,7 +117,22 @@ function collectMedicationSuggestions(values: Array<string | null>) {
 
 function readFdaLabelText(value: unknown) {
   const text = Array.isArray(value) ? value.map((item) => String(item)).join(' ') : typeof value === 'string' ? value : '';
-  return text.replace(/\s+/g, ' ').trim().slice(0, 1000);
+  return stripFdaSectionNumber(text.replace(/\s+/g, ' ').trim()).slice(0, 1000);
+}
+
+function stripFdaSectionNumber(value: string | null | undefined) {
+  if (!value) return '';
+  return value
+    .trim()
+    .replace(/^\d+\s+[A-Z][A-Z\s&,/-]+(?=\s+[A-Z][a-z]|\s+[a-z])/g, '')
+    .replace(/^\d+\s+/g, '')
+    .replace(/\(\s*\d+(\.\d+)?\s*\)/g, '.')
+    .replace(/\d+\.\d+\s+[A-Z][a-z]+.*$/g, '')
+    .replace(/\s+\./g, '.')
+    .replace(/\.{2,}/g, '.')
+    .replace(/\.\s*\./g, '.')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
 function normalizeText(value: string | undefined | null) {
@@ -571,7 +586,7 @@ export class MedicationsService {
     try {
       const rxNormUrl = `https://rxnav.nlm.nih.gov/REST/drugs.json?name=${encodeURIComponent(query)}`;
       const rxNormResponse = await fetch(rxNormUrl, {
-        headers: { 'User-Agent': 'WellunaCare/1.0' },
+        headers: { 'User-Agent': 'Welluna/1.0' },
         signal: AbortSignal.timeout(5000),
         cache: 'no-store',
       });
@@ -595,7 +610,7 @@ export class MedicationsService {
         const search = `${field}:${query}*`;
         const url = `https://api.fda.gov/drug/ndc.json?search=${encodeURIComponent(search)}&limit=8`;
         const response = await fetch(url, {
-          headers: { 'User-Agent': 'WellunaCare/1.0' },
+          headers: { 'User-Agent': 'Welluna/1.0' },
           signal: AbortSignal.timeout(5000),
           cache: 'no-store',
         });
@@ -630,7 +645,7 @@ export class MedicationsService {
       try {
         const url = `https://api.fda.gov/drug/label.json?search=${encodeURIComponent(search)}&limit=1`;
         const response = await fetch(url, {
-          headers: { 'User-Agent': 'WellunaCare/1.0' },
+          headers: { 'User-Agent': 'Welluna/1.0' },
           signal: AbortSignal.timeout(5000),
           cache: 'no-store',
         });

@@ -146,7 +146,7 @@ export function ResourcesPageClient() {
           <span className="font-semibold text-[#1A2E22]">Important:</span> The information on this page is for general
           educational purposes only and does not constitute legal, medical, or financial advice. Consult a qualified
           professional before making decisions that affect your loved one&apos;s health, finances, or legal affairs.
-          External links are provided for convenience - WellunaCare does not control or endorse linked content.
+          External links are provided for convenience - Welluna does not control or endorse linked content.
         </p>
       </div>
 
@@ -212,7 +212,7 @@ export function ResourcesPageClient() {
       </div>
 
       <p className="pb-4 text-center text-xs text-[#5C6D5F]">
-        2026 WellunaCare, Inc. This guide is updated periodically. Always verify information with qualified
+        2026 Welluna, Inc. This guide is updated periodically. Always verify information with qualified
         professionals.
       </p>
     </main>

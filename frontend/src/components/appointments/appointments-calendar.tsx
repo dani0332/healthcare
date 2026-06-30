@@ -242,7 +242,7 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
 
         <Link
           href={createHref}
-          className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6a9e7a]"
+          className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C]"
         >
           Add appointment
         </Link>

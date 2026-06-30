@@ -42,7 +42,7 @@ function SendArrowIcon() {
 
 function TypingIndicator() {
   return (
-    <div className="flex items-end gap-2" role="status" aria-label="WellunaCare AI is typing">
+    <div className="flex items-end gap-2" role="status" aria-label="Welluna AI is typing">
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#7BAE8A] text-[10px] font-bold tracking-tight text-white" aria-hidden>
         AI
       </div>
@@ -136,7 +136,7 @@ export function ChatInterface({ profileId, elderName }: Props) {
                     type="button"
                     onClick={() => void sendMessage(suggestion)}
                     disabled={isLoading}
-                    className="w-full rounded-xl border border-[#A89CC8]/40 bg-[#A89CC8]/12 px-4 py-3 text-left text-sm leading-snug text-[#3d3550] transition hover:border-[#A89CC8]/60 hover:bg-[#A89CC8]/20 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="w-full rounded-xl border border-[#7BAE8A]/40 bg-[#EBF4EE] px-4 py-3 text-left text-sm leading-snug text-[#2d4a38] transition hover:border-[#7BAE8A] hover:bg-[#DDEFE4] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {suggestion}
                   </button>
@@ -156,7 +156,7 @@ export function ChatInterface({ profileId, elderName }: Props) {
             <div className={`max-w-[85%] sm:max-w-[78%] ${message.role === 'user' ? 'items-end text-right' : 'items-start text-left'} flex flex-col gap-1`}>
               <div
                 className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm ${
-                  message.role === 'user' ? 'rounded-br-md bg-[#F2A97E] text-[#1a2e22]' : 'rounded-bl-md border border-[#7BAE8A]/15 bg-[#EAF5EF] text-[#1a2e22]'
+                  message.role === 'user' ? 'rounded-br-md bg-[#7BAE8A] text-white' : 'rounded-bl-md border border-[#7BAE8A]/15 bg-[#EAF5EF] text-[#1a2e22]'
                 }`}
               >
                 <p className="whitespace-pre-wrap">{message.content}</p>
@@ -199,14 +199,14 @@ export function ChatInterface({ profileId, elderName }: Props) {
           <button
             type="submit"
             disabled={isLoading || !draft.trim()}
-            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#7BAE8A] px-4 py-2.5 text-white shadow-sm transition hover:bg-[#6a9e7a] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#7BAE8A] px-4 py-2.5 text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="Send message"
           >
             <SendArrowIcon />
           </button>
         </form>
         <p className="mt-3 text-center text-[11px] leading-relaxed text-[#7d8f82]">
-          WellunaCare AI provides general information only. Always consult a healthcare provider for medical advice.
+          Welluna AI provides general information only. Always consult a healthcare provider for medical advice.
         </p>
       </div>
     </div>
