@@ -76,11 +76,16 @@ export function readApiMessage(payload: unknown): string | undefined {
 
 export function getApiErrorMessage(error: unknown, fallback = 'Request failed.') {
   if (error instanceof ApiError) {
+    if (error.status === 403 && error.message.toLowerCase().includes('view-only')) {
+      return 'You have view-only access to this care profile. Ask an admin for editor access before making changes.';
+    }
+
     return error.message;
   }
 
   if (typeof error === 'object' && error) {
     const record = error as {
+      status?: unknown;
       message?: unknown;
       data?: unknown;
       error?: unknown;
@@ -88,11 +93,19 @@ export function getApiErrorMessage(error: unknown, fallback = 'Request failed.')
     };
 
     if (typeof record.message === 'string' && record.message.trim()) {
+      if (record.status === 403 && record.message.toLowerCase().includes('view-only')) {
+        return 'You have view-only access to this care profile. Ask an admin for editor access before making changes.';
+      }
+
       return record.message;
     }
 
     const directMessage = readApiMessage(record.data) ?? readApiMessage(record.response?.data);
     if (directMessage) {
+      if (record.status === 403 && directMessage.toLowerCase().includes('view-only')) {
+        return 'You have view-only access to this care profile. Ask an admin for editor access before making changes.';
+      }
+
       return directMessage;
     }
   }

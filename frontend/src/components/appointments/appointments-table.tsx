@@ -109,7 +109,7 @@ export function AppointmentsTable({ appointments, canEdit = true }: Props) {
                         {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                       </select>
                     </td>
-                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={canEdit ? [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, { label: 'Edit', href: appointmentRoutes.edit(appointment.id) }, { label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }] : [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }]} /></td>
+                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={canEdit ? [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Export appointment PDF', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, { label: 'Edit', href: appointmentRoutes.edit(appointment.id) }, { label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }] : [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Export appointment PDF', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }]} /></td>
                   </tr>
                 );
               })}

@@ -238,7 +238,7 @@ export class ProfilesService {
     dto: UpdateCareProfileDto,
     context: ProfileAuditContext,
   ): Promise<CareProfileResponse> {
-    const profile = await this.requireOwnedProfile(ownerId, profileId);
+    const profile = await this.requireWritableProfileEntity(ownerId, profileId);
 
     if (dto.fullName !== undefined) {
       const fullName = dto.fullName.trim();
@@ -352,7 +352,8 @@ export class ProfilesService {
       metadata: { fullName: saved.fullName },
     });
 
-    return mapCareProfileEntity(saved, this.photoStorage);
+    const access = await this.getProfileAccess(ownerId, saved.id);
+    return mapCareProfileEntity(saved, this.photoStorage, profileAccessFromRole(access.role));
   }
 
   async deleteProfile(ownerId: string, profileId: string, context: ProfileAuditContext) {

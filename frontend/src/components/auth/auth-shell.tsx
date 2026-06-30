@@ -30,9 +30,9 @@ const copy = {
     points: [
       'Medications and refill reminders in one place.',
       'Appointments for the whole circle.',
-      'Secure, HIPAA-compliant vault.',
+      'Secure, HIPAA-aligned vault.',
     ],
-    badge: 'HIPAA secure and encrypted',
+    badge: 'HIPAA-aligned and encrypted',
   },
   forgot: {
     eyebrow: 'Account recovery',

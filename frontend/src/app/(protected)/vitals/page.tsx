@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { VitalEntryModal } from '@/components/vitals/vital-entry-modal';
+import { VitalReferenceRanges } from '@/components/vitals/vital-reference-ranges';
 import { VitalsTrendChart } from '@/components/vitals/vitals-trend-chart';
 import { VitalsReadingsTable } from '@/components/vitals/vitals-readings-table';
 import { buildVitalStatCards, formatVitalDateTime, getVitalErrorMessage, getVitalTypeLabel, vitalTypeOptions } from '@/lib/vitals';
@@ -256,6 +257,7 @@ export default function VitalsPage() {
           </section>
 
           <VitalsTrendChart type={selectedType} trend={trendForChart} isLoading={isTrendLoading} />
+          <VitalReferenceRanges type={selectedType} />
 
           {isLoading || isFetching ? (
             <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">

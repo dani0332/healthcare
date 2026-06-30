@@ -10,8 +10,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { getVitalTypeLabel } from '@/lib/vitals';
-import type { Vital, VitalTrendResponse, VitalType } from '@/types/vitals';
+import { getVitalDisplayClassification, getVitalToneHex, getVitalTypeLabel } from '@/lib/vitals';
+import type { Vital, VitalClassificationTone, VitalTrendResponse, VitalType } from '@/types/vitals';
 
 type Props = {
   type: VitalType;
@@ -26,6 +26,29 @@ function formatLabel(value: string) {
   }
 
   return parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function dateKey(value: string) {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
+
+  return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+}
+
+function collapseToLatestReadingPerDate(points: Vital[]) {
+  const byDate = new Map<string, Vital>();
+
+  for (const point of points) {
+    const key = dateKey(point.measuredAt);
+    const existing = byDate.get(key);
+    if (!existing || new Date(point.measuredAt).getTime() > new Date(existing.measuredAt).getTime()) {
+      byDate.set(key, point);
+    }
+  }
+
+  return Array.from(byDate.values()).sort((left, right) => new Date(left.measuredAt).getTime() - new Date(right.measuredAt).getTime());
 }
 
 function extractValue(vital: Vital) {
@@ -53,6 +76,33 @@ function extractValue(vital: Vital) {
   }
 }
 
+type DotProps = {
+  cx?: number;
+  cy?: number;
+  payload?: { tone?: VitalClassificationTone | null };
+};
+
+function ClassificationDot({ cx, cy, payload }: DotProps) {
+  if (cx == null || cy == null) {
+    return null;
+  }
+
+  return (
+    <circle
+      cx={cx}
+      cy={cy}
+      r={5}
+      fill={getVitalToneHex(payload?.tone ?? undefined)}
+      stroke="#ffffff"
+      strokeWidth={2}
+    />
+  );
+}
+
+function renderClassificationDot(props: DotProps) {
+  return <ClassificationDot {...props} />;
+}
+
 export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
   if (isLoading) {
     return (
@@ -76,13 +126,22 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
     );
   }
 
-  const data = trend.points.map((point) => ({
-    label: formatLabel(point.measuredAt),
-    measuredAt: point.measuredAt,
-    systolic: point.systolic,
-    diastolic: point.diastolic,
-    value: extractValue(point),
-  }));
+  const plottedPoints = type === 'blood_pressure'
+    ? collapseToLatestReadingPerDate(trend.points)
+    : [...trend.points].sort((left, right) => new Date(left.measuredAt).getTime() - new Date(right.measuredAt).getTime());
+
+  const data = plottedPoints.map((point) => {
+    const classification = getVitalDisplayClassification(point);
+    return {
+      label: formatLabel(point.measuredAt),
+      measuredAt: point.measuredAt,
+      systolic: point.systolic,
+      diastolic: point.diastolic,
+      value: extractValue(point),
+      tone: classification?.tone ?? 'slate',
+      status: classification?.label ?? null,
+    };
+  });
 
   return (
     <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
@@ -107,8 +166,8 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
               <YAxis stroke="#8b7d6d" tickLine={false} axisLine={false} />
               <Tooltip />
               <Legend />
-              <Line connectNulls type="monotone" dataKey="systolic" stroke="#4A7A5C" strokeWidth={2.5} dot={{ r: 4 }} name="Systolic" />
-              <Line connectNulls type="monotone" dataKey="diastolic" stroke="#D98B73" strokeWidth={2.5} dot={{ r: 4 }} name="Diastolic" />
+              <Line connectNulls type="linear" dataKey="systolic" stroke="#4A7A5C" strokeWidth={2.5} dot={renderClassificationDot} activeDot={renderClassificationDot} name="Systolic" />
+              <Line connectNulls type="linear" dataKey="diastolic" stroke="#D98B73" strokeWidth={2.5} dot={renderClassificationDot} activeDot={renderClassificationDot} name="Diastolic" />
             </LineChart>
           ) : (
             <LineChart data={data}>
@@ -118,11 +177,12 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
               <Tooltip />
               <Line
                 connectNulls
-                type="monotone"
+                type="linear"
                 dataKey="value"
                 stroke="#4A7A5C"
                 strokeWidth={2.5}
-                dot={{ r: 4 }}
+                dot={renderClassificationDot}
+                activeDot={renderClassificationDot}
                 name={type === 'blood_sugar' ? 'Blood sugar (mg/dL)' : getVitalTypeLabel(type)}
               />
             </LineChart>

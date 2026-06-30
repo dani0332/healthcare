@@ -13,7 +13,7 @@ export type NavItem = {
   href: string;
   label: string;
   hint: string;
-  section?: 'Care' | 'Wellness' | 'Manage';
+  section?: 'Daily care' | 'Planning & records' | 'People' | 'Settings';
 };
 
 export type ProfileOption = {

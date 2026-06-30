@@ -62,6 +62,25 @@ function inferFormat(filename: string) {
   return match ? match[1].toLowerCase() : null;
 }
 
+function isStorageConnectionError(error: unknown) {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+
+  const cause = (error as { cause?: unknown }).cause;
+  const record = (cause && typeof cause === 'object' ? cause : error) as {
+    code?: unknown;
+    message?: unknown;
+  };
+
+  return (
+    record.code === 'ECONNREFUSED' ||
+    record.code === 'ENOTFOUND' ||
+    record.code === 'ETIMEDOUT' ||
+    (typeof record.message === 'string' && record.message.toLowerCase().includes('fetch failed'))
+  );
+}
+
 @Injectable()
 export class S3StorageService implements OnModuleInit {
   private configured = false;
@@ -151,7 +170,7 @@ export class S3StorageService implements OnModuleInit {
     this.assertConfigured();
 
     const signed = this.signRequest('GET', publicId, 'UNSIGNED-PAYLOAD');
-    const response = await fetch(signed.url, {
+    const response = await this.fetchStorage(signed.url, {
       method: 'GET',
       headers: signed.headers,
     });
@@ -216,7 +235,7 @@ export class S3StorageService implements OnModuleInit {
       ...(encryption ? { 'x-amz-server-side-encryption': encryption } : {}),
     });
 
-    const response = await fetch(signed.url, {
+    const response = await this.fetchStorage(signed.url, {
       method: 'PUT',
       headers: signed.headers,
       body: new Uint8Array(body),
@@ -233,7 +252,7 @@ export class S3StorageService implements OnModuleInit {
     if (!key.trim()) return;
 
     const signed = this.signRequest('DELETE', key, hashHex(''));
-    const response = await fetch(signed.url, {
+    const response = await this.fetchStorage(signed.url, {
       method: 'DELETE',
       headers: signed.headers,
     });
@@ -357,5 +376,21 @@ export class S3StorageService implements OnModuleInit {
     const regionKey = hmac(dateKey, this.environment.s3Region);
     const serviceKey = hmac(regionKey, 's3');
     return hmac(serviceKey, 'aws4_request');
+  }
+
+  private async fetchStorage(url: URL, init: RequestInit) {
+    try {
+      return await fetch(url, init);
+    } catch (error) {
+      if (isStorageConnectionError(error)) {
+        throw new ServiceUnavailableException(
+          this.environment.s3Endpoint
+            ? `Document storage is not reachable at ${this.environment.s3Endpoint}. Start MinIO or update S3_ENDPOINT to a reachable S3-compatible service.`
+            : 'Document storage is not reachable. Check the AWS S3 bucket, region, credentials, and network access.',
+        );
+      }
+
+      throw error;
+    }
   }
 }

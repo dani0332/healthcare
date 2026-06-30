@@ -24,6 +24,7 @@ export function QrCardPageClient() {
   const queryProfileId = searchParams.get('profileId');
   const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
   const [previewVisibility, setPreviewVisibility] = useState<QrVisibility | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [regenerateQrToken, { isLoading: isRegenerating }] = useRegenerateQrTokenMutation();
 
   useEffect(() => {
@@ -67,6 +68,10 @@ export function QrCardPageClient() {
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'We could not regenerate the QR code.'));
     }
+  }
+
+  function handlePreviewCard() {
+    setPreviewOpen(true);
   }
 
   if (isProfilesLoading) {
@@ -146,7 +151,7 @@ export function QrCardPageClient() {
           <div className="rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">We could not load the QR emergency card. Please refresh and try again.</div>
         ) : (
           <div className="space-y-6">
-            {qrUrl ? <QrCardContent elderName={qrCard.elder_name} qrUrl={qrUrl} lastUpdated={lastUpdated} /> : null}
+            {qrUrl ? <QrCardContent elderName={qrCard.elder_name} qrUrl={qrUrl} lastUpdated={lastUpdated} onPreviewCard={handlePreviewCard} /> : null}
 
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,420px)]">
               <QrPreview
@@ -174,6 +179,32 @@ export function QrCardPageClient() {
           </Link>
         </p>
       </section>
+
+      {previewOpen && qrCard ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A2E22]/55 px-4 py-6" role="dialog" aria-modal="true" aria-label="QR card preview">
+          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-4 shadow-[0_24px_70px_rgba(26,46,34,0.28)] sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1A2E22]">Card preview</h2>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-white text-[#4A7A5C] transition hover:bg-[#EBF4EE]"
+                aria-label="Close preview"
+              >
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                  <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </div>
+            <QrPreview
+              profile={qrCard.profile}
+              medications={qrCard.medications}
+              visibility={previewVisibility ?? normalizeQrVisibility(qrCard.visibility)}
+              emergencyPreferences={qrCard.emergency_preferences}
+            />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -159,7 +159,7 @@ export class DocumentsService {
   }
 
   async getDownloadUrl(ownerId: string, documentId: string, context: DocumentsAuditContext) {
-    const document = await this.requireWritableDocument(ownerId, documentId);
+    const document = await this.requireAccessibleDocument(ownerId, documentId);
 
     if (!document.filePath?.trim()) {
       throw new BadRequestException('This document is missing its storage path and cannot be downloaded.');
@@ -185,7 +185,7 @@ export class DocumentsService {
   }
 
   async getDownloadFile(ownerId: string, documentId: string) {
-    const document = await this.requireWritableDocument(ownerId, documentId);
+    const document = await this.requireAccessibleDocument(ownerId, documentId);
 
     if (!document.filePath?.trim()) {
       throw new BadRequestException('This document is missing its storage path and cannot be downloaded.');

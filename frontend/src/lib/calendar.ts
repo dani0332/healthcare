@@ -1,82 +1,45 @@
+import { escapePrintableHtml, openPrintablePdf } from '@/lib/pdf-export';
 import type { Appointment } from '@/types/appointments';
 
-const DEFAULT_APPOINTMENT_DURATION_MS = 60 * 60 * 1000;
+function formatAppointmentDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return { date: value, time: 'Not set' };
+  }
 
-function escapeIcsText(value: string) {
-  return value
-    .replace(/\\/g, '\\\\')
-    .replace(/\r?\n/g, '\\n')
-    .replace(/,/g, '\\,')
-    .replace(/;/g, '\\;');
+  return {
+    date: date.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }),
+    time: date.toLocaleTimeString(undefined, {
+      hour: 'numeric',
+      minute: '2-digit',
+    }),
+  };
 }
 
-function formatIcsDate(value: Date) {
-  return value.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-}
-
-function foldIcsLine(line: string) {
-  const chunks = line.match(/.{1,73}/gu) ?? [''];
-  return chunks.map((chunk, index) => `${index === 0 ? '' : ' '}${chunk}`).join('\r\n');
-}
-
-function appointmentStatus(status: Appointment['status']) {
-  if (status === 'cancelled') return 'CANCELLED';
-  if (status === 'pending') return 'TENTATIVE';
-  return 'CONFIRMED';
-}
-
-function buildEvent(appointment: Appointment, generatedAt: Date) {
-  const startsAt = new Date(appointment.appointmentDate);
-  if (Number.isNaN(startsAt.getTime())) return null;
-  const endsAt = new Date(startsAt.getTime() + DEFAULT_APPOINTMENT_DURATION_MS);
-  const description = [
-    appointment.doctorName ? `Doctor: ${appointment.doctorName}` : null,
-    appointment.specialty ? `Specialty: ${appointment.specialty}` : null,
-    'Created from Welluna. Confirm appointment details with the provider.',
-  ].filter(Boolean).join('\n');
-
-  return [
-    'BEGIN:VEVENT',
-    `UID:${escapeIcsText(appointment.id)}@Welluna`,
-    `DTSTAMP:${formatIcsDate(generatedAt)}`,
-    `DTSTART:${formatIcsDate(startsAt)}`,
-    `DTEND:${formatIcsDate(endsAt)}`,
-    `SUMMARY:${escapeIcsText(appointment.title)}`,
-    appointment.location ? `LOCATION:${escapeIcsText(appointment.location)}` : null,
-    `DESCRIPTION:${escapeIcsText(description)}`,
-    `STATUS:${appointmentStatus(appointment.status)}`,
-    'END:VEVENT',
-  ].filter((line): line is string => Boolean(line));
-}
-
-export function buildAppointmentsCalendar(appointments: Appointment[]) {
-  const generatedAt = new Date();
-  const events = appointments
-    .map((appointment) => buildEvent(appointment, generatedAt))
-    .filter((event): event is string[] => Boolean(event));
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Welluna//Appointments//EN',
-    'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
-    'X-WR-CALNAME:Welluna Appointments',
-    ...events.flat(),
-    'END:VCALENDAR',
-  ];
-
-  return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
+function statusLabel(status: Appointment['status']) {
+  if (status === 'pending') return 'Pending';
+  if (status === 'completed') return 'Completed';
+  if (status === 'cancelled') return 'Cancelled';
+  return 'Upcoming';
 }
 
 export function downloadAppointmentsCalendar(appointments: Appointment[], filename: string) {
-  const calendar = buildAppointmentsCalendar(appointments);
-  const blob = new Blob([calendar], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${filename.replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '') || 'appointments'}.ics`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  const rows = appointments
+    .map((appointment) => {
+      const when = formatAppointmentDate(appointment.appointmentDate);
+      return `<tr><td>${escapePrintableHtml(when.date)}</td><td>${escapePrintableHtml(when.time)}</td><td>${escapePrintableHtml(appointment.title)}</td><td>${escapePrintableHtml(appointment.doctorName ?? 'Not set')}</td><td>${escapePrintableHtml(appointment.specialty ?? 'Not set')}</td><td>${escapePrintableHtml(appointment.location ?? 'Not set')}</td><td>${escapePrintableHtml(statusLabel(appointment.status))}</td></tr>`;
+    })
+    .join('');
+
+  const generatedAt = new Date().toLocaleString();
+  openPrintablePdf({
+    title: filename || 'Appointments',
+    heading: appointments.length === 1 ? appointments[0]?.title ?? 'Appointment' : 'Welluna appointments',
+    meta: `Generated ${generatedAt}`,
+    bodyHtml: `<p class="notice">Confirm appointment details with the provider.</p><table><thead><tr><th>Date</th><th>Time</th><th>Appointment</th><th>Doctor</th><th>Specialty</th><th>Location</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`,
+  });
 }

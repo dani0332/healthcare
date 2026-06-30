@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/lib/api-client';
 import { authRoutes, profileRoutes } from '@/lib/routes';
 import { BILL_CATEGORY_LABELS, getBillBucket, isInCalendarMonth, formatBillCurrency } from '@/lib/bills';
 import { useCreateBillMutation, useGetBillsQuery } from '@/store/api/billsApi';
@@ -91,7 +92,7 @@ export function BillsPageClient() {
       await createBill(data).unwrap();
       toast.success('Bill added.');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'We could not save this bill.');
+      toast.error(getApiErrorMessage(error, 'We could not save this bill.'));
       throw error;
     }
   }
