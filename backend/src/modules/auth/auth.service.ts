@@ -150,7 +150,21 @@ export class AuthService {
     }
 
     if (!freshUser.emailVerified && !freshUser.isAdmin) {
-      throw new ForbiddenException('Please verify your email before logging in.');
+      const verification = await this.buildEmailVerificationChallenge(freshUser);
+      await this.deliverAuthEmailOrThrow(
+        'Login email verification delivery',
+        'We found your account, but could not send the verification email right now. Please try again in a few minutes.',
+        () => this.emailService.sendVerificationEmail(freshUser.email, freshUser.fullName, verification.code, verification.link),
+      );
+
+      return {
+        authenticated: false,
+        user: mapUserToAuthResponse(freshUser),
+        pendingVerification: true,
+        message: 'Please verify your email first. We sent a new verification code to your inbox.',
+        debugToken: this.env.authDebugTokens ? verification.code : undefined,
+        debugLink: this.env.authDebugTokens ? verification.link : undefined,
+      };
     }
 
     if (freshUser.mfaEnabled && dto.portal !== AUTH_LOGIN_PORTALS.admin) {

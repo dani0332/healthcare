@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { formatConcernLabel, resolvePostOnboardingDestination } from '@/lib/onboarding';
@@ -28,24 +28,7 @@ export function CompletionPanel() {
   const { state, isLoading } = useOnboardingStep('done', '/onboarding/done', { allowCompleted: true });
   const [completeOnboarding, completeMeta] = useCompleteOnboardingMutation();
   const [accepted, setAccepted] = useState(false);
-  const [termsRead, setTermsRead] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const termsFrameRef = useRef<HTMLIFrameElement>(null);
-
-  useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      if (
-        event.origin === window.location.origin &&
-        event.source === termsFrameRef.current?.contentWindow &&
-        event.data?.type === 'Welluna:terms-read'
-      ) {
-        setTermsRead(true);
-        setError(null);
-      }
-    };
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, []);
 
   const profileCreated = useMemo(() => searchParams.get('profile') === 'created', [searchParams]);
   const medicationCreated = useMemo(() => searchParams.get('medication') === 'created', [searchParams]);
@@ -61,8 +44,8 @@ export function CompletionPanel() {
   }
 
   async function handleComplete() {
-    if (!state.hasAcceptedCurrentTerms && (!accepted || !termsRead)) {
-      setError('Please open the Terms of Service and scroll to the end before continuing.');
+    if (!state.hasAcceptedCurrentTerms && !accepted) {
+      setError('Please review and agree to the Terms of Service before continuing.');
       return;
     }
 
@@ -82,25 +65,25 @@ export function CompletionPanel() {
     }
   }
 
-  const canComplete = state.hasAcceptedCurrentTerms || (accepted && termsRead);
+  const canComplete = state.hasAcceptedCurrentTerms || accepted;
 
   return (
     <OnboardingCard
       step={7}
       title="You are ready to go"
       description={`Your onboarding is almost complete. ${formatConcernLabel(state.preferences?.primaryConcern)} will be easier to manage from here.`}
-      footer={canComplete ? (
+      footer={
         <div className="space-y-3">
           <button
             type="button"
             onClick={handleComplete}
-            disabled={completeMeta.isLoading}
+            disabled={completeMeta.isLoading || !canComplete}
             className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-75"
           >
-            {completeMeta.isLoading ? 'Saving...' : 'Save and continue'}
+            {completeMeta.isLoading ? 'Saving...' : canComplete ? 'Go to dashboard' : 'Agree to continue'}
           </button>
         </div>
-      ) : undefined}
+      }
     >
       <div className="space-y-5">
         <div className="mx-auto mb-2 h-16 w-16 rounded-full bg-[#EBF4EE] p-1">
@@ -136,13 +119,16 @@ export function CompletionPanel() {
                 checked={accepted}
                 onChange={(event) => {
                   setAccepted(event.target.checked);
-                  setTermsRead(false);
                   setError(null);
                 }}
                 className="mt-1 h-4 w-4 rounded border-[#cfc3b5] text-[#7BAE8A] focus:ring-[#7BAE8A]"
               />
               <span>
-                I want to review and agree to the <span className="font-semibold text-[#45785A]">Terms of Service</span> and{' '}
+                I have reviewed and agree to the{' '}
+                <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#45785A] underline decoration-[#45785A]/30 underline-offset-4">
+                  Terms of Service
+                </a>{' '}
+                and{' '}
                 <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#45785A] underline decoration-[#45785A]/30 underline-offset-4">
                   Privacy Policy
                 </a>
@@ -150,22 +136,12 @@ export function CompletionPanel() {
               </span>
             </label>
 
-            {accepted ? (
-              <section className="overflow-hidden rounded-xl border border-[#d8cec3] bg-white" aria-label="Terms of Service review">
-                <div className="flex items-center justify-between border-b border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3">
-                  <p className="text-sm font-semibold text-[#1A2E22]">Terms of Service</p>
-                  <span className={`text-xs font-medium ${termsRead ? 'text-[#2d6a4f]' : 'text-[#8A6E4C]'}`}>
-                    {termsRead ? 'Read to the end' : 'Scroll to the end'}
-                  </span>
-                </div>
-                <iframe
-                  ref={termsFrameRef}
-                  src="/terms"
-                  title="Welluna Terms of Service"
-                  className="h-[420px] w-full bg-[#F3EEE8]"
-                />
-              </section>
-            ) : null}
+            <section className="rounded-xl border border-[#d8cec3] bg-[#FDF8F4] px-4 py-3 text-sm leading-6 text-[#5C6D5F]" aria-label="Terms of Service review">
+              <p className="font-semibold text-[#1A2E22]">Terms review</p>
+              <p className="mt-1">
+                Open the Terms of Service and Privacy Policy links above in a new tab if you want to review the full documents before finishing setup.
+              </p>
+            </section>
           </div>
         ) : (
           <p className="rounded-xl border border-[#dbe7dd] bg-[#f4f8f5] px-4 py-3 text-sm text-[#28503a]">
