@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { authRoutes, buildInternalUrl } from '@/lib/routes';
-import { useMeQuery } from '@/store/api/authApi';
+import { useLogoutMutation, useMeQuery } from '@/store/api/authApi';
 import { useAcceptCircleInviteMutation } from '@/store/api/circleApi';
 import { profilesApi } from '@/store/api/profilesApi';
 import { useAppDispatch } from '@/store/hooks';
@@ -22,6 +22,7 @@ export function AcceptInvitePageClient({ token }: Props) {
   const dispatch = useAppDispatch();
   const { data: session, isLoading } = useMeQuery();
   const [acceptInvite, { isLoading: isAccepting }] = useAcceptCircleInviteMutation();
+  const [logout, logoutState] = useLogoutMutation();
   const [error, setError] = useState<string | null>(null);
   const returnPath = token ? buildInternalUrl(authRoutes.acceptInvite, { token }) : '';
   const loginHref = returnPath ? buildInternalUrl(authRoutes.userLogin, { returnTo: returnPath }) : authRoutes.userLogin;
@@ -42,6 +43,19 @@ export function AcceptInvitePageClient({ token }: Props) {
       toast.error(message);
     }
   }
+
+  async function handleSwitchAccount() {
+    try {
+      await logout().unwrap();
+    } catch {
+      // Continue to login even if the session has already expired.
+    } finally {
+      router.replace(loginHref);
+      router.refresh();
+    }
+  }
+
+  const isWrongAccountError = error?.toLowerCase().includes('different email address');
 
   return (
     <main className="min-h-screen bg-[#F3EEE8] px-4 py-12 sm:px-6">
@@ -78,11 +92,18 @@ export function AcceptInvitePageClient({ token }: Props) {
         ) : (
           <div className="mt-6 space-y-4">
             {error ? (
-              <div
-                className="rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]"
-                role="alert"
-              >
-                {error}
+              <div className="rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]" role="alert">
+                <p>{error}</p>
+                {isWrongAccountError ? (
+                  <button
+                    type="button"
+                    onClick={handleSwitchAccount}
+                    disabled={logoutState.isLoading}
+                    className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60"
+                  >
+                    {logoutState.isLoading ? 'Signing out...' : 'Sign in with invited email'}
+                  </button>
+                ) : null}
               </div>
             ) : null}
             <button

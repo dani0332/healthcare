@@ -110,6 +110,17 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
       const response = await loginAccount(payload).unwrap();
       const isAdminAccount = Boolean(response.user?.isAdmin);
 
+      if (response.pendingVerification) {
+        const message = response.message ?? 'Please verify your email first. We sent a new verification code to your inbox.';
+        setFlashMessage(flashKeys.verifyEmail, message);
+        toast.info(message);
+        const verifyPath = buildInternalUrl(authRoutes.userVerifyEmail, {
+          returnTo: nextPath && nextPath !== authRoutes.dashboard ? nextPath : undefined,
+        });
+        router.replace(verifyPath);
+        return;
+      }
+
       if (response.mfaChallengeRequired) {
         const message = response.message ?? 'Enter your MFA code to continue signing in.';
         setFlashMessage(flashKeys.verifyMfaLogin, message);
