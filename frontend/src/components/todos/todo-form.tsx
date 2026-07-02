@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { getTodoErrorMessage, TODO_PRIORITY_LABELS, TODO_STATUS_LABELS } from '@/lib/todos';
 import { todoRoutes } from '@/lib/routes';
+import { useGetCircleMembersQuery } from '@/store/api/circleApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useCreateTodoMutation, useUpdateTodoMutation } from '@/store/api/todosApi';
 import type { Todo, TodoPriority, TodoStatus } from '@/types/todos';
@@ -30,6 +31,7 @@ const STATUS_BUTTON_CLASSES: Record<TodoStatus, string> = {
 };
 
 type TodoFormMode = 'create' | 'edit';
+type AssigneeMode = 'unassigned' | 'circle' | 'manual';
 
 type TodoEditorState = {
   title: string;
@@ -80,7 +82,31 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
   const [updateTodo, updateState] = useUpdateTodoMutation();
   const { data: profiles = [] } = useGetProfilesQuery();
   const [state, setState] = useState<TodoEditorState>(() => buildInitialState(todo));
+  const [assigneeMode, setAssigneeMode] = useState<AssigneeMode>(() => (todo?.assignedToName || todo?.assignedToEmail ? 'manual' : 'unassigned'));
   const editableProfiles = useMemo(() => profiles.filter((profile) => profile.canEdit), [profiles]);
+  const taskProfileId = state.assignedProfileId || profileId;
+  const { data: circleMembers = [] } = useGetCircleMembersQuery(taskProfileId, { skip: !taskProfileId });
+  const activeCircleMembers = useMemo(
+    () => circleMembers.filter((member) => member.status === 'active' && member.inviteAccepted),
+    [circleMembers],
+  );
+  const selectedCircleMember = useMemo(
+    () =>
+      activeCircleMembers.find((member) =>
+        state.assignedToEmail
+          ? member.email.toLowerCase() === state.assignedToEmail.toLowerCase()
+          : member.fullName.trim().toLowerCase() === state.assignedToName.trim().toLowerCase(),
+      ),
+    [activeCircleMembers, state.assignedToEmail, state.assignedToName],
+  );
+  const assigneeSelectValue = assigneeMode === 'manual'
+    ? 'manual'
+    : selectedCircleMember
+    ? selectedCircleMember.id
+    : state.assignedToName.trim() || state.assignedToEmail.trim()
+      ? 'manual'
+      : '';
+  const showManualAssignee = assigneeSelectValue === 'manual';
 
   const busy = createState.isLoading || updateState.isLoading;
   const initialSnapshot = useMemo(() => JSON.stringify(buildInitialState(todo)), [todo]);
@@ -141,8 +167,15 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
   useEffect(() => {
     if (todo) {
       setState(buildInitialState(todo));
+      setAssigneeMode(todo.assignedToName || todo.assignedToEmail ? 'manual' : 'unassigned');
     }
   }, [todo]);
+
+  useEffect(() => {
+    if (assigneeMode === 'manual' && state.assignedToEmail && selectedCircleMember) {
+      setAssigneeMode('circle');
+    }
+  }, [assigneeMode, selectedCircleMember, state.assignedToEmail]);
 
   function setField<K extends keyof TodoEditorState>(key: K, value: TodoEditorState[K]) {
     setState((current) => ({ ...current, [key]: value }));
@@ -150,6 +183,32 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
 
   function handleAssignedProfileSelect(value: string) {
     setState((current) => ({ ...current, assignedProfileId: value }));
+  }
+
+  function handleAssigneeSelect(value: string) {
+    if (!value) {
+      setAssigneeMode('unassigned');
+      setState((current) => ({ ...current, assignedToName: '', assignedToEmail: '' }));
+      return;
+    }
+
+    if (value === 'manual') {
+      setAssigneeMode('manual');
+      setState((current) => ({ ...current, assignedToEmail: '' }));
+      return;
+    }
+
+    const member = activeCircleMembers.find((circleMember) => circleMember.id === value);
+    if (!member) {
+      return;
+    }
+
+    setAssigneeMode('circle');
+    setState((current) => ({
+      ...current,
+      assignedToName: member.fullName,
+      assignedToEmail: member.email,
+    }));
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -173,6 +232,8 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
       description: state.description.trim() || undefined,
       priority: state.priority,
       status: state.status,
+      assignedToName: state.assignedToName.trim(),
+      assignedToEmail: state.assignedToEmail.trim(),
       dueDate: state.dueDate || undefined,
       notifyOnComplete: state.notifyOnComplete,
     };
@@ -223,6 +284,31 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
             <option value="">Select care recipient</option>
             {editableProfiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}
           </select>
+        </div>
+        <div>
+          <label className={labelClass} htmlFor="todo-assignee">Assign caregiver</label>
+          <select id="todo-assignee" value={assigneeSelectValue} onChange={(event) => handleAssigneeSelect(event.target.value)} className={fieldClass}>
+            <option value="">Unassigned</option>
+            {activeCircleMembers.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.fullName}{member.role ? ` (${member.role})` : ''}
+              </option>
+            ))}
+            <option value="manual">Enter a name manually</option>
+          </select>
+          {showManualAssignee ? (
+            <div className="mt-3">
+              <label className={labelClass} htmlFor="todo-assignee-name">Caregiver name</label>
+              <input
+                id="todo-assignee-name"
+                value={state.assignedToName}
+                onChange={(event) => setState((current) => ({ ...current, assignedToName: event.target.value, assignedToEmail: '' }))}
+                className={fieldClass}
+                placeholder="e.g. Tammy Buckets"
+              />
+            </div>
+          ) : null}
+          <p className="mt-1 text-xs text-[#8A9A8D]">Choose someone from this profile&apos;s care circle or enter a caregiver name manually.</p>
         </div>
         <div className="flex items-center gap-3"><button type="button" role="switch" aria-checked={state.notifyOnComplete} onClick={() => setField('notifyOnComplete', !state.notifyOnComplete)} className={`relative h-6 w-11 rounded-full ${state.notifyOnComplete ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${state.notifyOnComplete ? 'left-5' : 'left-0.5'}`} /></button><span className="text-sm text-[#5C6D5F]">Notify when completed</span></div>
         <div className="flex justify-end gap-3 border-t border-[#E8E0D8] pt-5"><button type="button" onClick={onSaved} className="rounded-full border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F]">Cancel</button><button type="submit" disabled={busy} className="rounded-full bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Saving...' : 'Add task'}</button></div>
@@ -336,6 +422,43 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
           </select>
           <p className="mt-1 text-xs text-[#8A9A8D]">
             Tasks assigned to a care recipient also appear when that profile is selected.
+          </p>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assignee">
+            Assign caregiver
+          </label>
+          <select
+            id="todo-assignee"
+            value={assigneeSelectValue}
+            onChange={(event) => handleAssigneeSelect(event.target.value)}
+            className={fieldClass}
+          >
+            <option value="">Unassigned</option>
+            {activeCircleMembers.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.fullName}{member.role ? ` (${member.role})` : ''}
+              </option>
+            ))}
+            <option value="manual">Enter a name manually</option>
+          </select>
+          {showManualAssignee ? (
+            <div className="mt-3 max-w-sm">
+              <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assignee-name">
+                Caregiver name
+              </label>
+              <input
+                id="todo-assignee-name"
+                value={state.assignedToName}
+                onChange={(event) => setState((current) => ({ ...current, assignedToName: event.target.value, assignedToEmail: '' }))}
+                className={fieldClass}
+                placeholder="e.g. Tammy Buckets"
+              />
+            </div>
+          ) : null}
+          <p className="mt-1 text-xs text-[#8A9A8D]">
+            Choose someone from this profile&apos;s care circle or enter a caregiver name manually.
           </p>
         </div>
 

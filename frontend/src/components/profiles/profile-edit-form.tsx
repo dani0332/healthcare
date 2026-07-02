@@ -18,6 +18,8 @@ import { ProfilePhotoUploader } from './profile-photo-uploader';
 
 const fieldClass =
   'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+const fieldErrorClass =
+  'border-[#C45C4A] bg-[#FFF8F6] ring-[#C45C4A]/20 focus:border-[#C45C4A] focus:ring-[#C45C4A]/30';
 
 type Props = {
   profile: CareProfile;
@@ -49,6 +51,99 @@ type FormState = {
   pinnedNotes: string;
 };
 
+type FieldErrors = Partial<Record<keyof FormState, string>>;
+
+const profileFieldOrder: (keyof FormState)[] = [
+  'fullName',
+  'dateOfBirth',
+  'relationship',
+  'gender',
+  'bloodType',
+  'zipCode',
+  'careSituation',
+  'medicalConditions',
+  'allergies',
+  'notes',
+  'emergencyContactName',
+  'emergencyContactPhone',
+  'emergencyContactRelationship',
+  'preferredHospitalName',
+  'preferredHospitalLocation',
+  'preferredLanguage',
+  'additionalEmergencyContacts',
+  'primaryCareDoctor',
+  'primaryCareDoctorPhone',
+  'insuranceProvider',
+  'insurancePolicyNumber',
+  'pinnedNotes',
+];
+
+const apiFieldToFormField: Record<string, keyof FormState> = {
+  fullName: 'fullName',
+  dateOfBirth: 'dateOfBirth',
+  relationship: 'relationship',
+  gender: 'gender',
+  bloodType: 'bloodType',
+  zipCode: 'zipCode',
+  careSituation: 'careSituation',
+  medicalConditions: 'medicalConditions',
+  allergies: 'allergies',
+  notes: 'notes',
+  emergencyContactName: 'emergencyContactName',
+  emergencyContactPhone: 'emergencyContactPhone',
+  emergencyContactRelationship: 'emergencyContactRelationship',
+  preferredHospitalName: 'preferredHospitalName',
+  preferredHospitalLocation: 'preferredHospitalLocation',
+  preferredLanguage: 'preferredLanguage',
+  additionalEmergencyContacts: 'additionalEmergencyContacts',
+  primaryCareDoctor: 'primaryCareDoctor',
+  primaryCareDoctorPhone: 'primaryCareDoctorPhone',
+  insuranceProvider: 'insuranceProvider',
+  insurancePolicyNumber: 'insurancePolicyNumber',
+  pinnedNotes: 'pinnedNotes',
+};
+
+function readErrorMessages(error: unknown) {
+  const payload = typeof error === 'object' && error
+    ? (error as { data?: unknown; response?: { data?: unknown }; message?: unknown }).data ?? (error as { response?: { data?: unknown } }).response?.data
+    : undefined;
+
+  const message = payload && typeof payload === 'object'
+    ? (payload as { message?: unknown }).message
+    : typeof error === 'object' && error
+      ? (error as { message?: unknown }).message
+      : undefined;
+
+  if (Array.isArray(message)) {
+    return message.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+  }
+
+  return typeof message === 'string' && message.trim() ? [message] : [];
+}
+
+function parseProfileFieldErrors(error: unknown): FieldErrors {
+  const messages = readErrorMessages(error);
+  const fieldErrors: FieldErrors = {};
+
+  for (const message of messages) {
+    const matchedApiField = Object.keys(apiFieldToFormField).find((field) =>
+      message === field ||
+      message.startsWith(`${field} `) ||
+      message.startsWith(`${field}.`) ||
+      message.includes(`property ${field} `),
+    );
+
+    if (!matchedApiField) {
+      continue;
+    }
+
+    const formField = apiFieldToFormField[matchedApiField];
+    fieldErrors[formField] ??= message;
+  }
+
+  return fieldErrors;
+}
+
 function SectionTitle({ title, description }: { title: string; description?: string }) {
   return (
     <div>
@@ -56,6 +151,10 @@ function SectionTitle({ title, description }: { title: string; description?: str
       {description ? <p className="mt-1 text-xs text-[#5c6d5f]">{description}</p> : null}
     </div>
   );
+}
+
+function FieldError({ message }: { message?: string }) {
+  return message ? <p className="mt-1 text-xs font-medium text-[#9B4336]">{message}</p> : null;
 }
 
 function normalizeDateForInput(value: string | null | undefined) {
@@ -118,7 +217,8 @@ export function ProfileEditForm({ profile }: Props) {
   const [updateProfile, updateState] = useUpdateProfileMutation();
   const [deleteProfile, deleteState] = useDeleteProfileMutation();
   const [state, setState] = useState<FormState>(() => buildInitialState(profile));
-  const [zipError, setZipError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const lastSyncedProfileKeyRef = useRef(`${profile.id}:${profile.updatedAt}`);
   const lastSyncedSnapshotRef = useRef(JSON.stringify(buildInitialState(profile)));
 
@@ -177,23 +277,58 @@ export function ProfileEditForm({ profile }: Props) {
     };
   }, [hasUnsavedChanges, updateState.isLoading]);
 
+  function getFieldClass(field: keyof FormState) {
+    return `${fieldClass} ${fieldErrors[field] ? fieldErrorClass : ''}`;
+  }
+
+  function scrollToField(field: keyof FormState) {
+    window.requestAnimationFrame(() => {
+      const element = document.querySelector<HTMLElement>(`[data-profile-field="${field}"]`);
+      element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
+        element.focus({ preventScroll: true });
+      } else {
+        element?.querySelector<HTMLElement>('input, textarea, select, button')?.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function showFieldErrors(nextErrors: FieldErrors, message = 'Please fix the highlighted field before saving.') {
+    setFieldErrors(nextErrors);
+    setFormError(message);
+    const firstField = profileFieldOrder.find((field) => nextErrors[field]);
+    if (firstField) {
+      scrollToField(firstField);
+    }
+  }
+
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    if (fieldErrors[key]) {
+      setFieldErrors((current) => {
+        const { [key]: _removed, ...rest } = current;
+        return rest;
+      });
+      setFormError(null);
+    }
     setState((current) => ({ ...current, [key]: value }));
   };
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setZipError(null);
+    setFieldErrors({});
+    setFormError(null);
 
     const trimmedName = state.fullName.trim();
     if (!trimmedName) {
+      showFieldErrors({ fullName: 'Please enter a full name.' });
       toast.error('Please enter a full name.');
       return;
     }
 
     const trimmedZip = state.zipCode.trim();
     if (trimmedZip && !/^\d{5}$/.test(trimmedZip)) {
-      setZipError('Please enter a valid 5-digit ZIP code.');
+      showFieldErrors({ zipCode: 'Please enter a valid 5-digit ZIP code.' });
+      toast.error('Please enter a valid 5-digit ZIP code.');
       return;
     }
 
@@ -234,7 +369,16 @@ export function ProfileEditForm({ profile }: Props) {
       setState(nextState);
       toast.success('Care profile updated.');
     } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not update profile.'));
+      const nextFieldErrors = parseProfileFieldErrors(error);
+      const message = getApiErrorMessage(error, 'Could not update profile.');
+
+      if (Object.keys(nextFieldErrors).length > 0) {
+        showFieldErrors(nextFieldErrors, message);
+      } else {
+        setFormError(message);
+      }
+
+      toast.error(message);
     }
   }
 
@@ -254,6 +398,13 @@ export function ProfileEditForm({ profile }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
+      {formError ? (
+        <div className="rounded-2xl border border-[#C45C4A]/30 bg-[#FDF4F2] px-4 py-3 text-sm text-[#7A3D32]" role="alert">
+          <p className="font-semibold">Cannot save profile</p>
+          <p className="mt-1">{formError}</p>
+        </div>
+      ) : null}
+
       <section className="space-y-4">
         <SectionTitle title="Profile photo" description="Add or replace the photo shown with this profile." />
         <ProfilePhotoUploader profileId={profile.id} fullName={state.fullName || profile.fullName} currentPhotoUrl={profile.photoUrl} />
@@ -268,11 +419,17 @@ export function ProfileEditForm({ profile }: Props) {
           </label>
           <input
             id="fullName"
+            data-profile-field="fullName"
+            aria-invalid={Boolean(fieldErrors.fullName)}
+            aria-describedby={fieldErrors.fullName ? 'fullName-error' : undefined}
             value={state.fullName}
             onChange={(event) => setField('fullName', event.target.value)}
-            className={fieldClass}
+            className={getFieldClass('fullName')}
             autoComplete="name"
           />
+          <div id="fullName-error">
+            <FieldError message={fieldErrors.fullName} />
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -319,10 +476,16 @@ export function ProfileEditForm({ profile }: Props) {
             <input
               id="dob"
               type="date"
+              data-profile-field="dateOfBirth"
+              aria-invalid={Boolean(fieldErrors.dateOfBirth)}
+              aria-describedby={fieldErrors.dateOfBirth ? 'dateOfBirth-error' : undefined}
               value={state.dateOfBirth}
               onChange={(event) => setField('dateOfBirth', event.target.value)}
-              className={fieldClass}
+              className={getFieldClass('dateOfBirth')}
             />
+            <div id="dateOfBirth-error">
+              <FieldError message={fieldErrors.dateOfBirth} />
+            </div>
           </div>
         </div>
 
@@ -330,9 +493,12 @@ export function ProfileEditForm({ profile }: Props) {
           <div>
             <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Relationship</p>
             <select
+              data-profile-field="relationship"
+              aria-invalid={Boolean(fieldErrors.relationship)}
+              aria-describedby={fieldErrors.relationship ? 'relationship-error' : undefined}
               value={state.relationship}
               onChange={(event) => setField('relationship', event.target.value as CareProfileRelationship)}
-              className={fieldClass}
+              className={getFieldClass('relationship')}
             >
               {profileRelationshipOptions
                 .filter((option) => option.value !== 'self')
@@ -342,12 +508,18 @@ export function ProfileEditForm({ profile }: Props) {
                   </option>
                 ))}
             </select>
+            <div id="relationship-error">
+              <FieldError message={fieldErrors.relationship} />
+            </div>
           </div>
         ) : null}
 
         <div>
           <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Biological sex</p>
-          <div className="flex flex-wrap gap-2">
+          <div
+            data-profile-field="gender"
+            className={`flex flex-wrap gap-2 rounded-xl ${fieldErrors.gender ? 'border border-[#C45C4A] bg-[#FFF8F6] p-2' : ''}`}
+          >
             {profileGenderOptions.map((option) => {
               const selected = state.gender === option.value;
               return (
@@ -366,6 +538,7 @@ export function ProfileEditForm({ profile }: Props) {
               );
             })}
           </div>
+          <FieldError message={fieldErrors.gender} />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -375,9 +548,12 @@ export function ProfileEditForm({ profile }: Props) {
             </label>
             <select
               id="bloodType"
+              data-profile-field="bloodType"
+              aria-invalid={Boolean(fieldErrors.bloodType)}
+              aria-describedby={fieldErrors.bloodType ? 'bloodType-error' : undefined}
               value={state.bloodType}
               onChange={(event) => setField('bloodType', event.target.value as BloodType)}
-              className={fieldClass}
+              className={getFieldClass('bloodType')}
             >
               {bloodTypeOptions.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -385,6 +561,9 @@ export function ProfileEditForm({ profile }: Props) {
                 </option>
               ))}
             </select>
+            <div id="bloodType-error">
+              <FieldError message={fieldErrors.bloodType} />
+            </div>
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="zipCode">
@@ -392,22 +571,27 @@ export function ProfileEditForm({ profile }: Props) {
             </label>
             <input
               id="zipCode"
+              data-profile-field="zipCode"
+              aria-invalid={Boolean(fieldErrors.zipCode)}
+              aria-describedby={fieldErrors.zipCode ? 'zipCode-error' : undefined}
               value={state.zipCode}
-              onChange={(event) => {
-                setField('zipCode', event.target.value);
-                if (zipError) setZipError(null);
-              }}
-              className={fieldClass}
+              onChange={(event) => setField('zipCode', event.target.value)}
+              className={getFieldClass('zipCode')}
               maxLength={5}
               inputMode="numeric"
             />
-            {zipError ? <p className="mt-1 text-xs text-[#9b4336]">{zipError}</p> : null}
+            <div id="zipCode-error">
+              <FieldError message={fieldErrors.zipCode} />
+            </div>
           </div>
         </div>
 
         <div>
           <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Care situation</p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div
+            data-profile-field="careSituation"
+            className={`grid gap-2 rounded-xl sm:grid-cols-2 ${fieldErrors.careSituation ? 'border border-[#C45C4A] bg-[#FFF8F6] p-2' : ''}`}
+          >
             {careSituationOptions.map((option) => {
               const selected = state.careSituation === option.value;
               return (
@@ -426,38 +610,51 @@ export function ProfileEditForm({ profile }: Props) {
               );
             })}
           </div>
+          <FieldError message={fieldErrors.careSituation} />
         </div>
       </section>
 
       <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
         <SectionTitle title="Health information" />
-        <ProfileTagInput
-          label="Medical conditions"
-          description="Add one condition at a time."
-          values={state.medicalConditions}
-          onChange={(values) => setField('medicalConditions', values)}
-          placeholder="e.g. Type 2 diabetes"
-          accentClassName="bg-[#7BAE8A]"
-        />
-        <ProfileTagInput
-          label="Allergies"
-          description="Add each allergy as a separate tag."
-          values={state.allergies}
-          onChange={(values) => setField('allergies', values)}
-          placeholder="e.g. Penicillin"
-          accentClassName="bg-[#7BAE8A]"
-        />
+        <div data-profile-field="medicalConditions" className={fieldErrors.medicalConditions ? 'rounded-xl border border-[#C45C4A] bg-[#FFF8F6] p-3' : undefined}>
+          <ProfileTagInput
+            label="Medical conditions"
+            description="Add one condition at a time."
+            values={state.medicalConditions}
+            onChange={(values) => setField('medicalConditions', values)}
+            placeholder="e.g. Type 2 diabetes"
+            accentClassName="bg-[#7BAE8A]"
+          />
+          <FieldError message={fieldErrors.medicalConditions} />
+        </div>
+        <div data-profile-field="allergies" className={fieldErrors.allergies ? 'rounded-xl border border-[#C45C4A] bg-[#FFF8F6] p-3' : undefined}>
+          <ProfileTagInput
+            label="Allergies"
+            description="Add each allergy as a separate tag."
+            values={state.allergies}
+            onChange={(values) => setField('allergies', values)}
+            placeholder="e.g. Penicillin"
+            accentClassName="bg-[#7BAE8A]"
+          />
+          <FieldError message={fieldErrors.allergies} />
+        </div>
         <div>
           <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="notes">
             Notes
           </label>
           <textarea
             id="notes"
+            data-profile-field="notes"
+            aria-invalid={Boolean(fieldErrors.notes)}
+            aria-describedby={fieldErrors.notes ? 'notes-error' : undefined}
             rows={4}
             value={state.notes}
             onChange={(event) => setField('notes', event.target.value)}
-            className={fieldClass}
+            className={getFieldClass('notes')}
           />
+          <div id="notes-error">
+            <FieldError message={fieldErrors.notes} />
+          </div>
         </div>
       </section>
 
@@ -473,10 +670,13 @@ export function ProfileEditForm({ profile }: Props) {
             </label>
             <input
               id="ecName"
+              data-profile-field="emergencyContactName"
+              aria-invalid={Boolean(fieldErrors.emergencyContactName)}
               value={state.emergencyContactName}
               onChange={(event) => setField('emergencyContactName', event.target.value)}
-              className={fieldClass}
+              className={getFieldClass('emergencyContactName')}
             />
+            <FieldError message={fieldErrors.emergencyContactName} />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ecPhone">
@@ -485,10 +685,13 @@ export function ProfileEditForm({ profile }: Props) {
             <input
               id="ecPhone"
               type="tel"
+              data-profile-field="emergencyContactPhone"
+              aria-invalid={Boolean(fieldErrors.emergencyContactPhone)}
               value={state.emergencyContactPhone}
               onChange={(event) => setField('emergencyContactPhone', event.target.value)}
-              className={fieldClass}
+              className={getFieldClass('emergencyContactPhone')}
             />
+            <FieldError message={fieldErrors.emergencyContactPhone} />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ecRel">
@@ -496,10 +699,13 @@ export function ProfileEditForm({ profile }: Props) {
             </label>
             <input
               id="ecRel"
+              data-profile-field="emergencyContactRelationship"
+              aria-invalid={Boolean(fieldErrors.emergencyContactRelationship)}
               value={state.emergencyContactRelationship}
               onChange={(event) => setField('emergencyContactRelationship', event.target.value)}
-              className={fieldClass}
+              className={getFieldClass('emergencyContactRelationship')}
             />
+            <FieldError message={fieldErrors.emergencyContactRelationship} />
           </div>
         </div>
 
@@ -510,11 +716,14 @@ export function ProfileEditForm({ profile }: Props) {
             </label>
             <input
               id="preferredHospitalName"
+              data-profile-field="preferredHospitalName"
+              aria-invalid={Boolean(fieldErrors.preferredHospitalName)}
               value={state.preferredHospitalName}
               onChange={(event) => setField('preferredHospitalName', event.target.value)}
-              className={fieldClass}
+              className={getFieldClass('preferredHospitalName')}
               placeholder="e.g. Northside Medical Center"
             />
+            <FieldError message={fieldErrors.preferredHospitalName} />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="preferredHospitalLocation">
@@ -522,11 +731,14 @@ export function ProfileEditForm({ profile }: Props) {
             </label>
             <input
               id="preferredHospitalLocation"
+              data-profile-field="preferredHospitalLocation"
+              aria-invalid={Boolean(fieldErrors.preferredHospitalLocation)}
               value={state.preferredHospitalLocation}
               onChange={(event) => setField('preferredHospitalLocation', event.target.value)}
-              className={fieldClass}
+              className={getFieldClass('preferredHospitalLocation')}
               placeholder="e.g. 123 Main St, Austin, TX"
             />
+            <FieldError message={fieldErrors.preferredHospitalLocation} />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="preferredLanguage">
@@ -534,11 +746,14 @@ export function ProfileEditForm({ profile }: Props) {
             </label>
             <input
               id="preferredLanguage"
+              data-profile-field="preferredLanguage"
+              aria-invalid={Boolean(fieldErrors.preferredLanguage)}
               value={state.preferredLanguage}
               onChange={(event) => setField('preferredLanguage', event.target.value)}
-              className={fieldClass}
+              className={getFieldClass('preferredLanguage')}
               placeholder="e.g. English"
             />
+            <FieldError message={fieldErrors.preferredLanguage} />
           </div>
         </div>
 
@@ -564,7 +779,13 @@ export function ProfileEditForm({ profile }: Props) {
               </p>
             ) : (
               state.additionalEmergencyContacts.map((contact, index) => (
-                <div key={index} className="grid gap-3 rounded-xl border border-[#E8E0D8] bg-white p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                <div
+                  key={index}
+                  data-profile-field={index === 0 ? 'additionalEmergencyContacts' : undefined}
+                  className={`grid gap-3 rounded-xl border bg-white p-3 sm:grid-cols-[1fr_1fr_1fr_auto] ${
+                    fieldErrors.additionalEmergencyContacts ? 'border-[#C45C4A]' : 'border-[#E8E0D8]'
+                  }`}
+                >
                   <input
                     value={contact.name}
                     onChange={(event) =>
@@ -575,7 +796,7 @@ export function ProfileEditForm({ profile }: Props) {
                         ),
                       )
                     }
-                    className={fieldClass}
+                    className={getFieldClass('additionalEmergencyContacts')}
                     placeholder="Contact name"
                   />
                   <input
@@ -588,7 +809,7 @@ export function ProfileEditForm({ profile }: Props) {
                         ),
                       )
                     }
-                    className={fieldClass}
+                    className={getFieldClass('additionalEmergencyContacts')}
                     placeholder="Phone number"
                     type="tel"
                   />
@@ -602,7 +823,7 @@ export function ProfileEditForm({ profile }: Props) {
                         ),
                       )
                     }
-                    className={fieldClass}
+                    className={getFieldClass('additionalEmergencyContacts')}
                     placeholder="Relationship"
                   />
                   <button
@@ -620,6 +841,7 @@ export function ProfileEditForm({ profile }: Props) {
                 </div>
               ))
             )}
+            <FieldError message={fieldErrors.additionalEmergencyContacts} />
           </div>
         </div>
       </section>
@@ -633,10 +855,13 @@ export function ProfileEditForm({ profile }: Props) {
             </label>
             <input
               id="pcd"
+              data-profile-field="primaryCareDoctor"
+              aria-invalid={Boolean(fieldErrors.primaryCareDoctor)}
               value={state.primaryCareDoctor}
               onChange={(event) => setField('primaryCareDoctor', event.target.value)}
-              className={fieldClass}
+              className={getFieldClass('primaryCareDoctor')}
             />
+            <FieldError message={fieldErrors.primaryCareDoctor} />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="pcdPhone">
@@ -645,10 +870,13 @@ export function ProfileEditForm({ profile }: Props) {
             <input
               id="pcdPhone"
               type="tel"
+              data-profile-field="primaryCareDoctorPhone"
+              aria-invalid={Boolean(fieldErrors.primaryCareDoctorPhone)}
               value={state.primaryCareDoctorPhone}
               onChange={(event) => setField('primaryCareDoctorPhone', event.target.value)}
-              className={fieldClass}
+              className={getFieldClass('primaryCareDoctorPhone')}
             />
+            <FieldError message={fieldErrors.primaryCareDoctorPhone} />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="insProvider">
@@ -656,10 +884,13 @@ export function ProfileEditForm({ profile }: Props) {
             </label>
             <input
               id="insProvider"
+              data-profile-field="insuranceProvider"
+              aria-invalid={Boolean(fieldErrors.insuranceProvider)}
               value={state.insuranceProvider}
               onChange={(event) => setField('insuranceProvider', event.target.value)}
-              className={fieldClass}
+              className={getFieldClass('insuranceProvider')}
             />
+            <FieldError message={fieldErrors.insuranceProvider} />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="insPolicy">
@@ -667,10 +898,13 @@ export function ProfileEditForm({ profile }: Props) {
             </label>
             <input
               id="insPolicy"
+              data-profile-field="insurancePolicyNumber"
+              aria-invalid={Boolean(fieldErrors.insurancePolicyNumber)}
               value={state.insurancePolicyNumber}
               onChange={(event) => setField('insurancePolicyNumber', event.target.value)}
-              className={fieldClass}
+              className={getFieldClass('insurancePolicyNumber')}
             />
+            <FieldError message={fieldErrors.insurancePolicyNumber} />
           </div>
         </div>
       </section>
@@ -678,11 +912,14 @@ export function ProfileEditForm({ profile }: Props) {
       <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
         <SectionTitle title="Pinned notes" />
         <textarea
+          data-profile-field="pinnedNotes"
+          aria-invalid={Boolean(fieldErrors.pinnedNotes)}
           rows={3}
           value={state.pinnedNotes}
           onChange={(event) => setField('pinnedNotes', event.target.value)}
-          className={fieldClass}
+          className={getFieldClass('pinnedNotes')}
         />
+        <FieldError message={fieldErrors.pinnedNotes} />
       </section>
 
       <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">

@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { TodoPriority, TodoStatus } from '../../shared/enums/domain.enums';
 
 export class CreateTodoDto {
@@ -32,6 +32,7 @@ export class CreateTodoDto {
 
   @ApiPropertyOptional({ example: 'caregiver@example.com' })
   @IsOptional()
+  @ValidateIf((_object, value) => value !== '')
   @IsEmail()
   @MaxLength(255)
   assignedToEmail?: string;

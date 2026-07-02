@@ -10,8 +10,16 @@ export function moodColor(mood: string | null | undefined): string {
   return '#E8E0D8';
 }
 
-export function feelingEmoji(score: number | null | undefined) {
-  return String(score ?? 3);
+export const FEELING_OPTIONS = [
+  { score: 1, emoji: '\u{1F622}', label: 'Very low' },
+  { score: 2, emoji: '\u{1F615}', label: 'Low' },
+  { score: 3, emoji: '\u{1F610}', label: 'Okay' },
+  { score: 4, emoji: '\u{1F642}', label: 'Good' },
+  { score: 5, emoji: '\u{1F60A}', label: 'Great' },
+] as const;
+
+export function getFeelingOption(score: number | null | undefined) {
+  return FEELING_OPTIONS.find((option) => option.score === score) ?? FEELING_OPTIONS[2];
 }
 
 export function formatLocalDateKey(date: Date) {

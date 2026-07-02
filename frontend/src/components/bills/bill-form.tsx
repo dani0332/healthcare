@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import type { BillCategory, BillCreateInput, BillRecurrence } from '@/types/bills';
+import { useEffect, useState } from 'react';
+import type { BillCategory, BillCreateInput, BillRecurrence, BillRecord } from '@/types/bills';
 import { BILL_CATEGORY_LABELS, BILL_RECURRENCE_LABELS } from '@/lib/bills';
 
 const categories = Object.entries(BILL_CATEGORY_LABELS) as [BillCategory, string][];
@@ -10,21 +10,39 @@ const recurrences = Object.entries(BILL_RECURRENCE_LABELS) as [BillRecurrence, s
 type BillFormProps = {
   profileId: string;
   isSaving?: boolean;
+  bill?: BillRecord;
+  submitLabel?: string;
   onSubmit: (data: BillCreateInput) => Promise<void> | void;
+  onCancel?: () => void;
 };
 
-export function BillForm({ profileId, isSaving = false, onSubmit }: BillFormProps) {
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState<BillCategory>('utility');
-  const [amount, setAmount] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [isRecurring, setIsRecurring] = useState(false);
-  const [recurrence, setRecurrence] = useState<BillRecurrence>('monthly');
-  const [notes, setNotes] = useState('');
+function initialAmount(bill?: BillRecord) {
+  return bill?.amount == null ? '' : String(bill.amount);
+}
+
+export function BillForm({ profileId, isSaving = false, bill, submitLabel, onSubmit, onCancel }: BillFormProps) {
+  const [name, setName] = useState(bill?.name ?? '');
+  const [category, setCategory] = useState<BillCategory>(bill?.category ?? 'utility');
+  const [amount, setAmount] = useState(initialAmount(bill));
+  const [dueDate, setDueDate] = useState(bill?.due_date ?? '');
+  const [isRecurring, setIsRecurring] = useState(Boolean(bill?.is_recurring));
+  const [recurrence, setRecurrence] = useState<BillRecurrence>(bill?.recurrence ?? 'monthly');
+  const [notes, setNotes] = useState(bill?.notes ?? '');
 
   const fieldClass =
     'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
   const labelClass = 'mb-1 block text-sm font-medium text-[#2d4a38]';
+  const isEdit = Boolean(bill);
+
+  useEffect(() => {
+    setName(bill?.name ?? '');
+    setCategory(bill?.category ?? 'utility');
+    setAmount(initialAmount(bill));
+    setDueDate(bill?.due_date ?? '');
+    setIsRecurring(Boolean(bill?.is_recurring));
+    setRecurrence(bill?.recurrence ?? 'monthly');
+    setNotes(bill?.notes ?? '');
+  }, [bill]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,13 +56,15 @@ export function BillForm({ profileId, isSaving = false, onSubmit }: BillFormProp
       recurrence: isRecurring ? recurrence : null,
       notes,
     });
-    setName('');
-    setCategory('utility');
-    setAmount('');
-    setDueDate('');
-    setIsRecurring(false);
-    setRecurrence('monthly');
-    setNotes('');
+    if (!isEdit) {
+      setName('');
+      setCategory('utility');
+      setAmount('');
+      setDueDate('');
+      setIsRecurring(false);
+      setRecurrence('monthly');
+      setNotes('');
+    }
   }
 
   return (
@@ -121,9 +141,16 @@ export function BillForm({ profileId, isSaving = false, onSubmit }: BillFormProp
       </div>
 
       <div className="border-t border-[#7BAE8A]/20 pt-5">
-        <button type="submit" disabled={isSaving} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60">
-          {isSaving ? 'Saving...' : 'Add bill'}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          {onCancel ? (
+            <button type="button" onClick={onCancel} className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#E8E0D8] bg-white px-6 py-2.5 text-sm font-semibold text-[#5C6D5F] shadow-sm transition hover:bg-[#FDF8F4]">
+              Cancel
+            </button>
+          ) : null}
+          <button type="submit" disabled={isSaving} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60">
+            {isSaving ? 'Saving...' : submitLabel ?? 'Add bill'}
+          </button>
+        </div>
       </div>
     </form>
   );
