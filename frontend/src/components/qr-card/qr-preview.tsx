@@ -33,6 +33,7 @@ export function QrPreview({ profile, medications, visibility, emergencyPreferenc
   const hasEmergencyContact = emergencyContacts.length > 0;
   const hasPreferredHospital =
     visibility.show_preferred_hospital && (emergencyPreferences.preferred_hospital_name || emergencyPreferences.preferred_hospital_location);
+  const hasPreferredLanguage = visibility.show_preferred_language && emergencyPreferences.language;
 
   return (
     <div className="rounded-2xl border-2 border-[#7BAE8A]/40 bg-white p-6 shadow-sm">
@@ -150,6 +151,15 @@ export function QrPreview({ profile, medications, visibility, emergencyPreferenc
           </div>
         ) : null}
 
+        {hasPreferredLanguage ? (
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">Preferred Language</p>
+            <div className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-sm">
+              <p className="font-semibold text-[#1A2E22]">{emergencyPreferences.language}</p>
+            </div>
+          </div>
+        ) : null}
+
         {visibility.show_primary_care_doctor && profile.primary_care_doctor ? (
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">Primary Care Doctor</p>
@@ -182,7 +192,7 @@ export function QrPreview({ profile, medications, visibility, emergencyPreferenc
         !visibility.show_medications &&
         !hasEmergencyContact &&
         !hasPreferredHospital &&
-        !(visibility.show_preferred_language && emergencyPreferences.language) &&
+        !hasPreferredLanguage &&
         !visibility.show_primary_care_doctor &&
         !visibility.show_insurance &&
         !visibility.show_pinned_notes ? (

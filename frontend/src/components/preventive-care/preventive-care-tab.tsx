@@ -631,18 +631,17 @@ function ScreeningCard({
         </div>
       </div>
 
-      {(status === 'overdue' || status === 'due-soon') && item.providerName ? (
+      {status === 'overdue' || status === 'due-soon' ? (
         <div className="mt-4 rounded-xl border border-[#F2A97E]/40 bg-[#FDF0E8] px-4 py-3">
           <p className="text-sm text-[#8b4a24]">
             <span className="font-semibold">Time to schedule!</span>{' '}
-            {item.providerName} last saw this patient {item.lastCompletedDate ? `on ${formatDate(item.lastCompletedDate)}` : 'at an unrecorded date'}.
+            {item.providerName
+              ? `${item.providerName} last saw this patient ${item.lastCompletedDate ? `on ${formatDate(item.lastCompletedDate)}` : 'at an unrecorded date'}.`
+              : item.lastCompletedDate
+                ? `This patient was last seen on ${formatDate(item.lastCompletedDate)}.`
+                : 'This screening needs to be scheduled.'}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {item.providerPhone ? (
-              <span className="inline-flex rounded-full bg-[#EBF4EE] px-4 py-1.5 text-xs font-semibold text-[#45785A]">
-                {item.providerPhone}
-              </span>
-            ) : null}
             <button
               type="button"
               onClick={() => onSnooze(item)}

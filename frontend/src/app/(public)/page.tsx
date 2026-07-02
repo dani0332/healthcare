@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { WellunaLanding } from '@/components/landing/welluna-landing';
 
 export const metadata: Metadata = {
-  title: 'Welluna - Care coordinated. Family connected.',
+  title: 'Welluna',
   description:
-    'Welluna helps families coordinate eldercare: medications, appointments, documents, care circle, emergency QR, and a secure assistant - warm, secure, and free to start.',
+    'Welluna helps families manage medications, appointments, documents, emergency QR cards, and care coordination in one secure place.',
 };
 
 export default function HomePage() {

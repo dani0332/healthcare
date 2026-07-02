@@ -1,17 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getCheckinErrorMessage } from '@/lib/checkins';
+import { FEELING_OPTIONS, getCheckinErrorMessage } from '@/lib/checkins';
 import { useUpsertCheckinMutation } from '@/store/api/checkinsApi';
 import type { Checkin, CheckinAppetite, CheckinMood, CheckinQuality } from '@/types/checkins';
-
-const FEELINGS = [
-  { score: 1, label: 'Very low' },
-  { score: 2, label: 'Low' },
-  { score: 3, label: 'Okay' },
-  { score: 4, label: 'Good' },
-  { score: 5, label: 'Great' },
-] as const;
 
 const MED_TOGGLES = ['Yes', 'No'] as const;
 const LEVELS = ['Poor', 'Fair', 'Good', 'Excellent'] as const;
@@ -82,7 +74,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
       <section>
         <h2 className="font-display text-lg text-[#1A2E22]">How is {elderName} feeling?</h2>
         <div className="mt-4 flex flex-wrap justify-center gap-3 sm:justify-start">
-          {FEELINGS.map((item) => (
+          {FEELING_OPTIONS.map((item) => (
             <button
               key={item.score}
               type="button"
@@ -94,7 +86,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               }`}
               aria-label={item.label}
             >
-              <span aria-hidden>{item.score}</span>
+              <span aria-hidden>{item.emoji}</span>
             </button>
           ))}
         </div>

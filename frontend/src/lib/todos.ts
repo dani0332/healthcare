@@ -15,6 +15,22 @@ export const TODO_STATUS_LABELS: Record<TodoStatus, string> = {
   cancelled: 'Cancelled',
 };
 
+function parseTodoDateOnly(value: string | null | undefined) {
+  if (!value) {
+    return null;
+  }
+
+  const datePart = value.split('T')[0];
+  const [year, month, day] = datePart.split('-').map(Number);
+  if (!year || !month || !day) {
+    return null;
+  }
+
+  const date = new Date(year, month - 1, day);
+  date.setHours(0, 0, 0, 0);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function getTodoPriorityClasses(priority: TodoPriority) {
   switch (priority) {
     case 'low':
@@ -44,14 +60,14 @@ export function getTodoStatusClasses(status: TodoStatus) {
 }
 
 export function isTodoOverdue(todo: Pick<Todo, 'dueDate' | 'status'>) {
-  if (['completed', 'cancelled'].includes(todo.status) || !todo.dueDate) {
+  if (['completed', 'cancelled', 'done'].includes(todo.status) || !todo.dueDate) {
     return false;
   }
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const due = new Date(`${todo.dueDate}T00:00:00`);
-  return !Number.isNaN(due.getTime()) && due < today;
+  const due = parseTodoDateOnly(todo.dueDate);
+  return due !== null && due < today;
 }
 
 export function getDaysUntilDue(todo: Pick<Todo, 'dueDate'>) {
@@ -61,9 +77,9 @@ export function getDaysUntilDue(todo: Pick<Todo, 'dueDate'>) {
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const due = new Date(`${todo.dueDate}T00:00:00`);
+  const due = parseTodoDateOnly(todo.dueDate);
 
-  if (Number.isNaN(due.getTime())) {
+  if (!due) {
     return null;
   }
 

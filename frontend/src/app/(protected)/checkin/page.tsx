@@ -5,13 +5,22 @@ import { useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckinForm } from '@/components/checkin/checkin-form';
 import { EmptyCheckin } from '@/components/empty-states/empty-checkin';
-import { addDaysToDateKey, feelingEmoji, formatLocalDateKey, moodColor } from '@/lib/checkins';
+import { addDaysToDateKey, formatLocalDateKey, getFeelingOption, moodColor } from '@/lib/checkins';
 import { authRoutes, profileRoutes } from '@/lib/routes';
 import { useGetCheckinsQuery } from '@/store/api/checkinsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
 import { selectActiveProfile, selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
+
+function formatCheckinLabel(value: string | null | undefined, fallback = '-') {
+  if (!value) return fallback;
+  return value
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(' ');
+}
 
 export default function CheckinPage() {
   const router = useRouter();
@@ -176,7 +185,50 @@ export default function CheckinPage() {
                   <EmptyCheckin />
                 </div>
               ) : (
-                <table className="w-full min-w-[860px] text-left text-sm"><thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]"><tr><th className="px-5 py-3">Date</th><th className="px-4 py-3">Feeling</th><th className="px-4 py-3">Mood</th><th className="px-4 py-3">Medications</th><th className="px-4 py-3">Sleep</th><th className="px-4 py-3">Appetite</th><th className="px-5 py-3">Notes</th></tr></thead><tbody className="divide-y divide-[#E8E0D8]">{history.map((item) => <tr key={item.checkinDate} className="hover:bg-[#FDF8F4]"><td className="px-5 py-4 font-medium text-[#1A2E22]">{item.checkinDate}</td><td className="px-4 py-4 text-xl">{feelingEmoji(item.feelingScore)}</td><td className="px-4 py-4 font-medium" style={{ color: moodColor(item.mood) }}>{item.mood ?? 'Unknown'}</td><td className="px-4 py-4 text-[#5C6D5F]">{item.medicationsTaken == null ? '-' : item.medicationsTaken ? 'Taken' : 'Not taken'}</td><td className="px-4 py-4 text-[#5C6D5F]">{item.sleepQuality ?? '-'}</td><td className="px-4 py-4 text-[#5C6D5F]">{item.appetite ?? '-'}</td><td className="max-w-[300px] px-5 py-4 text-[#5C6D5F]">{item.notes?.trim() || '-'}</td></tr>)}</tbody></table>
+                <table className="w-full min-w-[860px] text-left text-sm">
+                  <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
+                    <tr>
+                      <th className="px-5 py-3">Date</th>
+                      <th className="px-4 py-3">Feeling</th>
+                      <th className="px-4 py-3">Mood</th>
+                      <th className="px-4 py-3">Medications</th>
+                      <th className="px-4 py-3">Sleep</th>
+                      <th className="px-4 py-3">Appetite</th>
+                      <th className="px-5 py-3">Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E8E0D8]">
+                    {history.map((item) => {
+                      const feeling = getFeelingOption(item.feelingScore);
+
+                      return (
+                        <tr key={item.checkinDate} className="hover:bg-[#FDF8F4]">
+                          <td className="px-5 py-4 font-medium text-[#1A2E22]">{item.checkinDate}</td>
+                          <td className="px-4 py-4">
+                            <span className="inline-flex items-center gap-2">
+                              <span
+                                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] text-xl"
+                                aria-hidden
+                              >
+                                {feeling.emoji}
+                              </span>
+                              <span className="text-sm font-medium text-[#5C6D5F]">{feeling.label}</span>
+                            </span>
+                          </td>
+                          <td className="px-4 py-4 font-medium" style={{ color: moodColor(item.mood) }}>
+                            {formatCheckinLabel(item.mood, 'Unknown')}
+                          </td>
+                          <td className="px-4 py-4 text-[#5C6D5F]">
+                            {item.medicationsTaken == null ? '-' : item.medicationsTaken ? 'Taken' : 'Not taken'}
+                          </td>
+                          <td className="px-4 py-4 text-[#5C6D5F]">{formatCheckinLabel(item.sleepQuality)}</td>
+                          <td className="px-4 py-4 text-[#5C6D5F]">{formatCheckinLabel(item.appetite)}</td>
+                          <td className="max-w-[300px] px-5 py-4 text-[#5C6D5F]">{item.notes?.trim() || '-'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               )}
             </div>
           </section>

@@ -93,6 +93,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
   const hasEmergencyContact = emergencyContacts.length > 0;
   const hasPreferredHospital =
     visibility.show_preferred_hospital && (emergency_preferences.preferred_hospital_name || emergency_preferences.preferred_hospital_location);
+  const hasPreferredLanguage = visibility.show_preferred_language && emergency_preferences.language;
   const pageLanguage = emergency_preferences.language?.trim() || 'en';
 
   const emergencyContactCards = emergencyContacts
@@ -108,6 +109,11 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
     ? `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;">
         ${emergency_preferences.preferred_hospital_name ? `<div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(emergency_preferences.preferred_hospital_name)}</div>` : ''}
         ${emergency_preferences.preferred_hospital_location ? `<div style="margin-top:4px;color:#5C6D5F;font-size:15px;">${htmlEscape(emergency_preferences.preferred_hospital_location)}</div>` : ''}
+      </div>`
+    : '';
+  const preferredLanguageCard = hasPreferredLanguage
+    ? `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;">
+        <div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(emergency_preferences.language ?? '')}</div>
       </div>`
     : '';
 
@@ -151,6 +157,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
 
       ${hasEmergencyContact ? `<div class="section"><p class="section-label">Emergency Contacts</p>${emergencyContactCards}</div>` : ''}
       ${hasPreferredHospital ? `<div class="section"><p class="section-label">Preferred Hospital</p>${preferredHospitalCard}</div>` : ''}
+      ${hasPreferredLanguage ? `<div class="section"><p class="section-label">Preferred Language</p>${preferredLanguageCard}</div>` : ''}
       ${visibility.show_medical_conditions ? `<div class="section"><p class="section-label">Medical Conditions</p><div>${conditionChips}</div></div>` : ''}
       ${visibility.show_allergies ? `<div class="section"><p class="section-label">Allergies &amp; Reactions</p><div>${allergyChips}</div></div>` : ''}
       ${visibility.show_medications ? `<div class="section"><p class="section-label">Active Medications</p>${medicationCards}</div>` : ''}

@@ -8,9 +8,10 @@ import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 type BillRowActionsProps = {
   billId: string;
   status: BillStatus;
+  onEdit?: () => void;
 };
 
-export function BillRowActions({ billId, status }: BillRowActionsProps) {
+export function BillRowActions({ billId, status, onEdit }: BillRowActionsProps) {
   const [updateBillStatus, { isLoading: isUpdating }] = useUpdateBillStatusMutation();
   const [deleteBill, { isLoading: isDeleting }] = useDeleteBillMutation();
   const isPending = isUpdating || isDeleting;
@@ -55,6 +56,7 @@ export function BillRowActions({ billId, status }: BillRowActionsProps) {
   }
 
   return <TableActionsMenu label="Bill actions" items={[
+    ...(onEdit ? [{ label: 'Edit', onSelect: onEdit, disabled: isPending }] : []),
     ...(status === 'paid' ? [{ label: 'Mark as due', onSelect: handleMarkDue, disabled: isPending }] : [{ label: 'Mark as paid', onSelect: handleMarkPaid, disabled: isPending }]),
     { label: 'Delete', onSelect: handleDelete, disabled: isPending, destructive: true },
   ]} />;

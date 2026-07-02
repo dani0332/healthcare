@@ -108,9 +108,9 @@ export function TodoCard({ todo, onDelete, onStatusChange }: Props) {
               {TODO_PRIORITY_LABELS[todo.priority]}
             </span>
             <DueDateBadge todo={todo} />
-            {todo.assignedProfileName || todo.assignedToName ? (
+            {todo.assignedToName ? (
               <span className="rounded-full border border-[#efe7de] bg-[#fbf8f4] px-2.5 py-1 text-xs font-semibold text-[#5c6d5f]">
-                → {todo.assignedProfileName || todo.assignedToName}
+                → {todo.assignedToName}
               </span>
             ) : null}
             {todo.profileName ? (
@@ -138,7 +138,7 @@ export function TodoCard({ todo, onDelete, onStatusChange }: Props) {
             </div>
             <div className="flex gap-2">
               <dt className="w-28 shrink-0 text-[#8A9A8D]">Assigned</dt>
-              <dd className="text-[#1A2E22]">{todo.assignedProfileName || todo.assignedToName || 'Unassigned'}</dd>
+              <dd className="text-[#1A2E22]">{todo.assignedToName || 'Unassigned'}</dd>
             </div>
             <div className="flex gap-2">
               <dt className="w-28 shrink-0 text-[#8A9A8D]">Updated</dt>

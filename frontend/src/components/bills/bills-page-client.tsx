@@ -1,28 +1,31 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { authRoutes, profileRoutes } from '@/lib/routes';
 import { BILL_CATEGORY_LABELS, getBillBucket, isInCalendarMonth, formatBillCurrency } from '@/lib/bills';
-import { useCreateBillMutation, useGetBillsQuery } from '@/store/api/billsApi';
+import { useCreateBillMutation, useGetBillsQuery, useUpdateBillMutation } from '@/store/api/billsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import { EmptyBills } from '@/components/empty-states/empty-bills';
 import { BillsTable } from './bills-table';
 import { BillForm } from './bill-form';
+import type { BillCreateInput, BillRecord } from '@/types/bills';
 
 export function BillsPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const formRef = useRef<HTMLDivElement | null>(null);
+  const [editingBill, setEditingBill] = useState<BillRecord | null>(null);
   const activeProfileId = useAppSelector(selectActiveProfileId);
   const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
   const [createBill, { isLoading: isCreating }] = useCreateBillMutation();
+  const [updateBill, { isLoading: isUpdating }] = useUpdateBillMutation();
   const queryProfileId = searchParams.get('profileId');
 
   useEffect(() => {
@@ -87,12 +90,30 @@ export function BillsPageClient() {
   }, 0);
   const paidThisMonthCount = paid.filter((bill) => bill.paid_date && isInCalendarMonth(bill.paid_date, now)).length;
 
-  async function handleCreateBill(data: Parameters<typeof createBill>[0]) {
+  async function handleCreateBill(data: BillCreateInput) {
     try {
       await createBill(data).unwrap();
       toast.success('Bill added.');
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'We could not save this bill.'));
+      throw error;
+    }
+  }
+
+  async function handleUpdateBill(data: BillCreateInput) {
+    if (!editingBill) {
+      return;
+    }
+
+    try {
+      await updateBill({
+        billId: editingBill.id,
+        data,
+      }).unwrap();
+      toast.success('Bill updated.');
+      setEditingBill(null);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'We could not update this bill.'));
       throw error;
     }
   }
@@ -227,7 +248,7 @@ export function BillsPageClient() {
               ) : bills.length === 0 ? (
                 <EmptyBills scrollToForm={addBillHref} />
               ) : (
-                <BillsTable bills={bills} />
+                <BillsTable bills={bills} onEditBill={setEditingBill} />
               )}
             </div>
           </>
@@ -239,6 +260,38 @@ export function BillsPageClient() {
           </Link>
         </p>
       </section>
+
+      {editingBill ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-bill-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            aria-label="Close edit bill dialog"
+            onClick={() => setEditingBill(null)}
+            className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+          />
+          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
+            <h2 id="edit-bill-title" className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1A2E22]">
+              Edit bill
+            </h2>
+            <p className="mt-1 text-sm text-[#5C6D5F]">Update the bill details and save your changes.</p>
+            <div className="mt-5">
+              <BillForm
+                profileId={editingBill.profile_id}
+                bill={editingBill}
+                isSaving={isUpdating}
+                submitLabel="Update bill"
+                onSubmit={handleUpdateBill}
+                onCancel={() => setEditingBill(null)}
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
