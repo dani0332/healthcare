@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { TermsScrollReporter } from '@/components/legal/terms-scroll-reporter';
 
 export default function TermsPage() {
@@ -358,14 +357,7 @@ Website: https://getWELLUNA.com
     <main className="min-h-screen bg-[#F3EEE8] px-4 py-12 sm:px-6">
       <TermsScrollReporter />
       <div className="mx-auto max-w-2xl">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#45785A] hover:underline underline-offset-2"
-        >
-          ← Back to home
-        </Link>
-
-        <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">
           WELLUNA
         </p>
         <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">

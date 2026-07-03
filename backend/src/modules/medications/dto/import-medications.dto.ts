@@ -54,6 +54,11 @@ export class ImportMedicationItemDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(120)
+  prescriptionNumber?: string | null;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(5000)
   uses?: string | null;
 

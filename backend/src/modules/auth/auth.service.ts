@@ -125,7 +125,7 @@ export class AuthService {
       authenticated: false,
       user: mapUserToAuthResponse(user),
       pendingVerification: true,
-      message: 'Registration completed. Check your email for the verification code.',
+      message: 'Verification code sent. Check your email to activate your account.',
       debugToken: this.env.authDebugTokens ? verification.code : undefined,
       debugLink: this.env.authDebugTokens ? verification.link : undefined,
     };

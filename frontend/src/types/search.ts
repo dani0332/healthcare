@@ -1,4 +1,15 @@
-export type SearchResultType = 'medication' | 'appointment' | 'document' | 'care_feed' | 'vital';
+export type SearchResultType =
+  | 'medication'
+  | 'appointment'
+  | 'document'
+  | 'bill'
+  | 'preventive_care'
+  | 'contact'
+  | 'checkin'
+  | 'care_feed'
+  | 'todo'
+  | 'symptom'
+  | 'vital';
 
 export type SearchResult = {
   id: string;

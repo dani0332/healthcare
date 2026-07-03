@@ -29,7 +29,7 @@ function splitProfileName(fullName: string | null | undefined) {
 export function ProfileStepForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { state, isLoading, isSaving, saveState } = useOnboardingStep('profile', onboardingRoutes.profile);
+  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('profile', onboardingRoutes.profile);
   const [createProfile, createProfileMeta] = useCreateProfileMutation();
   const [updateProfile, updateProfileMeta] = useUpdateProfileMutation();
   const [firstName, setFirstName] = useState('');
@@ -39,8 +39,10 @@ export function ProfileStepForm() {
   const [allergies, setAllergies] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const hydratedProfileIdRef = useRef<string | null>(null);
+  const hydratedAccountNameRef = useRef(false);
   const savedProfileIdRef = useRef<string | null>(null);
   const submittingRef = useRef(false);
+  const selfModeParam = searchParams.get('mode') === 'self';
 
   const profileId = useMemo(() => {
     const requestedId = searchParams.get('profileId');
@@ -62,23 +64,37 @@ export function ProfileStepForm() {
     setAllergies(profile.allergies);
   }, [profileQuery.data]);
 
+  useEffect(() => {
+    const isSelfMode = selfModeParam || state?.preferences?.mode === 'self';
+    if (!isSelfMode || profileQuery.data || hydratedAccountNameRef.current) {
+      return;
+    }
+
+    const accountName = splitProfileName(state.user.fullName);
+    setFirstName(accountName.firstName);
+    setLastName(accountName.lastName);
+    setRelationship('self');
+    hydratedAccountNameRef.current = true;
+  }, [profileQuery.data, selfModeParam, state?.preferences?.mode, state?.user.fullName]);
+
   if (isLoading || !state || (profileId && profileQuery.isLoading)) {
     return <OnboardingLoadingCard />;
   }
 
-  const isSelf = state.preferences?.mode === 'self';
+  const isSelf = selfModeParam || state.preferences?.mode === 'self';
   const pending = isSaving || createProfileMeta.isLoading || updateProfileMeta.isLoading;
 
   async function handleContinue() {
     if (submittingRef.current) return;
     setError(null);
 
-    const normalizedFirstName = firstName.trim().replace(/\s+/g, ' ');
-    const normalizedLastName = lastName.trim().replace(/\s+/g, ' ');
+    const accountName = splitProfileName(state.user.fullName);
+    const normalizedFirstName = (isSelf ? accountName.firstName || firstName : firstName).trim().replace(/\s+/g, ' ');
+    const normalizedLastName = (isSelf ? accountName.lastName || lastName : lastName).trim().replace(/\s+/g, ' ');
     const fullName = [normalizedFirstName, normalizedLastName].filter(Boolean).join(' ');
 
     if (!normalizedFirstName || !normalizedLastName) {
-      setError('Please enter both first and last name for the care profile.');
+      setError(isSelf ? 'Your account name is incomplete. Please update it before continuing.' : 'Please enter both first and last name for the care profile.');
       return;
     }
 
@@ -103,14 +119,17 @@ export function ProfileStepForm() {
       savedProfileIdRef.current = profile.id;
       const healthInfoRoute = `${onboardingRoutes.healthInfo}?profileId=${encodeURIComponent(profile.id)}`;
 
-      await saveState({
-        activeProfileId: profile.id,
-        currentStep: 'health-info',
-        lastRoute: healthInfoRoute,
-        completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'profile'),
-      });
+      saveStateInBackground(
+        {
+          mode: isSelf ? 'self' : 'caregiver',
+          activeProfileId: profile.id,
+          currentStep: 'health-info',
+          lastRoute: healthInfoRoute,
+          completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'profile'),
+        },
+        'We could not save your onboarding progress right now.',
+      );
 
-      toast.success(existingProfileId ? 'Care profile updated.' : 'Care profile created.');
       router.push(`${healthInfoRoute}&profile=${existingProfileId ? 'updated' : 'created'}`);
     } catch {
       setError('We could not save the care profile right now.');
@@ -152,38 +171,49 @@ export function ProfileStepForm() {
           <p className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">{error}</p>
         ) : null}
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-first-name">
-              {isSelf ? 'Your first name' : 'Their first name'}
-            </label>
-            <input
-              id="onboarding-first-name"
-              type="text"
-              value={firstName}
-              onChange={(event) => setFirstName(event.target.value)}
-              className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-              placeholder={isSelf ? 'First name' : 'Their first name'}
-              autoComplete="given-name"
-            />
+        {isSelf ? (
+          <div className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3 text-sm text-[#5C6D5F]">
+            <p className="font-medium text-[#1A2E22]">Using your account name</p>
+            <p className="mt-1">
+              We will create your health profile for{' '}
+              <span className="font-semibold text-[#1A2E22]">
+                {[firstName, lastName].filter(Boolean).join(' ') || state.user.fullName || 'your account'}
+              </span>
+              .
+            </p>
           </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-first-name">
+                Their first name
+              </label>
+              <input
+                id="onboarding-first-name"
+                type="text"
+                value={firstName}
+                onChange={(event) => setFirstName(event.target.value)}
+                className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+                placeholder="Their first name"
+                autoComplete="off"
+              />
+            </div>
 
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-last-name">
-              {isSelf ? 'Your last name' : 'Their last name'}
-            </label>
-            <input
-              id="onboarding-last-name"
-              type="text"
-              value={lastName}
-              onChange={(event) => setLastName(event.target.value)}
-              className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-              placeholder={isSelf ? 'Last name' : 'Their last name'}
-              autoComplete="family-name"
-            />
-          </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-last-name">
+                Their last name
+              </label>
+              <input
+                id="onboarding-last-name"
+                type="text"
+                value={lastName}
+                onChange={(event) => setLastName(event.target.value)}
+                className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+                placeholder="Their last name"
+                autoComplete="off"
+              />
+            </div>
 
-          {!isSelf ? (
             <div className="sm:col-span-2">
               <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-relationship">
                 Your relationship
@@ -201,8 +231,8 @@ export function ProfileStepForm() {
                 ))}
               </select>
             </div>
-          ) : null}
-        </div>
+          </div>
+        )}
 
         <CatalogTagEditor
           catalogType="medical-condition"

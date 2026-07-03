@@ -42,7 +42,6 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       'Preventive care tracking',
       '2GB storage with PDF export',
       'Full emergency QR card',
-      'AI assistant, 50 messages per month',
     ],
   },
   {
@@ -62,8 +61,7 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       'Tasks and care reminders',
       'Contacts management',
       '5GB shared storage',
-      'Emergency QR for both profiles',
-      'AI assistant, 100 messages per month',
+      'Emergency QR card for both profiles',
     ],
   },
   {
@@ -83,7 +81,6 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       'Printable care reports',
       'Audit logs',
       '10GB shared storage',
-      'AI assistant, 200 messages per month',
       'Priority support and early access',
     ],
   },

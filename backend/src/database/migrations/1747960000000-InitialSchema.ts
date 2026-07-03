@@ -201,6 +201,7 @@ export class InitialSchema1747960000000 implements MigrationInterface {
         "pharmacy" varchar(200),
         "refill_date" date,
         "refills_remaining" integer,
+        "prescription_number" varchar(120),
         "uses" text,
         "side_effects" text,
         "is_active" boolean NOT NULL DEFAULT true,

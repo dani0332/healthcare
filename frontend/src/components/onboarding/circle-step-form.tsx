@@ -40,7 +40,8 @@ export function CircleStepForm() {
   const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('circle', onboardingRoutes.circle);
   const [inviteMember, inviteMeta] = useInviteCircleMemberMutation();
   const [email, setEmail] = useState('');
-  const [fullName, setFullName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [role, setRole] = useState<CircleMemberRole>('caregiver');
   const [error, setError] = useState<string | null>(null);
 
@@ -81,10 +82,12 @@ export function CircleStepForm() {
 
   async function handleInvite() {
     const normalizedEmail = email.trim().toLowerCase();
-    const normalizedName = fullName.trim().replace(/\s+/g, ' ');
+    const normalizedFirstName = firstName.trim().replace(/\s+/g, ' ');
+    const normalizedLastName = lastName.trim().replace(/\s+/g, ' ');
+    const normalizedName = [normalizedFirstName, normalizedLastName].filter(Boolean).join(' ');
 
-    if (!normalizedEmail || !normalizedName) {
-      setError('Please enter the invitee name and email address.');
+    if (!normalizedEmail || !normalizedFirstName || !normalizedLastName) {
+      setError('Please enter the invitee first name, last name, and email address.');
       return;
     }
 
@@ -144,18 +147,35 @@ export function CircleStepForm() {
           <p className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">{error}</p>
         ) : null}
 
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-circle-name">
-            Full name
-          </label>
-          <input
-            id="onboarding-circle-name"
-            type="text"
-            value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
-            className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
-            placeholder="e.g. Sam Johnson"
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-circle-first-name">
+              First name
+            </label>
+            <input
+              id="onboarding-circle-first-name"
+              type="text"
+              value={firstName}
+              onChange={(event) => setFirstName(event.target.value)}
+              className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+              placeholder="e.g. Sam"
+              autoComplete="given-name"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-circle-last-name">
+              Last name
+            </label>
+            <input
+              id="onboarding-circle-last-name"
+              type="text"
+              value={lastName}
+              onChange={(event) => setLastName(event.target.value)}
+              className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+              placeholder="e.g. Johnson"
+              autoComplete="family-name"
+            />
+          </div>
         </div>
 
         <div>

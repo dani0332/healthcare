@@ -38,6 +38,8 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
     mode: 'onTouched',
     defaultValues: {
       fullName: '',
+      firstName: '',
+      lastName: '',
       email: initialEmail,
       password: '',
     },
@@ -86,15 +88,15 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
 
     try {
       if (isSignup) {
+        const fullName = [values.firstName?.trim(), values.lastName?.trim()].filter(Boolean).join(' ');
         const payload: SignupFormValues = {
-          fullName: values.fullName ?? '',
+          fullName,
           email: values.email,
           password: values.password,
         };
-        const response = await registerAccount(payload).unwrap();
-        const nextMessage = response.message ?? 'Account created. Check your email to verify your account.';
+        await registerAccount(payload).unwrap();
+        const nextMessage = 'Verification code sent. Check your email to activate your account.';
         setFlashMessage(flashKeys.verifyEmail, nextMessage);
-        toast.success(nextMessage);
         const verifyPath = buildInternalUrl(authRoutes.userVerifyEmail, {
           returnTo: nextPath && nextPath !== authRoutes.dashboard ? nextPath : undefined,
         });
@@ -211,15 +213,26 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
 
       <form ref={formRef} className="mt-6 space-y-4" onSubmit={onSubmit} onKeyDown={handleFormKeyDown} noValidate>
         {isSignup ? (
-          <InputField
-            id="fullName"
-            label="Full name"
-            type="text"
-            autoComplete="name"
-            placeholder="Your full name"
-            error={formState.errors.fullName?.message as string | undefined}
-            register={register}
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <InputField
+              id="firstName"
+              label="First name"
+              type="text"
+              autoComplete="given-name"
+              placeholder="First name"
+              error={formState.errors.firstName?.message as string | undefined}
+              register={register}
+            />
+            <InputField
+              id="lastName"
+              label="Last name"
+              type="text"
+              autoComplete="family-name"
+              placeholder="Last name"
+              error={formState.errors.lastName?.message as string | undefined}
+              register={register}
+            />
+          </div>
         ) : null}
 
         <InputField

@@ -9,6 +9,7 @@ export type Medication = {
   pharmacy: string | null;
   refillDate: string | null;
   refillsRemaining: number | null;
+  prescriptionNumber: string | null;
   uses: string | null;
   sideEffects: string | null;
   notes: string | null;
@@ -31,6 +32,7 @@ export type MedicationCreateInput = {
   pharmacy?: string;
   refillDate?: string;
   refillsRemaining?: number | null;
+  prescriptionNumber?: string;
   uses?: string;
   sideEffects?: string;
   notes?: string;
@@ -57,6 +59,7 @@ export type MedicationImportItem = {
   pharmacy: string | null;
   refillDate: string | null;
   refillsRemaining: number | null;
+  prescriptionNumber: string | null;
   uses: string | null;
   sideEffects: string | null;
   notes: string | null;

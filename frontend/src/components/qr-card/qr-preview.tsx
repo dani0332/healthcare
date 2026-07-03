@@ -38,7 +38,7 @@ export function QrPreview({ profile, medications, visibility, emergencyPreferenc
   return (
     <div className="rounded-2xl border-2 border-[#7BAE8A]/40 bg-white p-6 shadow-sm">
       <div className="mb-4 border-b border-[#7BAE8A]/20 pb-4">
-        <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna Emergency Card</p>
+        <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna Emergency QR Card</p>
         <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1A2E22]">{profile.full_name}</h2>
         <div className="mt-2 flex flex-wrap gap-2">
           {visibility.show_age && age !== null ? (

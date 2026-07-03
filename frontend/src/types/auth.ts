@@ -40,6 +40,8 @@ export type AuthResponse = {
 
 export type AuthFormValues = {
   fullName?: string;
+  firstName?: string;
+  lastName?: string;
   email: string;
   password: string;
 };
