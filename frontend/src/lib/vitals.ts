@@ -84,8 +84,44 @@ export function getVitalToneHex(tone: VitalClassificationTone | undefined) {
   return tone ? toneHexColors[tone] : toneHexColors.slate;
 }
 
-function bloodSugarMgDl(value: number, unit: BloodSugarUnit | null | undefined) {
+export function bloodSugarMgDl(value: number, unit: BloodSugarUnit | null | undefined) {
   return unit === 'mmol/L' ? value * 18 : value;
+}
+
+export function classifyBloodPressureReading(systolic: number, diastolic: number): VitalClassification {
+  if (systolic > 180 || diastolic > 120) {
+    return { bucket: 'crisis', label: 'Crisis', tone: 'purple' };
+  }
+  if (systolic >= 130 || diastolic >= 80) {
+    return { bucket: 'high', label: 'High', tone: 'red' };
+  }
+  if (systolic >= 120) {
+    return { bucket: 'elevated', label: 'Elevated', tone: 'amber' };
+  }
+  return { bucket: 'normal', label: 'Normal', tone: 'green' };
+}
+
+export function classifyBloodSugarReading(
+  value: number,
+  unit: BloodSugarUnit | null | undefined,
+  context: BloodSugarContext | null | undefined,
+): VitalClassification & { mgDl: number } {
+  const mgDl = bloodSugarMgDl(value, unit);
+  const fasting = context === 'fasting';
+
+  if (mgDl < 70) {
+    return { bucket: 'low', label: 'Low', tone: 'blue', mgDl };
+  }
+
+  if (fasting) {
+    if (mgDl < 100) return { bucket: 'normal', label: 'Normal', tone: 'green', mgDl };
+    if (mgDl < 126) return { bucket: 'elevated', label: 'Elevated', tone: 'amber', mgDl };
+    return { bucket: 'high', label: 'High', tone: 'red', mgDl };
+  }
+
+  if (mgDl < 140) return { bucket: 'normal', label: 'Normal', tone: 'green', mgDl };
+  if (mgDl < 200) return { bucket: 'elevated', label: 'Elevated', tone: 'amber', mgDl };
+  return { bucket: 'high', label: 'High', tone: 'red', mgDl };
 }
 
 export function getVitalDisplayClassification(vital: Vital): VitalClassification | null {
@@ -96,16 +132,7 @@ export function getVitalDisplayClassification(vital: Vital): VitalClassification
       return null;
     }
 
-    if (systolic > 180 || diastolic > 120) {
-      return { bucket: 'crisis', label: 'Crisis', tone: 'purple' };
-    }
-    if (systolic >= 130 || diastolic >= 80) {
-      return { bucket: 'high', label: 'High', tone: 'red' };
-    }
-    if (systolic >= 120) {
-      return { bucket: 'elevated', label: 'Elevated', tone: 'amber' };
-    }
-    return { bucket: 'normal', label: 'Normal', tone: 'green' };
+    return classifyBloodPressureReading(systolic, diastolic);
   }
 
   if (vital.vitalType === 'blood_sugar') {
@@ -114,22 +141,8 @@ export function getVitalDisplayClassification(vital: Vital): VitalClassification
       return null;
     }
 
-    const mgDl = bloodSugarMgDl(value, vital.bloodSugarUnit);
-    const fasting = vital.bloodSugarContext === 'fasting';
-
-    if (mgDl < 70) {
-      return { bucket: 'low', label: 'Low', tone: 'blue' };
-    }
-
-    if (fasting) {
-      if (mgDl < 100) return { bucket: 'normal', label: 'Normal', tone: 'green' };
-      if (mgDl < 126) return { bucket: 'elevated', label: 'Elevated', tone: 'amber' };
-      return { bucket: 'high', label: 'High', tone: 'red' };
-    }
-
-    if (mgDl < 140) return { bucket: 'normal', label: 'Normal', tone: 'green' };
-    if (mgDl < 200) return { bucket: 'elevated', label: 'Elevated', tone: 'amber' };
-    return { bucket: 'high', label: 'High', tone: 'red' };
+    const { mgDl: _mgDl, ...classification } = classifyBloodSugarReading(value, vital.bloodSugarUnit, vital.bloodSugarContext);
+    return classification;
   }
 
   return vital.classification;

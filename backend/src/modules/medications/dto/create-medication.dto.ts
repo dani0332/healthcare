@@ -48,6 +48,12 @@ export class CreateMedicationDto {
   @Max(99)
   refillsRemaining?: number;
 
+  @ApiPropertyOptional({ example: 'RX-123456' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  prescriptionNumber?: string;
+
   @ApiPropertyOptional({ example: 'Supports blood sugar control.' })
   @IsOptional()
   @IsString()

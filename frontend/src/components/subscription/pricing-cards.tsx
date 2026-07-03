@@ -89,7 +89,7 @@ export function PricingCards() {
       </div>
 
       <p className="mx-auto mt-8 max-w-3xl text-center text-sm leading-6 text-[#5C6D5F]">
-        Add-ons are available on paid plans: extra profiles, storage packs, AI boost packs, and one-time care report exports.
+        Add-ons are available on paid plans: extra profiles, storage packs, and one-time care report exports.
       </p>
     </div>
   );

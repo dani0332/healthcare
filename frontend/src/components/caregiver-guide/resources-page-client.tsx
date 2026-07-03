@@ -202,7 +202,9 @@ export function ResourcesPageClient() {
             { label: 'Is it specific to your state?', text: 'Many programs - Medicaid, legal requirements, available services - vary significantly by state.' },
           ].map(({ label, text }) => (
             <div key={label} className="flex gap-2">
-              <span className="mt-0.5 text-[#7BAE8A]">OK</span>
+              <span className="mt-0.5 text-[#7BAE8A]" aria-hidden>
+                ✓
+              </span>
               <p className="text-sm text-[#5C6D5F]">
                 <span className="font-medium text-[#1A2E22]">{label}</span> {text}
               </p>

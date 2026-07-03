@@ -123,7 +123,7 @@ export function MedicationDetailView({ medication }: Props) {
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         <div className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Doctor</p>
           <p className="mt-2 text-base font-semibold text-[#1a2e22]">{medication.prescribingDoctor ?? 'Not set'}</p>
@@ -131,6 +131,10 @@ export function MedicationDetailView({ medication }: Props) {
         <div className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Pharmacy</p>
           <p className="mt-2 text-base font-semibold text-[#1a2e22]">{medication.pharmacy ?? 'Not set'}</p>
+        </div>
+        <div className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Rx #</p>
+          <p className="mt-2 text-base font-semibold text-[#1a2e22]">{medication.prescriptionNumber ?? 'Not set'}</p>
         </div>
         <div className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Created</p>

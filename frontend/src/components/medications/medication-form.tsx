@@ -25,6 +25,7 @@ type MedicationEditorState = {
   pharmacy: string;
   refillDate: string;
   refillsRemaining: string;
+  prescriptionNumber: string;
   uses: string;
   sideEffects: string;
   notes: string;
@@ -48,6 +49,7 @@ function buildInitialState(medication?: Medication): MedicationEditorState {
     pharmacy: medication?.pharmacy ?? '',
     refillDate: medication?.refillDate ?? '',
     refillsRemaining: medication?.refillsRemaining != null ? String(medication.refillsRemaining) : '',
+    prescriptionNumber: medication?.prescriptionNumber ?? '',
     uses: stripMedicationSectionNumber(medication?.uses),
     sideEffects: stripMedicationSectionNumber(medication?.sideEffects),
     notes: medication?.notes ?? '',
@@ -174,6 +176,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
       pharmacy: state.pharmacy.trim() || undefined,
       refillDate: state.refillDate.trim() || undefined,
       refillsRemaining,
+      prescriptionNumber: state.prescriptionNumber.trim() || undefined,
       notes: state.notes.trim() || undefined,
       isActive: state.isActive,
       needsReview: state.needsReview,
@@ -269,6 +272,19 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           <label className={labelClass} htmlFor="med-refills-remaining">Refills remaining</label>
           <input id="med-refills-remaining" type="number" min={0} max={99} step={1} value={state.refillsRemaining} onChange={(event) => setField('refillsRemaining', event.target.value)} className={fieldClass} placeholder="e.g. 3" />
           <p className="mt-1 text-xs text-[#5C6D5F]">How many refills are left on this prescription</p>
+        </div>
+
+        <div>
+          <label className={labelClass} htmlFor="med-prescription-number">Rx # (Prescription #)</label>
+          <input
+            id="med-prescription-number"
+            value={state.prescriptionNumber}
+            onChange={(event) => setField('prescriptionNumber', event.target.value)}
+            className={fieldClass}
+            placeholder="e.g. RX-123456"
+            maxLength={120}
+          />
+          <p className="mt-1 text-xs text-[#5C6D5F]">Optional prescription number from the pharmacy label.</p>
         </div>
 
         <div>
@@ -406,6 +422,21 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
             />
             <p className="mt-1 text-xs text-[#5C6D5F]">Track the number of refills left on the prescription.</p>
           </div>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-prescription-number">
+            Rx # (Prescription #)
+          </label>
+          <input
+            id="med-prescription-number"
+            value={state.prescriptionNumber}
+            onChange={(event) => setField('prescriptionNumber', event.target.value)}
+            className={fieldClass}
+            placeholder="e.g. RX-123456"
+            maxLength={120}
+          />
+          <p className="mt-1 text-xs text-[#5C6D5F]">Optional prescription number from the pharmacy label.</p>
         </div>
       </section>
 

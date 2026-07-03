@@ -25,6 +25,7 @@ type DraftRow = {
   pharmacy: string;
   refillDate: string;
   refillsRemaining: string;
+  prescriptionNumber: string;
   uses: string;
   sideEffects: string;
   notes: string;
@@ -42,6 +43,7 @@ const emptyRow: DraftRow = {
   pharmacy: '',
   refillDate: '',
   refillsRemaining: '',
+  prescriptionNumber: '',
   uses: '',
   sideEffects: '',
   notes: '',
@@ -59,6 +61,7 @@ const csvAliases: Record<keyof DraftRow, string[]> = {
   pharmacy: ['pharmacy', 'drugstore'],
   refillDate: ['refill date', 'refill', 'next refill'],
   refillsRemaining: ['refills remaining', 'remaining refills', 'refill count'],
+  prescriptionNumber: ['rx', 'rx #', 'rx number', 'prescription', 'prescription #', 'prescription number'],
   uses: ['uses', 'use', 'indication', 'reason'],
   sideEffects: ['side effects', 'side effect', 'adverse effects'],
   notes: ['notes', 'note', 'comments'],
@@ -99,6 +102,7 @@ function toImportItem(row: DraftRow, needsReview: boolean): MedicationImportItem
     pharmacy: normalize(row.pharmacy) || null,
     refillDate: normalize(row.refillDate) || null,
     refillsRemaining: normalize(row.refillsRemaining) ? Number.parseInt(normalize(row.refillsRemaining), 10) : null,
+    prescriptionNumber: normalize(row.prescriptionNumber) || null,
     uses: normalize(row.uses) || null,
     sideEffects: normalize(row.sideEffects) || null,
     notes: normalize(row.notes) || null,
@@ -179,6 +183,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
           pharmacy: readCsvValue(item, 'pharmacy'),
           refillDate: readCsvValue(item, 'refillDate'),
           refillsRemaining: readCsvValue(item, 'refillsRemaining'),
+          prescriptionNumber: readCsvValue(item, 'prescriptionNumber'),
           uses: readCsvValue(item, 'uses'),
           sideEffects: readCsvValue(item, 'sideEffects'),
           notes: readCsvValue(item, 'notes'),

@@ -34,7 +34,6 @@ const comparison = [
   ['Vitals history', '30 days', 'Full', 'Full', 'Full'],
   ['Storage', '100MB', '2GB', '5GB', '10GB'],
   ['Emergency QR card', 'Basic', 'Full', 'Full', 'Full'],
-  ['AI assistant', 'No', '50/mo', '100/mo', '200/mo'],
   ['Audit logs', 'No', 'No', 'No', 'Yes'],
 ];
 

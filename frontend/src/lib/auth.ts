@@ -32,11 +32,16 @@ function optionalTrimmedString(value: unknown) {
 }
 
 export const signupSchema = z.object({
-  fullName: z
+  firstName: z
     .string()
     .trim()
-    .min(2, 'Please enter your full name.')
-    .max(100, 'Full name must be 100 characters or fewer.'),
+    .min(1, 'Please enter your first name.')
+    .max(50, 'First name must be 50 characters or fewer.'),
+  lastName: z
+    .string()
+    .trim()
+    .min(1, 'Please enter your last name.')
+    .max(50, 'Last name must be 50 characters or fewer.'),
   email: emailSchema,
   password: signupPasswordSchema,
 });

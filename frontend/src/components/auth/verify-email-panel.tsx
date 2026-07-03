@@ -16,11 +16,22 @@ import type { VerifyEmailFormValues, VerifyEmailPanelProps } from '@/types/auth'
 import { InputField } from './auth-fields';
 
 const POST_ONBOARDING_DESTINATION_KEY = 'wellunacare:post-onboarding-destination';
+const VERIFICATION_SENT_MESSAGE = 'Verification code sent. Check your email to activate your account.';
+
+function normalizeVerifyEmailMessage(value: string | undefined) {
+  if (!value) {
+    return value;
+  }
+
+  return value.toLowerCase().includes('registration completed') ? VERIFICATION_SENT_MESSAGE : value;
+}
 
 export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: VerifyEmailPanelProps) {
   const router = useRouter();
   const [verifyEmail, { isLoading }] = useVerifyEmailMutation();
-  const [message, setMessage] = useState<string>(initialMessage ?? 'Enter the 6-digit code sent to your email.');
+  const [message, setMessage] = useState<string>(
+    normalizeVerifyEmailMessage(initialMessage) ?? 'Enter the 6-digit code sent to your email.',
+  );
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>(code || token ? 'loading' : 'idle');
   const redirectTimer = useRef<number | null>(null);
   const autoSubmitted = useRef(false);
@@ -36,7 +47,7 @@ export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: Veri
   const { register, handleSubmit, formState, setError, setFocus } = form;
 
   useEffect(() => {
-    const nextMessage = initialMessage ?? consumeFlashMessage(flashKeys.verifyEmail);
+    const nextMessage = normalizeVerifyEmailMessage(initialMessage ?? consumeFlashMessage(flashKeys.verifyEmail));
     if (nextMessage) {
       setMessage(nextMessage);
       toast.info(nextMessage);

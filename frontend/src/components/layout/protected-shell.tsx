@@ -144,7 +144,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
     }
 
     if (pathname.startsWith(qrRoutes.list)) {
-      return 'QR card';
+      return 'Emergency QR';
     }
 
     if (pathname.startsWith(circleRoutes.list)) {
@@ -266,8 +266,8 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                   <Link
                     href={qrRoutes.list}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#7BAE8A]/45 bg-[#EBF4EE] text-[#4A7A5C] transition hover:bg-[#DDEFE4]"
-                    aria-label="Open emergency QR card"
-                    title="Emergency QR card"
+                    aria-label="Open Emergency QR"
+                    title="Emergency QR"
                   >
                     <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
                       <rect x="5" y="3" width="14" height="18" rx="2" />
@@ -286,7 +286,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                       <rect x="5" y="3" width="14" height="18" rx="2" />
                       <path d="M8 8h3v3H8zM13 8h3M13 12h3M8 16h8" />
                     </svg>
-                    Emergency Card
+                    Emergency QR
                   </Link>
                   <button
                     type="button"

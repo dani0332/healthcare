@@ -34,6 +34,9 @@ export class MedicationEntity {
   @Column({ name: 'refills_remaining', type: 'integer', nullable: true })
   refillsRemaining!: number | null;
 
+  @Column({ name: 'prescription_number', type: 'varchar', length: 120, nullable: true })
+  prescriptionNumber!: string | null;
+
   @Column({ type: 'text', nullable: true })
   uses!: string | null;
 

@@ -85,29 +85,7 @@ export function resolveOnboardingResumePath(user: AuthUser | null | undefined) {
   return onboardingRoutes.root;
 }
 
-export function resolvePostOnboardingDestination(concern: OnboardingPrimaryConcern | null | undefined, profileId?: string | null) {
-  if (!profileId) {
-    return '/dashboard';
-  }
-
-  const encodedProfileId = encodeURIComponent(profileId);
-
-  if (concern === 'medications') {
-    return `/medications?profileId=${encodedProfileId}&onboarding=true`;
-  }
-
-  if (concern === 'appointments') {
-    return `/appointments?profileId=${encodedProfileId}&onboarding=true`;
-  }
-
-  if (concern === 'emergency') {
-    return `/qr-card?profileId=${encodedProfileId}&onboarding=true`;
-  }
-
-  if (concern === 'coordination') {
-    return `/circle?profileId=${encodedProfileId}&onboarding=true`;
-  }
-
+export function resolvePostOnboardingDestination(_concern: OnboardingPrimaryConcern | null | undefined, _profileId?: string | null) {
   return '/dashboard';
 }
 

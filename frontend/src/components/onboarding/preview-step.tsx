@@ -18,15 +18,16 @@ export function PreviewStep() {
   const name = isSelf ? 'You' : state.user.fullName?.split(/\s+/)[0] ?? 'Your loved one';
 
   async function handleContinue() {
+    const profileRoute = isSelf ? `${onboardingRoutes.profile}?mode=self` : onboardingRoutes.profile;
     saveStateInBackground(
       {
         currentStep: 'profile',
-        lastRoute: onboardingRoutes.profile,
+        lastRoute: profileRoute,
         completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'preview'),
       },
       'We could not move your onboarding forward right now.',
     );
-    router.push(onboardingRoutes.profile);
+    router.push(profileRoute);
   }
 
   return (

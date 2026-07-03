@@ -19,9 +19,9 @@ const features: LandingCard[] = [
   },
   {
     title: 'Emergency QR Card',
-    body: 'A scannable card first responders can read in seconds, always up to date.',
+    body: 'A QR code any first responder can scan in seconds. No app, no login, no delay. Medications, allergies, blood type, and emergency contacts stay easy to find.',
     tone: 'bg-[#EBF4EE] text-[#4A7A5C]',
-    icon: 'Q',
+    icon: 'QR',
   },
   {
     title: 'Care Circle',
@@ -40,12 +40,6 @@ const features: LandingCard[] = [
     body: 'Keep insurance cards, prescriptions, and legal documents secure and accessible.',
     tone: 'bg-[#FFF5E7] text-[#b2752b]',
     icon: 'D',
-  },
-  {
-    title: 'AI Care Assistant',
-    body: 'Ask questions about care, medications, and next steps with secure context.',
-    tone: 'bg-[#E8F8F2] text-[#2c8c73]',
-    icon: 'AI',
   },
 ];
 
@@ -190,7 +184,7 @@ export function WellunaLanding({ fontClassName }: Props) {
                 </div>
 
                 <button type="button" className="mt-4 w-full rounded-xl bg-[#7BAE8A] py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9d79]">
-                  QR Card
+                  Emergency QR Card
                 </button>
               </div>
 
@@ -343,7 +337,7 @@ export function WellunaLanding({ fontClassName }: Props) {
                   ['Features', '#features'],
                   ['How it works', '#how-it-works'],
                   ['Pricing', '/pricing'],
-                  ['Security', '/hipaa'],
+                  ['Security', '/security'],
                 ].map(([label, href]) => (
                   <li key={label}>
                     <a href={href} className="text-white/70 transition hover:text-white">
@@ -357,9 +351,14 @@ export function WellunaLanding({ fontClassName }: Props) {
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Company</p>
               <ul className="mt-4 space-y-2 text-sm">
-                {['About', 'Blog', 'Careers', 'Press', 'Contact'].map((label) => (
+                {[
+                  ['About', '/about'],
+                  ['Blog', '#cta'],
+                  ['Careers', '/careers'],
+                  ['Contact', 'mailto:contact@getwelluna.com'],
+                ].map(([label, href]) => (
                   <li key={label}>
-                    <a href="#cta" className="text-white/70 transition hover:text-white">
+                    <a href={href} className="text-white/70 transition hover:text-white">
                       {label}
                     </a>
                   </li>
@@ -372,10 +371,8 @@ export function WellunaLanding({ fontClassName }: Props) {
               <ul className="mt-4 space-y-2 text-sm">
                 {[
                   ['Privacy Policy', '/privacy'],
-                  ['HIPAA Notice', '/hipaa'],
                   ['Terms of Use', '/terms'],
-                  ['Business Associate Agreement', '/baa'],
-                  ['Accessibility', '/accessibility'],
+                  ['Security', '/security'],
                 ].map(([label, href]) => (
                   <li key={label}>
                     <a href={href} className="text-white/70 transition hover:text-white">

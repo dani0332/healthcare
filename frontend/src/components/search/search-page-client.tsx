@@ -11,7 +11,13 @@ const TYPE_LABELS: Record<SearchResultType, string> = {
   medication: 'Medications',
   appointment: 'Appointments',
   document: 'Documents',
+  bill: 'Bills',
+  preventive_care: 'Preventive Care',
+  contact: 'Contacts',
+  checkin: 'Daily Check-in',
   care_feed: 'Care Feed',
+  todo: 'To-Dos',
+  symptom: 'Symptoms',
   vital: 'Vitals',
 };
 
@@ -19,18 +25,42 @@ const TYPE_COLORS: Record<SearchResultType, { bg: string; text: string }> = {
   medication: { bg: '#EBF4EE', text: '#2D6A4F' },
   appointment: { bg: '#FDF3EC', text: '#C47A3A' },
   document: { bg: '#EBF1FB', text: '#1A5FA0' },
+  bill: { bg: '#FDF0E8', text: '#8B4A24' },
+  preventive_care: { bg: '#F5F0FA', text: '#6E4E8F' },
+  contact: { bg: '#ECF7F7', text: '#2E6F73' },
+  checkin: { bg: '#EBF4EE', text: '#2D6A4F' },
   care_feed: { bg: '#F3EEE8', text: '#5C6D5F' },
+  todo: { bg: '#FDF0E8', text: '#8B4A24' },
+  symptom: { bg: '#FCEBEB', text: '#A32D2D' },
   vital: { bg: '#FEF9C3', text: '#854D0E' },
 };
 
-const TYPE_ORDER: SearchResultType[] = ['medication', 'appointment', 'document', 'care_feed', 'vital'];
+const TYPE_ORDER: SearchResultType[] = [
+  'medication',
+  'appointment',
+  'document',
+  'bill',
+  'preventive_care',
+  'contact',
+  'checkin',
+  'care_feed',
+  'todo',
+  'symptom',
+  'vital',
+];
 
 function getHref(result: SearchResult) {
   const profileId = encodeURIComponent(result.profile_id);
   if (result.result_type === 'medication') return `/medications?profileId=${profileId}`;
   if (result.result_type === 'appointment') return `/appointments?profileId=${profileId}`;
   if (result.result_type === 'document') return `/documents?profileId=${profileId}`;
+  if (result.result_type === 'bill') return `/bills?profileId=${profileId}`;
+  if (result.result_type === 'preventive_care') return `/preventive-care?profileId=${profileId}`;
+  if (result.result_type === 'contact') return result.profile_id ? `/contacts?profileId=${profileId}` : '/contacts';
+  if (result.result_type === 'checkin') return `/checkin?profileId=${profileId}`;
   if (result.result_type === 'care_feed') return `/care-feed?profileId=${profileId}`;
+  if (result.result_type === 'todo') return `/todos/${encodeURIComponent(result.id)}`;
+  if (result.result_type === 'symptom') return `/symptoms?profileId=${profileId}`;
   return `/vitals?profileId=${profileId}`;
 }
 
@@ -65,7 +95,7 @@ export function SearchPageClient({ initialQuery }: { initialQuery: string }) {
   const { data, error, isFetching } = useGlobalSearchQuery(trimmed, { skip: !shouldSearch });
 
   const message = useMemo(() => {
-    if (!shouldSearch) return 'Enter at least 2 characters to search across medications, appointments, documents, and more.';
+    if (!shouldSearch) return 'Enter at least 2 characters to search across medications, appointments, documents, bills, to-dos, contacts, and more.';
     if (isFetching) return 'Searching...';
     if (error) return getApiErrorMessage(error, 'Search failed. Please try again.');
     if (!data || data.total === 0) return `No results for "${trimmed}"`;

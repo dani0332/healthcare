@@ -10,7 +10,7 @@ function htmlEscape(value: string) {
     .replaceAll("'", '&#39;');
 }
 
-function notFoundHtml(message = 'Emergency card not found.') {
+function notFoundHtml(message = 'Emergency QR card not found.') {
   return `<html><body style="font-family:Arial,sans-serif;padding:24px;">${htmlEscape(message)}</body></html>`;
 }
 
@@ -122,7 +122,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Welluna Emergency Card — ${htmlEscape(elder_name)}</title>
+    <title>Welluna Emergency QR - ${htmlEscape(elder_name)}</title>
     <style>
       * { box-sizing: border-box; }
       body { margin: 0; background: #F3EEE8; color: #1A2E22; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
@@ -147,7 +147,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
       </div>
 
       <div class="section">
-        <p class="section-label">Welluna Emergency Card</p>
+        <p class="section-label">Welluna Emergency QR Card</p>
         <h1>${htmlEscape(elder_name)}</h1>
         ${visibility.show_blood_type && profile.blood_type ? `<div class="blood-type">Blood Type: ${htmlEscape(profile.blood_type)}</div>` : ''}
         ${visibility.show_age && age !== null ? `<div style="margin-top:10px;font-size:15px;color:#1A2E22;"><strong>Age:</strong> ${age}</div>` : ''}
@@ -180,7 +180,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
   const response = await fetch(apiUrl, { cache: 'no-store' });
 
   if (!response.ok) {
-    return new Response(notFoundHtml(response.status === 404 ? 'Emergency card not found.' : 'This emergency card is unavailable right now.'), {
+    return new Response(notFoundHtml(response.status === 404 ? 'Emergency QR card not found.' : 'This emergency QR card is unavailable right now.'), {
       status: response.status,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',

@@ -259,6 +259,7 @@ export class MedicationsService {
       pharmacy: normalizeText(dto.pharmacy),
       refillDate: normalizeText(dto.refillDate),
       refillsRemaining: dto.refillsRemaining ?? null,
+      prescriptionNumber: normalizeText(dto.prescriptionNumber),
       uses: normalizeText(dto.uses),
       sideEffects: normalizeText(dto.sideEffects),
       notes: normalizeText(dto.notes),
@@ -326,6 +327,10 @@ export class MedicationsService {
 
     if (dto.refillsRemaining !== undefined) {
       medication.refillsRemaining = dto.refillsRemaining;
+    }
+
+    if (dto.prescriptionNumber !== undefined) {
+      medication.prescriptionNumber = normalizeText(dto.prescriptionNumber);
     }
 
     if (dto.notes !== undefined) {
@@ -407,6 +412,7 @@ export class MedicationsService {
         pharmacy: normalizeImportField(item.pharmacy),
         refillDate: normalizeImportField(item.refillDate),
         refillsRemaining: item.refillsRemaining ?? null,
+        prescriptionNumber: normalizeImportField(item.prescriptionNumber),
         uses: normalizeImportField(item.uses),
         sideEffects: normalizeImportField(item.sideEffects),
         notes: normalizeImportField(item.notes),
@@ -456,6 +462,7 @@ export class MedicationsService {
           pharmacy: normalizeText(item.pharmacy),
           refillDate: normalizeText(item.refillDate),
           refillsRemaining: item.refillsRemaining,
+          prescriptionNumber: normalizeText(item.prescriptionNumber),
           uses: normalizeText(item.uses),
           sideEffects: normalizeText(item.sideEffects),
           notes: item.needsReview ? `[Needs review] ${item.notes}`.trim() : normalizeText(item.notes),
