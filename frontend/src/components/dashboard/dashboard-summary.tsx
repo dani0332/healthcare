@@ -121,7 +121,7 @@ function isMultiDose(frequency: string | null | undefined) {
 
 function EmptyDashboard() {
   return (
-    <section className="rounded-[1.75rem] border border-[#E8E0D8] bg-white p-8 text-center shadow-sm">
+    <section className="rounded-[1.75rem] border border-[#E8E0D8] bg-white p-8 text-center shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
       <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1A2E22]">Create your first care profile</h2>
       <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#5C6D5F]">
         Add a profile to unlock medications, appointments, emergency details, care feed updates, vitals, and reminders.
@@ -157,7 +157,7 @@ function GettingStartedChecklist({
   const progress = items.length ? (completedCount / items.length) * 100 : 0;
 
   return (
-    <section className="rounded-[14px] border border-[#E2DAD2] bg-white p-6">
+    <section className="rounded-[1.75rem] border border-[#E8E0D8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-base font-semibold text-[#1A2E22]">Getting Started</h3>
         <p className="text-xs text-[#5C6D5F]">{completedCount} of {items.length} complete</p>
@@ -221,7 +221,7 @@ function MedicationPill({ med, profileId }: { med: Medication; profileId: string
 
 function EmptyNotes() {
   return (
-    <div className="flex min-h-[235px] flex-col items-center justify-center rounded-xl border border-[#E8E0D8] bg-white p-8 text-center shadow-sm">
+    <div className="flex min-h-[235px] flex-col items-center justify-center rounded-[1.35rem] border border-[#EFE7DE] bg-[#FBF8F4] p-8 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EBF4EE] text-[#4A7A5C]">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M6 4h9l3 3v13H6V4Z" /><path d="M9 11h6M9 15h5" /></svg>
       </span>
@@ -368,22 +368,22 @@ export function DashboardSummary() {
     : null;
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-[14px]">
-      <div className="overflow-hidden rounded-2xl bg-[#1A2E22]">
-        <section className="flex items-end justify-between px-6 pb-5 pt-5">
+    <div className="mx-auto w-full max-w-7xl space-y-6">
+      <div className="overflow-hidden rounded-[1.75rem] border border-[#E8E0D8] bg-white shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+        <section className="flex items-end justify-between px-6 pb-5 pt-5 sm:px-8 sm:pt-7">
           <div>
-            <p className="mb-[7px] text-[10px] uppercase tracking-[0.07em] text-white/40">{dayDateLabel}</p>
-            <h2 className="whitespace-pre-line font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[22px] font-medium leading-[1.15] tracking-[-0.4px] text-white">
+            <p className="mb-[7px] text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">{dayDateLabel}</p>
+            <h2 className="whitespace-pre-line font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium leading-[1.15] tracking-[-0.03em] text-[#1A2E22] sm:text-4xl">
               {greetingPrefix},{'\n'}
               {firstName(caregiverName)}.
             </h2>
             <div className="mt-[10px] flex flex-wrap items-center gap-[10px]">
-              <span className="text-[11px] text-white/45">HIPAA-aligned - Encrypted</span>
+              <span className="text-sm text-[#5C6D5F]">HIPAA-aligned - Encrypted</span>
               {!activeProfile.isSelf ? (
                 <>
-                  <span className="h-[3px] w-[3px] rounded-full bg-white/20" aria-hidden />
-                  <span className="inline-flex items-center gap-1.5 text-[11px] text-white/45">
-                    <span className="flex h-[16px] w-[16px] items-center justify-center rounded-full bg-[#4A7A5C] text-[9px] text-white">
+                  <span className="h-[3px] w-[3px] rounded-full bg-[#D7CCC2]" aria-hidden />
+                  <span className="inline-flex items-center gap-1.5 text-sm text-[#5C6D5F]">
+                    <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#EBF4EE] text-[9px] font-semibold text-[#4A7A5C]">
                       {initials(caregiverName)}
                     </span>
                     Managed by {caregiverName}
@@ -394,8 +394,8 @@ export function DashboardSummary() {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-b-2xl border border-t-0 border-[#E2DAD2] bg-white">
-          <div className="border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
+        <section className="mx-6 mb-6 overflow-hidden rounded-[1.35rem] border border-[#EFE7DE] bg-[#FBF8F4] sm:mx-8">
+          <div className="border-b border-[#EFE7DE] px-[18px] py-[13px] transition-colors hover:bg-[#FAF7F3]">
             <Link href={`${medicationRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="flex items-start gap-[14px]">
               <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#EBF4EE]">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth="1.9" aria-hidden><path d="M8 8a4 4 0 0 1 6.8-2.8l4 4a4 4 0 0 1-5.6 5.6l-4-4A4 4 0 0 1 8 8Z" /><path d="m9.5 10.5 5-5" /></svg>
@@ -418,7 +418,7 @@ export function DashboardSummary() {
             ) : null}
           </div>
 
-          <Link href={`${appointmentRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="flex items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
+          <Link href={`${appointmentRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="flex items-start gap-[14px] border-b border-[#EFE7DE] px-[18px] py-[13px] transition-colors hover:bg-[#FAF7F3]">
             <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#FDF3EC]">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C47A3A" strokeWidth="1.9" aria-hidden><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 11h16" /></svg>
             </span>
@@ -441,7 +441,7 @@ export function DashboardSummary() {
             </div>
           </Link>
 
-          <Link href={`${careFeedRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="flex items-start gap-[14px] border-b border-[#F0EAE4] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
+          <Link href={`${careFeedRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="flex items-start gap-[14px] border-b border-[#EFE7DE] px-[18px] py-[13px] transition-colors hover:bg-[#FAF7F3]">
             <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#EBF1FB]">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563A0" strokeWidth="1.9" aria-hidden><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-4 3v-3H7a3 3 0 0 1-3-3V7Z" /><circle cx="10" cy="10.5" r="1" fill="#2563A0" /><circle cx="14" cy="10.5" r="1" fill="#2563A0" /></svg>
             </span>
@@ -463,7 +463,7 @@ export function DashboardSummary() {
             </div>
           </Link>
 
-          <Link href={`${vitalRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="flex items-start gap-[14px] px-[18px] py-[13px] transition-colors hover:bg-[#F8F4EF]">
+          <Link href={`${vitalRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="flex items-start gap-[14px] px-[18px] py-[13px] transition-colors hover:bg-[#FAF7F3]">
             <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-[#F3EEE8]">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#888780" strokeWidth="1.9" aria-hidden><path d="M4 16l5-5 4 3 7-8" /><circle cx="4" cy="16" r="1" fill="#888780" /><circle cx="9" cy="11" r="1" fill="#888780" /><circle cx="13" cy="14" r="1" fill="#888780" /><circle cx="20" cy="6" r="1" fill="#888780" /></svg>
             </span>
@@ -489,7 +489,7 @@ export function DashboardSummary() {
       </div>
 
       <section>
-        <p className="mb-[8px] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8A9A8D]">Quick actions</p>
+        <p className="mb-[8px] text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Quick actions</p>
         <div className="grid grid-cols-2 gap-[8px] sm:grid-cols-4">
           {[
             ...(canEditActiveProfile ? [
@@ -499,7 +499,7 @@ export function DashboardSummary() {
             ] : []),
             { href: `${careFeedRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`, label: 'View care feed', tone: 'blue' as Tone },
           ].map((action) => (
-            <Link key={action.label} href={action.href} className="flex items-center gap-[10px] rounded-[12px] border border-[#E2DAD2] bg-white px-[14px] py-[12px] transition hover:border-[#7BAE8A] hover:shadow-sm">
+            <Link key={action.label} href={action.href} className="flex items-center gap-[10px] rounded-full border border-[#E6DDD3] bg-white px-[14px] py-[12px] transition hover:bg-[#FAF7F3]">
               <span className={`flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-[8px] ${toneClass[action.tone]}`}>
                 {action.label === 'Add medication' ? (
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 5v14M5 12h14" strokeLinecap="round" /></svg>
@@ -527,7 +527,7 @@ export function DashboardSummary() {
       />
 
       <section className="grid gap-[14px] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <article className="overflow-hidden rounded-[14px] border border-[#E2DAD2] bg-white">
+        <article className="overflow-hidden rounded-[1.75rem] border border-[#E8E0D8] bg-white shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <header className="flex items-center justify-between px-[16px] py-[12px]">
             <h3 className="text-sm font-medium text-[#1A2E22]">Care Feed</h3>
             <Link href={`${careFeedRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="text-[11px] text-[#4A7A5C] hover:underline">
@@ -541,7 +541,7 @@ export function DashboardSummary() {
           ) : (
             <ul>
               {topLevelNotes.map((note: CareFeedNote, index) => (
-                <li key={note.id} className="flex gap-[10px] border-b border-[#F0EAE4] px-[16px] py-[10px] last:border-b-0">
+                <li key={note.id} className="flex gap-[10px] border-b border-[#EFE7DE] px-[16px] py-[10px] last:border-b-0">
                   <span className={`mt-[5px] h-[6px] w-[6px] shrink-0 rounded-full ${unreadNotes.some((item) => item.id === note.id) ? 'bg-[#7BAE8A]' : 'bg-transparent'}`} />
                   <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${index % 2 === 0 ? toneClass.green : toneClass.amber}`}>
                     {initials(note.authorName)}
@@ -560,7 +560,7 @@ export function DashboardSummary() {
           )}
         </article>
 
-        <article className="rounded-[14px] border border-[#E2DAD2] bg-white p-[14px]">
+        <article className="rounded-[1.75rem] border border-[#E8E0D8] bg-white p-[14px] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <header className="flex items-center justify-between">
             <h3 className="text-sm font-medium text-[#1A2E22]">Vitals overview</h3>
             <Link href={`${vitalRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="text-[11px] text-[#4A7A5C] hover:underline">
@@ -587,7 +587,7 @@ export function DashboardSummary() {
               },
             ].map((item) => (
               <Link key={item.label} href={`${vitalRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="block transition hover:opacity-80">
-                <div className="rounded-[10px] border border-[#F0EAE4] p-3">
+                <div className="rounded-[1.35rem] border border-[#EFE7DE] bg-[#FBF8F4] p-3">
                   <div className="flex items-center justify-between">
                     <p className="text-[11px] font-medium text-[#1A2E22]">{item.label}</p>
                     <span className={`rounded-full px-2 py-0.5 text-[10px] ${toneClass[item.status.tone]}`}>{item.status.label}</span>
@@ -607,7 +607,7 @@ export function DashboardSummary() {
             ))}
 
             <Link href={`${medicationRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} className="block transition hover:opacity-80">
-              <div className="rounded-[10px] border border-[#F0EAE4] p-3">
+              <div className="rounded-[1.35rem] border border-[#EFE7DE] bg-[#FBF8F4] p-3">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-medium text-[#1A2E22]">Med adherence</p>
                   <span className={`rounded-full px-2 py-0.5 text-[10px] ${adherencePercent == null ? toneClass.slate : toneClass.green}`}>
