@@ -104,9 +104,17 @@ function computeTrendDirection(values: number[]) {
 }
 
 function applyFlaggedFilter(builder: SelectQueryBuilder<VitalEntity>, type: VitalType) {
+  const notExpected = `LOWER(COALESCE("vital"."notes", '')) NOT LIKE '[expected]%'`;
+
   switch (type) {
     case VitalType.BLOOD_PRESSURE:
-      return builder.andWhere('(vital.systolic >= 120 OR vital.diastolic >= 80)');
+      return builder.andWhere(`
+        (
+          "vital"."systolic" > 180
+          OR "vital"."diastolic" > 120
+          OR (("vital"."systolic" >= 120 OR "vital"."diastolic" >= 80) AND ${notExpected})
+        )
+      `);
     case VitalType.BLOOD_SUGAR:
       return builder.andWhere(`
         (
@@ -129,6 +137,7 @@ function applyFlaggedFilter(builder: SelectQueryBuilder<VitalEntity>, type: Vita
             END >= 140
           )
         )
+        AND ${notExpected}
       `, { mmolUnit: BloodSugarUnit.MMOL_L, fastingContext: BloodSugarContext.FASTING });
     case VitalType.OXYGEN:
       return builder.andWhere('"vital"."oxygen_saturation" < 95');

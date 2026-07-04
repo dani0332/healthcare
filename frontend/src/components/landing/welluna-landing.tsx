@@ -96,7 +96,7 @@ function CheckIcon() {
 
 function FeatureIcon({ tone, label }: { tone: string; label: string }) {
   return (
-    <div className={clsx('flex h-10 w-10 items-center justify-center rounded-full text-xs font-semibold', tone)} aria-hidden>
+    <div className={clsx('flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold', tone)} aria-hidden>
       {label}
     </div>
   );
@@ -113,7 +113,7 @@ export function WellunaLanding({ fontClassName }: Props) {
 
           <div className="relative mx-auto grid max-w-6xl gap-12 px-5 sm:px-6 lg:grid-cols-5 lg:gap-10 lg:px-8">
             <div className="flex flex-col justify-center lg:col-span-3">
-              <p className="mb-5 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#4A7A5C]">
+              <p className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-[#4A7A5C]">
                 <span className="inline-flex h-2 w-2 rounded-full bg-[#7BAE8A] ring-4 ring-[#EBF4EE]" aria-hidden />
                 Trusted by caregiving families
               </p>
@@ -160,7 +160,7 @@ export function WellunaLanding({ fontClassName }: Props) {
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {['Diabetes', 'Hypertension', 'Glaucoma'].map((t) => (
-                        <span key={t} className="rounded-full bg-[#FDF0E8] px-2.5 py-0.5 text-xs font-medium text-[#8b4a24]">
+                        <span key={t} className="rounded-full bg-[#FDF0E8] px-2.5 py-0.5 text-sm font-medium text-[#8b4a24]">
                           {t}
                         </span>
                       ))}
@@ -178,7 +178,7 @@ export function WellunaLanding({ fontClassName }: Props) {
                       <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg font-semibold text-[#1A2E22]">
                         {n}
                       </p>
-                      <p className="text-xs text-[#5C6D5F]">{label}</p>
+                      <p className="text-sm text-[#5C6D5F]">{label}</p>
                     </div>
                   ))}
                 </div>
@@ -190,14 +190,14 @@ export function WellunaLanding({ fontClassName }: Props) {
 
               <div className="absolute -bottom-2 left-0 z-10 max-w-[220px] rounded-xl border border-[#e8e0d8] bg-white p-3 shadow-lg sm:-left-4 sm:-bottom-4 sm:max-w-[240px] sm:p-4">
                 <div className="border-l-4 border-[#7BAE8A] pl-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#4A7A5C]">Medication reminder</p>
+                  <p className="text-sm font-semibold uppercase tracking-wide text-[#4A7A5C]">Medication reminder</p>
                   <p className="mt-1 text-sm text-[#1A2E22]">Metformin 500mg - 8:00 AM</p>
                 </div>
               </div>
 
               <div className="absolute -right-1 top-2 z-10 max-w-[200px] rounded-xl border border-[#e8e0d8] bg-white p-3 shadow-md sm:-right-4 sm:top-0 sm:max-w-[220px]">
-                <p className="text-xs font-semibold text-[#1A2E22]">Margaret added a note</p>
-                <p className="mt-0.5 text-xs text-[#5C6D5F]">2 min ago</p>
+                <p className="text-sm font-semibold text-[#1A2E22]">Margaret added a note</p>
+                <p className="mt-0.5 text-sm text-[#5C6D5F]">2 min ago</p>
               </div>
             </div>
           </div>
@@ -227,7 +227,7 @@ export function WellunaLanding({ fontClassName }: Props) {
 
         <section id="features" className="scroll-mt-24 bg-[#f3eee8] py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#4A7A5C]">Everything you need</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#4A7A5C]">Everything you need</p>
             <h2 className="mt-3 max-w-3xl font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] lg:text-[40px]">
               One place for everything about their care
             </h2>
@@ -248,7 +248,7 @@ export function WellunaLanding({ fontClassName }: Props) {
 
         <section id="how-it-works" className="scroll-mt-24 bg-white py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#4A7A5C]">Simple to start</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#4A7A5C]">Simple to start</p>
             <h2 className="mt-3 max-w-2xl font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] lg:text-[40px]">
               Up and running in minutes
             </h2>
@@ -276,7 +276,7 @@ export function WellunaLanding({ fontClassName }: Props) {
 
         <section id="testimonials" className="scroll-mt-24 bg-[#EBF4EE] py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#4A7A5C]">From caregiving families</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#4A7A5C]">From caregiving families</p>
             <h2 className="mt-3 max-w-2xl font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] lg:text-[40px]">
               The difference it makes
             </h2>
@@ -288,7 +288,7 @@ export function WellunaLanding({ fontClassName }: Props) {
                     {testimonial.quote}
                   </p>
                   <footer className="mt-6 flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3EEE8] text-xs font-bold text-[#5C6D5F]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3EEE8] text-sm font-bold text-[#5C6D5F]">
                       {testimonial.initials}
                     </div>
                     <cite className="not-italic text-sm font-semibold text-[#1A2E22]">{testimonial.attribution}</cite>
@@ -327,12 +327,12 @@ export function WellunaLanding({ fontClassName }: Props) {
               <p className="mt-3 max-w-xs text-sm leading-[1.75] text-white/70">
                 Care, coordinated. Family, connected.
               </p>
-              <p className="mt-6 text-xs text-white/50">© 2026 Welluna. All rights reserved.</p>
+              <p className="mt-6 text-sm leading-6 text-white/70">© 2026 Welluna. All rights reserved.</p>
             </div>
 
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Product</p>
-              <ul className="mt-4 space-y-2 text-sm">
+              <p className="text-sm font-semibold uppercase tracking-wide text-white/70">Product</p>
+              <ul className="mt-4 space-y-2 text-base">
                 {[
                   ['Features', '#features'],
                   ['How it works', '#how-it-works'],
@@ -349,8 +349,8 @@ export function WellunaLanding({ fontClassName }: Props) {
             </div>
 
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Company</p>
-              <ul className="mt-4 space-y-2 text-sm">
+              <p className="text-sm font-semibold uppercase tracking-wide text-white/70">Company</p>
+              <ul className="mt-4 space-y-2 text-base">
                 {[
                   ['About', '/about'],
                   ['Blog', '#cta'],
@@ -367,8 +367,8 @@ export function WellunaLanding({ fontClassName }: Props) {
             </div>
 
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-white/50">Legal</p>
-              <ul className="mt-4 space-y-2 text-sm">
+              <p className="text-sm font-semibold uppercase tracking-wide text-white/70">Legal</p>
+              <ul className="mt-4 space-y-2 text-base">
                 {[
                   ['Privacy Policy', '/privacy'],
                   ['Terms of Use', '/terms'],

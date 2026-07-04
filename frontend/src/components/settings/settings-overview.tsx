@@ -125,6 +125,24 @@ export function SettingsOverview() {
             </div>
           </section>
 
+          <section className={cardClass}>
+            <p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Audit Log</p>
+            <p className="mb-4 text-sm text-[#5C6D5F]">
+              View a complete record of all actions taken in your account including data access, changes, and deletions.
+              Retained for 6 years per HIPAA requirements.
+            </p>
+            <Link
+              href="/audit-log"
+              className="inline-flex items-center gap-2 rounded-2xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M14 2v6h6M16 13H8M16 17H8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              View audit log
+            </Link>
+          </section>
+
           <section className={cardClass}><h2 className="font-display text-xl text-[#1A2E22]">Password</h2><p className="mt-1 text-sm text-[#5C6D5F]">Change your password. You will need your current password to make changes.</p><div className="mt-6"><PasswordForm /></div></section>
 
           <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6">

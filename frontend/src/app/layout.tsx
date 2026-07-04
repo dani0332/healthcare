@@ -21,8 +21,13 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'Welluna',
-  description: 'Care coordination for every phase of care.',
+  metadataBase: new URL('https://getwelluna.com'),
+  applicationName: 'Welluna',
+  title: {
+    default: 'Welluna · Care Coordinated',
+    template: '%s · Welluna',
+  },
+  description: 'Care, coordinated. Family, connected.',
   icons: {
     icon: '/icon.png',
     apple: '/apple-icon.png',

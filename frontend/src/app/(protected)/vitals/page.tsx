@@ -8,12 +8,12 @@ import { VitalReferenceRanges } from '@/components/vitals/vital-reference-ranges
 import { VitalsTrendChart } from '@/components/vitals/vitals-trend-chart';
 import { VitalsReadingsTable } from '@/components/vitals/vitals-readings-table';
 import { buildVitalStatCards, formatVitalDateTime, getVitalErrorMessage, getVitalTypeLabel, vitalTypeOptions } from '@/lib/vitals';
-import { useDeleteVitalMutation, useGetVitalTrendsQuery, useGetVitalsQuery } from '@/store/api/vitalsApi';
+import { useDeleteVitalMutation, useGetVitalsQuery } from '@/store/api/vitalsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
 import { selectActiveProfile, selectActiveProfileId } from '@/store/slices/profileSlice';
-import type { Vital, VitalType } from '@/types/vitals';
+import type { Vital, VitalTrendDirection, VitalType } from '@/types/vitals';
 
 export default function VitalsPage() {
   const authInitialized = useAppSelector(selectAuthInitialized);
@@ -56,17 +56,6 @@ export default function VitalsPage() {
     },
   );
 
-  const { data: trend, isLoading: isTrendLoading } = useGetVitalTrendsQuery(
-    resolvedProfileId
-      ? {
-          profileId: resolvedProfileId,
-          type: selectedType,
-        }
-      : ({} as never),
-    {
-      skip: !authInitialized || !isAuthenticated || !resolvedProfileId,
-    },
-  );
   const { data: printVitalsResponse, isFetching: isPrintVitalsFetching } = useGetVitalsQuery(
     resolvedProfileId
       ? {
@@ -87,26 +76,49 @@ export default function VitalsPage() {
     [printVitalsResponse?.items],
   );
   const trendForChart = useMemo(() => {
-    if (trend && trend.points.length >= 2) {
-      return trend;
-    }
-
     if (vitals.length < 2) {
-      return trend;
+      return {
+        type: selectedType,
+        points: vitals,
+        summary: {
+          count: vitals.length,
+          trendDirection: null,
+          latestReading: vitals[0] ?? null,
+        },
+      };
     }
 
     const points = [...vitals].sort((left, right) => new Date(left.measuredAt).getTime() - new Date(right.measuredAt).getTime());
+    const values = points
+      .map((point) => {
+        if (point.vitalType === 'blood_pressure') return point.systolic;
+        if (point.vitalType === 'blood_sugar') return point.bloodSugarValue == null ? null : point.bloodSugarUnit === 'mmol/L' ? point.bloodSugarValue * 18 : point.bloodSugarValue;
+        if (point.vitalType === 'weight') return point.weightValue;
+        if (point.vitalType === 'temperature') return point.temperatureValue;
+        if (point.vitalType === 'spo2' || point.vitalType === 'oxygen') return point.oxygenSaturation;
+        if (point.vitalType === 'heart_rate') return point.heartRate;
+        return null;
+      })
+      .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+
+    const midpoint = Math.floor(values.length / 2);
+    const previous = values.slice(0, midpoint);
+    const recent = values.slice(midpoint);
+    const previousAverage = previous.length ? previous.reduce((sum, value) => sum + value, 0) / previous.length : null;
+    const recentAverage = recent.length ? recent.reduce((sum, value) => sum + value, 0) / recent.length : null;
+    const difference = previousAverage == null || recentAverage == null ? 0 : recentAverage - previousAverage;
+    const trendDirection: VitalTrendDirection = values.length < 4 || Math.abs(difference) < 2 ? 'steady' : difference > 0 ? 'rising' : 'falling';
 
     return {
       type: selectedType,
       points,
       summary: {
         count: points.length,
-        trendDirection: trend?.summary?.trendDirection ?? null,
+        trendDirection,
         latestReading: points[points.length - 1] ?? null,
       },
     };
-  }, [selectedType, trend, vitals]);
+  }, [selectedType, vitals]);
   const statCards = useMemo(
     () => buildVitalStatCards(
       vitalsResponse?.total ?? 0,
@@ -256,7 +268,7 @@ export default function VitalsPage() {
             ))}
           </section>
 
-          <VitalsTrendChart type={selectedType} trend={trendForChart} isLoading={isTrendLoading} />
+          <VitalsTrendChart type={selectedType} trend={trendForChart} isLoading={isLoading || isFetching} />
           <VitalReferenceRanges type={selectedType} />
 
           {isLoading || isFetching ? (
