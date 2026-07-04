@@ -131,6 +131,16 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
       if (systolic == null || diastolic == null) return null;
 
       const classification = classifyBloodPressureReading(systolic, diastolic);
+      if (state.expectedRange && classification.bucket !== 'crisis') {
+        return {
+          key: 'blood-pressure',
+          title: 'Within expected range',
+          detail: `Reading ${systolic}/${diastolic} mmHg is marked as within the personal target set by their doctor.`,
+          warning: 'Use this only if their doctor has set a personal target that differs from standard guidelines.',
+          tone: 'green' as const,
+        };
+      }
+
       return {
         key: 'blood-pressure',
         title: classification.label,
@@ -150,6 +160,16 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
       if (value == null) return null;
 
       const classification = classifyBloodSugarReading(value, state.bloodSugarUnit, state.bloodSugarContext);
+      if (state.expectedRange) {
+        return {
+          key: 'blood-sugar',
+          title: 'Within expected range',
+          detail: `About ${Math.round(classification.mgDl)} mg/dL equivalent is marked as within the personal target set by their doctor.`,
+          warning: 'Use this only if their doctor has set a personal target that differs from standard guidelines.',
+          tone: 'green' as const,
+        };
+      }
+
       return {
         key: 'blood-sugar',
         title: classification.label,
@@ -165,7 +185,7 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
     }
 
     return null;
-  }, [state.bloodSugarContext, state.bloodSugarUnit, state.bloodSugarValue, state.diastolic, state.systolic, state.vitalType]);
+  }, [state.bloodSugarContext, state.bloodSugarUnit, state.bloodSugarValue, state.diastolic, state.expectedRange, state.systolic, state.vitalType]);
 
   useEffect(() => {
     if (open) {

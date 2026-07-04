@@ -44,7 +44,7 @@ export function LandingNav() {
     <a
       key={href}
       href={href}
-      className="text-[15px] font-medium leading-6 text-[#5C6D5F] transition hover:text-[#1A2E22]"
+      className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]"
       onClick={(event) => {
         if (href.startsWith('#')) {
           event.preventDefault();
@@ -68,34 +68,34 @@ export function LandingNav() {
 
         <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
           {onHome ? navLink('#features', 'Features') : (
-            <Link href="/#features" className="text-[15px] font-medium leading-6 text-[#5C6D5F] transition hover:text-[#1A2E22]">
+            <Link href="/#features" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
               Features
             </Link>
           )}
           {onHome ? navLink('#how-it-works', 'How it works') : (
-            <Link href="/#how-it-works" className="text-[15px] font-medium leading-6 text-[#5C6D5F] transition hover:text-[#1A2E22]">
+            <Link href="/#how-it-works" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
               How it works
             </Link>
           )}
           {onHome ? navLink('#testimonials', 'Testimonials') : (
-            <Link href="/#testimonials" className="text-[15px] font-medium leading-6 text-[#5C6D5F] transition hover:text-[#1A2E22]">
+            <Link href="/#testimonials" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
               Testimonials
             </Link>
           )}
-          <Link href="/pricing" className="text-[15px] font-medium leading-6 text-[#5C6D5F] transition hover:text-[#1A2E22]">
+          <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
             Pricing
           </Link>
           {authInitialized ? (
             isAuthenticated ? (
-              <Link href={dashboardHref} className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9d79]">
+              <Link href={dashboardHref} className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-base font-semibold text-white transition hover:bg-[#6a9d79]">
                 Dashboard
               </Link>
             ) : (
               <>
-                <Link href="/login" className="text-[15px] font-medium leading-6 text-[#5C6D5F] transition hover:text-[#1A2E22]">
+                <Link href="/login" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
                   Sign in
                 </Link>
-                <Link href="/signup" className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9d79]">
+                <Link href="/signup" className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-base font-semibold text-white transition hover:bg-[#6a9d79]">
                   Get started free
                 </Link>
               </>
@@ -107,7 +107,7 @@ export function LandingNav() {
           {authInitialized ? (
             <Link
               href={isAuthenticated ? dashboardHref : '/signup'}
-              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9d79]"
+              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-base font-semibold text-white transition hover:bg-[#6a9d79]"
             >
               {isAuthenticated ? 'Dashboard' : 'Start free'}
             </Link>
@@ -135,14 +135,14 @@ export function LandingNav() {
 
       <div id="mobile-nav" className={`border-t border-[#e8e0d8] bg-white md:hidden ${open ? 'block' : 'hidden'}`}>
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-5 py-4">
-          {onHome ? navLink('#features', 'Features') : <Link href="/#features" className="text-[15px] font-medium leading-6 text-[#5C6D5F]" onClick={close}>Features</Link>}
-          {onHome ? navLink('#how-it-works', 'How it works') : <Link href="/#how-it-works" className="text-[15px] font-medium leading-6 text-[#5C6D5F]" onClick={close}>How it works</Link>}
-          {onHome ? navLink('#testimonials', 'Testimonials') : <Link href="/#testimonials" className="text-[15px] font-medium leading-6 text-[#5C6D5F]" onClick={close}>Testimonials</Link>}
-          <Link href="/pricing" className="text-[15px] font-medium leading-6 text-[#5C6D5F]" onClick={close}>
+          {onHome ? navLink('#features', 'Features') : <Link href="/#features" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>Features</Link>}
+          {onHome ? navLink('#how-it-works', 'How it works') : <Link href="/#how-it-works" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>How it works</Link>}
+          {onHome ? navLink('#testimonials', 'Testimonials') : <Link href="/#testimonials" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>Testimonials</Link>}
+          <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
             Pricing
           </Link>
           {authInitialized && !isAuthenticated ? (
-            <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[15px] font-medium leading-6 text-[#5C6D5F]" onClick={close}>
+            <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
               Sign in
             </Link>
           ) : null}

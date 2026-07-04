@@ -16,6 +16,7 @@ import { useGetTodosQuery } from '@/store/api/todosApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
+import type { Appointment } from '@/types/appointments';
 import type { TodoStatus } from '@/types/todos';
 
 type AppointmentTab = 'upcoming' | 'todos' | 'preventive';
@@ -37,6 +38,58 @@ function EmptyAppointments({ profileId, canEdit }: { profileId: string; canEdit:
       <p className="mt-3 max-w-md text-base leading-7 text-[#5C6D5F]">Add your next appointment and your care circle<br className="hidden sm:block" /> will always know where you need to be.</p>
       {canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-8 inline-flex items-center gap-2 rounded-2xl bg-[#7BAE8A] px-8 py-3 text-sm font-semibold text-white shadow-sm"><span className="text-xl font-light">+</span>Schedule first appointment</Link> : <p className="mt-6 rounded-full border border-[#E8E0D8] bg-[#F9F6F2] px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</p>}
     </div>
+  );
+}
+
+function parseAppointmentTime(appointment: Appointment) {
+  const parsed = new Date(appointment.appointmentDate);
+  return Number.isNaN(parsed.getTime()) ? Number.POSITIVE_INFINITY : parsed.getTime();
+}
+
+function getAppointmentGroups(appointments: Appointment[] | undefined) {
+  const now = Date.now();
+  const sorted = [...(appointments ?? [])].sort((left, right) => parseAppointmentTime(left) - parseAppointmentTime(right));
+
+  const upcoming = sorted.filter((appointment) => {
+    const time = parseAppointmentTime(appointment);
+    return time >= now && (appointment.status === 'upcoming' || appointment.status === 'pending');
+  });
+
+  const past = sorted
+    .filter((appointment) => {
+      const time = parseAppointmentTime(appointment);
+      return appointment.status === 'completed' || (appointment.status !== 'cancelled' && time < now);
+    })
+    .sort((left, right) => parseAppointmentTime(right) - parseAppointmentTime(left));
+
+  const cancelled = sorted
+    .filter((appointment) => appointment.status === 'cancelled')
+    .sort((left, right) => parseAppointmentTime(right) - parseAppointmentTime(left));
+
+  return { upcoming, past, cancelled, all: sorted };
+}
+
+function AppointmentSection({
+  title,
+  description,
+  appointments,
+  canEdit,
+}: {
+  title: string;
+  description: string;
+  appointments: Appointment[];
+  canEdit: boolean;
+}) {
+  if (appointments.length === 0) return null;
+
+  return (
+    <section className="space-y-3">
+      <div>
+        <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl font-medium text-[#1A2E22]">{title}</h2>
+        <p className="mt-1 text-sm leading-6 text-[#5C6D5F]">{description}</p>
+      </div>
+      <AppointmentsTable appointments={appointments} canEdit={canEdit} />
+    </section>
   );
 }
 
@@ -73,6 +126,7 @@ export default function AppointmentsPage() {
   const filteredTodos = todos.filter((todo) => todoFilter === 'all' || todo.status === todoFilter);
   const activeProfile = profiles?.find((profile) => profile.id === profileId);
   const canEdit = activeProfile?.canEdit ?? true;
+  const appointmentGroups = useMemo(() => getAppointmentGroups(appointments), [appointments]);
 
   return (
     <main className="mx-auto w-full max-w-3xl pb-12">
@@ -91,8 +145,39 @@ export default function AppointmentsPage() {
 
           {activeTab === 'upcoming' ? (
             <section className="mt-5 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{appointments?.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(appointments, 'Welluna-appointments')} className="rounded-lg border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#EBF4EE]">Export PDF</button> : null}{canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Add appointment</Link> : <span className="rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
-              {appointmentsError ? <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p> : appointmentsLoading || appointmentsFetching ? <p className="rounded-xl bg-white p-4 text-sm text-[#5C6D5F]">Loading appointments...</p> : appointments?.length ? <AppointmentsTable appointments={appointments} canEdit={canEdit} /> : <EmptyAppointments profileId={profileId} canEdit={canEdit} />}
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{appointmentGroups.all.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(appointmentGroups.all, 'Welluna-appointments')} className="rounded-lg border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#EBF4EE]">Export PDF</button> : null}{canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Add appointment</Link> : <span className="rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
+              {appointmentsError ? (
+                <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p>
+              ) : appointmentsLoading || appointmentsFetching ? (
+                <p className="rounded-xl bg-white p-4 text-sm text-[#5C6D5F]">Loading appointments...</p>
+              ) : appointmentGroups.all.length ? (
+                <div className="space-y-9">
+                  {appointmentGroups.upcoming.length ? (
+                    <AppointmentSection
+                      title="Upcoming appointments"
+                      description="Future appointments that are still active."
+                      appointments={appointmentGroups.upcoming}
+                      canEdit={canEdit}
+                    />
+                  ) : (
+                    <EmptyAppointments profileId={profileId} canEdit={canEdit} />
+                  )}
+                  <AppointmentSection
+                    title="Past appointments"
+                    description="Appointments that have already passed or were marked completed."
+                    appointments={appointmentGroups.past}
+                    canEdit={canEdit}
+                  />
+                  <AppointmentSection
+                    title="Cancelled appointments"
+                    description="Cancelled appointments are kept separate from the upcoming list."
+                    appointments={appointmentGroups.cancelled}
+                    canEdit={canEdit}
+                  />
+                </div>
+              ) : (
+                <EmptyAppointments profileId={profileId} canEdit={canEdit} />
+              )}
             </section>
           ) : null}
 

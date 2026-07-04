@@ -72,6 +72,18 @@ export const vitalReferenceRanges: Partial<Record<VitalType, VitalReferenceRange
   ],
 };
 
+const EXPECTED_READING_SENTINEL = '[expected]';
+
+export function isExpectedVitalReading(notes: string | null | undefined) {
+  return (notes ?? '').trimStart().toLowerCase().startsWith(EXPECTED_READING_SENTINEL);
+}
+
+export function stripExpectedVitalNote(notes: string | null | undefined) {
+  const value = notes?.trim();
+  if (!value) return '';
+  return isExpectedVitalReading(value) ? value.replace(/^\s*\[expected\]\s*/i, '').trim() : value;
+}
+
 export function getVitalToneClass(tone: VitalClassificationTone | undefined) {
   return tone ? toneClasses[tone] : toneClasses.slate;
 }
@@ -132,13 +144,22 @@ export function getVitalDisplayClassification(vital: Vital): VitalClassification
       return null;
     }
 
-    return classifyBloodPressureReading(systolic, diastolic);
+    const classification = classifyBloodPressureReading(systolic, diastolic);
+    if (classification.bucket !== 'crisis' && isExpectedVitalReading(vital.notes)) {
+      return { bucket: 'expected', label: 'Within expected range', tone: 'green' };
+    }
+
+    return classification;
   }
 
   if (vital.vitalType === 'blood_sugar') {
     const value = vital.bloodSugarValue;
     if (value == null) {
       return null;
+    }
+
+    if (isExpectedVitalReading(vital.notes)) {
+      return { bucket: 'expected', label: 'Within expected range', tone: 'green' };
     }
 
     const { mgDl: _mgDl, ...classification } = classifyBloodSugarReading(value, vital.bloodSugarUnit, vital.bloodSugarContext);

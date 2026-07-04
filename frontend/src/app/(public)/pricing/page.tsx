@@ -43,7 +43,7 @@ export default function PricingPage() {
       <LandingNav />
       <main>
         <section className="mx-auto max-w-6xl px-5 pb-14 pt-12 sm:px-6 lg:px-8">
-          <p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-[#4A7A5C]">Simple, honest pricing</p>
+          <p className="text-center text-sm font-bold uppercase tracking-[0.16em] text-[#4A7A5C]">Simple, honest pricing</p>
           <h1 className="mx-auto mt-4 max-w-3xl text-center font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium tracking-[-0.03em] text-[#1A2E22] sm:text-6xl">
             Simple pricing for every family
           </h1>

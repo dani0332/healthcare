@@ -91,6 +91,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
     if (pathname.startsWith('/admin/dashboard/audit')) return 'Platform Audit Log';
     if (pathname.startsWith('/admin/dashboard/users')) return 'User Management';
     if (pathname.startsWith('/admin/dashboard') || pathname === '/admin') return 'Admin Dashboard';
+    if (pathname.startsWith('/audit-log')) return 'Audit Log';
 
     if (pathname.startsWith(profileRoutes.list)) {
       if (pathname.startsWith(profileRoutes.create)) return 'Create profile';

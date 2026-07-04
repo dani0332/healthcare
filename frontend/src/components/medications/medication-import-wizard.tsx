@@ -35,6 +35,8 @@ type DraftRow = {
 type ReviewStatus = 'ready' | 'needs-review' | 'duplicate' | 'error';
 type ImportMethod = 'csv' | 'manual';
 
+const STEP_LABELS = ['Choose method', 'Add medications', 'Review & confirm', 'Done'] as const;
+
 const emptyRow: DraftRow = {
   name: '',
   dosage: '',
@@ -111,11 +113,180 @@ function toImportItem(row: DraftRow, needsReview: boolean): MedicationImportItem
   };
 }
 
+function downloadMedicationTemplate() {
+  const csv = [
+    [
+      'medication_name',
+      'dosage',
+      'frequency',
+      'prescribing_doctor',
+      'pharmacy',
+      'refill_date',
+      'refills_remaining',
+      'rx_number',
+      'uses',
+      'side_effects',
+      'notes',
+      'active',
+    ].join(','),
+    [
+      'Metformin',
+      '500 mg',
+      'Twice daily',
+      'Dr. Smith',
+      'CVS Pharmacy',
+      '2026-08-01',
+      '2',
+      'RX123456',
+      'Blood sugar control',
+      'Nausea',
+      'Take with food',
+      'true',
+    ].join(','),
+  ].join('\n');
+  const url = `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = 'welluna-medication-template.csv';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+}
+
+function Progress({ current }: { current: 1 | 2 | 3 | 4 }) {
+  return (
+    <ol className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {STEP_LABELS.map((label, index) => {
+        const step = (index + 1) as 1 | 2 | 3 | 4;
+        const active = step === current;
+        const done = step < current;
+        return (
+          <li key={label} className="flex items-center gap-3">
+            <span
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+                done
+                  ? 'bg-[#7BAE8A] text-white'
+                  : active
+                    ? 'border-2 border-[#7BAE8A] bg-white text-[#4A7A5C]'
+                    : 'border border-[#D7D7D7] bg-[#F5F5F5] text-[#9A9A9A]'
+              }`}
+            >
+              {step}
+            </span>
+            <span className="text-xs text-[#5C6D5F]">{label}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function CsvDropZone({
+  error,
+  onBrowse,
+  onDrop,
+  onTemplate,
+}: {
+  error?: string | null;
+  onBrowse: () => void;
+  onDrop: (event: React.DragEvent<HTMLDivElement>) => void;
+  onTemplate: () => void;
+}) {
+  return (
+    <div>
+      <div
+        onDrop={onDrop}
+        onDragOver={(event) => event.preventDefault()}
+        className="rounded-2xl border-2 border-dashed border-[#D8CFC5] bg-[#F3EEE8] p-8 text-center"
+      >
+        <p className="text-2xl" aria-hidden>
+          ^
+        </p>
+        <p className="mt-2 font-medium text-[#1A2E22]">Drop your CSV file here</p>
+        <p className="mt-1 text-sm text-[#5C6D5F]">or click to browse</p>
+        <p className="mt-2 text-xs text-[#8A9A8D]">Supports .csv files exported from Medisafe or any spreadsheet</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={onBrowse} className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white">
+            Browse file
+          </button>
+          <button type="button" onClick={onTemplate} className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A]">
+            Download template
+          </button>
+        </div>
+      </div>
+      {error ? <p className="mt-3 text-sm text-[#A32D2D]">{error}</p> : null}
+      <AcceptedCsvFormats />
+    </div>
+  );
+}
+
+function AcceptedCsvFormats() {
+  return (
+    <details className="mt-4 rounded-xl border border-[#E8E0D8] bg-white/70 p-3">
+      <summary className="cursor-pointer list-none text-sm font-medium text-[#5C6D5F] [&::-webkit-details-marker]:hidden">
+        <span className="inline-flex items-center gap-1.5">
+          Accepted CSV formats
+          <span aria-hidden>down</span>
+        </span>
+      </summary>
+
+      <div className="mt-3 space-y-4 text-xs text-[#5C6D5F]">
+        <FormatExample
+          title="1) Medisafe export format example"
+          headers={['Drug Name', 'Dose', 'Frequency', 'Instructions', 'Doctor', 'Pharmacy']}
+          row={['Metformin', '500mg', 'Twice daily', 'Take with food', 'Dr. Smith', 'CVS Pharmacy']}
+        />
+        <FormatExample
+          title="2) Generic spreadsheet format example"
+          headers={['medication', 'dosage', 'schedule', 'prescriber', 'drugstore', 'notes']}
+          row={['Lisinopril', '10mg', 'Once daily', 'Dr. Lee', 'Walgreens', 'Morning dose']}
+        />
+        <FormatExample
+          title="3) Welluna template format example"
+          headers={['medication_name', 'dosage', 'frequency', 'prescribing_doctor', 'pharmacy', 'refill_date', 'notes']}
+          row={['Metformin', '500mg', 'Twice daily', 'Dr. Smith', 'CVS Pharmacy', '2026-08-01', 'Take with food']}
+        />
+      </div>
+    </details>
+  );
+}
+
+function FormatExample({ title, headers, row }: { title: string; headers: string[]; row: string[] }) {
+  return (
+    <div>
+      <p className="mb-1 font-semibold text-[#1A2E22]">{title}</p>
+      <div className="overflow-x-auto rounded-lg border border-[#E8E0D8] bg-white">
+        <table className="w-full min-w-[560px] border-collapse text-left">
+          <thead className="bg-[#FAFAF9]">
+            <tr>
+              {headers.map((header) => (
+                <th key={header} className="border-b border-[#E8E0D8] px-2 py-1 font-semibold text-[#5C6D5F]">
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              {row.map((cell, index) => (
+                <td key={`${cell}-${index}`} className="px-2 py-1 text-[#5C6D5F]">
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 export function MedicationImportWizard({ profileId, profileName, existingMedicationNames }: Props) {
   const router = useRouter();
   const [method, setMethod] = useState<ImportMethod>('manual');
   const [started, setStarted] = useState(false);
   const [rows, setRows] = useState<DraftRow[]>([{ ...emptyRow }]);
+  const [csvError, setCsvError] = useState<string | null>(null);
   const [csvSizeBytes, setCsvSizeBytes] = useState<number | undefined>(undefined);
   const [reviewMode, setReviewMode] = useState(false);
   const [importResult, setImportResult] = useState<{ imported: number; skippedDuplicates: number; firstNeedsReviewMedicationId: string | null } | null>(null);
@@ -159,8 +330,14 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
   }
 
   function handleCsvFile(file: File) {
+    setCsvError(null);
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      setCsvError('Please upload a .csv file.');
+      return;
+    }
+
     if (file.size > MAX_CSV_BYTES) {
-      toast.error('CSV file must be 1MB or smaller.');
+      setCsvError('CSV file must be 1MB or smaller.');
       return;
     }
 
@@ -171,7 +348,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
       complete: (result) => {
         if (result.errors.length > 0) {
           const rowNumber = result.errors[0]?.row != null ? result.errors[0].row + 2 : 'unknown';
-          toast.error(`CSV could not be read near row ${rowNumber}.`);
+          setCsvError(`CSV could not be read near row ${rowNumber}.`);
           return;
         }
 
@@ -191,7 +368,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
         })).filter((item) => Object.entries(item).some(([key, value]) => key !== 'isActive' && Boolean(value)));
 
         if (parsedRows.length === 0) {
-          toast.error('No medication rows were found in this CSV.');
+          setCsvError('No medication rows were found in this CSV.');
           return;
         }
 
@@ -204,9 +381,17 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
         }
       },
       error: () => {
-        toast.error('This CSV could not be read.');
+        setCsvError('This CSV could not be read.');
       },
     });
+  }
+
+  function handleCsvDrop(event: React.DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const file = event.dataTransfer.files?.[0];
+    if (file) {
+      handleCsvFile(file);
+    }
   }
 
   async function handleImport() {
@@ -274,7 +459,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
             </button>
           </div>
 
-          <button type="button" onClick={() => method === 'csv' ? fileInputRef.current?.click() : setStarted(true)} className="mt-7 rounded-full bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Continue</button>
+          <button type="button" onClick={() => setStarted(true)} className="mt-7 rounded-full bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Continue</button>
           <input ref={fileInputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) handleCsvFile(file); }} />
         </section>
       </main>
@@ -284,7 +469,10 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
   return (
     <div className="space-y-6">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1a2e22]">Import medications</h1>
+        <Progress current={reviewMode ? 3 : 2} />
+        <h1 className="mt-8 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1a2e22]">
+          {reviewMode ? 'Import medications' : 'Add medications'}
+        </h1>
         <p className="mt-3 text-sm leading-7 text-[#5c6d5f]">
           Import medications for <span className="font-semibold text-[#1a2e22]">{profileName}</span> using CSV or manual entry.
         </p>
@@ -299,7 +487,8 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
           <button
             type="button"
             onClick={() => setReviewMode(true)}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${reviewMode ? 'bg-[#7BAE8A] text-white shadow-sm hover:bg-[#4A7A5C]' : 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#fbf8f4]'}`}
+            disabled={method === 'csv' && csvSizeBytes == null}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${reviewMode ? 'bg-[#7BAE8A] text-white shadow-sm hover:bg-[#4A7A5C]' : 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#fbf8f4]'}`}
           >
             Review import
           </button>
@@ -318,6 +507,17 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
           }}
         />
       </section>
+
+      {method === 'csv' && !reviewMode ? (
+        <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+          <CsvDropZone
+            error={csvError}
+            onBrowse={() => fileInputRef.current?.click()}
+            onDrop={handleCsvDrop}
+            onTemplate={downloadMedicationTemplate}
+          />
+        </section>
+      ) : null}
 
       {importResult ? (
         <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
@@ -391,7 +591,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
             </table>
           </div>
         </section>
-      ) : (
+      ) : method === 'manual' ? (
         <section className="space-y-4">
           {rows.map((row, index) => (
             <article key={index} className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
@@ -466,7 +666,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
             Add another medication
           </button>
         </section>
-      )}
+      ) : null}
     </div>
   );
 }

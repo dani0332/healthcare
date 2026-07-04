@@ -13,6 +13,7 @@ type VitalLike = {
   temperatureValue?: number | null;
   temperatureUnit?: string | null;
   oxygenSaturation?: number | null;
+  notes?: string | null;
 };
 
 export type VitalClassificationTone = 'green' | 'amber' | 'red' | 'blue' | 'purple' | 'slate';
@@ -36,6 +37,10 @@ function temperatureFahrenheit(value: number, unit: string | null | undefined) {
   return value;
 }
 
+function isExpectedReading(notes: string | null | undefined) {
+  return (notes ?? '').trimStart().toLowerCase().startsWith('[expected]');
+}
+
 export function classifyVital(vital: VitalLike): VitalClassification | null {
   switch (vital.vitalType) {
     case VitalType.BLOOD_PRESSURE: {
@@ -47,6 +52,9 @@ export function classifyVital(vital: VitalLike): VitalClassification | null {
 
       if (systolic > 180 || diastolic > 120) {
         return { bucket: 'crisis', label: 'Crisis', tone: 'purple' };
+      }
+      if (isExpectedReading(vital.notes)) {
+        return { bucket: 'expected', label: 'Within expected range', tone: 'green' };
       }
       if (systolic >= 140 || diastolic >= 90) {
         return { bucket: 'stage2', label: 'High (Stage 2)', tone: 'red' };
@@ -67,6 +75,10 @@ export function classifyVital(vital: VitalLike): VitalClassification | null {
 
       const mgDl = bloodSugarMgDl(value, vital.bloodSugarUnit);
       const fasting = vital.bloodSugarContext === BloodSugarContext.FASTING;
+
+      if (isExpectedReading(vital.notes)) {
+        return { bucket: 'expected', label: 'Within expected range', tone: 'green' };
+      }
 
       if (mgDl < 70) {
         return { bucket: 'low', label: 'Low', tone: 'blue' };

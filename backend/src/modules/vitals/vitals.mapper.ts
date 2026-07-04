@@ -54,6 +54,7 @@ export function mapVitalEntity(vital: VitalEntity) {
       temperatureValue: parseDecimal(vital.temperatureValue),
       temperatureUnit: vital.temperatureUnit,
       oxygenSaturation: vital.oxygenSaturation,
+      notes: vital.notes,
     }),
     classification: classifyVital({
       vitalType: vital.vitalType,
@@ -68,6 +69,7 @@ export function mapVitalEntity(vital: VitalEntity) {
       temperatureValue: parseDecimal(vital.temperatureValue),
       temperatureUnit: vital.temperatureUnit,
       oxygenSaturation: vital.oxygenSaturation,
+      notes: vital.notes,
     }),
     createdAt: vital.createdAt.toISOString(),
     updatedAt: vital.updatedAt.toISOString(),
