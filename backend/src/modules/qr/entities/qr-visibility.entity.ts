@@ -36,6 +36,9 @@ export class QrVisibilityEntity {
   @Column({ name: 'show_medications', type: 'boolean', default: false })
   showMedications!: boolean;
 
+  @Column({ name: 'show_medical_directives', type: 'boolean', default: false })
+  showMedicalDirectives!: boolean;
+
   @Column({ name: 'show_prescribing_doctors', type: 'boolean', default: false })
   showPrescribingDoctors!: boolean;
 

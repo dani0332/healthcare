@@ -215,68 +215,6 @@ function CsvDropZone({
         </div>
       </div>
       {error ? <p className="mt-3 text-sm text-[#A32D2D]">{error}</p> : null}
-      <AcceptedCsvFormats />
-    </div>
-  );
-}
-
-function AcceptedCsvFormats() {
-  return (
-    <details className="mt-4 rounded-xl border border-[#E8E0D8] bg-white/70 p-3">
-      <summary className="cursor-pointer list-none text-sm font-medium text-[#5C6D5F] [&::-webkit-details-marker]:hidden">
-        <span className="inline-flex items-center gap-1.5">
-          Accepted CSV formats
-          <span aria-hidden>down</span>
-        </span>
-      </summary>
-
-      <div className="mt-3 space-y-4 text-xs text-[#5C6D5F]">
-        <FormatExample
-          title="1) Medisafe export format example"
-          headers={['Drug Name', 'Dose', 'Frequency', 'Instructions', 'Doctor', 'Pharmacy']}
-          row={['Metformin', '500mg', 'Twice daily', 'Take with food', 'Dr. Smith', 'CVS Pharmacy']}
-        />
-        <FormatExample
-          title="2) Generic spreadsheet format example"
-          headers={['medication', 'dosage', 'schedule', 'prescriber', 'drugstore', 'notes']}
-          row={['Lisinopril', '10mg', 'Once daily', 'Dr. Lee', 'Walgreens', 'Morning dose']}
-        />
-        <FormatExample
-          title="3) Welluna template format example"
-          headers={['medication_name', 'dosage', 'frequency', 'prescribing_doctor', 'pharmacy', 'refill_date', 'notes']}
-          row={['Metformin', '500mg', 'Twice daily', 'Dr. Smith', 'CVS Pharmacy', '2026-08-01', 'Take with food']}
-        />
-      </div>
-    </details>
-  );
-}
-
-function FormatExample({ title, headers, row }: { title: string; headers: string[]; row: string[] }) {
-  return (
-    <div>
-      <p className="mb-1 font-semibold text-[#1A2E22]">{title}</p>
-      <div className="overflow-x-auto rounded-lg border border-[#E8E0D8] bg-white">
-        <table className="w-full min-w-[560px] border-collapse text-left">
-          <thead className="bg-[#FAFAF9]">
-            <tr>
-              {headers.map((header) => (
-                <th key={header} className="border-b border-[#E8E0D8] px-2 py-1 font-semibold text-[#5C6D5F]">
-                  {header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              {row.map((cell, index) => (
-                <td key={`${cell}-${index}`} className="px-2 py-1 text-[#5C6D5F]">
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
     </div>
   );
 }

@@ -116,8 +116,8 @@ export default function TodosPage() {
           <p className="text-sm text-[#9B4336]">We could not load tasks right now.</p>
         ) : visibleTodos.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-sm">
-              <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]"><tr><th className="px-5 py-3">Task</th><th className="px-4 py-3">Profile</th><th className="px-4 py-3">Priority</th><th className="px-4 py-3">Due date</th><th className="px-4 py-3">Assigned to</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
+            <table className="w-full min-w-[1050px] text-left text-sm">
+              <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]"><tr><th className="px-5 py-3">Task</th><th className="px-4 py-3">Profile</th><th className="px-4 py-3">Priority</th><th className="px-4 py-3">Due date</th><th className="px-4 py-3">Assigned to</th><th className="px-4 py-3">Medical contact</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
               <tbody className="divide-y divide-[#E8E0D8]">
                 {visibleTodos.map((todo) => {
                   const overdue = isTodoOverdue(todo);
@@ -143,6 +143,7 @@ export default function TodosPage() {
                         <TodoDueDate todo={todo} />
                       </td>
                       <td className="px-4 py-4 text-[#5C6D5F]">{todo.assignedProfileName || todo.assignedToName || 'Unassigned'}</td>
+                      <td className="px-4 py-4 text-[#5C6D5F]">{todo.medicalContactName || '-'}</td>
                       <td className="px-4 py-4">
                         <select
                           value={todo.status}

@@ -142,7 +142,7 @@ export const authApi = createApi({
         data: body,
       }),
     }),
-    resetPassword: builder.mutation<{ message?: string }, ResetPasswordFormValues>({
+    resetPassword: builder.mutation<AuthResponse, ResetPasswordFormValues>({
       query: (body) => ({
         url: '/auth/reset-password',
         method: 'POST',

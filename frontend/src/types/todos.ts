@@ -13,6 +13,8 @@ export type Todo = {
   assignedToName: string | null;
   assignedProfileId: string | null;
   assignedProfileName: string | null;
+  medicalContactId: string | null;
+  medicalContactName: string | null;
   dueDate: string | null;
   notifyOnComplete: boolean;
   completedAt: string | null;
@@ -30,6 +32,7 @@ export type TodoCreateInput = {
   assignedToEmail?: string;
   assignedToName?: string;
   assignedProfileId?: string | null;
+  medicalContactId?: string | null;
   dueDate?: string;
   notifyOnComplete?: boolean;
 };

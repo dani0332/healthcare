@@ -1,5 +1,6 @@
 import { MedicationEntity } from '../medications/entities/medication.entity';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { DocumentCategory } from '../shared/enums/domain.enums';
 import { QrVisibilityEntity } from './entities/qr-visibility.entity';
 import { QR_VISIBILITY_DEFAULTS } from './qr.constants';
 
@@ -10,6 +11,7 @@ export type QrVisibilityResponse = {
   show_medical_conditions: boolean;
   show_allergies: boolean;
   show_medications: boolean;
+  show_medical_directives: boolean;
   show_prescribing_doctors: boolean;
   show_pharmacy: boolean;
   show_emergency_contact_name: boolean;
@@ -60,6 +62,12 @@ export type QrMedicationSnapshotResponse = {
   pharmacy: string | null;
 };
 
+export type QrMedicalDirectiveSnapshotResponse = {
+  category: DocumentCategory.ADVANCED_DIRECTIVE | DocumentCategory.DNR | DocumentCategory.HEALTHCARE_POA | DocumentCategory.POLST_MOLST;
+  label: string;
+  available: boolean;
+};
+
 export type QrCardResponse = {
   profile_id: string;
   elder_name: string;
@@ -71,6 +79,7 @@ export type QrCardResponse = {
   emergency_preferences: QrEmergencyPreferencesResponse;
   profile: QrProfileSnapshotResponse;
   medications: QrMedicationSnapshotResponse[];
+  medical_directives: QrMedicalDirectiveSnapshotResponse[];
 };
 
 export type QrEmergencyCardResponse = {
@@ -80,7 +89,22 @@ export type QrEmergencyCardResponse = {
   emergency_preferences: QrEmergencyPreferencesResponse;
   profile: QrProfileSnapshotResponse;
   medications: QrMedicationSnapshotResponse[];
+  medical_directives: QrMedicalDirectiveSnapshotResponse[];
 };
+
+export const QR_MEDICAL_DIRECTIVE_TYPES: readonly Omit<QrMedicalDirectiveSnapshotResponse, 'available'>[] = [
+  { category: DocumentCategory.ADVANCED_DIRECTIVE, label: 'Advanced Directive' },
+  { category: DocumentCategory.DNR, label: 'Do-Not-Resuscitate (DNR)' },
+  { category: DocumentCategory.HEALTHCARE_POA, label: 'Healthcare Power of Attorney (POA)' },
+  { category: DocumentCategory.POLST_MOLST, label: 'Orders for Life-Sustaining Treatment (POLST/MOLST)' },
+] as const;
+
+export function mapQrMedicalDirectives(availableCategories: Set<DocumentCategory>): QrMedicalDirectiveSnapshotResponse[] {
+  return QR_MEDICAL_DIRECTIVE_TYPES.map((directive) => ({
+    ...directive,
+    available: availableCategories.has(directive.category),
+  }));
+}
 
 export function mapQrVisibility(entity: QrVisibilityEntity): QrVisibilityResponse {
   return {
@@ -90,6 +114,7 @@ export function mapQrVisibility(entity: QrVisibilityEntity): QrVisibilityRespons
     show_medical_conditions: entity.showMedicalConditions ?? QR_VISIBILITY_DEFAULTS.showMedicalConditions,
     show_allergies: entity.showAllergies ?? QR_VISIBILITY_DEFAULTS.showAllergies,
     show_medications: entity.showMedications ?? QR_VISIBILITY_DEFAULTS.showMedications,
+    show_medical_directives: entity.showMedicalDirectives ?? QR_VISIBILITY_DEFAULTS.showMedicalDirectives,
     show_prescribing_doctors: entity.showPrescribingDoctors ?? QR_VISIBILITY_DEFAULTS.showPrescribingDoctors,
     show_pharmacy: entity.showPharmacy ?? QR_VISIBILITY_DEFAULTS.showPharmacy,
     show_emergency_contact_name: entity.showEmergencyContactName ?? QR_VISIBILITY_DEFAULTS.showEmergencyContactName,

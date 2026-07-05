@@ -7,6 +7,7 @@ export const QR_VISIBILITY_DEFAULTS: QrVisibility = {
   show_medical_conditions: true,
   show_allergies: true,
   show_medications: true,
+  show_medical_directives: false,
   show_prescribing_doctors: false,
   show_pharmacy: false,
   show_emergency_contact_name: true,
@@ -26,6 +27,7 @@ export const QR_VISIBILITY_LABELS: Record<keyof QrVisibility, string> = {
   show_medical_conditions: 'Medical conditions',
   show_allergies: 'Allergies',
   show_medications: 'Current medications',
+  show_medical_directives: 'Medical Directive',
   show_prescribing_doctors: 'Prescribing doctors',
   show_pharmacy: 'Pharmacy',
   show_emergency_contact_name: 'Emergency contact name',
@@ -45,6 +47,7 @@ export const QR_VISIBLE_TOGGLE_FIELDS: (keyof QrVisibility)[] = [
   'show_medical_conditions',
   'show_allergies',
   'show_medications',
+  'show_medical_directives',
   'show_emergency_contact_name',
   'show_emergency_contact_phone',
   'show_primary_care_doctor',
@@ -119,6 +122,7 @@ export function hasAnyQrPreviewSection(record: Pick<QrEmergencyCardRecord, 'emer
       (visibility.show_primary_care_doctor && profile.primary_care_doctor) ||
       (visibility.show_insurance && profile.insurance_provider) ||
       (visibility.show_pinned_notes && profile.pinned_notes) ||
-      (visibility.show_medications && medications.length > 0),
+      (visibility.show_medications && medications.length > 0) ||
+      visibility.show_medical_directives,
   );
 }

@@ -35,6 +35,11 @@ export class UpdateQrVisibilityDto {
   @ApiPropertyOptional({ default: false })
   @IsOptional()
   @IsBoolean()
+  showMedicalDirectives?: boolean;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
   showPrescribingDoctors?: boolean;
 
   @ApiPropertyOptional({ default: false })

@@ -3,6 +3,10 @@ export type DocumentCategory =
   | 'insurance'
   | 'prescription'
   | 'legal'
+  | 'advanced-directive'
+  | 'dnr'
+  | 'healthcare-poa'
+  | 'polst-molst'
   | 'medical-record'
   | 'glasses-rx'
   | 'other';

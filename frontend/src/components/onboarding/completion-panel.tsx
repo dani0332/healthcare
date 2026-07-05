@@ -38,9 +38,15 @@ const termsReviewItems = [
 
 function statusBadge(done: boolean) {
   return done ? (
-    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4EE] text-[#2d5c3d]">✓</span>
+    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4EE] text-[#2d5c3d]" aria-label="Completed">
+      ✓
+    </span>
   ) : (
-    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#eef0f2] text-[#8A9A8D]">-</span>
+    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#FCEBEB] text-[#B6453A]" aria-label="Not completed">
+      <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+        <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
+      </svg>
+    </span>
   );
 }
 
@@ -89,11 +95,12 @@ export function CompletionPanel() {
   }
 
   const canComplete = state.hasAcceptedCurrentTerms || accepted;
+  const showTermsAcceptanceError = !state.hasAcceptedCurrentTerms && !accepted && error === 'Please review and agree to the Terms of Service before continuing.';
   const completeButton = (
     <button
       type="button"
       onClick={handleComplete}
-      disabled={completeMeta.isLoading || !canComplete}
+      disabled={completeMeta.isLoading}
       className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-75"
     >
       {completeMeta.isLoading ? 'Saving...' : canComplete ? 'Go to dashboard' : 'Agree to continue'}
@@ -134,7 +141,13 @@ export function CompletionPanel() {
 
         {!state.hasAcceptedCurrentTerms ? (
           <div className="space-y-3">
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm leading-6 text-[#5C6D5F]">
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-6 transition ${
+                showTermsAcceptanceError
+                  ? 'border-[#c45c4a] bg-[#fdf4f2] text-[#7a3d32] ring-2 ring-[#c45c4a]/15'
+                  : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'
+              }`}
+            >
               <input
                 type="checkbox"
                 checked={accepted}
@@ -142,7 +155,9 @@ export function CompletionPanel() {
                   setAccepted(event.target.checked);
                   setError(null);
                 }}
-                className="mt-1 h-4 w-4 rounded border-[#cfc3b5] text-[#7BAE8A] focus:ring-[#7BAE8A]"
+                className={`mt-1 h-4 w-4 rounded text-[#7BAE8A] focus:ring-[#7BAE8A] ${
+                  showTermsAcceptanceError ? 'border-[#c45c4a]' : 'border-[#cfc3b5]'
+                }`}
               />
               <span>
                 I have reviewed and agree to the{' '}

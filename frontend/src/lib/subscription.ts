@@ -19,7 +19,7 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       '5 upcoming appointments',
       '30-day vitals history',
       '100MB storage',
-      'Basic emergency QR card',
+      'Basic LunaTag™',
       'Daily check-ins and symptom journal',
     ],
   },
@@ -41,7 +41,7 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       'Adherence tracking',
       'Preventive care tracking',
       '2GB storage with PDF export',
-      'Full emergency QR card',
+      'Full LunaTag™',
     ],
   },
   {
@@ -61,7 +61,7 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       'Tasks and care reminders',
       'Contacts management',
       '5GB shared storage',
-      'Emergency QR card for both profiles',
+      'LunaTag™ for both profiles',
     ],
   },
   {

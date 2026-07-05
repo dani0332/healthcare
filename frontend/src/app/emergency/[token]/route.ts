@@ -10,12 +10,13 @@ function htmlEscape(value: string) {
     .replaceAll("'", '&#39;');
 }
 
-function notFoundHtml(message = 'Emergency QR card not found.') {
+function notFoundHtml(message = 'LunaTag™ not found.') {
   return `<html><body style="font-family:Arial,sans-serif;padding:24px;">${htmlEscape(message)}</body></html>`;
 }
 
 function buildEmergencyHtml(record: QrEmergencyCardRecord) {
   const { elder_name, emergency_preferences, last_updated, medications, profile, visibility } = record;
+  const medical_directives = record.medical_directives ?? [];
   const allergies = profile.allergies.filter(Boolean);
   const conditions = profile.medical_conditions.filter(Boolean);
   const age = profile.age ?? calculateAge(profile.date_of_birth);
@@ -48,6 +49,15 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
             </div>`;
           })
           .join('');
+
+  const medicalDirectiveCards = medical_directives
+    .map(
+      (directive) => `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;align-items:center;">
+        <div style="font-weight:700;font-size:15px;color:#1A2E22;">${htmlEscape(directive.label)}</div>
+        <span style="white-space:nowrap;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;background:${directive.available ? '#EBF4EE' : '#F9F6F2'};color:${directive.available ? '#3B6B4E' : '#8A9A8D'};">${directive.available ? 'Available' : 'Not Available'}</span>
+      </div>`,
+    )
+    .join('');
 
   const allergyChips =
     allergies.length === 0
@@ -122,7 +132,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Welluna Emergency QR - ${htmlEscape(elder_name)}</title>
+    <title>Welluna LunaTag™ - ${htmlEscape(elder_name)}</title>
     <style>
       * { box-sizing: border-box; }
       body { margin: 0; background: #F3EEE8; color: #1A2E22; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
@@ -147,7 +157,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
       </div>
 
       <div class="section">
-        <p class="section-label">Welluna Emergency QR Card</p>
+        <p class="section-label">Welluna LunaTag™</p>
         <h1>${htmlEscape(elder_name)}</h1>
         ${visibility.show_blood_type && profile.blood_type ? `<div class="blood-type">Blood Type: ${htmlEscape(profile.blood_type)}</div>` : ''}
         ${visibility.show_age && age !== null ? `<div style="margin-top:10px;font-size:15px;color:#1A2E22;"><strong>Age:</strong> ${age}</div>` : ''}
@@ -161,6 +171,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
       ${visibility.show_medical_conditions ? `<div class="section"><p class="section-label">Medical Conditions</p><div>${conditionChips}</div></div>` : ''}
       ${visibility.show_allergies ? `<div class="section"><p class="section-label">Allergies &amp; Reactions</p><div>${allergyChips}</div></div>` : ''}
       ${visibility.show_medications ? `<div class="section"><p class="section-label">Active Medications</p>${medicationCards}</div>` : ''}
+      ${visibility.show_medical_directives ? `<div class="section"><p class="section-label">Medical Directive</p>${medicalDirectiveCards}</div>` : ''}
       ${visibility.show_primary_care_doctor && profile.primary_care_doctor ? `<div class="section"><p class="section-label">Primary Care Doctor</p><div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;"><div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(profile.primary_care_doctor)}</div>${profile.primary_care_doctor_phone ? `<div style="margin-top:4px;color:#5C6D5F;font-size:15px;">${htmlEscape(profile.primary_care_doctor_phone)}</div>` : ''}</div></div>` : ''}
       ${visibility.show_insurance && profile.insurance_provider ? `<div class="section"><p class="section-label">Insurance</p><div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;"><div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(profile.insurance_provider)}</div>${profile.insurance_policy_number ? `<div style="margin-top:4px;color:#5C6D5F;font-size:15px;">Policy: ${htmlEscape(profile.insurance_policy_number)}</div>` : ''}</div></div>` : ''}
       ${visibility.show_pinned_notes && profile.pinned_notes ? `<div class="section"><p class="section-label">Notes</p><div style="background:#FEF7E8;border:1px solid #E8B86D;border-radius:10px;padding:14px;color:#5C6D5F;font-size:15px;">${htmlEscape(profile.pinned_notes)}</div></div>` : ''}
@@ -180,7 +191,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
   const response = await fetch(apiUrl, { cache: 'no-store' });
 
   if (!response.ok) {
-    return new Response(notFoundHtml(response.status === 404 ? 'Emergency QR card not found.' : 'This emergency QR card is unavailable right now.'), {
+    return new Response(notFoundHtml(response.status === 404 ? 'LunaTag™ not found.' : 'This LunaTag™ is unavailable right now.'), {
       status: response.status,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',

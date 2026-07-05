@@ -38,6 +38,9 @@ export class CareCircleMemberEntity {
   @Column({ name: 'invite_token', type: 'varchar', length: 500, nullable: true })
   inviteToken!: string | null;
 
+  @Column({ name: 'invite_group_token', type: 'varchar', length: 500, nullable: true })
+  inviteGroupToken!: string | null;
+
   @Column({ name: 'invite_expires_at', type: 'timestamptz', nullable: true })
   inviteExpiresAt!: Date | null;
 

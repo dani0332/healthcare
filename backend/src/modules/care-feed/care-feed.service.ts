@@ -596,6 +596,7 @@ export class CareFeedService {
         showMedicalConditions: QR_VISIBILITY_DEFAULTS.showMedicalConditions,
         showAllergies: QR_VISIBILITY_DEFAULTS.showAllergies,
         showMedications: QR_VISIBILITY_DEFAULTS.showMedications,
+        showMedicalDirectives: QR_VISIBILITY_DEFAULTS.showMedicalDirectives,
         showPrescribingDoctors: QR_VISIBILITY_DEFAULTS.showPrescribingDoctors,
         showPharmacy: QR_VISIBILITY_DEFAULTS.showPharmacy,
         showEmergencyContactName: QR_VISIBILITY_DEFAULTS.showEmergencyContactName,

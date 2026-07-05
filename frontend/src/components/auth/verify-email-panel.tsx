@@ -15,7 +15,7 @@ import { BrandLogo } from '@/components/layout/brand-logo';
 import type { VerifyEmailFormValues, VerifyEmailPanelProps } from '@/types/auth';
 import { InputField } from './auth-fields';
 
-const POST_ONBOARDING_DESTINATION_KEY = 'wellunacare:post-onboarding-destination';
+const POST_ONBOARDING_DESTINATION_KEY = 'Welluna:post-onboarding-destination';
 const VERIFICATION_SENT_MESSAGE = 'Verification code sent. Check your email to activate your account.';
 
 function normalizeVerifyEmailMessage(value: string | undefined) {
@@ -65,14 +65,17 @@ export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: Veri
       toast.success(nextMessage);
 
       const destination = resolveAuthLandingPath(Boolean(response.user?.isAdmin), nextPath);
+      const shouldAcceptInviteBeforeOnboarding = !response.user?.isAdmin && destination.startsWith(authRoutes.acceptInvite);
       const redirectPath =
-        response.user && !response.user.isAdmin && !isOnboardingComplete(response.user)
+        shouldAcceptInviteBeforeOnboarding
+          ? destination
+          : response.user && !response.user.isAdmin && !isOnboardingComplete(response.user)
           ? resolveOnboardingResumePath(response.user)
           : response.user?.isAdmin
             ? authRoutes.adminDashboard
             : destination;
 
-      if (response.user && !response.user.isAdmin && !isOnboardingComplete(response.user) && destination !== authRoutes.dashboard) {
+      if (response.user && !response.user.isAdmin && !isOnboardingComplete(response.user) && destination !== authRoutes.dashboard && !shouldAcceptInviteBeforeOnboarding) {
         window.sessionStorage.setItem(POST_ONBOARDING_DESTINATION_KEY, destination);
       }
 

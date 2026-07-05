@@ -11,10 +11,10 @@ PLATFORM.
 1. Acceptance of Terms
 
 These Terms of Service ("Terms") constitute a legally binding
-agreement between you ("User," "you," or "your") and WELLUNA,
-Inc. ("WELLUNA," "Company," "we," "us," or "our"), a corporation
+agreement between you ("User," "you," or "your") and Welluna,
+Inc. ("Welluna," "Company," "we," "us," or "our"), a corporation
 organized under the laws of the State of Virginia, governing
-your access to and use of the WELLUNA web application, mobile
+your access to and use of the Welluna web application, mobile
 application, and all associated features, content, and services
 (collectively, the "Platform").
 
@@ -31,7 +31,7 @@ acceptance is legally equivalent to a written signature.
 
 2. Description of Services
 
-WELLUNA is a digital caregiving coordination platform designed
+Welluna is a digital caregiving coordination platform designed
 to help families and authorized caregivers organize information,
 coordinate responsibilities, and track care-related activities
 for individuals in their care ("Care Recipients"). The Platform
@@ -51,7 +51,7 @@ provides the following general capabilities:
 - Integration with third-party services, where applicable,
   subject to Section 15.
 
-WELLUNA reserves the right to modify, suspend, or discontinue
+Welluna reserves the right to modify, suspend, or discontinue
 any feature, service tier, or aspect of the Platform at any
 time, with or without notice, subject to any commitments
 expressly stated in a paid subscription agreement.
@@ -65,9 +65,9 @@ To access or use the Platform, you must:
   under applicable law;
 - Not be prohibited from using the Platform under any
   applicable law, regulation, or court order;
-- Not have had a prior account terminated by WELLUNA for cause.
+- Not have had a prior account terminated by Welluna for cause.
 
-The Platform is not directed to, and may not be used by, individuals under the age of eighteen (18). By accessing the Platform, you represent and warrant that you meet all eligibility requirements. WELLUNA reserves the right to request verification of eligibility at any time and to suspend or terminate accounts that do not meet these requirements.
+The Platform is not directed to, and may not be used by, individuals under the age of eighteen (18). By accessing the Platform, you represent and warrant that you meet all eligibility requirements. Welluna reserves the right to request verification of eligibility at any time and to suspend or terminate accounts that do not meet these requirements.
 
 If you are a legal guardian or authorized representative creating an account on behalf of another adult who lacks capacity to manage their own account, you represent that you have legal authority to do so and accept these Terms in that capacity.
 
@@ -78,11 +78,11 @@ To access the Platform's core features, you must register for an account by prov
 You are solely responsible for:
 •	Maintaining the confidentiality of your account credentials, including your password;
 •	All activities that occur under your account, whether authorized by you or not;
-•	Immediately notifying WELLUNA at privacy@getWELLUNA.com of any unauthorized access to or use of your account or credentials;
+•	Immediately notifying Welluna at privacy@getwelluna.com of any unauthorized access to or use of your account or credentials;
 •	Ensuring that access to your account by authorized individuals complies with these Terms.
 
-WELLUNA will not be liable for any loss or damage arising from your failure to maintain the security of your account credentials. You may not transfer, share, sell, or assign your account to any third party without WELLUNA's prior written consent.
-WELLUNA reserves the right to disable or terminate any account that it reasonably believes has been compromised or used in violation of these Terms.
+Welluna will not be liable for any loss or damage arising from your failure to maintain the security of your account credentials. You may not transfer, share, sell, or assign your account to any third party without Welluna's prior written consent.
+Welluna reserves the right to disable or terminate any account that it reasonably believes has been compromised or used in violation of these Terms.
 
 
 5. User Responsibilities and Acceptable Use
@@ -96,25 +96,25 @@ You agree to use the Platform only for its intended purpose — personal, non-co
 •	Use the Platform to transmit unsolicited commercial communications or spam;
 •	Circumvent, disable, or interfere with security features of the Platform;
 •	Engage in any conduct that restricts or inhibits any other user's use or enjoyment of the Platform;
-•	Use the Platform for any purpose that is competitive with WELLUNA's business without prior written consent;
+•	Use the Platform for any purpose that is competitive with Welluna's business without prior written consent;
 •	Sell, resell, sublicense, or otherwise commercially exploit any portion of the Platform.
 
-WELLUNA reserves the right to investigate and take appropriate action against any User who, in WELLUNA's sole discretion, violates this section, including removing content, suspending or terminating accounts, and reporting conduct to law enforcement authorities.
+Welluna reserves the right to investigate and take appropriate action against any User who, in Welluna's sole discretion, violates this section, including removing content, suspending or terminating accounts, and reporting conduct to law enforcement authorities.
 
 
 6. User Content and Data Rights
 
 6.1 Ownership
-As between you and WELLUNA, you retain all right, title, and interest in and to the information, data, text, and content that you upload, submit, or otherwise provide to the Platform ("User Content"). WELLUNA does not claim ownership over User Content.
+As between you and Welluna, you retain all right, title, and interest in and to the information, data, text, and content that you upload, submit, or otherwise provide to the Platform ("User Content"). Welluna does not claim ownership over User Content.
 
-6.2 License Grant to WELLUNA
-By submitting User Content to the Platform, you grant WELLUNA a non-exclusive, worldwide, royalty-free, sublicensable (solely to service providers acting on WELLUNA's behalf) license to access, store, process, transmit, display, and use your User Content solely to the extent necessary to:
+6.2 License Grant to Welluna
+By submitting User Content to the Platform, you grant Welluna a non-exclusive, worldwide, royalty-free, sublicensable (solely to service providers acting on Welluna's behalf) license to access, store, process, transmit, display, and use your User Content solely to the extent necessary to:
 •	Operate, maintain, and provide the Platform and its features;
 •	Improve and develop the Platform's functionality and user experience;
 •	Comply with applicable legal obligations;
-•	Enforce these Terms and protect the rights and safety of WELLUNA and its users.
+•	Enforce these Terms and protect the rights and safety of Welluna and its users.
 
-This license does not permit WELLUNA to sell your User Content to third parties or use it for purposes unrelated to the operation and improvement of the Platform, except as expressly set forth in the Privacy Policy.
+This license does not permit Welluna to sell your User Content to third parties or use it for purposes unrelated to the operation and improvement of the Platform, except as expressly set forth in the Privacy Policy.
 
 6.3 Representations Regarding User Content
 You represent and warrant that: (a) you have all rights necessary to grant the license described above; (b) your User Content does not infringe any third-party intellectual property, privacy, or other rights; and (c) your User Content complies with these Terms and all applicable laws.
@@ -124,9 +124,9 @@ You represent and warrant that: (a) you have all rights necessary to grant the l
 
 THE PLATFORM IS NOT A MEDICAL DEVICE, HEALTHCARE SERVICE, OR CLINICAL TOOL. WELLUNA DOES NOT PROVIDE MEDICAL ADVICE, DIAGNOSIS, OR TREATMENT, AND NOTHING ON THE PLATFORM CONSTITUTES OR SHOULD BE CONSTRUED AS MEDICAL ADVICE, A CLINICAL RECOMMENDATION, OR A SUBSTITUTE FOR PROFESSIONAL MEDICAL JUDGMENT.
 
-No content on the Platform — including AI-generated insights, care suggestions, medication reminders, health summaries, or any other features — creates a physician-patient, therapist-patient, or any other professional-client relationship between WELLUNA and any User or Care Recipient.
+No content on the Platform — including AI-generated insights, care suggestions, medication reminders, health summaries, or any other features — creates a physician-patient, therapist-patient, or any other professional-client relationship between Welluna and any User or Care Recipient.
 
-All health-related decisions for a Care Recipient must be made in consultation with licensed and qualified healthcare professionals. You acknowledge that WELLUNA's role is limited to facilitating the organization and communication of information provided by Users, and that WELLUNA exercises no clinical judgment regarding any Care Recipient's health needs or treatment.
+All health-related decisions for a Care Recipient must be made in consultation with licensed and qualified healthcare professionals. You acknowledge that Welluna's role is limited to facilitating the organization and communication of information provided by Users, and that Welluna exercises no clinical judgment regarding any Care Recipient's health needs or treatment.
 
 
 IF YOU OR ANYONE IN YOUR CARE IS EXPERIENCING A MEDICAL
@@ -135,14 +135,14 @@ IMMEDIATELY.
 
 8. Caregiving Responsibility Disclaimer
 
-Users are solely and exclusively responsible for all caregiving decisions made for or about any Care Recipient. WELLUNA provides informational and organizational tools only. The Platform does not assume, and expressly disclaims, any responsibility for:
+Users are solely and exclusively responsible for all caregiving decisions made for or about any Care Recipient. Welluna provides informational and organizational tools only. The Platform does not assume, and expressly disclaims, any responsibility for:
 •	The quality, adequacy, or outcomes of care provided to any Care Recipient;
 •	The accuracy of information entered by Users into the Platform;
 •	Any action taken or omitted by any User or caregiver in reliance on information stored or displayed on the Platform;
 •	Care coordination failures, communication gaps, or scheduling errors among Users;
 •	Any harm, injury, adverse outcome, or death of any Care Recipient.
 
-By using the Platform, you acknowledge that WELLUNA is a coordination and organization tool, not a caregiving service, and that no reliance should be placed on the Platform as a substitute for direct human judgment, oversight, or professional caregiving services.
+By using the Platform, you acknowledge that Welluna is a coordination and organization tool, not a caregiving service, and that no reliance should be placed on the Platform as a substitute for direct human judgment, oversight, or professional caregiving services.
 
 
 9. Information About Third Parties
@@ -152,15 +152,15 @@ The Platform allows Users to upload, store, and share personal and health-relate
 •	You are legally authorized to act on behalf of the Third-Party Individual, whether as a parent, legal guardian, authorized representative, or in another legally recognized capacity;
 •	Your collection and use of such information complies with all applicable federal and state privacy laws, including but not limited to applicable provisions of the Health Insurance Portability and Accountability Act of 1996 ("HIPAA") where you are independently subject to those obligations.
 
-WELLUNA shall not be liable for any claim arising from a User's failure to obtain appropriate consent or authorization prior to uploading information about Third-Party Individuals. You agree to indemnify and hold WELLUNA harmless from any claims, damages, or penalties arising from your unauthorized use of third-party personal information.
+Welluna shall not be liable for any claim arising from a User's failure to obtain appropriate consent or authorization prior to uploading information about Third-Party Individuals. You agree to indemnify and hold Welluna harmless from any claims, damages, or penalties arising from your unauthorized use of third-party personal information.
 
 
 10. HIPAA and Health Data Disclaimer
 
-WELLUNA is not a "covered entity" or "business associate" as those terms are defined under HIPAA and its implementing regulations (45 C.F.R. Parts 160 and 164). The Platform is a consumer-facing organizational tool used directly by individuals and families; it is not offered to or intended for use by healthcare providers, health plans, or healthcare clearinghouses in their capacity as covered entities.
+Welluna is not a "covered entity" or "business associate" as those terms are defined under HIPAA and its implementing regulations (45 C.F.R. Parts 160 and 164). The Platform is a consumer-facing organizational tool used directly by individuals and families; it is not offered to or intended for use by healthcare providers, health plans, or healthcare clearinghouses in their capacity as covered entities.
 As a result, information stored on the Platform is not protected by HIPAA's privacy or security rules as they apply to covered entities. Users who are themselves covered entities or business associates should evaluate independently whether their use of the Platform complies with their own HIPAA obligations.
-WELLUNA implements reasonable administrative, technical, and physical safeguards to protect User Content, including health-related information. However, WELLUNA makes no representation that its security measures satisfy HIPAA's technical safeguard requirements or any other regulatory standard applicable to covered entities.
-For a complete description of how WELLUNA collects, uses, and protects your personal information, including health-related information, please refer to the WELLUNA Privacy Policy, available at [https://getWELLUNA.com/privacy].
+Welluna implements reasonable administrative, technical, and physical safeguards to protect User Content, including health-related information. However, Welluna makes no representation that its security measures satisfy HIPAA's technical safeguard requirements or any other regulatory standard applicable to covered entities.
+For a complete description of how Welluna collects, uses, and protects your personal information, including health-related information, please refer to the Welluna Privacy Policy, available at [https://getwelluna.com/privacy].
 
 11. AI and Automated Insights Disclaimer
 
@@ -168,7 +168,7 @@ The Platform may offer features that use artificial intelligence, machine learni
 •	AI Features are provided for organizational and informational convenience only and do not constitute medical advice, clinical recommendations, or professional guidance of any kind;
 •	AI-generated outputs may be incomplete, inaccurate, outdated, or contextually inappropriate for a specific Care Recipient's circumstances;
 •	No AI-generated output should be relied upon as a substitute for the judgment of a qualified healthcare professional, social worker, or other licensed professional;
-•	WELLUNA does not guarantee the accuracy, reliability, or fitness of any AI-generated content for any particular purpose;
+•	Welluna does not guarantee the accuracy, reliability, or fitness of any AI-generated content for any particular purpose;
 •	AI Features are subject to modification, suspension, or removal at any time without notice.
 
 Users bear full responsibility for independently evaluating and verifying any AI-generated information before acting on it.
@@ -176,11 +176,11 @@ Users bear full responsibility for independently evaluating and verifying any AI
 12. Not for Emergency Use
 
 THE PLATFORM IS NOT DESIGNED, INTENDED, OR SUITABLE FOR USE IN EMERGENCY SITUATIONS. THE PLATFORM DOES NOT PROVIDE EMERGENCY ALERT SERVICES, DOES NOT CONNECT USERS TO EMERGENCY SERVICES, AND SHOULD NOT BE USED AS A MEANS OF SUMMONING EMERGENCY ASSISTANCE.
-In the event of a medical emergency, fire, criminal activity, or any other situation requiring immediate assistance, you must contact 911 or your local emergency services directly. WELLUNA expressly disclaims any liability for losses, injuries, or damages arising from reliance on the Platform in emergency circumstances.
+In the event of a medical emergency, fire, criminal activity, or any other situation requiring immediate assistance, you must contact 911 or your local emergency services directly. Welluna expressly disclaims any liability for losses, injuries, or damages arising from reliance on the Platform in emergency circumstances.
 
 13. Privacy Policy Reference
 
-WELLUNA's collection, use, and disclosure of personal information are governed by the WELLUNA Privacy Policy, the current version of which is available at [https://getWELLUNA.com/privacy] and is incorporated into these Terms by reference. By using the Platform, you consent to the data practices described in the Privacy Policy.
+Welluna's collection, use, and disclosure of personal information are governed by the Welluna Privacy Policy, the current version of which is available at [https://getwelluna.com/privacy] and is incorporated into these Terms by reference. By using the Platform, you consent to the data practices described in the Privacy Policy.
 
 In the event of any conflict between these Terms and the Privacy Policy with respect to privacy-specific matters, the Privacy Policy shall control. For all other matters, these Terms shall control.
 
@@ -188,56 +188,56 @@ In the event of any conflict between these Terms and the Privacy Policy with res
 14. Payments, Subscriptions, and Billing
 
 14.1 Subscription Plans
-WELLUNA offers both free-tier access and paid subscription plans ("Paid Plans"). Features available under each tier are described on the Platform at the time of enrollment and are subject to change.
+Welluna offers both free-tier access and paid subscription plans ("Paid Plans"). Features available under each tier are described on the Platform at the time of enrollment and are subject to change.
 14.2 Fees and Billing
-By enrolling in a Paid Plan, you authorize WELLUNA to charge the payment method you provide on a recurring basis (monthly or annually, as selected) at the then-current subscription rate. All fees are stated in U.S. dollars. WELLUNA reserves the right to modify subscription pricing upon no less than thirty (30) days' prior notice, which may be provided via email or in-Platform notification. Continued use of a Paid Plan following a price change constitutes acceptance of the new pricing.
+By enrolling in a Paid Plan, you authorize Welluna to charge the payment method you provide on a recurring basis (monthly or annually, as selected) at the then-current subscription rate. All fees are stated in U.S. dollars. Welluna reserves the right to modify subscription pricing upon no less than thirty (30) days' prior notice, which may be provided via email or in-Platform notification. Continued use of a Paid Plan following a price change constitutes acceptance of the new pricing.
 14.3 Free Trials
-WELLUNA may offer free trial periods for Paid Plans. At the conclusion of a free trial, your subscription will automatically convert to a paid subscription and your payment method will be charged unless you cancel before the trial period ends.
+Welluna may offer free trial periods for Paid Plans. At the conclusion of a free trial, your subscription will automatically convert to a paid subscription and your payment method will be charged unless you cancel before the trial period ends.
 14.4 Cancellation
-You may cancel your Paid Plan at any time through your account settings or by contacting support@getWELLUNA.com. Cancellation will take effect at the end of the then-current billing cycle. You will retain access to paid features through the end of the paid period.
+You may cancel your Paid Plan at any time through your account settings or by contacting support@getwelluna.com. Cancellation will take effect at the end of the then-current billing cycle. You will retain access to paid features through the end of the paid period.
 14.5 Refunds
-Except as required by applicable law, all subscription fees are non-refundable. WELLUNA does not provide prorated refunds for partial billing periods upon cancellation.
+Except as required by applicable law, all subscription fees are non-refundable. Welluna does not provide prorated refunds for partial billing periods upon cancellation.
 14.6 Taxes
-You are responsible for all applicable taxes associated with your use of the Platform. WELLUNA will charge taxes where required by law.
+You are responsible for all applicable taxes associated with your use of the Platform. Welluna will charge taxes where required by law.
 14.7 Payment Processing
-Payment processing services are provided by third-party processors, including Stripe, Inc. Your payment information is subject to the terms and privacy policies of those processors. WELLUNA does not store complete payment card information.
+Payment processing services are provided by third-party processors, including Stripe, Inc. Your payment information is subject to the terms and privacy policies of those processors. Welluna does not store complete payment card information.
 
 
 15. Third-Party Services and Integrations
 
 The Platform may integrate with or provide access to third-party services, applications, or websites ("Third-Party Services"). Such integrations may include, without limitation, payment processors, calendar applications, health data platforms, or communication tools. Your use of Third-Party Services is governed solely by the terms and privacy policies of the applicable third party.
 
-WELLUNA does not control, endorse, or assume any responsibility for Third-Party Services, including their availability, accuracy, content, or practices. WELLUNA shall not be liable for any loss or damage arising from your use of or reliance on any Third-Party Service. If the Platform contains links to third-party websites, such links are provided for convenience only and do not imply WELLUNA's endorsement of the linked content.
+Welluna does not control, endorse, or assume any responsibility for Third-Party Services, including their availability, accuracy, content, or practices. Welluna shall not be liable for any loss or damage arising from your use of or reliance on any Third-Party Service. If the Platform contains links to third-party websites, such links are provided for convenience only and do not imply Welluna's endorsement of the linked content.
 
-WELLUNA reserves the right to add, modify, or discontinue any third-party integration at any time without notice.
+Welluna reserves the right to add, modify, or discontinue any third-party integration at any time without notice.
 
 
 16. Intellectual Property Rights
 
-The Platform and all of its components — including but not limited to software, source code, user interface designs, graphics, text, trademarks, service marks, trade names, and other proprietary materials — are owned by WELLUNA or its licensors and are protected by U.S. and international intellectual property laws, including copyright, patent, trademark, and trade secret laws.
+The Platform and all of its components — including but not limited to software, source code, user interface designs, graphics, text, trademarks, service marks, trade names, and other proprietary materials — are owned by Welluna or its licensors and are protected by U.S. and international intellectual property laws, including copyright, patent, trademark, and trade secret laws.
 
-These Terms do not convey any ownership rights to you. WELLUNA grants you a limited, non-exclusive, non-transferable, revocable license to access and use the Platform solely for your personal, non-commercial caregiving coordination purposes in accordance with these Terms.
+These Terms do not convey any ownership rights to you. Welluna grants you a limited, non-exclusive, non-transferable, revocable license to access and use the Platform solely for your personal, non-commercial caregiving coordination purposes in accordance with these Terms.
 
-You may not: (a) copy, modify, distribute, sell, or sublicense any portion of the Platform; (b) reverse engineer, decompile, or disassemble the Platform's software; (c) remove or obscure any proprietary notices; or (d) use WELLUNA's trademarks or branding without prior written authorization.
+You may not: (a) copy, modify, distribute, sell, or sublicense any portion of the Platform; (b) reverse engineer, decompile, or disassemble the Platform's software; (c) remove or obscure any proprietary notices; or (d) use Welluna's trademarks or branding without prior written authorization.
 
-If you provide WELLUNA with feedback, suggestions, or ideas regarding the Platform ("Feedback"), you hereby assign to WELLUNA all rights in such Feedback, and WELLUNA may use and incorporate Feedback into the Platform without obligation or compensation to you.
+If you provide Welluna with feedback, suggestions, or ideas regarding the Platform ("Feedback"), you hereby assign to Welluna all rights in such Feedback, and Welluna may use and incorporate Feedback into the Platform without obligation or compensation to you.
 
 
 17. Termination and Suspension
 
 17.1 Termination by User
-You may terminate your account at any time by contacting support@getWELLUNA.com or using the account deletion feature in the Platform. Termination does not entitle you to any refund except as expressly provided in Section 14.5.
+You may terminate your account at any time by contacting support@getwelluna.com or using the account deletion feature in the Platform. Termination does not entitle you to any refund except as expressly provided in Section 14.5.
 
-17.2 Termination or Suspension by WELLUNA
-WELLUNA may, in its sole discretion, suspend or terminate your account or your access to all or any portion of the Platform, with or without notice, for any reason, including:
+17.2 Termination or Suspension by Welluna
+Welluna may, in its sole discretion, suspend or terminate your account or your access to all or any portion of the Platform, with or without notice, for any reason, including:
 •	Violation of these Terms or any applicable law;
 •	Fraudulent, abusive, or harmful conduct;
 •	Nonpayment of applicable fees;
-•	Inactivity for an extended period, as determined by WELLUNA;
-•	Circumstances that WELLUNA reasonably believes may expose WELLUNA or others to legal liability.
+•	Inactivity for an extended period, as determined by Welluna;
+•	Circumstances that Welluna reasonably believes may expose Welluna or others to legal liability.
 
 17.3 Effect of Termination
-Upon termination for any reason: (a) your right to access and use the Platform immediately ceases; (b) WELLUNA may delete your account and User Content in accordance with the Privacy Policy; and (c) provisions of these Terms that by their nature should survive termination will survive, including but not limited to Sections 6, 7, 8, 16, 18, 19, 20, 21, and 22.
+Upon termination for any reason: (a) your right to access and use the Platform immediately ceases; (b) Welluna may delete your account and User Content in accordance with the Privacy Policy; and (c) provisions of these Terms that by their nature should survive termination will survive, including but not limited to Sections 6, 7, 8, 16, 18, 19, 20, 21, and 22.
 
 
 18. Disclaimers of Warranties
@@ -249,7 +249,7 @@ THE PLATFORM IS PROVIDED ON AN "AS IS" AND "AS AVAILABLE" BASIS, WITHOUT WARRANT
 •	WARRANTIES THAT DEFECTS WILL BE CORRECTED;
 •	WARRANTIES REGARDING THE SECURITY OF USER CONTENT TRANSMITTED THROUGH THE PLATFORM.
 
-Some jurisdictions do not allow the exclusion of certain implied warranties; in such jurisdictions, the foregoing exclusions apply to the maximum extent permitted by law. No oral or written information or advice given by WELLUNA or its representatives shall create any warranty not expressly stated in these Terms.
+Some jurisdictions do not allow the exclusion of certain implied warranties; in such jurisdictions, the foregoing exclusions apply to the maximum extent permitted by law. No oral or written information or advice given by Welluna or its representatives shall create any warranty not expressly stated in these Terms.
 
 
 19. Limitation of Liability
@@ -267,12 +267,12 @@ WHETHER BASED ON WARRANTY, CONTRACT, TORT (INCLUDING NEGLIGENCE), STRICT LIABILI
 
 WELLUNA'S TOTAL CUMULATIVE LIABILITY TO YOU FOR ALL CLAIMS ARISING OUT OF OR RELATING TO THESE TERMS OR YOUR USE OF THE PLATFORM — REGARDLESS OF THE FORM OF ACTION OR LEGAL THEORY — SHALL NOT EXCEED THE GREATER OF: (A) THE TOTAL AMOUNT YOU PAID TO WELLUNA IN THE TWELVE (12) MONTHS IMMEDIATELY PRECEDING THE EVENT GIVING RISE TO THE CLAIM, OR (B) ONE HUNDRED DOLLARS ($100.00 USD).
 
-The limitation of liability set forth above is a fundamental element of the basis of the bargain between WELLUNA and you. Some jurisdictions do not allow certain limitations of liability; in such jurisdictions, this section applies to the maximum extent permitted by applicable law.
+The limitation of liability set forth above is a fundamental element of the basis of the bargain between Welluna and you. Some jurisdictions do not allow certain limitations of liability; in such jurisdictions, this section applies to the maximum extent permitted by applicable law.
 
 
 20. Indemnification
 
-To the fullest extent permitted by applicable law, you agree to indemnify, defend, and hold harmless WELLUNA, its affiliates, subsidiaries, officers, directors, employees, agents, licensors, and service providers (collectively, the "WELLUNA Parties") from and against any and all claims, demands, actions, losses, liabilities, damages, judgments, penalties, fines, costs, and expenses — including reasonable attorneys' fees and costs — arising out of or relating to:
+To the fullest extent permitted by applicable law, you agree to indemnify, defend, and hold harmless Welluna, its affiliates, subsidiaries, officers, directors, employees, agents, licensors, and service providers (collectively, the "Welluna Parties") from and against any and all claims, demands, actions, losses, liabilities, damages, judgments, penalties, fines, costs, and expenses — including reasonable attorneys' fees and costs — arising out of or relating to:
 •	Your access to or use of the Platform;
 •	Your User Content, including any claim that your User Content infringes the rights of any third party;
 •	Your violation of these Terms or any applicable law or regulation;
@@ -281,13 +281,13 @@ To the fullest extent permitted by applicable law, you agree to indemnify, defen
 •	Any caregiving decisions, actions, or omissions taken by you or others in connection with the Platform;
 •	Your negligence, willful misconduct, or fraud.
 
-WELLUNA reserves the right, at your expense, to assume exclusive control and defense of any matter subject to indemnification. You agree to cooperate with WELLUNA in the defense of any such claim. WELLUNA will use reasonable efforts to notify you of any such claim, action, or proceeding upon becoming aware of it.
+Welluna reserves the right, at your expense, to assume exclusive control and defense of any matter subject to indemnification. You agree to cooperate with Welluna in the defense of any such claim. Welluna will use reasonable efforts to notify you of any such claim, action, or proceeding upon becoming aware of it.
 
 
 21. Dispute Resolution
 
 21.1 Informal Resolution
-Before initiating any formal dispute proceeding, you agree to first contact WELLUNA at legal@getWELLUNA.com with a written description of the dispute and the relief sought. The parties agree to make a good-faith effort to resolve the dispute informally for a period of no less than thirty (30) days following receipt of the written notice.
+Before initiating any formal dispute proceeding, you agree to first contact Welluna at legal@getwelluna.com with a written description of the dispute and the relief sought. The parties agree to make a good-faith effort to resolve the dispute informally for a period of no less than thirty (30) days following receipt of the written notice.
 
 21.2 Mandatory Arbitration
 If the parties are unable to resolve a dispute through informal means, all disputes, claims, or controversies arising out of or relating to these Terms or your use of the Platform — including questions of arbitrability — shall be resolved exclusively by binding individual arbitration administered by JAMS, Inc. ("JAMS") in accordance with the JAMS Streamlined Arbitration Rules and Procedures (for claims under $250,000) or the JAMS Comprehensive Arbitration Rules and Procedures (for claims of $250,000 or more), as applicable, and as amended by these Terms.
@@ -310,7 +310,7 @@ These Terms and any dispute arising out of or relating to these Terms or the Pla
 
 23. Changes to Terms
 
-WELLUNA reserves the right to modify these Terms at any time. When changes are made, WELLUNA will update the "Last Updated" date at the top of this document and, where the changes are material, provide notice via email to the address associated with your account or via a prominent in-Platform notification.
+Welluna reserves the right to modify these Terms at any time. When changes are made, Welluna will update the "Last Updated" date at the top of this document and, where the changes are material, provide notice via email to the address associated with your account or via a prominent in-Platform notification.
 Material changes will be identified and will take effect no sooner than thirty (30) days after notice is provided, unless required by applicable law to take effect sooner. Non-material changes (such as typographical corrections or reorganization of sections without substantive alteration) may take effect immediately.
 Your continued access to or use of the Platform following the effective date of any modification constitutes your acceptance of the revised Terms. If you do not agree to the modified Terms, you must cease using the Platform and may terminate your account pursuant to Section 17.1.
 
@@ -321,44 +321,44 @@ Your continued access to or use of the Platform following the effective date of 
 If any provision of these Terms is held by a court or arbitrator of competent jurisdiction to be invalid, illegal, or unenforceable, that provision shall be modified to the minimum extent necessary to make it enforceable, or if modification is not possible, it shall be severed from these Terms. The remaining provisions shall continue in full force and effect.
 
 24.2 Entire Agreement
-These Terms, together with the Privacy Policy and any additional agreements or terms incorporated herein by reference, constitute the entire agreement between you and WELLUNA with respect to the subject matter hereof and supersede all prior or contemporaneous communications, representations, agreements, and understandings, whether oral or written.
+These Terms, together with the Privacy Policy and any additional agreements or terms incorporated herein by reference, constitute the entire agreement between you and Welluna with respect to the subject matter hereof and supersede all prior or contemporaneous communications, representations, agreements, and understandings, whether oral or written.
 
 24.3 No Waiver
-WELLUNA's failure to enforce any right or provision of these Terms shall not constitute a waiver of that right or provision. No waiver of any provision shall be effective unless made in writing and signed by an authorized representative of WELLUNA.
+Welluna's failure to enforce any right or provision of these Terms shall not constitute a waiver of that right or provision. No waiver of any provision shall be effective unless made in writing and signed by an authorized representative of Welluna.
 
 24.4 Assignment
-You may not assign or transfer these Terms or any of your rights or obligations hereunder without WELLUNA's prior written consent. WELLUNA may freely assign or transfer these Terms, including in connection with a merger, acquisition, sale of assets, or change of control, upon notice to you. Any attempted assignment in violation of this section is void.
+You may not assign or transfer these Terms or any of your rights or obligations hereunder without Welluna's prior written consent. Welluna may freely assign or transfer these Terms, including in connection with a merger, acquisition, sale of assets, or change of control, upon notice to you. Any attempted assignment in violation of this section is void.
 
 24.5 Force Majeure
-WELLUNA shall not be liable for any failure or delay in performance resulting from causes beyond its reasonable control, including but not limited to acts of God, natural disasters, pandemic, war, terrorism, labor disputes, internet service disruptions, or government action.
+Welluna shall not be liable for any failure or delay in performance resulting from causes beyond its reasonable control, including but not limited to acts of God, natural disasters, pandemic, war, terrorism, labor disputes, internet service disruptions, or government action.
 
 24.6 Notices
-Notices from WELLUNA to you will be provided via email to the address associated with your account or via in-Platform notification. Notices from you to WELLUNA must be submitted in writing to the contact information provided in Section 25.
+Notices from Welluna to you will be provided via email to the address associated with your account or via in-Platform notification. Notices from you to Welluna must be submitted in writing to the contact information provided in Section 25.
 
 24.7 Headings
 Section headings are included for convenience only and shall not affect the interpretation of these Terms.
 
 24.8 Electronic Communications
-By using the Platform, you consent to receive communications from WELLUNA electronically, including via email and in-Platform notices. You agree that all agreements, notices, disclosures, and other communications provided to you electronically satisfy any legal requirement that such communications be in writing.
+By using the Platform, you consent to receive communications from Welluna electronically, including via email and in-Platform notices. You agree that all agreements, notices, disclosures, and other communications provided to you electronically satisfy any legal requirement that such communications be in writing.
 
 
 25. Contact Information
 
-WELLUNA, Inc.
+Welluna, Inc.
 Attn: Legal Department
-Email: legal@getWELLUNA.com
-Support: support@getWELLUNA.com
-Privacy Inquiries: privacy@getWELLUNA.com
-Website: https://getWELLUNA.com
+Email: legal@getwelluna.com
+Support: support@getwelluna.com
+Privacy Inquiries: privacy@getwelluna.com
+Website: https://getwelluna.com
 
-© 2026 WELLUNA, Inc. All rights reserved.`;
+© 2026 Welluna, Inc. All rights reserved.`;
 
   return (
     <main className="min-h-screen bg-[#F3EEE8] px-4 py-12 sm:px-6">
       <TermsScrollReporter />
       <div className="mx-auto max-w-2xl">
         <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#7BAE8A]">
-          WELLUNA
+          Welluna
         </p>
         <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">
           Terms of Service

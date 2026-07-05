@@ -498,23 +498,6 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
               />
             </div>
 
-            {state.vitalType === 'blood_pressure' || state.vitalType === 'blood_sugar' ? (
-              <label className="flex cursor-pointer items-start gap-3">
-                <input
-                  type="checkbox"
-                  checked={state.expectedRange}
-                  onChange={(event) => setField('expectedRange', event.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-[#E8E0D8] accent-[#7BAE8A]"
-                />
-                <span className="text-sm leading-snug text-[#5C6D5F]">
-                  This reading is within my expected range
-                  <span className="mt-0.5 block text-xs text-[#8A9A8D]">
-                    Use this if your doctor has set a personal target that differs from standard guidelines.
-                  </span>
-                </span>
-              </label>
-            ) : null}
-
             {advisory ? (
               <VitalAdvisoryCard title={advisory.title} detail={advisory.detail} warning={advisory.warning} tone={advisory.tone} />
             ) : null}

@@ -63,11 +63,6 @@ export default function CheckinPage() {
 
   const todayYmd = formatLocalDateKey(new Date());
   const start7 = addDaysToDateKey(todayYmd, -6);
-  const monthStart = useMemo(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1), []);
-  const monthEnd = useMemo(() => new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0), []);
-  const monthStartYmd = formatLocalDateKey(monthStart);
-  const monthEndYmd = formatLocalDateKey(monthEnd);
-
   const { data: todayRows, isLoading: isTodayLoading } = useGetCheckinsQuery(
     resolvedProfileId
       ? {
@@ -94,29 +89,9 @@ export default function CheckinPage() {
     },
   );
 
-  const { data: monthRows, isLoading: isMonthLoading } = useGetCheckinsQuery(
-    resolvedProfileId
-      ? {
-          profileId: resolvedProfileId,
-          from: monthStartYmd,
-          to: monthEndYmd,
-        }
-      : undefined,
-    {
-      skip: !authInitialized || !isAuthenticated || !resolvedProfileId,
-    },
-  );
-
-  const isLoading = isProfilesLoading || isTodayLoading || isHistoryLoading || isMonthLoading;
+  const isLoading = isProfilesLoading || isTodayLoading || isHistoryLoading;
   const todayRow = todayRows?.[0] ?? null;
   const history = historyRows ?? [];
-  const moodByDay = Object.fromEntries((monthRows ?? []).map((row) => [row.checkinDate, row.mood]));
-
-  const firstDow = monthStart.getDay();
-  const daysInMonth = monthEnd.getDate();
-  const cells: (number | null)[] = [];
-  for (let index = 0; index < firstDow; index += 1) cells.push(null);
-  for (let day = 1; day <= daysInMonth; day += 1) cells.push(day);
 
   if (!isProfilesLoading && (profiles?.length ?? 0) === 0) {
     return (
@@ -230,39 +205,6 @@ export default function CheckinPage() {
                   </tbody>
                 </table>
               )}
-            </div>
-          </section>
-
-          <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
-            <h2 className="font-display text-lg text-[#1A2E22]">This month</h2>
-            <p className="mt-1 text-xs text-[#8A9A8D]">Mood color per day</p>
-            <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase text-[#8A9A8D]">
-              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
-                <span key={day}>{day}</span>
-              ))}
-            </div>
-            <div className="mt-1 grid grid-cols-7 gap-1">
-              {cells.map((day, index) => {
-                if (day == null) {
-                  return <span key={`empty-${index}`} className="aspect-square" />;
-                }
-
-                const ymd = formatLocalDateKey(new Date(monthStart.getFullYear(), monthStart.getMonth(), day));
-                const mood = moodByDay[ymd];
-                const background = mood ? moodColor(mood) : '#F3EEE8';
-                const isToday = ymd === todayYmd;
-
-                return (
-                  <div
-                    key={ymd}
-                    title={mood ? `${day}: ${mood}` : `${day}`}
-                    className={`flex aspect-square items-center justify-center rounded-lg text-xs font-semibold text-[#1A2E22] ${isToday ? 'ring-2 ring-[#7BAE8A]' : ''}`}
-                    style={{ backgroundColor: mood ? `${background}55` : background }}
-                  >
-                    {day}
-                  </div>
-                );
-              })}
             </div>
           </section>
         </>

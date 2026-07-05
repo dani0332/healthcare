@@ -4,9 +4,11 @@ import { randomBytes } from 'crypto';
 import { IsNull, Repository } from 'typeorm';
 import { getEnvironment } from '../../config/environment';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { DocumentEntity } from '../documents/entities/document.entity';
 import { MedicationEntity } from '../medications/entities/medication.entity';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { ProfilesService } from '../profiles/profiles.service';
+import { DocumentCategory } from '../shared/enums/domain.enums';
 import { QrVisibilityEntity } from './entities/qr-visibility.entity';
 import { UpdateQrVisibilityDto } from './dto/update-qr-visibility.dto';
 import { UpdateQrSettingsDto } from './dto/update-qr-settings.dto';
@@ -18,6 +20,7 @@ import {
   mapPublicQrEmergencyPreferences,
   mapQrEmergencyPreferences,
   mapQrVisibility,
+  mapQrMedicalDirectives,
   type QrCardResponse,
   type QrEmergencyCardResponse,
   type QrVisibilityResponse,
@@ -63,6 +66,8 @@ export class QrService {
     private readonly profileRepository: Repository<CareProfileEntity>,
     @InjectRepository(MedicationEntity)
     private readonly medicationRepository: Repository<MedicationEntity>,
+    @InjectRepository(DocumentEntity)
+    private readonly documentRepository: Repository<DocumentEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
@@ -92,6 +97,7 @@ export class QrService {
     visibility.showMedicalConditions = dto.showMedicalConditions ?? visibility.showMedicalConditions;
     visibility.showAllergies = dto.showAllergies ?? visibility.showAllergies;
     visibility.showMedications = dto.showMedications ?? visibility.showMedications;
+    visibility.showMedicalDirectives = dto.showMedicalDirectives ?? visibility.showMedicalDirectives;
     visibility.showPrescribingDoctors = dto.showPrescribingDoctors ?? visibility.showPrescribingDoctors;
     visibility.showPharmacy = dto.showPharmacy ?? visibility.showPharmacy;
     visibility.showEmergencyContactName = dto.showEmergencyContactName ?? visibility.showEmergencyContactName;
@@ -174,6 +180,7 @@ export class QrService {
     const profile = await this.profilesService.requireAccessibleProfileEntity(ownerId, profileId);
     const visibility = await this.ensureVisibility(profileId);
     const medications = await this.getActiveMedications(profileId);
+    const medicalDirectives = await this.getMedicalDirectives(profileId);
 
     await this.logAudit(context, {
       action: 'view_qr_card',
@@ -195,6 +202,7 @@ export class QrService {
       emergency_preferences: mapQrEmergencyPreferences(profile),
       profile: mapQrProfileSnapshot(profile),
       medications: medications.map((medication) => mapQrMedicationSnapshot(medication)),
+      medical_directives: mapQrMedicalDirectives(medicalDirectives),
     };
   }
 
@@ -221,6 +229,7 @@ export class QrService {
     }
 
     const medications = await this.getActiveMedications(profile.id);
+    const medicalDirectives = visibility.showMedicalDirectives ? await this.getMedicalDirectives(profile.id) : new Set<DocumentCategory>();
 
     await this.logAudit(context, {
       action: 'view_emergency_card',
@@ -239,6 +248,7 @@ export class QrService {
       medications: visibility.showMedications
         ? medications.map((medication) => mapPublicQrMedicationSnapshot(medication, visibility))
         : [],
+      medical_directives: visibility.showMedicalDirectives ? mapQrMedicalDirectives(medicalDirectives) : [],
     };
   }
 
@@ -271,6 +281,26 @@ export class QrService {
     });
   }
 
+  private async getMedicalDirectives(profileId: string) {
+    const rows = await this.documentRepository
+      .createQueryBuilder('document')
+      .select('document.category', 'category')
+      .where('document.profileId = :profileId', { profileId })
+      .andWhere('document.deletedAt IS NULL')
+      .andWhere('document.category IN (:...categories)', {
+        categories: [
+          DocumentCategory.ADVANCED_DIRECTIVE,
+          DocumentCategory.DNR,
+          DocumentCategory.HEALTHCARE_POA,
+          DocumentCategory.POLST_MOLST,
+        ],
+      })
+      .groupBy('document.category')
+      .getRawMany<{ category: DocumentCategory }>();
+
+    return new Set(rows.map((row) => row.category));
+  }
+
   private async ensureVisibility(profileId: string) {
     const existing = await this.qrRepository.findOne({ where: { profileId } });
     if (existing) {
@@ -292,6 +322,7 @@ export class QrService {
         showMedicalConditions: QR_VISIBILITY_DEFAULTS.showMedicalConditions,
         showAllergies: QR_VISIBILITY_DEFAULTS.showAllergies,
         showMedications: QR_VISIBILITY_DEFAULTS.showMedications,
+        showMedicalDirectives: QR_VISIBILITY_DEFAULTS.showMedicalDirectives,
         showPrescribingDoctors: QR_VISIBILITY_DEFAULTS.showPrescribingDoctors,
         showPharmacy: QR_VISIBILITY_DEFAULTS.showPharmacy,
         showEmergencyContactName: QR_VISIBILITY_DEFAULTS.showEmergencyContactName,

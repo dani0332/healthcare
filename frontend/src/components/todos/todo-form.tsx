@@ -7,8 +7,10 @@ import { toast } from 'sonner';
 import { getTodoErrorMessage, TODO_PRIORITY_LABELS, TODO_STATUS_LABELS } from '@/lib/todos';
 import { todoRoutes } from '@/lib/routes';
 import { useGetCircleMembersQuery } from '@/store/api/circleApi';
+import { useGetContactsQuery } from '@/store/api/contactsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useCreateTodoMutation, useUpdateTodoMutation } from '@/store/api/todosApi';
+import type { ContactRecord } from '@/types/contacts';
 import type { Todo, TodoPriority, TodoStatus } from '@/types/todos';
 
 const fieldClass =
@@ -41,6 +43,7 @@ type TodoEditorState = {
   assignedToName: string;
   assignedToEmail: string;
   assignedProfileId: string;
+  medicalContactId: string;
   dueDate: string;
   notifyOnComplete: boolean;
 };
@@ -62,9 +65,15 @@ function buildInitialState(todo?: Todo): TodoEditorState {
     assignedToName: todo?.assignedToName ?? '',
     assignedToEmail: todo?.assignedToEmail ?? '',
     assignedProfileId: todo?.profileId ?? '',
+    medicalContactId: todo?.medicalContactId ?? '',
     dueDate: todo?.dueDate ?? '',
     notifyOnComplete: todo?.notifyOnComplete ?? false,
   };
+}
+
+function formatMedicalContactName(contact: ContactRecord) {
+  const lastFirst = [contact.last_name, contact.first_name].map((value) => value?.trim()).filter(Boolean).join(', ');
+  return lastFirst || contact.organization?.trim() || contact.email?.trim() || 'Medical contact';
 }
 
 function SectionTitle({ title, description }: { title: string; description?: string }) {
@@ -86,6 +95,11 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
   const editableProfiles = useMemo(() => profiles.filter((profile) => profile.canEdit), [profiles]);
   const taskProfileId = state.assignedProfileId || profileId;
   const { data: circleMembers = [] } = useGetCircleMembersQuery(taskProfileId, { skip: !taskProfileId });
+  const { data: medicalContacts = [] } = useGetContactsQuery({ category: 'medical' });
+  const sortedMedicalContacts = useMemo(
+    () => [...medicalContacts].sort((a, b) => formatMedicalContactName(a).localeCompare(formatMedicalContactName(b))),
+    [medicalContacts],
+  );
   const activeCircleMembers = useMemo(
     () => circleMembers.filter((member) => member.status === 'active' && member.inviteAccepted),
     [circleMembers],
@@ -129,6 +143,17 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
       assignedProfileId: activeEditableProfile?.id ?? editableProfiles[0].id,
     }));
   }, [editableProfiles, profileId, state.assignedProfileId]);
+
+  useEffect(() => {
+    if (!state.medicalContactId) {
+      return;
+    }
+
+    const selectedContactExists = sortedMedicalContacts.some((contact) => contact.id === state.medicalContactId);
+    if (!selectedContactExists) {
+      setField('medicalContactId', '');
+    }
+  }, [sortedMedicalContacts, state.medicalContactId]);
 
   useEffect(() => {
     if (mode !== 'edit' || !hasUnsavedChanges || busy) {
@@ -234,6 +259,7 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
       status: state.status,
       assignedToName: state.assignedToName.trim(),
       assignedToEmail: state.assignedToEmail.trim(),
+      medicalContactId: state.medicalContactId || null,
       dueDate: state.dueDate || undefined,
       notifyOnComplete: state.notifyOnComplete,
     };
@@ -309,6 +335,18 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
             </div>
           ) : null}
           <p className="mt-1 text-xs text-[#8A9A8D]">Choose someone from this profile&apos;s care circle or enter a caregiver name manually.</p>
+        </div>
+        <div>
+          <label className={labelClass} htmlFor="todo-medical-contact">Medical contact</label>
+          <select id="todo-medical-contact" value={state.medicalContactId} onChange={(event) => setField('medicalContactId', event.target.value)} className={fieldClass}>
+            <option value="">No medical contact</option>
+            {sortedMedicalContacts.map((contact) => (
+              <option key={contact.id} value={contact.id}>
+                {formatMedicalContactName(contact)}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-[#8A9A8D]">Shows Medical category contacts from the Contacts module.</p>
         </div>
         <div className="flex items-center gap-3"><button type="button" role="switch" aria-checked={state.notifyOnComplete} onClick={() => setField('notifyOnComplete', !state.notifyOnComplete)} className={`relative h-6 w-11 rounded-full ${state.notifyOnComplete ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${state.notifyOnComplete ? 'left-5' : 'left-0.5'}`} /></button><span className="text-sm text-[#5C6D5F]">Notify when completed</span></div>
         <div className="flex justify-end gap-3 border-t border-[#E8E0D8] pt-5"><button type="button" onClick={onSaved} className="rounded-full border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F]">Cancel</button><button type="submit" disabled={busy} className="rounded-full bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Saving...' : 'Add task'}</button></div>
@@ -459,6 +497,28 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
           ) : null}
           <p className="mt-1 text-xs text-[#8A9A8D]">
             Choose someone from this profile&apos;s care circle or enter a caregiver name manually.
+          </p>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-medical-contact">
+            Medical contact
+          </label>
+          <select
+            id="todo-medical-contact"
+            value={state.medicalContactId}
+            onChange={(event) => setField('medicalContactId', event.target.value)}
+            className={fieldClass}
+          >
+            <option value="">No medical contact</option>
+            {sortedMedicalContacts.map((contact) => (
+              <option key={contact.id} value={contact.id}>
+                {formatMedicalContactName(contact)}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-[#8A9A8D]">
+            Shows Medical category contacts from the Contacts module.
           </p>
         </div>
 

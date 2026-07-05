@@ -157,6 +157,12 @@ export class EmailService {
             value: this.buildHtmlEmail(input),
           },
         ],
+        tracking_settings: {
+          click_tracking: {
+            enable: false,
+            enable_text: false,
+          },
+        },
       }),
     });
 
@@ -219,7 +225,7 @@ export class EmailService {
   }
 
   async sendPasswordChangedEmail(to: string, name: string | null) {
-    const link = this.env.frontendUrl;
+    const link = `${this.env.frontendUrl}/dashboard`;
     await this.deliver({
       to,
       name,

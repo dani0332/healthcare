@@ -86,7 +86,7 @@ export const CAREGIVER_GUIDE_CHECKLIST_CATEGORIES: CaregiverGuideChecklistCatego
         title: 'Build and Maintain a Complete Medication List',
         explanation: 'Document every medication including dosage, frequency, prescribing doctor, and pharmacy. Review and update it at every appointment.',
         whyItMatters: 'Medication errors are one of the leading causes of preventable harm in elderly patients. ER doctors rely on this list when your loved one cannot communicate.',
-        proTip: 'Use Welluna\'s medication tracker to keep this current and accessible. The emergency QR card makes this available to first responders instantly.',
+        proTip: 'Use Welluna\'s medication tracker to keep this current and accessible. LunaTag™ makes this available to first responders instantly.',
         kinCareFeature: 'medications',
       },
       {
@@ -163,7 +163,7 @@ export const CAREGIVER_GUIDE_CHECKLIST_CATEGORIES: CaregiverGuideChecklistCatego
         title: 'Create and Post an Emergency Contacts List',
         explanation: 'Print a clearly readable list of emergency contacts and post it in a visible location — typically on the refrigerator or near the front door.',
         whyItMatters: 'First responders look for this list. So do neighbors or home health aides if something happens when you are not present.',
-        proTip: 'Use Welluna\'s emergency QR card as the digital complement — first responders can scan it for medical information immediately.',
+        proTip: 'Use Welluna\'s LunaTag™ as the digital complement — first responders can scan it for medical information immediately.',
         kinCareFeature: 'qr-card',
       },
       {

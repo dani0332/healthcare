@@ -46,8 +46,13 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
   });
 
   const { register, handleSubmit, formState, setError, setFocus, watch } = form;
+  const emailValue = (watch('email') ?? '').trim();
   const passwordValue = watch('password') ?? '';
   const passwordStrength = usePasswordStrength(passwordValue);
+  const forgotPasswordHref = buildInternalUrl(authRoutes.userForgotPassword, {
+    email: emailValue || undefined,
+    portal: isAdmin ? 'admin' : undefined,
+  });
 
   useEffect(() => {
     const nextMessage = initialMessage ?? consumeFlashMessage(flashKeys.login);
@@ -154,11 +159,13 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
       }
 
       toast.success(response.message ?? 'Login successful.');
-      if (!isAdminAccount && !isOnboardingComplete(response.user)) {
+      const landingPath = resolveAuthLandingPath(isAdminAccount, nextPath);
+      const shouldAcceptInviteBeforeOnboarding = !isAdminAccount && landingPath.startsWith(authRoutes.acceptInvite);
+      if (!shouldAcceptInviteBeforeOnboarding && !isAdminAccount && !isOnboardingComplete(response.user)) {
         router.replace(resolveOnboardingResumePath(response.user));
         return;
       }
-      router.replace(resolveAuthLandingPath(isAdminAccount, nextPath));
+      router.replace(landingPath);
     } catch (error) {
       const message = getAuthErrorMessage(error);
       setFormNotice(message);
@@ -255,11 +262,11 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
           strength={isSignup ? passwordStrength : undefined}
         />
 
-        {!isSignup && !isAdmin ? (
+        {!isSignup ? (
           <div className="flex items-center justify-between pt-1">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
               <Link
-                href={authRoutes.userForgotPassword}
+                href={forgotPasswordHref}
                 className="text-sm font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4"
               >
                 Forgot password?

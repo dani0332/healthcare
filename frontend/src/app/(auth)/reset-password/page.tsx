@@ -10,6 +10,7 @@ export default async function ResetPasswordPage({ searchParams }: AuthPageProps)
     buildInternalUrl(authRoutes.userResetPassword, {
       token: readSearchParam(params.token),
       message: readSearchParam(params.message),
+      portal: readSearchParam(params.portal),
     }),
   );
 }

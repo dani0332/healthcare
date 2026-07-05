@@ -18,12 +18,6 @@ export default function NotFound() {
           >
             Back to dashboard
           </Link>
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-[#E8E0D8] bg-[#FDF8F4] px-6 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
-          >
-            Go home
-          </Link>
         </div>
       </section>
     </main>
