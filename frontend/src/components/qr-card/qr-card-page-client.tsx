@@ -149,7 +149,7 @@ export function QrCardPageClient() {
           )}
         </div>
 
-        {isLoading || isFetching ? (
+        {(isLoading || isFetching) && !qrCard ? (
           <div className="rounded-xl border border-[#E8E0D8] bg-white px-6 py-10 text-center text-[#5C6D5F]">Loading LunaTag™...</div>
         ) : isError || !qrCard ? (
           <div className="rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">We could not load LunaTag™. Please refresh and try again.</div>

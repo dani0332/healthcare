@@ -6,19 +6,26 @@ export function getPreventiveCareStatus(
   snoozedUntil: string | null,
   windowDays = 60,
 ): PreventiveCareStatus {
+  if (isPreventiveCareSnoozed(snoozedUntil)) return 'snoozed';
   if (!nextDueDate) return 'unknown';
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-
-  const snooze = snoozedUntil ? new Date(`${snoozedUntil}T12:00:00`) : null;
-  if (snooze && snooze >= today) return 'up-to-date';
 
   const due = new Date(`${nextDueDate}T12:00:00`);
   const diffDays = Math.floor((due.getTime() - today.getTime()) / 86400000);
   if (diffDays < 0) return 'overdue';
   if (diffDays <= windowDays) return 'due-soon';
   return 'up-to-date';
+}
+
+export function isPreventiveCareSnoozed(snoozedUntil: string | null) {
+  if (!snoozedUntil) return false;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const snooze = new Date(`${snoozedUntil}T12:00:00`);
+  return !Number.isNaN(snooze.getTime()) && snooze >= today;
 }
 
 export function calcNextDueDate(lastCompletedDate: string | null, intervalMonths: number): string | null {

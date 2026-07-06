@@ -28,6 +28,9 @@ function StatusBadge({ status }: { status: PreventiveCareStatus }) {
   if (status === 'up-to-date') {
     return <span className="rounded-full border border-[#7BAE8A]/45 bg-[#EBF4EE] px-2.5 py-0.5 text-xs font-semibold text-[#2d5c3d]">Up to date</span>;
   }
+  if (status === 'snoozed') {
+    return <span className="rounded-full border border-[#E8D5B7] bg-[#FBF3E8] px-2.5 py-0.5 text-xs font-semibold text-[#8a6842]">Snoozed</span>;
+  }
   return <span className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-2.5 py-0.5 text-xs font-semibold text-[#8A9A8D]">Not recorded</span>;
 }
 
@@ -61,6 +64,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [showUpToDate, setShowUpToDate] = useState(false);
+  const [showSnoozed, setShowSnoozed] = useState(false);
   const [disclaimerDismissed, setDisclaimerDismissed] = useState(false);
   const [isPending, setIsPending] = useState(false);
 
@@ -286,6 +290,10 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
     const status = getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil);
     return status === 'up-to-date';
   });
+  const snoozed = items.filter((item) => {
+    const status = getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil);
+    return status === 'snoozed';
+  });
 
   return (
     <div>
@@ -363,10 +371,43 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
             </div>
           ) : (
             <div className="rounded-2xl border border-[#7BAE8A]/30 bg-[#EBF4EE] px-5 py-4">
-              <p className="text-sm font-semibold text-[#2d5c3d]">✓ All screenings are up to date</p>
+              <p className="text-sm font-semibold text-[#2d5c3d]">✓ No screenings need attention</p>
               <p className="mt-0.5 text-xs text-[#4A7A5C]">Nothing needs attention right now.</p>
             </div>
           )}
+
+          {snoozed.length > 0 ? (
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowSnoozed((current) => !current)}
+                className="flex w-full items-center justify-between rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FBF3E8] text-[10px] font-bold text-[#8a6842]">{snoozed.length}</span>
+                  Snoozed
+                </span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" className={`transition-transform ${showSnoozed ? 'rotate-180' : ''}`} aria-hidden>
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+              {showSnoozed ? (
+                <div className="mt-3 space-y-3">
+                  {snoozed.map((item) => (
+                    <ScreeningCard
+                      key={item.id}
+                      item={item}
+                      compact
+                      onDone={openDone}
+                      onEdit={openEdit}
+                      onSnooze={openSnooze}
+                      onDelete={handleDelete}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           {upToDate.length > 0 ? (
             <div>

@@ -14,6 +14,7 @@ const fieldClass =
   'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
 const readOnlyFieldClass =
   'w-full rounded-lg border border-[#D7E5DA] bg-[#F6FAF7] px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none';
+const unavailableMedicationDetailsPlaceholder = 'No information available. Please consult a physician.';
 
 type MedicationFormMode = 'create' | 'edit';
 
@@ -73,7 +74,9 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
   const [updateMedication, updateState] = useUpdateMedicationMutation();
   const [getMedicationDetails, medicationDetailsState] = useLazyGetMedicationDetailsQuery();
   const [state, setState] = useState<MedicationEditorState>(() => buildInitialState(medication));
+  const [unavailableDetails, setUnavailableDetails] = useState({ uses: false, sideEffects: false });
   const lastDetailsLookupRef = useRef('');
+  const currentMedicationNameRef = useRef(state.name.trim());
 
   const busy = createState.isLoading || updateState.isLoading;
   const initialSnapshot = useMemo(() => JSON.stringify(buildInitialState(medication)), [medication]);
@@ -117,12 +120,45 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
   useEffect(() => {
     if (medication) {
       setState(buildInitialState(medication));
+      setUnavailableDetails({ uses: false, sideEffects: false });
     }
   }, [medication]);
 
   useEffect(() => {
+    currentMedicationNameRef.current = state.name.trim();
+  }, [state.name]);
+
+  function applyMedicationDetails(lookupName: string, details?: { uses?: string | null; sideEffects?: string | null }) {
+    const uses = stripMedicationSectionNumber(details?.uses);
+    const sideEffects = stripMedicationSectionNumber(details?.sideEffects);
+
+    if (currentMedicationNameRef.current !== lookupName) {
+      return;
+    }
+
+    setState((current) => {
+      if (current.name.trim() !== lookupName) {
+        return current;
+      }
+
+      return {
+        ...current,
+        uses,
+        sideEffects,
+      };
+    });
+
+    setUnavailableDetails({ uses: !uses, sideEffects: !sideEffects });
+  }
+
+  useEffect(() => {
     const name = state.name.trim();
-    if (name.length < 2 || lastDetailsLookupRef.current === name) {
+    if (name.length < 2) {
+      setUnavailableDetails({ uses: false, sideEffects: false });
+      return;
+    }
+
+    if (lastDetailsLookupRef.current === name) {
       return;
     }
 
@@ -131,14 +167,10 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
       void getMedicationDetails(name)
         .unwrap()
         .then((details) => {
-          if (!details) return;
-          setState((current) => current.name.trim() === name ? {
-            ...current,
-            uses: stripMedicationSectionNumber(details.uses),
-            sideEffects: stripMedicationSectionNumber(details.sideEffects),
-          } : current);
+          applyMedicationDetails(name, details ?? undefined);
         })
         .catch(() => {
+          applyMedicationDetails(name);
           // OpenFDA enrichment is optional; these read-only fields remain blank if unavailable.
         });
     }, 650);
@@ -148,6 +180,11 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
 
   function setField<K extends keyof MedicationEditorState>(key: K, value: MedicationEditorState[K]) {
     setState((current) => ({ ...current, [key]: value }));
+  }
+
+  function setMedicationName(value: string) {
+    setUnavailableDetails({ uses: false, sideEffects: false });
+    setField('name', value);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -215,16 +252,13 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
 
   async function handleMedicationSelected(name: string) {
     lastDetailsLookupRef.current = name;
+    setUnavailableDetails({ uses: false, sideEffects: false });
     setState((current) => ({ ...current, name, uses: '', sideEffects: '' }));
     try {
       const details = await getMedicationDetails(name).unwrap();
-      if (!details) return;
-      setState((current) => current.name === name ? {
-        ...current,
-        uses: stripMedicationSectionNumber(details.uses),
-        sideEffects: stripMedicationSectionNumber(details.sideEffects),
-      } : current);
+      applyMedicationDetails(name, details ?? undefined);
     } catch {
+      applyMedicationDetails(name);
       // OpenFDA enrichment is optional; these read-only fields remain blank if unavailable.
     }
   }
@@ -235,7 +269,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
           <label className={labelClass} htmlFor="med-name">Medication name <span className="text-[#b85a2c]">*</span></label>
-          <MedicationNameCombobox id="med-name" value={state.name} onChange={(value) => setField('name', value)} onSelected={handleMedicationSelected} disabled={busy} className={fieldClass} />
+          <MedicationNameCombobox id="med-name" value={state.name} onChange={setMedicationName} onSelected={handleMedicationSelected} disabled={busy} className={fieldClass} />
         </div>
 
         <div className="grid gap-6 sm:grid-cols-2">
@@ -290,12 +324,12 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
         <div>
           <label className={labelClass} htmlFor="med-uses">Uses</label>
           {medicationDetailsState.isFetching ? <p className="mb-1 text-xs text-[#5C6D5F]">Loading FDA medication details...</p> : null}
-          <textarea id="med-uses" rows={3} value={state.uses} readOnly className={readOnlyFieldClass} placeholder="API details will appear here when available." />
+          <textarea id="med-uses" rows={3} value={state.uses} readOnly className={readOnlyFieldClass} placeholder={unavailableDetails.uses ? unavailableMedicationDetailsPlaceholder : ''} />
         </div>
 
         <div>
           <label className={labelClass} htmlFor="med-side-effects">Side effects</label>
-          <textarea id="med-side-effects" rows={3} value={state.sideEffects} readOnly className={readOnlyFieldClass} placeholder="API details will appear here when available." />
+          <textarea id="med-side-effects" rows={3} value={state.sideEffects} readOnly className={readOnlyFieldClass} placeholder={unavailableDetails.sideEffects ? unavailableMedicationDetailsPlaceholder : ''} />
         </div>
 
         <div className="flex flex-col gap-4 border-t border-[#7BAE8A]/20 pt-6 sm:flex-row sm:items-center sm:justify-between">
@@ -321,7 +355,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           <MedicationNameCombobox
             id="med-name"
             value={state.name}
-            onChange={(value) => setField('name', value)}
+            onChange={setMedicationName}
             onSelected={handleMedicationSelected}
             disabled={busy}
             className={fieldClass}
@@ -454,7 +488,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
             value={state.uses}
             readOnly
             className={readOnlyFieldClass}
-            placeholder="API details will appear here when available."
+            placeholder={unavailableDetails.uses ? unavailableMedicationDetailsPlaceholder : ''}
           />
         </div>
 
@@ -468,7 +502,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
             value={state.sideEffects}
             readOnly
             className={readOnlyFieldClass}
-            placeholder="API details will appear here when available."
+            placeholder={unavailableDetails.sideEffects ? unavailableMedicationDetailsPlaceholder : ''}
           />
         </div>
 

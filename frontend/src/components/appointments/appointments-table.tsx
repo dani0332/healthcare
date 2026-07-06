@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { getAppointmentErrorMessage } from '@/lib/appointments';
 import { appointmentRoutes } from '@/lib/routes';
@@ -18,11 +19,6 @@ type Props = {
 type AppointmentDateFilter = 'all' | 'past' | 'upcoming';
 
 const PAGE_SIZE = 15;
-const statusOptions: Array<{ value: AppointmentStatus; label: string }> = [
-  { value: 'upcoming', label: 'Upcoming' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'cancelled', label: 'Cancelled' },
-];
 const statusUpdateOptions: Array<{ value: Extract<AppointmentStatus, 'completed' | 'cancelled'>; label: string }> = [
   { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },
@@ -51,8 +47,143 @@ function appointmentDate(value: string) {
 }
 
 function statusLabel(status: AppointmentStatus) {
-  if (status === 'pending') return 'Upcoming';
-  return statusOptions.find((option) => option.value === status)?.label ?? 'Upcoming';
+  if (status === 'completed') return 'Completed';
+  if (status === 'cancelled') return 'Cancelled';
+  return 'Select';
+}
+
+function editableStatusClass(status: AppointmentStatus) {
+  return status === 'completed' || status === 'cancelled'
+    ? statusClasses[status]
+    : 'border-[#E8E0D8] bg-white text-[#5C6D5F]';
+}
+
+type StatusDropdownProps = {
+  appointment: Appointment;
+  disabled: boolean;
+  onChange: (appointment: Appointment, status: Extract<AppointmentStatus, 'completed' | 'cancelled'>) => void;
+};
+
+function StatusDropdown({ appointment, disabled, onChange }: StatusDropdownProps) {
+  const [open, setOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState<{ left: number; top: number; width: number } | null>(null);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const selectedValue = appointment.status === 'completed' || appointment.status === 'cancelled' ? appointment.status : '';
+
+  useEffect(() => {
+    if (!open) return;
+
+    function updateMenuPosition() {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setMenuPosition({
+        left: rect.left,
+        top: rect.bottom + 6,
+        width: rect.width,
+      });
+    }
+
+    updateMenuPosition();
+    window.addEventListener('resize', updateMenuPosition);
+    window.addEventListener('scroll', updateMenuPosition, true);
+
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition);
+      window.removeEventListener('scroll', updateMenuPosition, true);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handlePointerDown(event: MouseEvent) {
+      const target = event.target as Node;
+      if (wrapperRef.current?.contains(target)) {
+        return;
+      }
+
+      if (target instanceof Element && target.closest('[data-appointment-status-menu="true"]')) {
+        return;
+      }
+
+      if (wrapperRef.current) {
+        setOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrapperRef} className="relative inline-block min-w-[132px]">
+      <button
+        ref={buttonRef}
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((value) => !value)}
+        className={`inline-flex min-h-[36px] w-full items-center justify-between gap-2 rounded-full border px-4 py-1.5 text-left text-xs font-semibold shadow-sm outline-none transition hover:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/30 disabled:cursor-wait disabled:opacity-70 ${editableStatusClass(appointment.status)}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`Update status for ${appointment.title}`}
+      >
+        <span>{statusLabel(appointment.status)}</span>
+        <svg className={`h-4 w-4 shrink-0 text-current transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+          <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
+      {open && menuPosition ? createPortal(
+        <div
+          data-appointment-status-menu="true"
+          className="fixed z-[1000] overflow-hidden rounded-xl border border-[#D7E5DA] bg-white p-1.5 shadow-[0_14px_32px_rgba(26,46,34,0.16)]"
+          role="listbox"
+          style={{
+            left: menuPosition.left,
+            top: menuPosition.top,
+            width: menuPosition.width,
+          }}
+        >
+          {statusUpdateOptions.map((option) => {
+            const selected = selectedValue === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  setOpen(false);
+                  onChange(appointment, option.value);
+                }}
+                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold transition ${
+                  selected ? 'bg-[#EBF4EE] text-[#1A2E22]' : 'text-[#5C6D5F] hover:bg-[#F7FBF8] hover:text-[#1A2E22]'
+                }`}
+              >
+                <span>{option.label}</span>
+                {selected ? (
+                  <svg className="h-4 w-4 text-[#4A7A5C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                    <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>,
+        document.body,
+      ) : null}
+    </div>
+  );
 }
 
 export function AppointmentsTable({ appointments, canEdit = true, showFilters = false }: Props) {
@@ -140,29 +271,18 @@ export function AppointmentsTable({ appointments, canEdit = true, showFilters = 
                     <td className="px-3 py-4"><span className="block truncate">{appointment.doctorName || 'Not set'}</span></td>
                     <td className="px-3 py-4">
                       {canEdit ? (
-                        <select
-                          value={appointment.status === 'completed' || appointment.status === 'cancelled' ? appointment.status : ''}
-                          onChange={(event) => updateStatus(appointment, event.target.value as Extract<AppointmentStatus, 'completed' | 'cancelled'>)}
+                        <StatusDropdown
+                          appointment={appointment}
                           disabled={updateState.isLoading && updatingStatusId === appointment.id}
-                          className={`max-w-full rounded-full border px-3 py-1.5 text-xs font-semibold outline-none transition focus:ring-2 focus:ring-[#7BAE8A]/30 disabled:cursor-wait disabled:opacity-70 ${statusClasses[appointment.status]}`}
-                          aria-label={`Update status for ${appointment.title}`}
-                        >
-                          <option value="" disabled hidden>
-                            {statusLabel(appointment.status)}
-                          </option>
-                          {statusUpdateOptions.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(nextAppointment, nextStatus) => void updateStatus(nextAppointment, nextStatus)}
+                        />
                       ) : (
                         <span className={`inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold ${statusClasses[appointment.status]}`}>
                           {statusLabel(appointment.status)}
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={canEdit ? [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Export appointment PDF', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, { label: 'Edit', href: appointmentRoutes.edit(appointment.id) }, { label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }] : [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Export appointment PDF', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }]} /></td>
+                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={canEdit ? [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, { label: 'Edit', href: appointmentRoutes.edit(appointment.id) }, { label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }] : [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }]} /></td>
                   </tr>
                 );
               })}

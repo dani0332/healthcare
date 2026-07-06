@@ -129,7 +129,6 @@ export function SettingsOverview() {
             <p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Audit Log</p>
             <p className="mb-4 text-sm text-[#5C6D5F]">
               View a complete record of all actions taken in your account including data access, changes, and deletions.
-              Retained for 6 years per HIPAA requirements.
             </p>
             <Link
               href="/audit-log"

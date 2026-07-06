@@ -11,7 +11,7 @@ import { SnoozePreventiveCareDto } from './dto/snooze-preventive-care.dto';
 import { UpdatePreventiveCareDto } from './dto/update-preventive-care.dto';
 import { PreventiveCareEntity } from './entities/preventive-care.entity';
 import { mapPreventiveCareEntity } from './preventive-care.mapper';
-import { getApplicablePreventiveCareRules } from './preventive-care.rules';
+import { PREVENTIVE_CARE_RULES, getApplicablePreventiveCareRules } from './preventive-care.rules';
 
 type PreventiveCareAuditContext = {
   userId: string;
@@ -332,7 +332,22 @@ export class PreventiveCareService {
         )
       : 40;
     const rules = getApplicablePreventiveCareRules(Math.max(0, age), profileSex(gender));
-    const existingTypes = new Set(existing.map((item) => item.careType.toLowerCase()));
+    const ruleTypes = new Set(PREVENTIVE_CARE_RULES.map((rule) => rule.name.toLowerCase()));
+    const applicableTypes = new Set(rules.map((rule) => rule.name.toLowerCase()));
+    const ineligibleSeeded = existing.filter((item) => {
+      const normalizedType = item.careType.toLowerCase();
+      return item.isSeeded && ruleTypes.has(normalizedType) && !applicableTypes.has(normalizedType);
+    });
+
+    if (ineligibleSeeded.length > 0) {
+      ineligibleSeeded.forEach((item) => {
+        item.isActive = false;
+      });
+      await this.preventiveCareRepository.save(ineligibleSeeded);
+    }
+
+    const activeExisting = existing.filter((item) => !ineligibleSeeded.some((ineligible) => ineligible.id === item.id));
+    const existingTypes = new Set(activeExisting.map((item) => item.careType.toLowerCase()));
     const rows = rules
       .filter((rule) => !existingTypes.has(rule.name.toLowerCase()))
       .map((rule) =>

@@ -372,7 +372,6 @@ export function WellunaLanding({ fontClassName }: Props) {
                 {[
                   ['Privacy Policy', '/privacy'],
                   ['Terms of Use', '/terms'],
-                  ['Security', '/security'],
                 ].map(([label, href]) => (
                   <li key={label}>
                     <a href={href} className="text-white/70 transition hover:text-white">

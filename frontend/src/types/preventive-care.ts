@@ -17,7 +17,7 @@ export type PreventiveCareItem = {
   updatedAt: string;
 };
 
-export type PreventiveCareStatus = 'overdue' | 'due-soon' | 'up-to-date' | 'unknown';
+export type PreventiveCareStatus = 'overdue' | 'due-soon' | 'up-to-date' | 'snoozed' | 'unknown';
 
 export type PreventiveCareCreateInput = {
   profileId: string;

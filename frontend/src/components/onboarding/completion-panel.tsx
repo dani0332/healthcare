@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { TERMS_TEXT } from '@/lib/legal/terms';
 import { formatConcernLabel, resolvePostOnboardingDestination } from '@/lib/onboarding';
 import { useCompleteOnboardingMutation } from '@/store/api/onboardingApi';
 import { useAppDispatch } from '@/store/hooks';
@@ -12,29 +13,6 @@ import { OnboardingLoadingCard } from './onboarding-loading-card';
 import { useOnboardingStep } from './use-onboarding-step';
 
 const POST_ONBOARDING_DESTINATION_KEY = 'Welluna:post-onboarding-destination';
-
-const termsReviewItems = [
-  {
-    title: 'Care information',
-    body: 'Welluna helps organize care details, reminders, documents, medications, and family coordination. It does not replace professional medical advice, diagnosis, or treatment.',
-  },
-  {
-    title: 'Emergency use',
-    body: 'For urgent or life-threatening symptoms, call emergency services or seek immediate medical care. Do not rely on the app as the only source of emergency information.',
-  },
-  {
-    title: 'Your account',
-    body: 'Keep your login details secure and make sure the information you enter is accurate and appropriate for the people you support.',
-  },
-  {
-    title: 'Privacy',
-    body: 'Care information may be shared with people you invite to the care circle based on the access you grant. Review the Privacy Policy for details about how information is handled.',
-  },
-  {
-    title: 'Updates',
-    body: 'Welluna may update these terms over time. If the current version requires acceptance, you will be asked to agree before continuing.',
-  },
-];
 
 function statusBadge(done: boolean) {
   return done ? (
@@ -178,21 +156,7 @@ export function CompletionPanel() {
                 <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9a7b60]">Review</span>
               </div>
               <div className="max-h-[300px] space-y-4 overflow-y-auto px-4 py-4">
-                <div>
-                  <p className="font-semibold text-[#1A2E22]">Welluna Terms Summary</p>
-                  <p className="mt-1">
-                    Please review these key terms before finishing onboarding. The full Terms of Service and Privacy Policy are linked above.
-                  </p>
-                </div>
-                {termsReviewItems.map((item) => (
-                  <div key={item.title}>
-                    <p className="font-semibold text-[#1A2E22]">{item.title}</p>
-                    <p className="mt-1">{item.body}</p>
-                  </div>
-                ))}
-                <p>
-                  By continuing, you confirm that you have reviewed and agree to the Terms of Service and Privacy Policy for this account.
-                </p>
+                <pre className="whitespace-pre-wrap font-sans text-sm leading-6 text-[#5C6D5F]">{TERMS_TEXT}</pre>
               </div>
             </section>
           </div>
