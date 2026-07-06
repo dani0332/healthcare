@@ -69,7 +69,7 @@ export default function AuditLogPage() {
           <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
           <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">Audit Log</h1>
           <p className="mt-1 text-sm text-[#5C6D5F]">
-            A record of actions taken in your account. Retained for 6 years per HIPAA requirements.
+            A record of actions taken in your account.
           </p>
         </div>
 
@@ -126,7 +126,7 @@ export default function AuditLogPage() {
         )}
 
         <p className="mt-6 text-center text-xs text-[#8A9A8D]">
-          Showing the 200 most recent events. Full log retained per HIPAA requirements.
+          Showing the 200 most recent events.
         </p>
       </div>
     </main>

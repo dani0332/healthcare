@@ -20,7 +20,7 @@ import type { Appointment } from '@/types/appointments';
 import type { TodoStatus } from '@/types/todos';
 
 type AppointmentTab = 'upcoming' | 'todos' | 'preventive';
-type AppointmentDateFilter = 'all' | 'past' | 'upcoming';
+type AppointmentStatusFilter = 'all' | 'completed' | 'cancelled';
 type TodoFilter = 'all' | Exclude<TodoStatus, 'cancelled'>;
 
 function readTab(value: string | null): AppointmentTab {
@@ -47,16 +47,15 @@ function parseAppointmentTime(appointment: Appointment) {
   return Number.isNaN(parsed.getTime()) ? Number.POSITIVE_INFINITY : parsed.getTime();
 }
 
-function getFilteredAppointments(appointments: Appointment[] | undefined, filter: AppointmentDateFilter) {
-  const now = Date.now();
+function getFilteredAppointments(appointments: Appointment[] | undefined, filter: AppointmentStatusFilter) {
   const sorted = [...(appointments ?? [])].sort((left, right) => parseAppointmentTime(left) - parseAppointmentTime(right));
 
-  if (filter === 'past') {
-    return sorted.filter((appointment) => parseAppointmentTime(appointment) < now).sort((left, right) => parseAppointmentTime(right) - parseAppointmentTime(left));
+  if (filter === 'completed') {
+    return sorted.filter((appointment) => appointment.status === 'completed');
   }
 
-  if (filter === 'upcoming') {
-    return sorted.filter((appointment) => parseAppointmentTime(appointment) >= now);
+  if (filter === 'cancelled') {
+    return sorted.filter((appointment) => appointment.status === 'cancelled');
   }
 
   return sorted;
@@ -71,7 +70,7 @@ export default function AppointmentsPage() {
   const activeProfileId = useAppSelector(selectActiveProfileId);
   const activeTab = readTab(searchParams.get('tab'));
   const queryProfileId = searchParams.get('profileId');
-  const [appointmentFilter, setAppointmentFilter] = useState<AppointmentDateFilter>('all');
+  const [appointmentFilter, setAppointmentFilter] = useState<AppointmentStatusFilter>('all');
   const [todoFilter, setTodoFilter] = useState<TodoFilter>('all');
   const [taskModalOpen, setTaskModalOpen] = useState(false);
 
@@ -116,7 +115,7 @@ export default function AppointmentsPage() {
 
           {activeTab === 'upcoming' ? (
             <section className="mt-5 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{allAppointments.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(allAppointments, 'Welluna-appointments')} className="rounded-lg border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#EBF4EE]">Export PDF</button> : null}{canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Add appointment</Link> : <span className="rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{allAppointments.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(allAppointments, 'Welluna-appointments')} className="rounded-lg border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#EBF4EE]">Export calendar (.ics)</button> : null}{canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Add appointment</Link> : <span className="rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
               {appointmentsError ? (
                 <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p>
               ) : appointmentsLoading || appointmentsFetching ? (
@@ -126,8 +125,8 @@ export default function AppointmentsPage() {
                   <div className="flex flex-wrap gap-2">
                     {([
                       ['all', 'All'],
-                      ['past', 'Past'],
-                      ['upcoming', 'Upcoming'],
+                      ['completed', 'Completed'],
+                      ['cancelled', 'Cancelled'],
                     ] as const).map(([value, label]) => (
                       <button
                         key={value}
@@ -147,7 +146,7 @@ export default function AppointmentsPage() {
                     <AppointmentsTable appointments={filteredAppointments} canEdit={canEdit} />
                   ) : (
                     <div className="rounded-2xl border border-[#E8E0D8] bg-white p-8 text-center text-sm text-[#5C6D5F] shadow-sm">
-                      No {appointmentFilter === 'past' ? 'past' : 'upcoming'} appointments found.
+                      No {appointmentFilter === 'all' ? '' : appointmentFilter} appointments found.
                     </div>
                   )}
                 </div>

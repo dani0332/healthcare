@@ -15,6 +15,7 @@ const FAILURE_BACKOFF_MS = 15 * 60 * 1000;
 const PROCESSING_STALE_MS = 10 * 60 * 1000;
 const BASE_RETRY_BACKOFF_MS = 5 * 60 * 1000;
 const MAX_REMINDER_ATTEMPTS = 5;
+const APPOINTMENT_REMINDER_EMAILS_ENABLED = false;
 const TRANSIENT_DATABASE_ERROR_CODES = new Set([
   '08000',
   '08001',
@@ -199,6 +200,11 @@ export class AppointmentReminderService implements OnModuleInit, OnModuleDestroy
     const owner = appointment.profile.owner;
     if (owner.preferences?.notificationSettings?.notify_appointment_reminders === false) {
       await this.finishJob(job, AppointmentReminderJobStatus.SKIPPED, 'notification_preference_disabled');
+      return;
+    }
+
+    if (!APPOINTMENT_REMINDER_EMAILS_ENABLED) {
+      await this.finishJob(job, AppointmentReminderJobStatus.SKIPPED, 'appointment_notifications_paused');
       return;
     }
 

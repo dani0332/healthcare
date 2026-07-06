@@ -253,7 +253,7 @@ export class EmailService {
       to: input.to,
       name: input.inviteeName,
       link: input.inviteUrl,
-      subject: 'Enter Welluna User',
+      subject: `${input.inviterName} invited you to ${WELLUNA_BRAND_NAME}`,
       heading: 'You have been invited to a care circle',
       intro: `${input.inviterName} invited you to help care for ${input.elderName}. Your role will be ${normalizedRole || 'viewer'}.`,
       actionText: 'Review invitation',

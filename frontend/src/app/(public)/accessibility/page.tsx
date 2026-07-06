@@ -169,7 +169,6 @@ export default function AccessibilityPage() {
             {[
               { label: 'Privacy', href: '/privacy' },
               { label: 'Terms', href: '/terms' },
-              { label: 'Security', href: '/security' },
             ].map((link) => (
               <Link key={link.href} href={link.href} className="text-[#4A7A5C] underline-offset-2 hover:underline">
                 {link.label}

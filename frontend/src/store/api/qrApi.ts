@@ -58,7 +58,19 @@ export const qrApi = createApi({
         data: buildQrVisibilityPayload(data),
       }),
       transformResponse: (response: QrVisibility) => normalizeQrVisibility(response),
-      invalidatesTags: (_result, _error, arg) => [{ type: 'QrCard', id: `${arg.profileId}:visibility` }, { type: 'QrCard', id: arg.profileId }],
+      async onQueryStarted({ profileId }, { dispatch, queryFulfilled }) {
+        try {
+          const { data: savedVisibility } = await queryFulfilled;
+          dispatch(qrApi.util.updateQueryData('getQrVisibility', profileId, () => savedVisibility));
+          dispatch(
+            qrApi.util.updateQueryData('getQrCard', profileId, (draft) => {
+              draft.visibility = savedVisibility;
+            }),
+          );
+        } catch {
+          // The control component handles rollback and error messaging for optimistic updates.
+        }
+      },
     }),
     updateQrSettings: builder.mutation<QrEmergencyPreferences, { profileId: string; data: QrEmergencyPreferences }>({
       query: ({ profileId, data }) => ({
