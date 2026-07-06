@@ -55,6 +55,15 @@ function normalizeEmergencyContacts(contacts: UpdateQrSettingsDto['emergencyCont
     .slice(0, 5);
 }
 
+function emergencyPathForToken(token: string) {
+  return `/emergency/${encodeURIComponent(token)}`;
+}
+
+function publicFrontendUrl(frontendUrl: string, path: string) {
+  const baseUrl = frontendUrl.split(',')[0]?.trim().replace(/\/+$/, '') ?? '';
+  return `${baseUrl}${path}`;
+}
+
 @Injectable()
 export class QrService {
   private readonly env = getEnvironment();
@@ -171,8 +180,8 @@ export class QrService {
 
     return {
       emergency_token: saved.emergencyToken,
-      emergency_path: `/api/emergency/${encodeURIComponent(saved.emergencyToken)}`,
-      qr_url: `${this.env.frontendUrl}/api/emergency/${encodeURIComponent(saved.emergencyToken)}`,
+      emergency_path: emergencyPathForToken(saved.emergencyToken),
+      qr_url: publicFrontendUrl(this.env.frontendUrl, emergencyPathForToken(saved.emergencyToken)),
     };
   }
 
@@ -189,14 +198,14 @@ export class QrService {
       resourceId: visibility.id,
     });
 
-    const emergencyPath = `/api/emergency/${encodeURIComponent(visibility.emergencyToken)}`;
+    const emergencyPath = emergencyPathForToken(visibility.emergencyToken);
 
     return {
       profile_id: profile.id,
       elder_name: profile.fullName.trim() || 'Care profile',
       emergency_token: visibility.emergencyToken,
       emergency_path: emergencyPath,
-      qr_url: `${this.env.frontendUrl}${emergencyPath}`,
+      qr_url: publicFrontendUrl(this.env.frontendUrl, emergencyPath),
       last_updated: profile.updatedAt.toISOString(),
       visibility: mapQrVisibility(visibility),
       emergency_preferences: mapQrEmergencyPreferences(profile),

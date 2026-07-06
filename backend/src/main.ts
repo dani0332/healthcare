@@ -60,6 +60,10 @@ function describeDatabaseTarget(dataSource: DataSource) {
   return 'unknown';
 }
 
+function firstFrontendOrigin(frontendUrl: string) {
+  return normalizeOrigins(frontendUrl)[0] ?? '';
+}
+
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const environment = getEnvironment();
@@ -70,6 +74,12 @@ async function bootstrap() {
     exclude: [{ path: 'subscriptions/webhook', method: RequestMethod.POST }],
   });
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  app.getHttpAdapter().getInstance().get('/api/emergency/:token', (request: Request, response: Response) => {
+    const token = String(request.params.token ?? '').trim();
+    const targetPath = `/emergency/${encodeURIComponent(token)}`;
+    const frontendOrigin = firstFrontendOrigin(environment.frontendUrl);
+    response.redirect(307, frontendOrigin ? `${frontendOrigin}${targetPath}` : targetPath);
+  });
   app.use(helmet());
   app.use((_request: Request, response: Response, next: () => void) => {
     response.setHeader(
