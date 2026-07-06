@@ -1,14 +1,15 @@
 import { calculateAge, formatQrDate } from '@/lib/qr-card';
-import type { QrEmergencyPreferences, QrMedicationSnapshot, QrProfileSnapshot, QrVisibility } from '@/types/qr';
+import type { QrEmergencyPreferences, QrMedicalDirectiveSnapshot, QrMedicationSnapshot, QrProfileSnapshot, QrVisibility } from '@/types/qr';
 
 type QrPreviewProps = {
   profile: QrProfileSnapshot;
   medications: QrMedicationSnapshot[];
+  medicalDirectives?: QrMedicalDirectiveSnapshot[];
   visibility: QrVisibility;
   emergencyPreferences: QrEmergencyPreferences;
 };
 
-export function QrPreview({ profile, medications, visibility, emergencyPreferences }: QrPreviewProps) {
+export function QrPreview({ profile, medications, medicalDirectives = [], visibility, emergencyPreferences }: QrPreviewProps) {
   const age = profile.age ?? calculateAge(profile.date_of_birth);
   const allergies = profile.allergies.filter(Boolean);
   const conditions = profile.medical_conditions.filter(Boolean);
@@ -38,7 +39,7 @@ export function QrPreview({ profile, medications, visibility, emergencyPreferenc
   return (
     <div className="rounded-2xl border-2 border-[#7BAE8A]/40 bg-white p-6 shadow-sm">
       <div className="mb-4 border-b border-[#7BAE8A]/20 pb-4">
-        <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna Emergency QR Card</p>
+        <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna LunaTag™</p>
         <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1A2E22]">{profile.full_name}</h2>
         <div className="mt-2 flex flex-wrap gap-2">
           {visibility.show_age && age !== null ? (
@@ -137,6 +138,26 @@ export function QrPreview({ profile, medications, visibility, emergencyPreferenc
           </div>
         ) : null}
 
+        {visibility.show_medical_directives ? (
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">Medical Directive</p>
+            <div className="space-y-2">
+              {medicalDirectives.map((directive) => (
+                <div key={directive.category} className="flex items-center justify-between gap-3 rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-sm">
+                  <p className="font-semibold text-[#1A2E22]">{directive.label}</p>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      directive.available ? 'bg-[#EBF4EE] text-[#3B6B4E]' : 'bg-white text-[#8A9A8D]'
+                    }`}
+                  >
+                    {directive.available ? 'Available' : 'Not Available'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         {hasPreferredHospital ? (
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">Preferred Hospital</p>
@@ -190,6 +211,7 @@ export function QrPreview({ profile, medications, visibility, emergencyPreferenc
         {!visibility.show_medical_conditions &&
         !visibility.show_allergies &&
         !visibility.show_medications &&
+        !visibility.show_medical_directives &&
         !hasEmergencyContact &&
         !hasPreferredHospital &&
         !hasPreferredLanguage &&

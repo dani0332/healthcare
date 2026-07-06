@@ -5,6 +5,7 @@ export type QrVisibility = {
   show_medical_conditions: boolean;
   show_allergies: boolean;
   show_medications: boolean;
+  show_medical_directives: boolean;
   show_prescribing_doctors: boolean;
   show_pharmacy: boolean;
   show_emergency_contact_name: boolean;
@@ -55,6 +56,12 @@ export type QrMedicationSnapshot = {
   pharmacy: string | null;
 };
 
+export type QrMedicalDirectiveSnapshot = {
+  category: 'advanced-directive' | 'dnr' | 'healthcare-poa' | 'polst-molst';
+  label: string;
+  available: boolean;
+};
+
 export type QrCardRecord = {
   profile_id: string;
   elder_name: string;
@@ -66,6 +73,7 @@ export type QrCardRecord = {
   emergency_preferences: QrEmergencyPreferences;
   profile: QrProfileSnapshot;
   medications: QrMedicationSnapshot[];
+  medical_directives: QrMedicalDirectiveSnapshot[];
 };
 
 export type QrEmergencyCardRecord = {
@@ -75,6 +83,7 @@ export type QrEmergencyCardRecord = {
   emergency_preferences: QrEmergencyPreferences;
   profile: QrProfileSnapshot;
   medications: QrMedicationSnapshot[];
+  medical_directives: QrMedicalDirectiveSnapshot[];
 };
 
 export type QrTokenResponse = {

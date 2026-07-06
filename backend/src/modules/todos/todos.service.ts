@@ -2,8 +2,9 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { ContactEntity } from '../contacts/entities/contact.entity';
 import { ProfilesService } from '../profiles/profiles.service';
-import { TodoPriority, TodoStatus } from '../shared/enums/domain.enums';
+import { ContactCategory, TodoPriority, TodoStatus } from '../shared/enums/domain.enums';
 import { CreateTodoDto } from './dto/create-todo.dto';
 import { ListTodosQueryDto } from './dto/list-todos-query.dto';
 import { OverdueCountQueryDto } from './dto/overdue-count-query.dto';
@@ -58,6 +59,8 @@ export class TodosService {
     private readonly todoRepository: Repository<TodoEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
+    @InjectRepository(ContactEntity)
+    private readonly contactRepository: Repository<ContactEntity>,
     private readonly profilesService: ProfilesService,
   ) {}
 
@@ -70,6 +73,7 @@ export class TodosService {
       .createQueryBuilder('todo')
       .leftJoinAndSelect('todo.profile', 'profile')
       .leftJoinAndSelect('todo.assignedProfile', 'assignedProfile')
+      .leftJoinAndSelect('todo.medicalContact', 'medicalContact')
       .where(
         accessibleProfile ? '(todo.profileId = :profileId OR todo.assignedProfileId = :profileId)' : 'profile.ownerId = :ownerId',
         accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId },
@@ -157,6 +161,9 @@ export class TodosService {
     const assignedProfile = dto.assignedProfileId
       ? await this.profilesService.requireAccessibleProfileEntity(ownerId, dto.assignedProfileId)
       : null;
+    const medicalContact = dto.medicalContactId
+      ? await this.requireMedicalContact(ownerId, dto.medicalContactId)
+      : null;
     const title = dto.title.trim();
     if (!title) {
       throw new BadRequestException('Please enter a task title.');
@@ -175,6 +182,7 @@ export class TodosService {
       assignedToEmail: normalizeText(dto.assignedToEmail),
       assignedToName: normalizeText(dto.assignedToName),
       assignedProfileId: assignedProfile?.id ?? null,
+      medicalContactId: medicalContact?.id ?? null,
       dueDate: normalizeDate(dto.dueDate),
       notifyOnComplete: dto.notifyOnComplete ?? false,
       completedAt: isClosedStatus(normalizeTodoStatus(dto.status) ?? TodoStatus.PENDING) ? new Date() : null,
@@ -194,6 +202,7 @@ export class TodosService {
         status: hydrated.status,
         priority: hydrated.priority,
         assignedProfileId: hydrated.assignedProfileId,
+        medicalContactId: hydrated.medicalContactId,
       },
     });
 
@@ -246,6 +255,15 @@ export class TodosService {
       }
     }
 
+    if (dto.medicalContactId !== undefined) {
+      if (dto.medicalContactId) {
+        const medicalContact = await this.requireMedicalContact(ownerId, dto.medicalContactId);
+        todo.medicalContactId = medicalContact.id;
+      } else {
+        todo.medicalContactId = null;
+      }
+    }
+
     if (todo.assignedToEmail && !todo.assignedToName) {
       throw new BadRequestException('Assigned tasks should include a name.');
     }
@@ -271,6 +289,7 @@ export class TodosService {
         status: hydrated.status,
         priority: hydrated.priority,
         assignedProfileId: hydrated.assignedProfileId,
+        medicalContactId: hydrated.medicalContactId,
       },
     });
 
@@ -334,6 +353,7 @@ export class TodosService {
       relations: {
         profile: true,
         assignedProfile: true,
+        medicalContact: true,
       },
     });
 
@@ -364,6 +384,23 @@ export class TodosService {
     const todo = await this.requireAccessibleTodo(ownerId, todoId);
     await this.profilesService.requireWritableProfileEntity(ownerId, todo.profileId);
     return todo;
+  }
+
+  private async requireMedicalContact(ownerId: string, contactId: string) {
+    const contact = await this.contactRepository.findOne({
+      where: {
+        id: contactId,
+        ownerId,
+        category: ContactCategory.MEDICAL,
+        deletedAt: IsNull(),
+      },
+    });
+
+    if (!contact) {
+      throw new BadRequestException('Please select a valid medical contact.');
+    }
+
+    return contact;
   }
 
   private async logAudit(

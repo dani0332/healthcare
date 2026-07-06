@@ -113,7 +113,7 @@ export default function AccessibilityPage() {
               {[
                 'Simplified navigation patterns reduce time-to-task in urgent care moments.',
                 'Plain-language microcopy avoids jargon and supports clearer decisions.',
-                'High-stakes experiences like Emergency QR cards and health reports prioritize clarity and scannability.',
+                'High-stakes experiences like LunaTag™ and health reports prioritize clarity and scannability.',
                 'Consistent layouts and interaction patterns help reduce cognitive load over repeated daily use.',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">

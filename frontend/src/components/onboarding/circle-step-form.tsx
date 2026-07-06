@@ -114,7 +114,7 @@ export function CircleStepForm() {
     <OnboardingCard
       step={7}
       title="Invite your care circle"
-      description="Bring one trusted Welluna user into the care plan now. You can invite only people whose account already exists."
+      description="Bring one trusted person into the care plan now. They can create a Welluna account from the invitation link if needed."
       footer={
         <div className="space-y-3">
           <button
@@ -180,7 +180,7 @@ export function CircleStepForm() {
 
         <div>
           <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-circle-email">
-            Welluna user email
+            Invitee email
           </label>
           <input
             id="onboarding-circle-email"
@@ -191,7 +191,7 @@ export function CircleStepForm() {
             placeholder="caregiver@example.com"
           />
           <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
-            This email must already belong to a Welluna account before an invitation can be sent.
+            If they do not have a Welluna account yet, they can create one from the invitation link.
           </p>
         </div>
 

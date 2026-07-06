@@ -1,10 +1,17 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-client';
+import { authRoutes } from '@/lib/routes';
 import { useChangePasswordMutation } from '@/store/api/authApi';
+import { useAppDispatch } from '@/store/hooks';
+import { authSlice } from '@/store/slices/authSlice';
 
 export function PasswordForm() {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -27,6 +34,13 @@ export function PasswordForm() {
       setNewPassword('');
       setConfirmPassword('');
     } catch (error) {
+      if (typeof error === 'object' && error !== null && 'status' in error && error.status === 401) {
+        dispatch(authSlice.actions.clearSession());
+        toast.warning('Your session expired. Please sign in again to change your password.');
+        router.replace(`${authRoutes.userLogin}?expired=1`);
+        return;
+      }
+
       setMessage({ type: 'error', text: getApiErrorMessage(error, 'Could not update password.') });
     }
   }

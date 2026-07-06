@@ -36,7 +36,10 @@ export const circleApi = createApi({
         method: 'POST',
         data: body,
       }),
-      invalidatesTags: (_result, _error, arg) => [{ type: 'Circle', id: `LIST:${arg.profileId}` }],
+      invalidatesTags: (_result, _error, arg) => {
+        const profileIds = Array.from(new Set(arg.profileIds?.length ? arg.profileIds : [arg.profileId]));
+        return profileIds.map((profileId) => ({ type: 'Circle' as const, id: `LIST:${profileId}` }));
+      },
     }),
     updateCircleMember: builder.mutation<CircleMember, { memberId: string; data: UpdateCircleMemberInput; profileId: string }>({
       query: ({ memberId, data }) => ({

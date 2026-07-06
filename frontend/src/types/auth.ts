@@ -150,6 +150,7 @@ export type AuthShellProps = {
 export type ForgotPasswordFormProps = {
   initialEmail?: string;
   initialMessage?: string;
+  portal?: 'user' | 'admin';
 };
 
 export type ResetPasswordFormProps = {

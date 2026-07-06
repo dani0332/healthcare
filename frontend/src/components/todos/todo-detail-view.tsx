@@ -82,7 +82,7 @@ export function TodoDetailView({ todo }: Props) {
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         <div className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Status</p>
           <p className="mt-2 text-base font-semibold text-[#1a2e22]">{TODO_STATUS_LABELS[todo.status]}</p>
@@ -94,6 +94,10 @@ export function TodoDetailView({ todo }: Props) {
         <div className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Assigned to</p>
           <p className="mt-2 text-base font-semibold text-[#1a2e22]">{todo.assignedToName || 'Unassigned'}</p>
+        </div>
+        <div className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Medical contact</p>
+          <p className="mt-2 text-base font-semibold text-[#1a2e22]">{todo.medicalContactName || 'Not selected'}</p>
         </div>
         <div className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Due date</p>
@@ -117,6 +121,10 @@ export function TodoDetailView({ todo }: Props) {
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Assigned contact</p>
                 <p className="mt-2 text-sm font-medium text-[#1a2e22]">{todo.assignedToName || 'Not assigned'}</p>
                 <p className="mt-1 text-sm text-[#5c6d5f]">{todo.assignedToEmail ?? 'No email on file'}</p>
+              </div>
+              <div className="rounded-[1.25rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Medical contact</p>
+                <p className="mt-2 text-sm font-medium text-[#1a2e22]">{todo.medicalContactName || 'Not selected'}</p>
               </div>
               <div className="rounded-[1.25rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Notify on completion</p>

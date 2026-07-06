@@ -91,7 +91,7 @@ export function QrEmergencySettings({ profileId, initialPreferences, onPreferenc
       const savedPreferences = await updateQrSettings({ profileId, data: payload }).unwrap();
       setPreferences(normalizePreferences(savedPreferences));
       onPreferencesChange?.(savedPreferences);
-      toast.success('Emergency QR preferences saved.');
+      toast.success('LunaTag™ preferences saved.');
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'We could not save the QR preferences.'));
     }
@@ -102,7 +102,7 @@ export function QrEmergencySettings({ profileId, initialPreferences, onPreferenc
       <div className="mb-5">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7BAE8A]">Emergency details</p>
         <h2 className="mt-1 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl font-medium text-[#1A2E22]">Hospital, language, and contacts</h2>
-        <p className="mt-1 text-sm leading-5 text-[#5C6D5F]">These details appear on the public emergency QR page for first responders.</p>
+        <p className="mt-1 text-sm leading-5 text-[#5C6D5F]">These details appear on the public LunaTag™ page for first responders.</p>
       </div>
 
       <div className="space-y-4">

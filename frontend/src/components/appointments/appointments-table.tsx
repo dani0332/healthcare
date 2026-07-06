@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { getAppointmentErrorMessage } from '@/lib/appointments';
 import { appointmentRoutes } from '@/lib/routes';
-import { useDeleteAppointmentMutation } from '@/store/api/appointmentsApi';
+import { useDeleteAppointmentMutation, useUpdateAppointmentMutation } from '@/store/api/appointmentsApi';
 import type { Appointment, AppointmentStatus } from '@/types/appointments';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 import { downloadAppointmentsCalendar } from '@/lib/calendar';
@@ -15,13 +15,22 @@ type Props = {
   canEdit?: boolean;
   showFilters?: boolean;
 };
-type StatusFilter = 'all' | AppointmentStatus;
+type AppointmentDateFilter = 'all' | 'past' | 'upcoming';
 
 const PAGE_SIZE = 15;
 const statusOptions: Array<{ value: AppointmentStatus; label: string }> = [
   { value: 'upcoming', label: 'Upcoming' },
   { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },
+];
+const statusUpdateOptions: Array<{ value: Extract<AppointmentStatus, 'completed' | 'cancelled'>; label: string }> = [
+  { value: 'completed', label: 'Completed' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
+const appointmentDateFilterOptions: Array<{ value: AppointmentDateFilter; label: string }> = [
+  { value: 'all', label: 'All' },
+  { value: 'past', label: 'Past' },
+  { value: 'upcoming', label: 'Upcoming' },
 ];
 
 const statusClasses: Record<AppointmentStatus, string> = {
@@ -47,17 +56,25 @@ function statusLabel(status: AppointmentStatus) {
 }
 
 export function AppointmentsTable({ appointments, canEdit = true, showFilters = false }: Props) {
-  const [filter, setFilter] = useState<StatusFilter>('all');
+  const [filter, setFilter] = useState<AppointmentDateFilter>('all');
   const [page, setPage] = useState(1);
   const [deleteAppointment, deleteState] = useDeleteAppointmentMutation();
+  const [updateAppointment, updateState] = useUpdateAppointmentMutation();
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
   const filtered = useMemo(
-    () =>
-      appointments.filter((appointment) => {
-        if (filter === 'all') return true;
-        if (filter === 'upcoming') return appointment.status === 'upcoming' || appointment.status === 'pending';
-        return appointment.status === filter;
-      }),
+    () => {
+      const now = Date.now();
+
+      return appointments.filter((appointment) => {
+        const appointmentTime = new Date(appointment.appointmentDate).getTime();
+        const normalizedTime = Number.isNaN(appointmentTime) ? Number.POSITIVE_INFINITY : appointmentTime;
+
+        if (filter === 'past') return normalizedTime < now;
+        if (filter === 'upcoming') return normalizedTime >= now;
+        return true;
+      });
+    },
     [appointments, filter],
   );
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -76,13 +93,29 @@ export function AppointmentsTable({ appointments, canEdit = true, showFilters = 
     }
   }
 
+  async function updateStatus(appointment: Appointment, status: Extract<AppointmentStatus, 'completed' | 'cancelled'>) {
+    if (appointment.status === status) {
+      return;
+    }
+
+    setUpdatingStatusId(appointment.id);
+    try {
+      await updateAppointment({ appointmentId: appointment.id, data: { status } }).unwrap();
+      toast.success('Appointment status updated.');
+    } catch (error) {
+      toast.error(getAppointmentErrorMessage(error, 'Could not update appointment status.'));
+    } finally {
+      setUpdatingStatusId(null);
+    }
+  }
+
   return (
     <div>
       {showFilters ? (
         <div className="mb-4 flex flex-wrap gap-2">
-          {(['all', ...statusOptions.map((option) => option.value)] as StatusFilter[]).map((value) => (
-            <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${filter === value ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:border-[#7BAE8A]'}`}>
-              {value === 'all' ? 'All' : statusLabel(value)}
+          {appointmentDateFilterOptions.map((option) => (
+            <button key={option.value} type="button" onClick={() => setFilter(option.value)} className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${filter === option.value ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:border-[#7BAE8A]'}`}>
+              {option.label}
             </button>
           ))}
         </div>
@@ -106,9 +139,28 @@ export function AppointmentsTable({ appointments, canEdit = true, showFilters = 
                     <td className="px-3 py-4"><Link href={appointmentRoutes.detail(appointment.id)} className="block truncate font-semibold text-[#1A2E22] hover:text-[#4A7A5C] hover:underline">{appointment.title}</Link><span className="mt-1 block truncate text-xs text-[#8A9A8D]">{appointment.specialty || appointment.location || 'General visit'}</span></td>
                     <td className="px-3 py-4"><span className="block truncate">{appointment.doctorName || 'Not set'}</span></td>
                     <td className="px-3 py-4">
-                      <span className={`inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold ${statusClasses[appointment.status]}`}>
-                        {statusLabel(appointment.status)}
-                      </span>
+                      {canEdit ? (
+                        <select
+                          value={appointment.status === 'completed' || appointment.status === 'cancelled' ? appointment.status : ''}
+                          onChange={(event) => updateStatus(appointment, event.target.value as Extract<AppointmentStatus, 'completed' | 'cancelled'>)}
+                          disabled={updateState.isLoading && updatingStatusId === appointment.id}
+                          className={`max-w-full rounded-full border px-3 py-1.5 text-xs font-semibold outline-none transition focus:ring-2 focus:ring-[#7BAE8A]/30 disabled:cursor-wait disabled:opacity-70 ${statusClasses[appointment.status]}`}
+                          aria-label={`Update status for ${appointment.title}`}
+                        >
+                          <option value="" disabled hidden>
+                            {statusLabel(appointment.status)}
+                          </option>
+                          {statusUpdateOptions.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className={`inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold ${statusClasses[appointment.status]}`}>
+                          {statusLabel(appointment.status)}
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={canEdit ? [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Export appointment PDF', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, { label: 'Edit', href: appointmentRoutes.edit(appointment.id) }, { label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }] : [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Export appointment PDF', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }]} /></td>
                   </tr>

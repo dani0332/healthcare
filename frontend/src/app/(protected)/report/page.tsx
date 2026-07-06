@@ -5,12 +5,14 @@ import { useMemo, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { formatDisplayDate, formatDisplayDateTime } from '@/lib/date';
 import { profileRoutes } from '@/lib/routes';
+import { getVitalTypeLabel } from '@/lib/vitals';
 import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useGetSymptomsQuery } from '@/store/api/symptomsApi';
 import { useGetVitalsQuery } from '@/store/api/vitalsApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectActiveProfile, selectActiveProfileId } from '@/store/slices/profileSlice';
+import type { Vital, VitalType } from '@/types/vitals';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -19,6 +21,20 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <div className="mt-4">{children}</div>
     </section>
   );
+}
+
+const reportVitalSections: Array<{ type: VitalType; label: string; aliases?: VitalType[] }> = [
+  { type: 'blood_pressure', label: getVitalTypeLabel('blood_pressure') },
+  { type: 'blood_sugar', label: getVitalTypeLabel('blood_sugar') },
+  { type: 'weight', label: getVitalTypeLabel('weight') },
+  { type: 'spo2', label: getVitalTypeLabel('spo2'), aliases: ['oxygen'] },
+  { type: 'temperature', label: getVitalTypeLabel('temperature') },
+  { type: 'heart_rate', label: getVitalTypeLabel('heart_rate') },
+];
+
+function getVitalsForSection(items: Vital[], section: { type: VitalType; aliases?: VitalType[] }) {
+  const types = new Set<VitalType>([section.type, ...(section.aliases ?? [])]);
+  return items.filter((vital) => types.has(vital.vitalType));
 }
 
 export default function ReportPage() {
@@ -41,6 +57,7 @@ export default function ReportPage() {
   const { data: vitals, isLoading: vitalsLoading } = useGetVitalsQuery(profileId ? { profileId, limit: 25 } : undefined, { skip: !profileId });
 
   const loading = profilesLoading || medicationsLoading || symptomsLoading || vitalsLoading;
+  const vitalItems = vitals?.items ?? [];
 
   if (!profileId && !profilesLoading) {
     return (
@@ -116,17 +133,35 @@ export default function ReportPage() {
           </Section>
 
           <Section title="Vitals">
-            {(vitals?.items.length ?? 0) === 0 ? (
+            {vitalItems.length === 0 ? (
               <p className="text-sm text-[#5C6D5F]">No vitals recorded.</p>
             ) : (
-              <ul className="space-y-2 text-sm">
-                {vitals?.items.map((vital) => (
-                  <li key={vital.id} className="flex flex-wrap justify-between gap-2 rounded-xl border border-[#E8E0D8] bg-[#fbf8f4] p-3">
-                    <span className="font-semibold text-[#1A2E22]">{vital.displayValue}</span>
-                    <span className="text-[#5C6D5F]">{formatDisplayDateTime(vital.measuredAt)}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="space-y-4 text-sm">
+                {reportVitalSections.map((section) => {
+                  const sectionVitals = getVitalsForSection(vitalItems, section);
+
+                  return (
+                    <section key={section.type} className="rounded-xl border border-[#E8E0D8] bg-[#fbf8f4] p-3 print:break-inside-avoid">
+                      <h3 className="font-semibold text-[#1A2E22]">{section.label}</h3>
+                      {sectionVitals.length === 0 ? (
+                        <p className="mt-2 text-[#8A9A8D]">No readings recorded.</p>
+                      ) : (
+                        <ul className="mt-2 space-y-2">
+                          {sectionVitals.map((vital) => (
+                            <li key={vital.id} className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-2">
+                              <div className="flex flex-wrap justify-between gap-2">
+                                <span className="font-semibold text-[#1A2E22]">{vital.displayValue}</span>
+                                <span className="text-[#5C6D5F]">{formatDisplayDateTime(vital.measuredAt)}</span>
+                              </div>
+                              {vital.notes ? <p className="mt-1 text-[#5C6D5F]">{vital.notes}</p> : null}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
             )}
           </Section>
 

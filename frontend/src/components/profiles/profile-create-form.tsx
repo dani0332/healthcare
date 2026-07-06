@@ -330,8 +330,8 @@ export function ProfileCreateForm() {
 
       <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
         <SectionTitle
-          title="Emergency QR details"
-          description="These details are shown on the emergency QR card when the related visibility toggles are enabled."
+          title="LunaTag™ details"
+          description="These details are shown on LunaTag™ when the related visibility toggles are enabled."
         />
 
         <div className="grid gap-4 sm:grid-cols-2">

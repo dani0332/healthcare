@@ -315,9 +315,9 @@ export function CirclePageClient() {
           <div className="max-h-full w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-2xl sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 id="invite-circle-title" className="font-display text-2xl text-[#1A2E22]">Enter Welluna User</h2>
+                <h2 id="invite-circle-title" className="font-display text-2xl text-[#1A2E22]">Invite care circle member</h2>
                 <p className="mt-1 text-sm text-[#5C6D5F]">
-                  You can invite only people whose Welluna account already exists.
+                  Send an invite to any trusted email. New users can create an account from the invite link.
                 </p>
               </div>
               <button

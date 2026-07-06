@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { toast } from 'sonner';
 import {
   appointmentRoutes,
   authRoutes,
@@ -18,7 +17,7 @@ import {
 import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi';
 import { useGetCareFeedQuery } from '@/store/api/careFeedApi';
 import { useGetCircleMembersQuery } from '@/store/api/circleApi';
-import { useGetMedicationsQuery, useRecordDoseMutation } from '@/store/api/medicationsApi';
+import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useGetQrVisibilityQuery } from '@/store/api/qrApi';
 import { useGetVitalsQuery } from '@/store/api/vitalsApi';
@@ -180,42 +179,17 @@ function GettingStartedChecklist({
   );
 }
 
-function MedicationPill({ med, profileId }: { med: Medication; profileId: string }) {
-  const [taken, setTaken] = useState(false);
-  const [recordDose, recordState] = useRecordDoseMutation();
-
-  async function handleClick() {
-    if (taken || recordState.isLoading) return;
-    setTaken(true);
-    try {
-      await recordDose({
-        medicationId: med.id,
-        data: {
-          takenAt: new Date().toISOString(),
-          notes: `Logged from dashboard for profile ${profileId}`,
-        },
-      }).unwrap();
-      toast.success('Dose logged.');
-    } catch {
-      setTaken(false);
-      toast.error('Could not log this dose.');
-    }
-  }
-
+function MedicationPill({ med }: { med: Medication }) {
   return (
-    <button
-      type="button"
-      onClick={handleClick}
-      disabled={taken || recordState.isLoading}
-      className={`rounded-full px-[9px] py-[3px] text-[10px] font-medium transition ${
-        taken ? toneClass.green : 'bg-[#FCEBEB] text-[#A32D2D] hover:bg-[#f9d8d8]'
-      }`}
+    <Link
+      href={medicationRoutes.detail(med.id)}
+      className="rounded-full bg-[#FCEBEB] px-[9px] py-[3px] text-[10px] font-medium text-[#A32D2D] transition hover:bg-[#f9d8d8] hover:underline"
+      aria-label={`Open ${med.name} medication to mark as taken`}
     >
-      {taken ? 'OK ' : ''}
       {med.name}
       {isMultiDose(med.frequency) ? ' - multi-dose' : ''}
       {med.refillsRemaining != null && med.refillsRemaining <= 1 ? ' - refill' : ''}
-    </button>
+    </Link>
   );
 }
 
@@ -412,7 +386,7 @@ export function DashboardSummary() {
             {dueMedications.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5 pl-[52px]">
                 {dueMedications.slice(0, 6).map((medication) => (
-                  <MedicationPill key={medication.id} med={medication} profileId={resolvedProfileId} />
+                  <MedicationPill key={medication.id} med={medication} />
                 ))}
               </div>
             ) : null}

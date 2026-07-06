@@ -186,11 +186,27 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
       tone: classification?.tone ?? 'slate',
       status: classification?.label ?? null,
     };
-  });
+  }).filter((point) => typeof point.value === 'number' && Number.isFinite(point.value))
+    .map((point, pointIndex) => ({ ...point, pointIndex }));
+  if (data.length < 2) {
+    return (
+      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Trend chart</p>
+        <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
+          {getVitalTypeLabel(type)} trend
+        </h2>
+        <p className="mt-3 text-sm leading-7 text-[#5c6d5f]">
+          Add at least two readings to unlock the trend line for this vital type.
+        </p>
+      </section>
+    );
+  }
   const values = data.map((point) => point.value).filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
   const yMin = values.length === 0 ? chartConfig.defaultMin : Math.max(chartConfig.minFloor, Math.min(...values) - chartConfig.pad);
   const rawYMax = values.length === 0 ? chartConfig.defaultMax : Math.max(...values) + chartConfig.pad;
   const yMax = chartConfig.maxCeil == null ? rawYMax : Math.min(chartConfig.maxCeil, rawYMax);
+  const xTicks = data.map((point) => point.pointIndex);
+  const xDomain: [number, number] = data.length <= 1 ? [0, 1] : [data[0]?.pointIndex ?? 0, data[data.length - 1]?.pointIndex ?? data.length - 1];
 
   return (
     <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
@@ -210,7 +226,17 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data}>
             <CartesianGrid stroke="#efe7de" strokeDasharray="3 3" />
-            <XAxis dataKey="label" stroke="#8b7d6d" tickLine={false} axisLine={false} />
+            <XAxis
+              dataKey="pointIndex"
+              type="number"
+              domain={xDomain}
+              ticks={xTicks}
+              interval={0}
+              tickFormatter={(value) => data.find((point) => point.pointIndex === value)?.label ?? ''}
+              stroke="#8b7d6d"
+              tickLine={false}
+              axisLine={false}
+            />
             <YAxis domain={[yMin, yMax]} stroke="#8b7d6d" tickLine={false} axisLine={false} />
             {chartConfig.bandLow != null && chartConfig.bandHigh != null ? (
               <ReferenceArea y1={chartConfig.bandLow} y2={chartConfig.bandHigh} fill="#7BAE8A" fillOpacity={0.11} strokeOpacity={0} />

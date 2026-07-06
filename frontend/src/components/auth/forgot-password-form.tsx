@@ -8,14 +8,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { forgotPasswordSchema, getAuthErrorMessage } from '@/lib/auth';
 import { consumeFlashMessage, flashKeys, setFlashMessage } from '@/lib/flash';
+import { authRoutes } from '@/lib/routes';
 import { useForgotPasswordMutation } from '@/store/api/authApi';
 import { InputField } from './auth-fields';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import type { ForgotPasswordFormProps, ForgotPasswordFormValues } from '@/types/auth';
 
-export function ForgotPasswordForm({ initialEmail = '', initialMessage }: ForgotPasswordFormProps) {
+export function ForgotPasswordForm({ initialEmail = '', initialMessage, portal = 'user' }: ForgotPasswordFormProps) {
   const router = useRouter();
   const [forgotPassword, { isLoading }] = useForgotPasswordMutation();
+  const loginHref = portal === 'admin' ? authRoutes.adminLogin : authRoutes.userLogin;
 
   const form = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -40,7 +42,7 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage }: Forgot
       const message = response.message ?? 'If an account exists, we have sent password reset instructions.';
       toast.success(message);
       setFlashMessage(flashKeys.login, message);
-      router.replace('/login');
+      router.replace(loginHref);
     } catch (error) {
       const message = getAuthErrorMessage(error);
       toast.error(message);
@@ -81,7 +83,7 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage }: Forgot
       <p className="mt-5 text-center text-sm leading-6 text-[#5C6D5F]">
         Remembered your password?{' '}
         <Link
-          href="/login"
+          href={loginHref}
           className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4"
         >
           Back to login

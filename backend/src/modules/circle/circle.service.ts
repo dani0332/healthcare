@@ -37,6 +37,10 @@ function inviteExpiryDate() {
   return date;
 }
 
+function uniqueValues(values: string[]) {
+  return Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)));
+}
+
 @Injectable()
 export class CircleService {
   private readonly env = getEnvironment();
@@ -72,7 +76,12 @@ export class CircleService {
   }
 
   async inviteMember(user: AuthSessionUser, dto: InviteCircleMemberDto, context: CircleAuditContext) {
-    const profile = await this.requireCircleManager(user.id, dto.profileId);
+    const profileIds = uniqueValues(dto.profileIds?.length ? dto.profileIds : [dto.profileId]);
+    if (profileIds.length === 0) {
+      throw new BadRequestException('Please select at least one care profile for this invitation.');
+    }
+
+    const profiles = await Promise.all(profileIds.map((profileId) => this.requireCircleManager(user.id, profileId)));
     const email = normalizeEmail(dto.email);
     const fullName = normalizeName(dto.fullName);
 
@@ -85,60 +94,75 @@ export class CircleService {
     }
 
     const inviteeUser = await this.usersService.findByEmail(email);
-    if (!inviteeUser) {
-      throw new BadRequestException(
-        'This email is not registered on Welluna. Please ask the person to create a Welluna account before inviting them.',
-      );
-    }
-
-    const existingMember = await this.circleRepository.findOne({
-      where: {
-        profileId: dto.profileId,
-        email,
-      },
-    });
-
-    if (existingMember?.userId && existingMember.status === CircleMemberStatus.ACTIVE) {
-      throw new BadRequestException('This person already has access to the care circle.');
-    }
 
     const inviteToken = randomBytes(32).toString('hex');
+    const inviteGroupToken = randomBytes(32).toString('hex');
     const inviteExpiresAt = inviteExpiryDate();
+    const savedMembers: CareCircleMemberEntity[] = [];
+    let activeAccessCount = 0;
 
-    const member = existingMember ?? this.circleRepository.create({ profileId: dto.profileId });
-    member.email = email;
-    member.fullName = inviteeUser.fullName?.trim() || fullName;
-    member.role = dto.role;
-    member.status = CircleMemberStatus.PENDING;
-    member.inviteToken = inviteToken;
-    member.inviteExpiresAt = inviteExpiresAt;
-    member.inviteAccepted = false;
-    member.inviteAcceptedAt = null;
-    member.userId = null;
+    for (const profile of profiles) {
+      const existingMember = await this.circleRepository.findOne({
+        where: {
+          profileId: profile.id,
+          email,
+        },
+      });
 
-    const saved = await this.circleRepository.save(member);
+      if (existingMember?.userId && existingMember.status === CircleMemberStatus.ACTIVE && existingMember.inviteAccepted) {
+        activeAccessCount += 1;
+        continue;
+      }
+
+      const member = existingMember ?? this.circleRepository.create({ profileId: profile.id });
+      member.email = email;
+      member.fullName = inviteeUser?.fullName?.trim() || fullName;
+      member.role = dto.role;
+      member.status = CircleMemberStatus.PENDING;
+      member.inviteToken = savedMembers.length === 0 ? inviteToken : null;
+      member.inviteGroupToken = inviteGroupToken;
+      member.inviteExpiresAt = inviteExpiresAt;
+      member.inviteAccepted = false;
+      member.inviteAcceptedAt = null;
+      member.userId = null;
+      savedMembers.push(await this.circleRepository.save(member));
+    }
+
+    if (savedMembers.length === 0) {
+      throw new BadRequestException('This person already has access to the selected care profile.');
+    }
+
+    const saved = savedMembers[0];
     const inviteUrl = `${this.env.frontendUrl}/accept-invite?token=${encodeURIComponent(inviteToken)}`;
+    const inviteTargetName = profiles.length === 1 ? profiles[0].fullName : `${profiles.length} care profiles`;
 
     await this.emailService.sendCareCircleInviteEmail({
       to: email,
       inviteeName: fullName,
       inviterName: user.fullName?.trim() || user.email,
-      elderName: profile.fullName,
+      elderName: inviteTargetName,
       role: dto.role,
       inviteUrl,
     });
 
-    await this.logAudit(context, {
-      action: 'invite_circle_member',
-      resourceType: 'circle_member',
-      resourceId: saved.id,
-      profileId: saved.profileId,
-      metadata: {
-        email,
-        role: saved.role,
-        inviteExpiresAt: saved.inviteExpiresAt?.toISOString() ?? null,
-      },
-    });
+    await Promise.all(
+      savedMembers.map((member) =>
+        this.logAudit(context, {
+          action: 'invite_circle_member',
+          resourceType: 'circle_member',
+          resourceId: member.id,
+          profileId: member.profileId,
+          metadata: {
+            email,
+            role: member.role,
+            inviteExpiresAt: member.inviteExpiresAt?.toISOString() ?? null,
+            inviteGroupToken,
+            selectedProfileCount: profiles.length,
+            skippedActiveProfileCount: activeAccessCount,
+          },
+        }),
+      ),
+    );
 
     return mapCareCircleMemberEntity(saved);
   }
@@ -162,11 +186,13 @@ export class CircleService {
         member.inviteAccepted = false;
         member.inviteAcceptedAt = null;
         member.inviteToken = randomBytes(32).toString('hex');
+        member.inviteGroupToken = null;
         member.inviteExpiresAt = inviteExpiryDate();
       }
 
       if (dto.status === CircleMemberStatus.INACTIVE) {
         member.inviteToken = null;
+        member.inviteGroupToken = null;
         member.inviteExpiresAt = null;
       }
     }
@@ -194,21 +220,14 @@ export class CircleService {
       throw new BadRequestException('This person has already accepted the invitation.');
     }
 
-    const inviteeUser = await this.usersService.findByEmail(member.email);
-    if (!inviteeUser) {
-      throw new BadRequestException(
-        'This email is not registered on Welluna. Please ask the person to create a Welluna account before inviting them.',
-      );
-    }
-
     member.userId = null;
-    member.fullName = inviteeUser.fullName?.trim() || member.fullName;
     member.status = CircleMemberStatus.PENDING;
     member.inviteAccepted = false;
     member.inviteAcceptedAt = null;
     const inviteToken = randomBytes(32).toString('hex');
     const inviteExpiresAt = inviteExpiryDate();
     member.inviteToken = inviteToken;
+    member.inviteGroupToken = null;
     member.inviteExpiresAt = inviteExpiresAt;
 
     const saved = await this.circleRepository.save(member);
@@ -307,30 +326,71 @@ export class CircleService {
       );
     }
 
-    member.userId = user.id;
-    member.email = currentUserEmail;
-    member.fullName = user.fullName?.trim() || invitedUser.fullName?.trim() || member.fullName;
-    member.status = CircleMemberStatus.ACTIVE;
-    member.inviteAccepted = true;
-    member.inviteAcceptedAt = new Date();
-    member.inviteToken = null;
-    member.inviteExpiresAt = null;
+    const groupedMembers = member.inviteGroupToken
+      ? await this.circleRepository.find({
+          where: {
+            inviteGroupToken: member.inviteGroupToken,
+            email: invitedEmail,
+            status: CircleMemberStatus.PENDING,
+            inviteAccepted: false,
+            profile: {
+              deletedAt: IsNull(),
+            },
+          },
+          relations: {
+            profile: true,
+          },
+        })
+      : [member];
 
-    const saved = await this.circleRepository.save(member);
+    const pendingMembers = groupedMembers.filter((groupMember) => !groupMember.userId);
+    if (pendingMembers.length === 0) {
+      throw new BadRequestException('This invite link has already been used.');
+    }
 
-    await this.logAudit(context, {
-      action: 'accept_circle_invite',
-      resourceType: 'circle_member',
-      resourceId: saved.id,
-      profileId: saved.profileId,
-      metadata: {
-        email: saved.email,
-        role: saved.role,
-      },
-    });
+    if (pendingMembers.some((groupMember) => !groupMember.inviteExpiresAt || groupMember.inviteExpiresAt.getTime() <= Date.now())) {
+      throw new BadRequestException('This invite link has expired. Please request a new invitation.');
+    }
+
+    const acceptedAt = new Date();
+    const savedMembers = await Promise.all(
+      pendingMembers.map((groupMember) => {
+        groupMember.userId = user.id;
+        groupMember.email = currentUserEmail;
+        groupMember.fullName = user.fullName?.trim() || invitedUser.fullName?.trim() || groupMember.fullName;
+        groupMember.status = CircleMemberStatus.ACTIVE;
+        groupMember.inviteAccepted = true;
+        groupMember.inviteAcceptedAt = acceptedAt;
+        groupMember.inviteToken = null;
+        groupMember.inviteGroupToken = null;
+        groupMember.inviteExpiresAt = null;
+        return this.circleRepository.save(groupMember);
+      }),
+    );
+
+    const saved = savedMembers.find((savedMember) => savedMember.id === member.id) ?? savedMembers[0];
+
+    await Promise.all(
+      savedMembers.map((savedMember) =>
+        this.logAudit(context, {
+          action: 'accept_circle_invite',
+          resourceType: 'circle_member',
+          resourceId: savedMember.id,
+          profileId: savedMember.profileId,
+          metadata: {
+            email: savedMember.email,
+            role: savedMember.role,
+            acceptedProfileCount: savedMembers.length,
+          },
+        }),
+      ),
+    );
 
     return {
-      message: 'Invitation accepted. You now have access to this care circle.',
+      message:
+        savedMembers.length > 1
+          ? `Invitation accepted. You now have access to ${savedMembers.length} care profiles.`
+          : 'Invitation accepted. You now have access to this care circle.',
       member: mapCareCircleMemberEntity(saved),
     };
   }

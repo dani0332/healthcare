@@ -2,6 +2,7 @@ import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, ManyToO
 import { TodoPriority, TodoStatus } from '../../shared/enums/domain.enums';
 import { CareProfileEntity } from '../../profiles/entities/care-profile.entity';
 import { UserEntity } from '../../users/entities/user.entity';
+import { ContactEntity } from '../../contacts/entities/contact.entity';
 
 @Entity('todos')
 export class TodoEntity {
@@ -39,6 +40,13 @@ export class TodoEntity {
   @ManyToOne(() => CareProfileEntity, { onDelete: 'SET NULL', nullable: true })
   @JoinColumn({ name: 'assigned_profile_id' })
   assignedProfile!: CareProfileEntity | null;
+
+  @Column({ name: 'medical_contact_id', type: 'uuid', nullable: true })
+  medicalContactId!: string | null;
+
+  @ManyToOne(() => ContactEntity, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'medical_contact_id' })
+  medicalContact!: ContactEntity | null;
 
   @Column({ name: 'due_date', type: 'date', nullable: true })
   dueDate!: string | null;

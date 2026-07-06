@@ -18,7 +18,7 @@ const features: LandingCard[] = [
     icon: 'M',
   },
   {
-    title: 'Emergency QR Card',
+    title: 'LunaTag™',
     body: 'A QR code any first responder can scan in seconds. No app, no login, no delay. Medications, allergies, blood type, and emergency contacts stay easy to find.',
     tone: 'bg-[#EBF4EE] text-[#4A7A5C]',
     icon: 'QR',
@@ -184,7 +184,7 @@ export function WellunaLanding({ fontClassName }: Props) {
                 </div>
 
                 <button type="button" className="mt-4 w-full rounded-xl bg-[#7BAE8A] py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9d79]">
-                  Emergency QR Card
+                  LunaTag™
                 </button>
               </div>
 

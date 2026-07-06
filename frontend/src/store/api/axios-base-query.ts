@@ -4,6 +4,7 @@ import type {
   BaseQueryFn,
 } from '@reduxjs/toolkit/query';
 import { apiClient, readApiMessage } from '@/lib/api-client';
+import { authSlice } from '@/store/slices/authSlice';
 
 export type AxiosBaseQueryArgs = {
   url: string;
@@ -102,6 +103,7 @@ export const axiosBaseQuery =
 
           return { data: retry.data };
         } catch (refreshError) {
+          api.dispatch(authSlice.actions.clearSession());
           return { error: toError(refreshError) };
         }
       }

@@ -19,6 +19,7 @@ export type CircleMember = {
 
 export type InviteCircleMemberInput = {
   profileId: string;
+  profileIds?: string[];
   email: string;
   fullName: string;
   role: CircleMemberRole;

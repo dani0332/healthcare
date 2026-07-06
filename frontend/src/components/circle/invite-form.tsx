@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { useInviteCircleMemberMutation } from '@/store/api/circleApi';
+import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import type { CircleMemberRole } from '@/types/circle';
 
 const ROLE_OPTIONS: { value: CircleMemberRole; label: string; description: string }[] = [
@@ -36,25 +37,63 @@ type Props = {
 
 export function InviteForm({ profileId, onSuccess }: Props) {
   const [inviteMember, { isLoading }] = useInviteCircleMemberMutation();
+  const { data: profiles = [], isLoading: profilesLoading } = useGetProfilesQuery();
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<CircleMemberRole>('viewer');
+  const [selectedProfileIds, setSelectedProfileIds] = useState<string[]>([profileId]);
+  const [profileSelectionInitialized, setProfileSelectionInitialized] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  const manageableProfiles = useMemo(() => profiles.filter((profile) => profile.canManageCircle), [profiles]);
+  const availableProfiles = useMemo(
+    () => (manageableProfiles.length ? manageableProfiles : profiles.filter((profile) => profile.id === profileId)),
+    [manageableProfiles, profileId, profiles],
+  );
+  const defaultProfileIds = useMemo(() => {
+    const defaults = availableProfiles.length ? availableProfiles.map((profile) => profile.id) : [profileId];
+    return Array.from(new Set(defaults));
+  }, [availableProfiles, profileId]);
+  const selectedProfiles = availableProfiles.filter((profile) => selectedProfileIds.includes(profile.id));
   const selected = ROLE_OPTIONS.find((option) => option.value === role) ?? ROLE_OPTIONS[3];
   const fieldClass =
     'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
   const labelClass = 'mb-1 block text-sm font-medium text-[#2d4a38]';
+
+  useEffect(() => {
+    if (profilesLoading || profileSelectionInitialized) {
+      return;
+    }
+
+    setSelectedProfileIds(defaultProfileIds);
+    setProfileSelectionInitialized(true);
+  }, [defaultProfileIds, profilesLoading, profileSelectionInitialized]);
+
+  function toggleProfile(profileIdToToggle: string) {
+    setSelectedProfileIds((current) =>
+      current.includes(profileIdToToggle)
+        ? current.filter((selectedProfileId) => selectedProfileId !== profileIdToToggle)
+        : [...current, profileIdToToggle],
+    );
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setSuccess(null);
 
+    if (selectedProfileIds.length === 0) {
+      const message = 'Select at least one care profile for this invitation.';
+      setError(message);
+      toast.error(message);
+      return;
+    }
+
     try {
       await inviteMember({
         profileId,
+        profileIds: selectedProfileIds,
         email,
         fullName,
         role,
@@ -63,6 +102,7 @@ export function InviteForm({ profileId, onSuccess }: Props) {
       setEmail('');
       setFullName('');
       setRole('viewer');
+      setSelectedProfileIds(defaultProfileIds);
       const message = 'Invitation sent. They will appear in the list as pending until they accept.';
       setSuccess(message);
       toast.success(message);
@@ -96,7 +136,7 @@ export function InviteForm({ profileId, onSuccess }: Props) {
 
       <div>
         <label className={labelClass} htmlFor="invite-email">
-          Welluna user email <span className="text-[#b85a2c]">*</span>
+          Invitee email <span className="text-[#b85a2c]">*</span>
         </label>
         <input
           id="invite-email"
@@ -110,7 +150,7 @@ export function InviteForm({ profileId, onSuccess }: Props) {
           autoComplete="email"
         />
         <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
-          The invite can be sent only if this email already belongs to a Welluna account.
+          If they do not have a Welluna account yet, they can create one from the invitation link.
         </p>
       </div>
 
@@ -129,6 +169,42 @@ export function InviteForm({ profileId, onSuccess }: Props) {
           placeholder="Their name as it should appear in Welluna"
           autoComplete="name"
         />
+      </div>
+
+      <div>
+        <p className={labelClass}>
+          Care profile access <span className="text-[#b85a2c]">*</span>
+        </p>
+        <div className="space-y-2 rounded-xl border border-[#7BAE8A]/25 bg-[#F7FBF8] p-3">
+          {profilesLoading ? (
+            <p className="text-sm text-[#5C6D5F]">Loading care profiles...</p>
+          ) : availableProfiles.length ? (
+            availableProfiles.map((profile) => (
+              <label
+                key={profile.id}
+                className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#7BAE8A]/20 bg-white px-3 py-2 text-sm text-[#1A2E22] shadow-sm transition hover:border-[#7BAE8A]/45"
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedProfileIds.includes(profile.id)}
+                  onChange={() => toggleProfile(profile.id)}
+                  className="h-4 w-4 rounded border-[#7BAE8A]/50 text-[#7BAE8A] focus:ring-[#7BAE8A]"
+                />
+                <span className="font-medium">{profile.fullName}</span>
+              </label>
+            ))
+          ) : (
+            <p className="text-sm text-[#5C6D5F]">No care profiles are available for invitation access.</p>
+          )}
+        </div>
+        <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
+          All care profiles are selected by default. Uncheck any profile this invitee should not access.
+        </p>
+        {selectedProfiles.length ? (
+          <p className="mt-1 text-xs font-semibold text-[#45785A]">
+            {selectedProfiles.length} profile{selectedProfiles.length === 1 ? '' : 's'} selected
+          </p>
+        ) : null}
       </div>
 
       <div>
@@ -156,7 +232,7 @@ export function InviteForm({ profileId, onSuccess }: Props) {
       <div className="border-t border-[#7BAE8A]/20 pt-6">
         <button
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || selectedProfileIds.length === 0}
           className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           {isLoading ? (

@@ -1,11 +1,18 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsEnum, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsEmail, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { CircleMemberRole } from '../../shared/enums/domain.enums';
 
 export class InviteCircleMemberDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   profileId!: string;
+
+  @ApiProperty({ format: 'uuid', isArray: true, required: false })
+  @IsOptional()
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsUUID('4', { each: true })
+  profileIds?: string[];
 
   @ApiProperty()
   @IsEmail()

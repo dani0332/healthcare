@@ -89,10 +89,14 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
       setMessage(nextMessage);
       toast.success(nextMessage);
 
+      const destination = resolveAuthLandingPath(Boolean(response.user?.isAdmin), nextPath);
+      const shouldAcceptInviteBeforeOnboarding = !response.user?.isAdmin && destination.startsWith(authRoutes.acceptInvite);
       const nextDestination =
-        response.user && !response.user.isAdmin && !isOnboardingComplete(response.user)
+        shouldAcceptInviteBeforeOnboarding
+          ? destination
+          : response.user && !response.user.isAdmin && !isOnboardingComplete(response.user)
           ? resolveOnboardingResumePath(response.user)
-          : resolveAuthLandingPath(Boolean(response.user?.isAdmin), nextPath);
+          : destination;
 
       redirectTimer.current = window.setTimeout(() => {
         router.replace(nextDestination);

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const faqs = [
   {
     q: 'Is there really a free plan?',
-    a: 'Yes. Essential is free forever and covers one care profile, starter medication tracking, and a basic emergency QR card.',
+    a: 'Yes. Essential is free forever and covers one care profile, starter medication tracking, and a basic LunaTag™.',
   },
   {
     q: 'Can I switch plans anytime?',
@@ -33,7 +33,7 @@ const comparison = [
   ['Medications tracked', '3', 'Unlimited', 'Unlimited', 'Unlimited'],
   ['Vitals history', '30 days', 'Full', 'Full', 'Full'],
   ['Storage', '100MB', '2GB', '5GB', '10GB'],
-  ['Emergency QR card', 'Basic', 'Full', 'Full', 'Full'],
+  ['LunaTag™', 'Basic', 'Full', 'Full', 'Full'],
   ['Audit logs', 'No', 'No', 'No', 'Yes'],
 ];
 

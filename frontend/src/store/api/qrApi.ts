@@ -12,6 +12,7 @@ function buildQrVisibilityPayload(data: Partial<QrVisibility>) {
       showMedicalConditions: data.show_medical_conditions,
       showAllergies: data.show_allergies,
       showMedications: data.show_medications,
+      showMedicalDirectives: data.show_medical_directives,
       showPrescribingDoctors: data.show_prescribing_doctors,
       showPharmacy: data.show_pharmacy,
       showEmergencyContactName: data.show_emergency_contact_name,
@@ -57,7 +58,7 @@ export const qrApi = createApi({
         data: buildQrVisibilityPayload(data),
       }),
       transformResponse: (response: QrVisibility) => normalizeQrVisibility(response),
-      invalidatesTags: (_result, _error, arg) => [{ type: 'QrCard', id: `${arg.profileId}:visibility` }],
+      invalidatesTags: (_result, _error, arg) => [{ type: 'QrCard', id: `${arg.profileId}:visibility` }, { type: 'QrCard', id: arg.profileId }],
     }),
     updateQrSettings: builder.mutation<QrEmergencyPreferences, { profileId: string; data: QrEmergencyPreferences }>({
       query: ({ profileId, data }) => ({
