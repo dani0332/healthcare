@@ -15,6 +15,14 @@ export type CircleMemberResponse = {
   updatedAt: string;
 };
 
+export type CircleInvitePreviewResponse = {
+  email: string;
+  fullName: string;
+  role: string;
+  status: 'ready' | 'expired' | 'used';
+  inviteExpiresAt: string | null;
+};
+
 export function mapCareCircleMemberEntity(entity: CareCircleMemberEntity): CircleMemberResponse {
   return {
     id: entity.id,

@@ -5,6 +5,7 @@ import { AcceptInvitePageClient } from '@/components/circle/accept-invite-page-c
 export default async function AcceptInvitePage({ searchParams }: AuthPageProps) {
   const params = await searchParams;
   const token = (readSearchParam(params.token) ?? '').trim();
+  const accepted = readSearchParam(params.accepted) === '1';
 
-  return <AcceptInvitePageClient token={token} />;
+  return <AcceptInvitePageClient token={token} accepted={accepted} />;
 }

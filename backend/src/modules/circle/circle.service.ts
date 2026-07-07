@@ -4,16 +4,20 @@ import { randomBytes } from 'crypto';
 import { IsNull, Repository } from 'typeorm';
 import { getEnvironment } from '../../config/environment';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { AuthSessionService } from '../auth/services/auth-session.service';
 import { AuthSessionUser } from '../auth/auth.types';
 import { EmailService } from '../notifications/email.service';
+import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { ProfilesService } from '../profiles/profiles.service';
 import { CircleMemberRole, CircleMemberStatus } from '../shared/enums/domain.enums';
+import { UserEntity } from '../users/entities/user.entity';
+import { UserSecurityTokenEntity } from '../users/entities/user-security-token.entity';
 import { UsersService } from '../users/users.service';
 import { AcceptCircleInviteDto } from './dto/accept-circle-invite.dto';
 import { InviteCircleMemberDto } from './dto/invite-circle-member.dto';
 import { UpdateCircleMemberDto } from './dto/update-circle-member.dto';
 import { CareCircleMemberEntity } from './entities/care-circle-member.entity';
-import { mapCareCircleMemberEntity } from './circle.mapper';
+import { CircleInvitePreviewResponse, mapCareCircleMemberEntity } from './circle.mapper';
 
 type CircleAuditContext = {
   userId: string;
@@ -53,6 +57,7 @@ export class CircleService {
     private readonly profilesService: ProfilesService,
     private readonly emailService: EmailService,
     private readonly usersService: UsersService,
+    private readonly authSessionService: AuthSessionService,
   ) {}
 
   async listMembers(ownerId: string, profileId: string, context: CircleAuditContext) {
@@ -258,7 +263,49 @@ export class CircleService {
 
   async deleteMember(ownerId: string, memberId: string, context: CircleAuditContext) {
     const member = await this.requireManageableMember(ownerId, memberId);
-    await this.circleRepository.delete(member.id);
+    const inviteeUserId = member.userId;
+    const inviteeEmail = normalizeEmail(member.email);
+    let deletedInviteeAccount = false;
+
+    await this.circleRepository.manager.transaction(async (manager) => {
+      const circleRepository = manager.getRepository(CareCircleMemberEntity);
+      const profileRepository = manager.getRepository(CareProfileEntity);
+      const userRepository = manager.getRepository(UserEntity);
+
+      await circleRepository.delete(member.id);
+
+      if (!inviteeUserId || inviteeUserId === ownerId) {
+        return;
+      }
+
+      const [ownedProfileCount, remainingMembershipCount, inviteeUser] = await Promise.all([
+        profileRepository.count({ where: { ownerId: inviteeUserId, deletedAt: IsNull() } }),
+        circleRepository.count({
+          where: [
+            { userId: inviteeUserId },
+            { email: inviteeEmail },
+          ],
+        }),
+        userRepository.findOne({ where: { id: inviteeUserId, deletedAt: IsNull() } }),
+      ]);
+
+      if (!inviteeUser || inviteeUser.isAdmin || ownedProfileCount > 0 || remainingMembershipCount > 0) {
+        return;
+      }
+
+      inviteeUser.email = `deleted-${randomBytes(8).toString('hex')}@deleted.local`;
+      inviteeUser.fullName = 'Deleted user';
+      inviteeUser.deletionRequestedAt = new Date();
+      inviteeUser.deletionDueAt = new Date();
+      await userRepository.save(inviteeUser);
+      await manager.getRepository(UserSecurityTokenEntity).delete({ userId: inviteeUser.id });
+      await userRepository.softDelete(inviteeUser.id);
+      deletedInviteeAccount = true;
+    });
+
+    if (deletedInviteeAccount && inviteeUserId) {
+      await this.authSessionService.revokeAllUserSessions(inviteeUserId);
+    }
 
     await this.logAudit(context, {
       action: 'delete_circle_member',
@@ -268,10 +315,15 @@ export class CircleService {
       metadata: {
         email: member.email,
         role: member.role,
+        deletedInviteeAccount,
       },
     });
 
-    return { message: 'Care circle member removed successfully.' };
+    return {
+      message: deletedInviteeAccount
+        ? 'Care circle member removed and invited user account deleted successfully.'
+        : 'Care circle member removed successfully.',
+    };
   }
 
   async acceptInvite(user: AuthSessionUser, dto: AcceptCircleInviteDto, context: CircleAuditContext) {
@@ -370,6 +422,8 @@ export class CircleService {
 
     const saved = savedMembers.find((savedMember) => savedMember.id === member.id) ?? savedMembers[0];
 
+    await this.usersService.updatePreferences(user.id, { onboardingCompleted: true });
+
     await Promise.all(
       savedMembers.map((savedMember) =>
         this.logAudit(context, {
@@ -392,6 +446,44 @@ export class CircleService {
           ? `Invitation accepted. You now have access to ${savedMembers.length} care profiles.`
           : 'Invitation accepted. You now have access to this care circle.',
       member: mapCareCircleMemberEntity(saved),
+    };
+  }
+
+  async previewInvite(tokenValue: string): Promise<CircleInvitePreviewResponse> {
+    const token = tokenValue.trim();
+    if (!token) {
+      throw new BadRequestException('This invite link is invalid.');
+    }
+
+    const member = await this.circleRepository.findOne({
+      where: {
+        inviteToken: token,
+        profile: {
+          deletedAt: IsNull(),
+        },
+      },
+      relations: {
+        profile: true,
+      },
+    });
+
+    if (!member) {
+      throw new NotFoundException('This invite link is invalid.');
+    }
+
+    let status: CircleInvitePreviewResponse['status'] = 'ready';
+    if (!member.inviteExpiresAt || member.inviteExpiresAt.getTime() <= Date.now()) {
+      status = 'expired';
+    } else if (member.inviteAccepted || member.userId || member.status !== CircleMemberStatus.PENDING) {
+      status = 'used';
+    }
+
+    return {
+      email: normalizeEmail(member.email),
+      fullName: member.fullName,
+      role: member.role,
+      status,
+      inviteExpiresAt: member.inviteExpiresAt ? member.inviteExpiresAt.toISOString() : null,
     };
   }
 
