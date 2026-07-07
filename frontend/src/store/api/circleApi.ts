@@ -3,6 +3,7 @@ import { axiosBaseQuery } from './axios-base-query';
 import type {
   AcceptCircleInviteInput,
   AcceptCircleInviteResponse,
+  CircleInvitePreview,
   CircleMember,
   InviteCircleMemberInput,
   UpdateCircleMemberInput,
@@ -79,12 +80,19 @@ export const circleApi = createApi({
         data: body,
       }),
     }),
+    getCircleInvitePreview: builder.query<CircleInvitePreview, string>({
+      query: (token) => ({
+        url: `/circle/invites/${encodeURIComponent(token)}`,
+        method: 'GET',
+      }),
+    }),
   }),
 });
 
 export const {
   useAcceptCircleInviteMutation,
   useDeleteCircleMemberMutation,
+  useGetCircleInvitePreviewQuery,
   useGetCircleMembersQuery,
   useInviteCircleMemberMutation,
   useResendCircleInviteMutation,

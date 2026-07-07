@@ -2,38 +2,98 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { authRoutes, buildInternalUrl } from '@/lib/routes';
 import { useLogoutMutation, useMeQuery } from '@/store/api/authApi';
-import { useAcceptCircleInviteMutation } from '@/store/api/circleApi';
+import { useAcceptCircleInviteMutation, useGetCircleInvitePreviewQuery } from '@/store/api/circleApi';
 import { profilesApi } from '@/store/api/profilesApi';
+import { clearSession, setSession } from '@/store/slices/authSlice';
 import { useAppDispatch } from '@/store/hooks';
 import { setActiveProfileId } from '@/store/slices/profileSlice';
 
 type Props = {
   token: string;
+  accepted?: boolean;
 };
 
-export function AcceptInvitePageClient({ token }: Props) {
+export function AcceptInvitePageClient({ token, accepted = false }: Props) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { data: session, isLoading } = useMeQuery();
+  const {
+    data: invitePreview,
+    error: invitePreviewError,
+    isLoading: isInvitePreviewLoading,
+  } = useGetCircleInvitePreviewQuery(token, { skip: !token });
   const [acceptInvite, { isLoading: isAccepting }] = useAcceptCircleInviteMutation();
   const [logout, logoutState] = useLogoutMutation();
   const [error, setError] = useState<string | null>(null);
-  const returnPath = token ? buildInternalUrl(authRoutes.acceptInvite, { token }) : '';
-  const loginHref = returnPath ? buildInternalUrl(authRoutes.userLogin, { returnTo: returnPath }) : authRoutes.userLogin;
-  const signupHref = returnPath ? buildInternalUrl(authRoutes.userSignup, { returnTo: returnPath }) : authRoutes.userSignup;
+  const [showAuthChoices, setShowAuthChoices] = useState(accepted);
+  const acceptedReturnPath = token ? buildInternalUrl(authRoutes.acceptInvite, { token, accepted: '1' }) : '';
+  const loginHref = acceptedReturnPath ? buildInternalUrl(authRoutes.userLogin, { returnTo: acceptedReturnPath }) : authRoutes.userLogin;
+  const signupHref = acceptedReturnPath ? buildInternalUrl(authRoutes.userSignup, { returnTo: acceptedReturnPath }) : authRoutes.userSignup;
+  const currentUserEmail = session?.user?.email?.trim().toLowerCase() ?? '';
+  const invitedEmail = invitePreview?.email?.trim().toLowerCase() ?? '';
+  const isWrongAccount = Boolean(session?.authenticated && invitedEmail && currentUserEmail && invitedEmail !== currentUserEmail);
+  const invitePreviewMessage = useMemo(() => {
+    if (!invitePreviewError) return null;
+    return getApiErrorMessage(invitePreviewError, 'This invite link is invalid.');
+  }, [invitePreviewError]);
+  const inviteUnavailableMessage =
+    invitePreview?.status === 'expired'
+      ? 'This invite link has expired. Please request a new invitation.'
+      : invitePreview?.status === 'used'
+        ? 'This invite link has already been used.'
+        : null;
+  const isCheckingInvite = isLoading || isInvitePreviewLoading;
 
-  async function handleAccept() {
+  const handleAccept = useCallback(async () => {
     setError(null);
+
+    if (!session?.authenticated) {
+      setShowAuthChoices(true);
+      return;
+    }
+
+    if (isWrongAccount) {
+      try {
+        await logout().unwrap();
+      } catch {
+        // The local session still needs to move to the invited-email flow.
+      } finally {
+        dispatch(clearSession());
+        setShowAuthChoices(true);
+      }
+      return;
+    }
+
+    if (inviteUnavailableMessage) {
+      setError(inviteUnavailableMessage);
+      return;
+    }
 
     try {
       const response = await acceptInvite({ token }).unwrap();
       dispatch(setActiveProfileId(response.member.profileId));
+      if (session?.user) {
+        dispatch(
+          setSession({
+            ...session.user,
+            preferences: {
+              ...(session.user.preferences ?? {
+                mode: 'caregiver',
+                notificationSettings: {},
+                primaryConcern: null,
+                onboardingChecklistDismissed: false,
+              }),
+              onboardingCompleted: true,
+            },
+          }),
+        );
+      }
       dispatch(profilesApi.util.invalidateTags([{ type: 'Profiles', id: 'LIST' }]));
       toast.success(response.message ?? 'Invitation accepted.');
       router.replace(buildInternalUrl(authRoutes.dashboard, { profileId: response.member.profileId }));
@@ -43,20 +103,23 @@ export function AcceptInvitePageClient({ token }: Props) {
       setError(message);
       toast.error(message);
     }
-  }
+  }, [acceptInvite, dispatch, inviteUnavailableMessage, isWrongAccount, logout, router, session, token]);
 
-  async function handleSwitchAccount() {
-    try {
-      await logout().unwrap();
-    } catch {
-      // Continue to login even if the session has already expired.
-    } finally {
-      router.replace(loginHref);
-      router.refresh();
+  useEffect(() => {
+    if (!accepted || !session?.authenticated || !token || isCheckingInvite || invitePreview?.status !== 'ready' || isWrongAccount || isAccepting) {
+      return;
     }
-  }
 
-  const isWrongAccountError = error?.toLowerCase().includes('different email address');
+    void handleAccept();
+  }, [accepted, handleAccept, invitePreview?.status, isAccepting, isCheckingInvite, isWrongAccount, session?.authenticated, token]);
+
+  const displayedError =
+    error ??
+    invitePreviewMessage ??
+    inviteUnavailableMessage;
+  const needsAuthForInvite = showAuthChoices && (!session?.authenticated || isWrongAccount);
+  const canAcceptInvite = Boolean(token && session?.authenticated && invitePreview?.status === 'ready' && !isWrongAccount);
+  const canClearWrongSession = Boolean(token && session?.authenticated && invitePreview?.status === 'ready' && isWrongAccount);
 
   return (
     <main className="min-h-screen bg-[#F3EEE8] px-4 py-12 sm:px-6">
@@ -73,55 +136,63 @@ export function AcceptInvitePageClient({ token }: Props) {
 
         {!token ? (
           <p className="mt-5 text-sm text-[#7a3d32]">This invite link is missing a token. Please use the full link from your email.</p>
-        ) : isLoading ? (
+        ) : isCheckingInvite ? (
           <p className="mt-6 text-sm text-[#5C6D5F]">Checking your secure session...</p>
-        ) : !session?.authenticated ? (
+        ) : invitePreviewMessage || inviteUnavailableMessage ? (
+          <div className="mt-6 rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]" role="alert">
+            {invitePreviewMessage ?? inviteUnavailableMessage}
+          </div>
+        ) : needsAuthForInvite || !session?.authenticated ? (
           <div className="mt-6">
-            <p className="text-sm text-[#1A2E22]">Use the email address this invitation was sent to.</p>
-            <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
-              If you do not have a Welluna account yet, create one and this invitation will be waiting after email
-              verification.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Link
-                href={loginHref}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+            {needsAuthForInvite || showAuthChoices ? (
+              <>
+                <p className="text-sm text-[#1A2E22]">Use the email address this invitation was sent to.</p>
+                <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
+                  If you do not have a Welluna account yet, create one and verify your email. The invitation will be
+                  accepted automatically after verification.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link
+                    href={loginHref}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href={signupHref}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
+                  >
+                    Create account
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={handleAccept}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] sm:w-auto"
               >
-                Sign in
-              </Link>
-              <Link
-                href={signupHref}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
-              >
-                Create account
-              </Link>
-            </div>
+                Accept invitation
+              </button>
+            )}
           </div>
         ) : (
           <div className="mt-6 space-y-4">
-            {error ? (
+            {displayedError ? (
               <div className="rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]" role="alert">
-                <p>{error}</p>
-                {isWrongAccountError ? (
-                  <button
-                    type="button"
-                    onClick={handleSwitchAccount}
-                    disabled={logoutState.isLoading}
-                    className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60"
-                  >
-                    {logoutState.isLoading ? 'Signing out...' : 'Sign in with invited email'}
-                  </button>
-                ) : null}
+                <p>{displayedError}</p>
               </div>
             ) : null}
-            <button
-              type="button"
-              disabled={isAccepting}
-              onClick={handleAccept}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60 sm:w-auto"
-            >
-              {isAccepting ? 'Joining care circle...' : 'Accept invitation'}
-            </button>
+            {canAcceptInvite || canClearWrongSession ? (
+              <button
+                type="button"
+                disabled={isAccepting || logoutState.isLoading}
+                onClick={handleAccept}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60 sm:w-auto"
+              >
+                {isAccepting || logoutState.isLoading ? 'Please wait...' : 'Accept invitation'}
+              </button>
+            ) : null}
           </div>
         )}
       </div>

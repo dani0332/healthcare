@@ -38,3 +38,11 @@ export type AcceptCircleInviteResponse = {
   message: string;
   member: CircleMember;
 };
+
+export type CircleInvitePreview = {
+  email: string;
+  fullName: string;
+  role: CircleMemberRole;
+  status: 'ready' | 'expired' | 'used';
+  inviteExpiresAt: string | null;
+};
