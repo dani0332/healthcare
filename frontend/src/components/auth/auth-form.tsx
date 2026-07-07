@@ -158,9 +158,11 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
         return;
       }
 
-      toast.success(response.message ?? 'Login successful.');
       const landingPath = resolveAuthLandingPath(isAdminAccount, nextPath);
       const shouldAcceptInviteBeforeOnboarding = !isAdminAccount && landingPath.startsWith(authRoutes.acceptInvite);
+      if (!shouldAcceptInviteBeforeOnboarding) {
+        toast.success(response.message ?? 'Login successful.');
+      }
       if (!shouldAcceptInviteBeforeOnboarding && !isAdminAccount && !isOnboardingComplete(response.user)) {
         router.replace(resolveOnboardingResumePath(response.user));
         return;

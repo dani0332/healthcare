@@ -95,12 +95,14 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
         );
       }
       dispatch(profilesApi.util.invalidateTags([{ type: 'Profiles', id: 'LIST' }]));
+      toast.dismiss();
       toast.success(response.message ?? 'Invitation accepted.');
       router.replace(buildInternalUrl(authRoutes.dashboard, { profileId: response.member.profileId }));
       router.refresh();
     } catch (acceptError) {
       const message = getApiErrorMessage(acceptError, 'We could not accept this invitation.');
       setError(message);
+      toast.dismiss();
       toast.error(message);
     }
   }, [acceptInvite, dispatch, inviteUnavailableMessage, isWrongAccount, logout, router, session, token]);

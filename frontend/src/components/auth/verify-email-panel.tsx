@@ -62,10 +62,12 @@ export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: Veri
       const nextMessage = response.message ?? 'Email verified successfully. Taking you to your setup.';
       setStatus('success');
       setMessage(nextMessage);
-      toast.success(nextMessage);
 
       const destination = resolveAuthLandingPath(Boolean(response.user?.isAdmin), nextPath);
       const shouldAcceptInviteBeforeOnboarding = !response.user?.isAdmin && destination.startsWith(authRoutes.acceptInvite);
+      if (!shouldAcceptInviteBeforeOnboarding) {
+        toast.success(nextMessage);
+      }
       const redirectPath =
         shouldAcceptInviteBeforeOnboarding
           ? destination
