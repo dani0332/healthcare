@@ -1,38 +1,10 @@
 import { formatQrDate, calculateAge, hasAnyQrPreviewSection } from '@/lib/qr-card';
 import type { QrEmergencyCardRecord } from '@/types/qr';
 
-function trimTrailingSlash(value: string) {
-  return value.replace(/\/+$/, '');
-}
-
-function normalizeAbsoluteUrl(value: string | undefined) {
-  const trimmed = value?.trim();
-  if (!trimmed) {
-    return '';
-  }
-
-  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  try {
-    return trimTrailingSlash(new URL(candidate).toString());
-  } catch {
-    return '';
-  }
-}
-
-function resolveBackendApiBaseUrl(request: Request) {
-  const normalized = normalizeAbsoluteUrl(process.env.NEXT_PUBLIC_API_URL);
-  if (normalized) {
-    return normalized;
-  }
-
-  return new URL('/api/v1', request.url).toString().replace(/\/+$/, '');
-}
-
-function buildEmergencyApiUrl(request: Request, token: string) {
-  const apiBaseUrl = resolveBackendApiBaseUrl(request);
-  const url = new URL(apiBaseUrl);
-  url.pathname = `${url.pathname.replace(/\/$/, '')}/qr/emergency/${encodeURIComponent(token)}`;
-  return url;
+function buildEmergencyApiUrl(token: string) {
+  // Use the frontend proxy route instead of directly calling backend
+  // This ensures proper URL resolution in production
+  return `/api/v1/qr/emergency/${encodeURIComponent(token)}`;
 }
 
 function htmlEscape(value: string) {
@@ -222,11 +194,18 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
 export async function GET(request: Request, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
   let response: Response;
+  const apiUrl = buildEmergencyApiUrl(token);
 
   try {
-    response = await fetch(buildEmergencyApiUrl(request, token), { cache: 'no-store' });
-  } catch {
-    return new Response(notFoundHtml('This LunaTagâ„¢ is unavailable right now.'), {
+    response = await fetch(apiUrl, { cache: 'no-store' });
+  } catch (error) {
+    // Log detailed error information for debugging
+    console.error('Emergency QR card fetch failed:', {
+      token,
+      apiUrl,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return new Response(notFoundHtml('This LunaTag™ is unavailable right now.'), {
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
@@ -237,6 +216,11 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
   }
 
   if (!response.ok) {
+    console.warn('Emergency QR card API returned non-OK status:', {
+      token,
+      status: response.status,
+      statusText: response.statusText,
+    });
     return new Response(notFoundHtml(response.status === 404 ? 'LunaTag™ not found.' : 'This LunaTag™ is unavailable right now.'), {
       status: response.status === 404 ? 404 : 200,
       headers: {
@@ -250,7 +234,12 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
   let record: QrEmergencyCardRecord;
   try {
     record = (await response.json()) as QrEmergencyCardRecord;
-  } catch {
+  } catch (parseError) {
+    console.error('Failed to parse emergency QR card response:', {
+      token,
+      contentType: response.headers.get('content-type'),
+      error: parseError instanceof Error ? parseError.message : String(parseError),
+    });
     return new Response(notFoundHtml('This LunaTag™ is unavailable right now.'), {
       status: 200,
       headers: {
@@ -262,6 +251,13 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
   }
 
   if (!record || typeof record !== 'object' || !record.profile || !record.visibility || !record.emergency_preferences) {
+    console.warn('Emergency QR card response validation failed:', {
+      token,
+      hasRecord: !!record,
+      hasProfile: !!record?.profile,
+      hasVisibility: !!record?.visibility,
+      hasEmergencyPreferences: !!record?.emergency_preferences,
+    });
     return new Response(notFoundHtml('This LunaTag™ is unavailable right now.'), {
       status: 200,
       headers: {
