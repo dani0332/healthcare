@@ -87,10 +87,12 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
       const nextMessage = response.message ?? 'Login successful.';
       setStatus('success');
       setMessage(nextMessage);
-      toast.success(nextMessage);
 
       const destination = resolveAuthLandingPath(Boolean(response.user?.isAdmin), nextPath);
       const shouldAcceptInviteBeforeOnboarding = !response.user?.isAdmin && destination.startsWith(authRoutes.acceptInvite);
+      if (!shouldAcceptInviteBeforeOnboarding) {
+        toast.success(nextMessage);
+      }
       const nextDestination =
         shouldAcceptInviteBeforeOnboarding
           ? destination

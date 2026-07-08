@@ -62,11 +62,14 @@ export function VerifyLoginMfaPanel({ initialMessage, nextPath }: VerifyLoginMfa
       const nextMessage = response.message ?? (response.loginChallengeRequired ? 'MFA accepted. We sent a 6-digit code to your email.' : 'MFA accepted. Login successful.');
       setStatus('success');
       setMessage(nextMessage);
-      toast.success(nextMessage);
 
       const destination = response.loginChallengeRequired
         ? buildInternalUrl(authRoutes.userVerifyLogin, { returnTo: nextPath ?? undefined })
         : resolveAuthLandingPath(Boolean(response.user?.isAdmin), nextPath);
+      const shouldAcceptInviteBeforeOnboarding = !response.user?.isAdmin && destination.startsWith(authRoutes.acceptInvite);
+      if (!shouldAcceptInviteBeforeOnboarding) {
+        toast.success(nextMessage);
+      }
 
       if (response.loginChallengeRequired) {
         setFlashMessage(flashKeys.verifyLogin, nextMessage);

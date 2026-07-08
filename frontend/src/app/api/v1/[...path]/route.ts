@@ -39,7 +39,7 @@ function resolveBackendBaseUrl() {
   }
 
   throw new Error(
-    'Backend API URL is not configured. Set API_URL, BACKEND_URL, or NEXT_PUBLIC_API_URL to the backend /api/v1 base URL.',
+    'Backend API URL is not configured. Set NEXT_PUBLIC_API_URL to the backend /api/v1 base URL.',
   );
 }
 

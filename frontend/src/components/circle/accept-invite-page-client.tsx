@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { getApiErrorMessage } from '@/lib/api-client';
@@ -22,12 +22,14 @@ type Props = {
 export function AcceptInvitePageClient({ token, accepted = false }: Props) {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { data: session, isLoading } = useMeQuery();
+  const { data: session, isFetching, isLoading } = useMeQuery(undefined, { refetchOnMountOrArgChange: true });
+  const acceptStartedRef = useRef(false);
+  const [hasAcceptedInvite, setHasAcceptedInvite] = useState(false);
   const {
     data: invitePreview,
     error: invitePreviewError,
     isLoading: isInvitePreviewLoading,
-  } = useGetCircleInvitePreviewQuery(token, { skip: !token });
+  } = useGetCircleInvitePreviewQuery(token, { skip: !token || hasAcceptedInvite });
   const [acceptInvite, { isLoading: isAccepting }] = useAcceptCircleInviteMutation();
   const [logout, logoutState] = useLogoutMutation();
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
       : invitePreview?.status === 'used'
         ? 'This invite link has already been used.'
         : null;
-  const isCheckingInvite = isLoading || isInvitePreviewLoading;
+  const isCheckingInvite = isLoading || isFetching || isInvitePreviewLoading;
 
   const handleAccept = useCallback(async () => {
     setError(null);
@@ -75,8 +77,15 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
       return;
     }
 
+    if (acceptStartedRef.current || hasAcceptedInvite) {
+      return;
+    }
+
+    acceptStartedRef.current = true;
+
     try {
       const response = await acceptInvite({ token }).unwrap();
+      setHasAcceptedInvite(true);
       dispatch(setActiveProfileId(response.member.profileId));
       if (session?.user) {
         dispatch(
@@ -95,28 +104,43 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
         );
       }
       dispatch(profilesApi.util.invalidateTags([{ type: 'Profiles', id: 'LIST' }]));
+      toast.dismiss();
       toast.success(response.message ?? 'Invitation accepted.');
       router.replace(buildInternalUrl(authRoutes.dashboard, { profileId: response.member.profileId }));
       router.refresh();
     } catch (acceptError) {
+      acceptStartedRef.current = false;
       const message = getApiErrorMessage(acceptError, 'We could not accept this invitation.');
       setError(message);
+      toast.dismiss();
       toast.error(message);
     }
-  }, [acceptInvite, dispatch, inviteUnavailableMessage, isWrongAccount, logout, router, session, token]);
+  }, [acceptInvite, dispatch, hasAcceptedInvite, inviteUnavailableMessage, isWrongAccount, logout, router, session, token]);
 
   useEffect(() => {
-    if (!accepted || !session?.authenticated || !token || isCheckingInvite || invitePreview?.status !== 'ready' || isWrongAccount || isAccepting) {
+    if (
+      !accepted ||
+      !session?.authenticated ||
+      !token ||
+      isCheckingInvite ||
+      invitePreview?.status !== 'ready' ||
+      isWrongAccount ||
+      isAccepting ||
+      hasAcceptedInvite ||
+      acceptStartedRef.current
+    ) {
       return;
     }
 
     void handleAccept();
-  }, [accepted, handleAccept, invitePreview?.status, isAccepting, isCheckingInvite, isWrongAccount, session?.authenticated, token]);
+  }, [accepted, handleAccept, hasAcceptedInvite, invitePreview?.status, isAccepting, isCheckingInvite, isWrongAccount, session?.authenticated, token]);
 
   const displayedError =
-    error ??
-    invitePreviewMessage ??
-    inviteUnavailableMessage;
+    hasAcceptedInvite
+      ? null
+      : error ??
+        invitePreviewMessage ??
+        inviteUnavailableMessage;
   const needsAuthForInvite = showAuthChoices && (!session?.authenticated || isWrongAccount);
   const canAcceptInvite = Boolean(token && session?.authenticated && invitePreview?.status === 'ready' && !isWrongAccount);
   const canClearWrongSession = Boolean(token && session?.authenticated && invitePreview?.status === 'ready' && isWrongAccount);
@@ -136,6 +160,8 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
 
         {!token ? (
           <p className="mt-5 text-sm text-[#7a3d32]">This invite link is missing a token. Please use the full link from your email.</p>
+        ) : hasAcceptedInvite ? (
+          <p className="mt-6 text-sm text-[#5C6D5F]">Invitation accepted. Taking you to your dashboard...</p>
         ) : isCheckingInvite ? (
           <p className="mt-6 text-sm text-[#5C6D5F]">Checking your secure session...</p>
         ) : invitePreviewMessage || inviteUnavailableMessage ? (

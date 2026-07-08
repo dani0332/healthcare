@@ -1,6 +1,40 @@
 import { formatQrDate, calculateAge, hasAnyQrPreviewSection } from '@/lib/qr-card';
 import type { QrEmergencyCardRecord } from '@/types/qr';
 
+function trimTrailingSlash(value: string) {
+  return value.replace(/\/+$/, '');
+}
+
+function normalizeAbsoluteUrl(value: string | undefined) {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return '';
+  }
+
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    return trimTrailingSlash(new URL(candidate).toString());
+  } catch {
+    return '';
+  }
+}
+
+function resolveBackendApiBaseUrl(request: Request) {
+  const normalized = normalizeAbsoluteUrl(process.env.NEXT_PUBLIC_API_URL);
+  if (normalized) {
+    return normalized;
+  }
+
+  return new URL('/api/v1', request.url).toString().replace(/\/+$/, '');
+}
+
+function buildEmergencyApiUrl(request: Request, token: string) {
+  const apiBaseUrl = resolveBackendApiBaseUrl(request);
+  const url = new URL(apiBaseUrl);
+  url.pathname = `${url.pathname.replace(/\/$/, '')}/qr/emergency/${encodeURIComponent(token)}`;
+  return url;
+}
+
 function htmlEscape(value: string) {
   return value
     .replaceAll('&', '&amp;')
@@ -187,12 +221,24 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
 
 export async function GET(request: Request, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
-  const apiUrl = new URL(`/api/v1/qr/emergency/${encodeURIComponent(token)}`, request.url);
-  const response = await fetch(apiUrl, { cache: 'no-store' });
+  let response: Response;
+
+  try {
+    response = await fetch(buildEmergencyApiUrl(request, token), { cache: 'no-store' });
+  } catch {
+    return new Response(notFoundHtml('This LunaTagâ„¢ is unavailable right now.'), {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, private',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+    });
+  }
 
   if (!response.ok) {
     return new Response(notFoundHtml(response.status === 404 ? 'LunaTag™ not found.' : 'This LunaTag™ is unavailable right now.'), {
-      status: response.status,
+      status: response.status === 404 ? 404 : 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store, private',
@@ -201,10 +247,12 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     });
   }
 
-  const record = (await response.json()) as QrEmergencyCardRecord;
-  if (!hasAnyQrPreviewSection(record)) {
-    return new Response(notFoundHtml('No information available.'), {
-      status: 404,
+  let record: QrEmergencyCardRecord;
+  try {
+    record = (await response.json()) as QrEmergencyCardRecord;
+  } catch {
+    return new Response(notFoundHtml('This LunaTag™ is unavailable right now.'), {
+      status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store, private',
@@ -213,11 +261,55 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
     });
   }
 
-  return new Response(buildEmergencyHtml(record), {
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store, private',
-      'X-Robots-Tag': 'noindex, nofollow',
-    },
-  });
+  if (!record || typeof record !== 'object' || !record.profile || !record.visibility || !record.emergency_preferences) {
+    return new Response(notFoundHtml('This LunaTag™ is unavailable right now.'), {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, private',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+    });
+  }
+
+  try {
+    if (!hasAnyQrPreviewSection(record)) {
+      return new Response(notFoundHtml('No information available.'), {
+        status: 404,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store, private',
+          'X-Robots-Tag': 'noindex, nofollow',
+        },
+      });
+    }
+  } catch {
+    return new Response(notFoundHtml('This LunaTag™ is unavailable right now.'), {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, private',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+    });
+  }
+
+  try {
+    return new Response(buildEmergencyHtml(record), {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, private',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+    });
+  } catch {
+    return new Response(notFoundHtml('This LunaTag™ is unavailable right now.'), {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, private',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+    });
+  }
 }
