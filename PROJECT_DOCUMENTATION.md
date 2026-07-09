@@ -12,25 +12,25 @@ Welluna is built using a modern **decoupled client-server architecture**:
 
 ```mermaid
 graph TD
-    subgraph Frontend Client (Next.js)
-        UI[User Interface & Pages]
-        Store[Redux Toolkit State]
-        WS_Client[Socket.io-client]
+    subgraph FE ["Frontend Client (Next.js)"]
+        UI["User Interface and Pages"]
+        Store["Redux Toolkit State"]
+        WS_Client["Socket.io-client"]
     end
 
-    subgraph Backend Server (NestJS)
-        AuthGuard[JWT Passport Auth]
-        Controller[REST Controller Layer]
-        WS_Gateway[Socket.io WebSocket Gateway]
-        Service[Service Layer]
-        TypeORM[TypeORM ORM]
+    subgraph BE ["Backend Server (NestJS)"]
+        AuthGuard["JWT Passport Auth"]
+        Controller["REST Controller Layer"]
+        WS_Gateway["Socket.io WebSocket Gateway"]
+        Service["Service Layer"]
+        ORM["TypeORM ORM"]
     end
 
-    subgraph Infrastructure
-        DB[(AWS RDS PostgreSQL)]
-        S3[(AWS S3 / MinIO Storage)]
-        ClaudeAPI[Anthropic Claude API]
-        SendGrid[SendGrid SMTP Service]
+    subgraph Infra ["Infrastructure"]
+        DB[("AWS RDS PostgreSQL")]
+        S3[("AWS S3 / MinIO Storage")]
+        ClaudeAPI["Anthropic Claude API"]
+        SendGrid["SendGrid SMTP Service"]
     end
 
     UI -->|HTTP REST Requests| AuthGuard
@@ -38,11 +38,11 @@ graph TD
     WS_Client -->|WebSockets Port 4000| WS_Gateway
     Controller --> Service
     WS_Gateway --> Service
-    Service --> TypeORM
-    TypeORM --> DB
+    Service --> ORM
+    ORM --> DB
     Service -->|S3 Upload/Presigned URL| S3
-    Service -->|AI Context & Chats| ClaudeAPI
-    Service -->|Notifications & Reminders| SendGrid
+    Service -->|AI Context and Chats| ClaudeAPI
+    Service -->|Notifications and Reminders| SendGrid
 ```
 
 ### Purpose of Each Major Component
@@ -85,25 +85,25 @@ The database consists of 26 core tables managed by TypeORM entities. They are de
 
 ```mermaid
 erDiagram
-    users ||--o| user_preferences : "1:1 has"
-    users ||--o| user_guide_progress : "1:1 has"
-    users ||--o{ terms_acceptances : "1:N accepts"
-    users ||--o{ user_security_tokens : "1:N has tokens"
-    users ||--o| subscriptions : "1:1 owns"
-    users ||--o{ care_profiles : "1:N owns"
-    
-    care_profiles ||--o{ care_circle_members : "1:N coordinates"
-    care_profiles ||--o{ medications : "1:N tracked"
-    care_profiles ||--o{ vitals : "1:N logged"
-    care_profiles ||--o{ appointments : "1:N scheduled"
-    care_profiles ||--o{ documents : "1:N stores"
-    care_profiles ||--o{ notes : "1:N has feeds"
-    care_profiles ||--o{ daily_checkins : "1:N submits"
-    care_profiles ||--o{ symptom_journal : "1:N logs symptoms"
-    care_profiles ||--o{ bills : "1:N records"
-    care_profiles ||--o{ contacts : "1:N holds"
-    care_profiles ||--o{ todos : "1:N registers"
-    care_profiles ||--o{ preventive_care : "1:N seeds"
+    users ||--o| user_preferences : has
+    users ||--o| user_guide_progress : has
+    users ||--o{ terms_acceptances : accepts
+    users ||--o{ user_security_tokens : has
+    users ||--o| subscriptions : owns
+    users ||--o{ care_profiles : owns
+
+    care_profiles ||--o{ care_circle_members : coordinates
+    care_profiles ||--o{ medications : tracked
+    care_profiles ||--o{ vitals : logged
+    care_profiles ||--o{ appointments : scheduled
+    care_profiles ||--o{ documents : stores
+    care_profiles ||--o{ notes : feeds
+    care_profiles ||--o{ daily_checkins : submits
+    care_profiles ||--o{ symptom_journal : logs
+    care_profiles ||--o{ bills : records
+    care_profiles ||--o{ contacts : holds
+    care_profiles ||--o{ todos : registers
+    care_profiles ||--o{ preventive_care : seeds
 ```
 
 ### Table Descriptions & Relationships
@@ -162,22 +162,22 @@ sequenceDiagram
     participant FE as Next.js Client
     participant Auth as NestJS Auth Module
     participant DB as PostgreSQL DB
-    
-    User->>FE: Enters credentials & Submits
+
+    User->>FE: Enters credentials and Submits
     FE->>Auth: POST /api/v1/auth/login
-    Auth->>DB: Check password hash (bcrypt)
+    Auth->>DB: Check password hash bcrypt
     alt Password Invalid
         Auth-->>FE: HTTP 401 Unauthorized
     else Password Valid
         alt MFA Enabled
-            Auth-->>FE: Return login_challenge token (needs MFA code)
-            User->>FE: Enters TOTP (Google Authenticator)
+            Auth-->>FE: Return login_challenge token
+            User->>FE: Enters TOTP code
             FE->>Auth: POST /api/v1/auth/verify-login-mfa
-            Auth->>Auth: Validate code (speakeasy)
+            Auth->>Auth: Validate code via speakeasy
         else MFA Disabled
             Auth->>Auth: Issue RS256 JWT tokens
         end
-        Auth-->>FE: Set HTTP-Only access & refresh cookies
+        Auth-->>FE: Set HTTP-Only access and refresh cookies
     end
 ```
 
