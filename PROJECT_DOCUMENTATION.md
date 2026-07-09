@@ -384,48 +384,424 @@ node backend/test-websocket-structure.js
 
 ## 9. Deployment
 
-WellunaCare uses a two-stage CI/CD process:
+WellunaCare uses a two-stage deployment model:
 
 ```mermaid
 graph LR
     Code[Git Repo] --> Build[Build Stage]
     Build --> Test[Test Suites]
     Test --> DeployFE[Frontend: Vercel]
-    Test --> DeployBE[Backend: AWS ECS]
+    Test --> DeployBE[Backend: AWS ECR and ECS]
     DeployBE --> Migrate[Run DB Migrations]
 ```
 
-### Build Phase Commands
-To bundle code for production, build pipelines execute the following tasks:
+---
 
-**Backend Build Commands**:
-```bash
-# Clean distribution folder and build output
-npm run build
+### Docker Requirements
 
-# Run migration check
-npm run db:migrate
+Both the frontend and backend ship as **multi-stage Docker images** using a lightweight `node:20-alpine` base. Docker must be installed and running on your deployment machine before proceeding.
+
+#### Minimum Requirements
+| Requirement | Version |
+|---|---|
+| Docker Desktop / Docker Engine | 24.x or newer |
+| Docker Buildx | Included with Docker 24+ |
+| AWS CLI | v2.x |
+| PowerShell | 7.x (pwsh) or Windows PowerShell 5.1 |
+
+#### Backend Dockerfile Summary
+- **Stage 1 (deps)**: Installs `node_modules` using `npm ci` on host CPU.
+- **Stage 2 (builder)**: Copies sources and runs `npm run build` to produce `/dist`.
+- **Stage 3 (runner)**: Slim production image — only `dist/`, `node_modules/`, and `package.json` are copied. Runs as a non-root `nestjs` system user on **port 4000**.
+
+#### Frontend Dockerfile Summary
+- **Stage 1 (deps)**: Installs dependencies via `npm ci`.
+- **Stage 2 (builder)**: Builds Next.js in `standalone` output mode (`next.config.mjs` sets `output: 'standalone'`).
+- **Stage 3 (runner)**: Copies only `.next/standalone`, `.next/static`, and `/public`. Runs as non-root `nextjs` user on **port 3000**.
+
+---
+
+### 9.1 Build Docker Images Locally
+
+Run these commands from your project root in PowerShell before pushing to AWS ECR.
+
+#### Backend Image
+```powershell
+# Navigate to backend folder
+Set-Location -Path ".\backend"
+
+# Build the backend Docker image
+docker build `
+  --platform linux/amd64 `
+  -t wellunacare-backend:latest `
+  .
+
+# Verify the image was created
+docker images wellunacare-backend
 ```
 
-**Frontend Build Commands**:
-```bash
-# Clean build artifacts
-npm run prebuild
+#### Frontend Image
+```powershell
+# Navigate to frontend folder
+Set-Location -Path "..\frontend"
 
-# Compile Next.js bundle
-npm run build
+# Build the frontend Docker image (standalone mode)
+docker build `
+  --platform linux/amd64 `
+  -t wellunacare-frontend:latest `
+  .
 
-# Copy server assets to standalone environment
-npm run postbuild
+# Verify the image was created
+docker images wellunacare-frontend
 ```
 
-### Release & Production Execution
-- **Frontend Release**: Next.js is deployed in **standalone mode** to **Vercel**. Standalone builds compile dependencies into `.next/standalone/server.js` to minimize cold starts.
-- **Backend Release**: The NestJS output inside `dist/` is bundled into a Docker container and deployed to **AWS ECS** instances behind an Application Load Balancer.
+#### Test Locally Before Pushing
+```powershell
+# Run backend container for smoke test
+docker run --rm -d `
+  -p 4000:4000 `
+  --name welluna-backend-test `
+  --env-file .\backend\.env `
+  wellunacare-backend:latest
+
+# Run frontend container for smoke test
+docker run --rm -d `
+  -p 3000:3000 `
+  --name welluna-frontend-test `
+  -e NEXT_PUBLIC_API_URL=http://localhost:4000 `
+  -e NEXT_PUBLIC_APP_URL=http://localhost:3000 `
+  wellunacare-frontend:latest
+
+# Check containers are healthy
+docker ps
+
+# Stop test containers
+docker stop welluna-backend-test welluna-frontend-test
+```
+
+---
+
+### 9.2 AWS ECR — Push Images to Container Registry
+
+AWS Elastic Container Registry (ECR) hosts the production Docker images. Run these PowerShell commands to create repositories and push images.
+
+#### Prerequisites
+```powershell
+# Confirm AWS CLI is installed
+aws --version
+
+# Configure your AWS credentials (only needed once)
+aws configure
+# Enter: AWS Access Key ID, Secret Access Key, Region (e.g. us-east-1), Output format (json)
+```
+
+#### Create ECR Repositories (One-Time Setup)
+```powershell
+# Set your AWS account and region variables
+$AWS_ACCOUNT_ID = "123456789012"   # Replace with your AWS Account ID
+$AWS_REGION     = "us-east-1"      # Replace with your preferred region
+
+# Create backend repository
+aws ecr create-repository `
+  --repository-name wellunacare-backend `
+  --region $AWS_REGION `
+  --image-scanning-configuration scanOnPush=true
+
+# Create frontend repository
+aws ecr create-repository `
+  --repository-name wellunacare-frontend `
+  --region $AWS_REGION `
+  --image-scanning-configuration scanOnPush=true
+```
+
+#### Authenticate Docker to ECR and Push Images
+```powershell
+$AWS_ACCOUNT_ID = "123456789012"   # Replace with your AWS Account ID
+$AWS_REGION     = "us-east-1"
+$ECR_URI        = "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
+
+# Authenticate Docker to ECR
+aws ecr get-login-password --region $AWS_REGION |
+  docker login --username AWS --password-stdin $ECR_URI
+
+# --- BACKEND ---
+# Tag the backend image for ECR
+docker tag wellunacare-backend:latest "$ECR_URI/wellunacare-backend:latest"
+
+# Push backend image to ECR
+docker push "$ECR_URI/wellunacare-backend:latest"
+
+# --- FRONTEND ---
+# Tag the frontend image for ECR
+docker tag wellunacare-frontend:latest "$ECR_URI/wellunacare-frontend:latest"
+
+# Push frontend image to ECR
+docker push "$ECR_URI/wellunacare-frontend:latest"
+
+# Verify images are visible in ECR
+aws ecr list-images --repository-name wellunacare-backend --region $AWS_REGION
+aws ecr list-images --repository-name wellunacare-frontend --region $AWS_REGION
+```
+
+---
+
+### 9.3 AWS ECS — Deploy Backend
+
+The backend NestJS server runs as an ECS Fargate service behind an Application Load Balancer.
+
+#### Step 1 — Create ECS Cluster (One-Time Setup)
+```powershell
+$CLUSTER_NAME = "wellunacare-cluster"
+$AWS_REGION   = "us-east-1"
+
+aws ecs create-cluster `
+  --cluster-name $CLUSTER_NAME `
+  --capacity-providers FARGATE `
+  --region $AWS_REGION
+```
+
+#### Step 2 — Create Backend Task Definition
+Save this as `backend-task-definition.json` in your project root, replacing placeholder values:
+```json
+{
+  "family": "wellunacare-backend",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "wellunacare-backend",
+      "image": "ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/wellunacare-backend:latest",
+      "portMappings": [{ "containerPort": 4000, "protocol": "tcp" }],
+      "environment": [
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "PORT", "value": "4000" }
+      ],
+      "secrets": [
+        { "name": "DATABASE_URL", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/welluna/DATABASE_URL" },
+        { "name": "JWT_PRIVATE_KEY", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/welluna/JWT_PRIVATE_KEY" },
+        { "name": "JWT_PUBLIC_KEY", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/welluna/JWT_PUBLIC_KEY" },
+        { "name": "S3_ACCESS_KEY_ID", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/welluna/S3_ACCESS_KEY_ID" },
+        { "name": "S3_SECRET_ACCESS_KEY", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/welluna/S3_SECRET_ACCESS_KEY" },
+        { "name": "SENDGRID_API_KEY", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/welluna/SENDGRID_API_KEY" },
+        { "name": "ANTHROPIC_API_KEY", "valueFrom": "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/welluna/ANTHROPIC_API_KEY" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/wellunacare-backend",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "wget -qO- http://localhost:4000/health || exit 1"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3
+      }
+    }
+  ]
+}
+```
+
+```powershell
+# Register the task definition
+aws ecs register-task-definition `
+  --cli-input-json file://backend-task-definition.json `
+  --region $AWS_REGION
+```
+
+#### Step 3 — Store Secrets in AWS SSM Parameter Store
+```powershell
+$AWS_REGION = "us-east-1"
+
+# Store each secret value securely (replace values before running)
+aws ssm put-parameter --name "/welluna/DATABASE_URL"        --type SecureString --value "postgresql://USER:PASS@HOST:5432/DB" --region $AWS_REGION
+aws ssm put-parameter --name "/welluna/JWT_PRIVATE_KEY"     --type SecureString --value "YOUR_BASE64_PRIVATE_KEY"            --region $AWS_REGION
+aws ssm put-parameter --name "/welluna/JWT_PUBLIC_KEY"      --type SecureString --value "YOUR_BASE64_PUBLIC_KEY"             --region $AWS_REGION
+aws ssm put-parameter --name "/welluna/S3_ACCESS_KEY_ID"    --type SecureString --value "YOUR_S3_KEY_ID"                     --region $AWS_REGION
+aws ssm put-parameter --name "/welluna/S3_SECRET_ACCESS_KEY"--type SecureString --value "YOUR_S3_SECRET"                     --region $AWS_REGION
+aws ssm put-parameter --name "/welluna/SENDGRID_API_KEY"    --type SecureString --value "SG.YOUR_SENDGRID_KEY"               --region $AWS_REGION
+aws ssm put-parameter --name "/welluna/ANTHROPIC_API_KEY"   --type SecureString --value "YOUR_ANTHROPIC_KEY"                 --region $AWS_REGION
+```
+
+#### Step 4 — Create ECS Fargate Service
+```powershell
+$CLUSTER_NAME  = "wellunacare-cluster"
+$SERVICE_NAME  = "wellunacare-backend-svc"
+$SUBNET_ID     = "subnet-xxxxxxxx"   # Replace with your VPC subnet ID
+$SG_ID         = "sg-xxxxxxxx"      # Replace with your security group ID
+$TG_ARN        = "arn:aws:elasticloadbalancing:us-east-1:ACCOUNT_ID:targetgroup/welluna-backend/xxxx"
+$AWS_REGION    = "us-east-1"
+
+aws ecs create-service `
+  --cluster $CLUSTER_NAME `
+  --service-name $SERVICE_NAME `
+  --task-definition wellunacare-backend `
+  --desired-count 2 `
+  --launch-type FARGATE `
+  --platform-version LATEST `
+  --network-configuration "awsvpcConfiguration={subnets=[$SUBNET_ID],securityGroups=[$SG_ID],assignPublicIp=ENABLED}" `
+  --load-balancers "targetGroupArn=$TG_ARN,containerName=wellunacare-backend,containerPort=4000" `
+  --health-check-grace-period-seconds 60 `
+  --region $AWS_REGION
+```
+
+#### Step 5 — Force Re-deploy After New Image Push
+```powershell
+# Run this every time a new backend image is pushed to ECR
+aws ecs update-service `
+  --cluster wellunacare-cluster `
+  --service wellunacare-backend-svc `
+  --force-new-deployment `
+  --region us-east-1
+
+# Monitor rollout status
+aws ecs wait services-stable `
+  --cluster wellunacare-cluster `
+  --services wellunacare-backend-svc `
+  --region us-east-1
+
+Write-Host "Backend deployment complete."
+```
+
+#### Step 6 — Run Database Migrations After Deploy
+```powershell
+# SSH into a running task or use ECS Exec to trigger migrations
+aws ecs execute-command `
+  --cluster wellunacare-cluster `
+  --task TASK_ARN `
+  --container wellunacare-backend `
+  --interactive `
+  --command "node dist/src/main.js --migrate-only"
+
+# OR run migrations via the npm script inside a one-off ECS task:
+# node scripts/run-aws-migrations.js (requires dist to be built first)
+```
+
+---
+
+### 9.4 AWS Vercel — Deploy Frontend
+
+The Next.js frontend is deployed to **Vercel** using the Vercel CLI from PowerShell.
+
+#### Install Vercel CLI
+```powershell
+# Install Vercel CLI globally
+npm install -g vercel
+
+# Authenticate with your Vercel account
+vercel login
+```
+
+#### Link Project and Configure Environment Variables
+```powershell
+Set-Location -Path ".\frontend"
+
+# Link the project to Vercel (first time only)
+vercel link
+
+# Set production environment variables on Vercel
+vercel env add NEXT_PUBLIC_API_URL production
+# When prompted, enter: https://api.getwelluna.com (your backend URL)
+
+vercel env add NEXT_PUBLIC_APP_URL production
+# When prompted, enter: https://app.getwelluna.com
+
+vercel env add NEXT_PUBLIC_TURNSTILE_SITE_KEY production
+# When prompted, enter your Cloudflare Turnstile site key
+```
+
+#### Deploy to Production
+```powershell
+Set-Location -Path ".\frontend"
+
+# Deploy to Vercel production
+vercel --prod
+
+# View deployment status and URL
+vercel ls
+```
+
+#### Promote a Specific Build to Production (Rollback)
+```powershell
+# List all recent deployments
+vercel ls
+
+# Promote a previous deployment URL back to production alias
+vercel alias set DEPLOYMENT_URL app.getwelluna.com
+```
+
+---
+
+### 9.5 Full End-to-End Release Script (PowerShell)
+
+Use this consolidated script for a complete backend release cycle:
+
+```powershell
+# ============================================================
+# WellunaCare Full Release Script
+# Run from the workspace root directory
+# ============================================================
+
+$AWS_ACCOUNT_ID = "123456789012"   # Replace with your AWS Account ID
+$AWS_REGION     = "us-east-1"
+$ECR_URI        = "$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
+$CLUSTER        = "wellunacare-cluster"
+$SERVICE        = "wellunacare-backend-svc"
+
+Write-Host "==> Step 1: Authenticate Docker to ECR..."
+aws ecr get-login-password --region $AWS_REGION |
+  docker login --username AWS --password-stdin $ECR_URI
+
+Write-Host "==> Step 2: Build Backend Docker image..."
+Set-Location -Path ".\backend"
+docker build --platform linux/amd64 -t wellunacare-backend:latest .
+
+Write-Host "==> Step 3: Tag and Push Backend to ECR..."
+docker tag wellunacare-backend:latest "$ECR_URI/wellunacare-backend:latest"
+docker push "$ECR_URI/wellunacare-backend:latest"
+
+Write-Host "==> Step 4: Force ECS re-deployment..."
+aws ecs update-service `
+  --cluster $CLUSTER `
+  --service $SERVICE `
+  --force-new-deployment `
+  --region $AWS_REGION
+
+Write-Host "==> Step 5: Wait for ECS service to stabilize..."
+aws ecs wait services-stable `
+  --cluster $CLUSTER `
+  --services $SERVICE `
+  --region $AWS_REGION
+
+Write-Host "==> Step 6: Deploy Frontend to Vercel..."
+Set-Location -Path "..\frontend"
+vercel --prod
+
+Write-Host "==> Release complete!"
+```
 
 ### Rollback Process
-1. Redirections are managed via Vercel deployments (reverting the deployment alias to the previous stable build hash).
-2. Database rollbacks are resolved via TypeORM down migrations, although design practices favor additive migrations to prevent data loss.
+1. **Frontend**: Revert by promoting the previous stable deployment URL:
+   ```powershell
+   vercel alias set PREVIOUS_DEPLOYMENT_URL app.getwelluna.com
+   ```
+2. **Backend**: Force-deploy the previous ECR image tag:
+   ```powershell
+   # Tag a previous stable image as "rollback"
+   docker tag "$ECR_URI/wellunacare-backend:v1.2.3" "$ECR_URI/wellunacare-backend:latest"
+   docker push "$ECR_URI/wellunacare-backend:latest"
+   aws ecs update-service --cluster wellunacare-cluster --service wellunacare-backend-svc --force-new-deployment --region us-east-1
+   ```
+3. **Database**: TypeORM down migrations are available but should be used carefully:
+   ```powershell
+   node backend/scripts/run-aws-migrations.js --revert
+   ```
+
 
 ---
 
