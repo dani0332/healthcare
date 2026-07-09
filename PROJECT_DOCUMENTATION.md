@@ -14,7 +14,6 @@ Welluna is built using a modern **decoupled client-server architecture**:
 graph TD
     subgraph FE ["Frontend Client (Next.js)"]
         UI["User Interface and Pages"]
-        Store["Redux Toolkit State"]
         WS_Client["Socket.io-client"]
     end
 
@@ -41,7 +40,7 @@ graph TD
     Service --> ORM
     ORM --> DB
     Service -->|S3 Upload/Presigned URL| S3
-    Service -->|AI Context and Chats| ClaudeAPI
+    Service -->|Excluded-AI Context and Chats| ClaudeAPI
     Service -->|Notifications and Reminders| SendGrid
 ```
 
@@ -388,10 +387,10 @@ WellunaCare uses a two-stage deployment model:
 
 ```mermaid
 graph LR
-    Code[Git Repo] --> Build[Build Stage]
-    Build --> Test[Test Suites]
-    Test --> DeployFE[Frontend: Vercel]
-    Test --> DeployBE[Backend: AWS ECR and ECS]
+    Code[Git Repo] --> Build[Docker Build Stage]
+    Build --> Test[Push Frontend & Backend Docker Images to ECR]
+    Push --> DeployFE[AWS Frontend & Backend Services To ECS]
+    Deploy --> DeployBE[Frontend & Backend Service To AWS Cluster]
     DeployBE --> Migrate[Run DB Migrations]
 ```
 
