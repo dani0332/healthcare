@@ -6,13 +6,13 @@ export default function TermsPage() {
     <main className="min-h-screen bg-[#F3EEE8] px-4 py-12 sm:px-6">
       <TermsScrollReporter />
       <div className="mx-auto max-w-2xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#7BAE8A]">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#3B6B4E]">
           Welluna
         </p>
         <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">
           Terms of Service
         </h1>
-        <p className="mt-2 text-sm text-[#8A9A8D]">
+        <p className="mt-2 text-sm text-[#5C6D5F]">
           Effective Date: {TERMS_EFFECTIVE_DATE}
           <br />
           Last Updated: {TERMS_LAST_UPDATED}

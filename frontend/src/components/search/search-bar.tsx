@@ -22,7 +22,7 @@ export function SearchBar() {
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search..."
         maxLength={100}
-        className="w-full rounded-full border border-[#E8E0D8] bg-white px-4 py-2 pr-10 text-sm text-[#1A2E22] placeholder:text-[#5C6D5F] focus:border-[#7BAE8A] focus:outline-none focus:ring-2 focus:ring-[#7BAE8A]/20"
+        className="w-full rounded-full border border-[#E8E0D8] bg-white px-4 py-2 pr-10 text-sm text-[#1A2E22] placeholder:text-[#5C6D5F] focus:border-[#3B6B4E] focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/20"
       />
       <button
         type="submit"
@@ -73,7 +73,7 @@ export function HeaderSearchToggle() {
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#4A7A5C] transition hover:border-[#7BAE8A]/60 hover:bg-[#EBF4EE]"
+        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#315C42] transition hover:border-[#3B6B4E]/60 hover:bg-[#EBF4EE]"
         aria-label={open ? 'Close search' : 'Open search'}
         title="Search"
       >

@@ -84,7 +84,7 @@ export function ResetPasswordForm({ token, initialMessage }: ResetPasswordFormPr
         <button
           type="submit"
           disabled={isLoading || formState.isSubmitting || !token}
-          className="mt-1 h-12 w-full rounded-full bg-[#7BAE8A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#6a9d79] disabled:cursor-wait disabled:opacity-75"
+          className="mt-1 h-12 w-full rounded-full bg-[#3B6B4E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
         >
           {isLoading || formState.isSubmitting ? 'Updating...' : 'Update password'}
         </button>

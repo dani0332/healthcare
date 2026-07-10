@@ -120,7 +120,7 @@ export function VerifyLoginMfaPanel({ initialMessage, nextPath }: VerifyLoginMfa
         <button
           type="submit"
           disabled={isLoading || formState.isSubmitting}
-          className="mt-1 h-12 w-full rounded-full bg-[#7BAE8A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#6a9d79] disabled:cursor-wait disabled:opacity-75"
+          className="mt-1 h-12 w-full rounded-full bg-[#3B6B4E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
         >
           {isLoading || formState.isSubmitting ? 'Verifying...' : isAdminReturn ? 'Continue to admin' : 'Continue to email verification'}
         </button>
@@ -129,7 +129,7 @@ export function VerifyLoginMfaPanel({ initialMessage, nextPath }: VerifyLoginMfa
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
         <Link
           href={isAdminReturn ? authRoutes.adminLogin : authRoutes.userLogin}
-          className="inline-flex h-12 items-center justify-center rounded-full bg-[#7BAE8A] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#6a9d79]"
+          className="inline-flex h-12 items-center justify-center rounded-full bg-[#3B6B4E] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#315C42]"
         >
           Back to login
         </Link>

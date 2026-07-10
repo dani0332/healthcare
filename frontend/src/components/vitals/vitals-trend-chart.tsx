@@ -155,7 +155,7 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
   if (!trend || trend.points.length < 2) {
     return (
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Trend chart</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Trend chart</p>
         <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
           {getVitalTypeLabel(type)} trend
         </h2>
@@ -191,7 +191,7 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
   if (data.length < 2) {
     return (
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Trend chart</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Trend chart</p>
         <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
           {getVitalTypeLabel(type)} trend
         </h2>
@@ -212,7 +212,7 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
     <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Trend chart</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Trend chart</p>
           <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
             {getVitalTypeLabel(type)} trend
           </h2>
@@ -239,7 +239,7 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
             />
             <YAxis domain={[yMin, yMax]} stroke="#8b7d6d" tickLine={false} axisLine={false} />
             {chartConfig.bandLow != null && chartConfig.bandHigh != null ? (
-              <ReferenceArea y1={chartConfig.bandLow} y2={chartConfig.bandHigh} fill="#7BAE8A" fillOpacity={0.11} strokeOpacity={0} />
+              <ReferenceArea y1={chartConfig.bandLow} y2={chartConfig.bandHigh} fill="#3B6B4E" fillOpacity={0.11} strokeOpacity={0} />
             ) : null}
             <Tooltip
               labelFormatter={(_, payload) => {

@@ -64,6 +64,111 @@ function firstFrontendOrigin(frontendUrl: string) {
   return normalizeOrigins(frontendUrl)[0] ?? '';
 }
 
+type RateLimitRule = {
+  name: string;
+  max: number;
+  windowMs: number;
+};
+
+type RateLimitBucket = {
+  count: number;
+  resetAt: number;
+};
+
+const rateLimitBuckets = new Map<string, RateLimitBucket>();
+let lastRateLimitCleanupAt = 0;
+
+function parseRateLimitNumber(name: string, fallback: number, minimum: number) {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value >= minimum ? value : fallback;
+}
+
+function getClientIp(request: Request) {
+  const forwardedFor = request.headers['x-forwarded-for'];
+
+  if (typeof forwardedFor === 'string' && forwardedFor.trim()) {
+    return forwardedFor.split(',')[0]?.trim() || 'unknown';
+  }
+
+  if (Array.isArray(forwardedFor) && forwardedFor[0]) {
+    return forwardedFor[0].split(',')[0]?.trim() || 'unknown';
+  }
+
+  return request.ip || request.socket.remoteAddress || 'unknown';
+}
+
+function cleanupRateLimitBuckets(now: number, cleanupIntervalMs: number) {
+  if (now - lastRateLimitCleanupAt < cleanupIntervalMs) {
+    return;
+  }
+
+  lastRateLimitCleanupAt = now;
+
+  for (const [key, bucket] of rateLimitBuckets.entries()) {
+    if (bucket.resetAt <= now) {
+      rateLimitBuckets.delete(key);
+    }
+  }
+}
+
+function createRateLimitMiddleware() {
+  const globalRule: RateLimitRule = {
+    name: 'global',
+    max: parseRateLimitNumber('RATE_LIMIT_MAX', 600, 1),
+    windowMs: parseRateLimitNumber('RATE_LIMIT_WINDOW_MS', 60_000, 1_000),
+  };
+  const sensitiveRule: RateLimitRule = {
+    name: 'sensitive',
+    max: parseRateLimitNumber('AUTH_RATE_LIMIT_MAX', 30, 1),
+    windowMs: parseRateLimitNumber('AUTH_RATE_LIMIT_WINDOW_MS', 60_000, 1_000),
+  };
+  const cleanupIntervalMs = parseRateLimitNumber('RATE_LIMIT_CLEANUP_INTERVAL_MS', 60_000, 1_000);
+
+  return (request: Request, response: Response, next: () => void) => {
+    const path = request.path || request.url || '';
+
+    if (request.method === 'OPTIONS' || path === '/health' || path.startsWith('/api/v1/docs')) {
+      next();
+      return;
+    }
+
+    const isSensitivePath = /\/(auth|login|signup|verify|password|mfa)\b/i.test(path);
+    const rule = isSensitivePath ? sensitiveRule : globalRule;
+    const now = Date.now();
+    cleanupRateLimitBuckets(now, cleanupIntervalMs);
+
+    const key = `${rule.name}:${getClientIp(request)}`;
+    const existingBucket = rateLimitBuckets.get(key);
+    const bucket =
+      existingBucket && existingBucket.resetAt > now
+        ? existingBucket
+        : {
+            count: 0,
+            resetAt: now + rule.windowMs,
+          };
+
+    const remaining = Math.max(rule.max - bucket.count, 0);
+    response.setHeader('RateLimit-Limit', String(rule.max));
+    response.setHeader('RateLimit-Remaining', String(Math.max(remaining - 1, 0)));
+    response.setHeader('RateLimit-Reset', String(Math.ceil(bucket.resetAt / 1000)));
+
+    if (bucket.count >= rule.max) {
+      const retryAfterSeconds = Math.max(Math.ceil((bucket.resetAt - now) / 1000), 1);
+      response.setHeader('Retry-After', String(retryAfterSeconds));
+      response.status(429).json({
+        message: 'Too many requests. Please wait a moment and try again.',
+        error: 'Too Many Requests',
+        statusCode: 429,
+      });
+      return;
+    }
+
+    bucket.count += 1;
+    rateLimitBuckets.set(key, bucket);
+    next();
+  };
+}
+
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
   const environment = getEnvironment();
@@ -112,6 +217,7 @@ async function bootstrap() {
     origin: normalizeOrigins(environment.frontendUrl),
     credentials: true,
   });
+  app.use(createRateLimitMiddleware());
 
   app.useGlobalPipes(
     new ValidationPipe({

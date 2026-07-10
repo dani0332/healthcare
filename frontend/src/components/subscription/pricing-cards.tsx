@@ -21,7 +21,7 @@ export function PricingCards() {
         <button
           type="button"
           onClick={() => setBilling((value) => (value === 'annual' ? 'monthly' : 'annual'))}
-          className={`relative h-7 w-12 rounded-full transition ${billing === 'annual' ? 'bg-[#7BAE8A]' : 'bg-[#D8CEC2]'}`}
+          className={`relative h-7 w-12 rounded-full transition ${billing === 'annual' ? 'bg-[#3B6B4E]' : 'bg-[#D8CEC2]'}`}
           aria-label="Toggle billing period"
         >
           <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition ${billing === 'annual' ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -44,11 +44,11 @@ export function PricingCards() {
             <article
               key={plan.key}
               className={`relative flex min-h-[520px] flex-col rounded-lg border bg-white p-6 shadow-[0_16px_35px_rgba(26,46,34,0.07)] ${
-                plan.highlighted ? 'border-[#7BAE8A] ring-2 ring-[#7BAE8A]/20' : 'border-[#E8E0D8]'
+                plan.highlighted ? 'border-[#3B6B4E] ring-2 ring-[#3B6B4E]/20' : 'border-[#E8E0D8]'
               }`}
             >
               {plan.badge ? (
-                <span className="absolute right-4 top-4 rounded-full bg-[#7BAE8A] px-3 py-1 text-xs font-bold text-white">{plan.badge}</span>
+                <span className="absolute right-4 top-4 rounded-full bg-[#3B6B4E] px-3 py-1 text-xs font-bold text-white">{plan.badge}</span>
               ) : null}
               <div className="flex-1">
                 <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
@@ -69,7 +69,7 @@ export function PricingCards() {
                 <ul className="mt-6 space-y-3">
                   {plan.features.map((feature) => (
                     <li key={feature} className="flex gap-2 text-sm leading-5 text-[#5C6D5F]">
-                      <span className="mt-0.5 font-bold text-[#4A7A5C]">+</span>
+                      <span className="mt-0.5 font-bold text-[#315C42]">+</span>
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -78,7 +78,7 @@ export function PricingCards() {
               <Link
                 href={href}
                 className={`mt-7 inline-flex h-11 items-center justify-center rounded-full px-4 text-sm font-bold transition ${
-                  plan.highlighted ? 'bg-[#7BAE8A] text-white hover:bg-[#6A9D79]' : 'border border-[#E8E0D8] text-[#1A2E22] hover:border-[#7BAE8A] hover:bg-[#F6FBF7]'
+                  plan.highlighted ? 'bg-[#3B6B4E] text-white hover:bg-[#315C42]' : 'border border-[#E8E0D8] text-[#1A2E22] hover:border-[#3B6B4E] hover:bg-[#F6FBF7]'
                 }`}
               >
                 {plan.key === 'essential' ? 'Start free' : 'Start free trial'}

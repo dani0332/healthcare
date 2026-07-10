@@ -33,7 +33,7 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
   const [isFavorite, setIsFavorite] = useState(initialValues?.is_favorite ?? false);
 
   const inputClass =
-    'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+    'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
   const labelClass = 'mb-1 block text-sm font-medium text-[#2d4a38]';
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -68,7 +68,7 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
               type="button"
               onClick={() => setCategory(item)}
               className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
-                category === item ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F3EEE8]'
+                category === item ? 'bg-[#3B6B4E] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F3EEE8]'
               }`}
             >
               {CONTACT_CATEGORY_LABELS[item]}
@@ -272,7 +272,7 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
         <button type="button" onClick={onCancel} className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F] hover:bg-[#F3EEE8]">
           Cancel
         </button>
-        <button type="submit" disabled={isSaving} className="rounded-full bg-[#7BAE8A] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60">
+        <button type="submit" disabled={isSaving} className="rounded-full bg-[#3B6B4E] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60">
           {isSaving ? 'Saving...' : initialValues?.id ? 'Save changes' : 'Add contact'}
         </button>
       </div>

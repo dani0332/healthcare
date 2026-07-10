@@ -63,7 +63,7 @@ export function MedicationDetailView({ medication }: Props) {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Medication overview</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Medication overview</p>
             <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22] sm:text-4xl">
               {medication.name}
             </h1>
@@ -71,7 +71,7 @@ export function MedicationDetailView({ medication }: Props) {
             <div className="mt-3 flex flex-wrap gap-2">
               <span
                 className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                  medication.isActive ? 'bg-[#ebf4ee] text-[#4a7a5c]' : 'bg-[#f1efe9] text-[#6e6256]'
+                  medication.isActive ? 'bg-[#ebf4ee] text-[#315C42]' : 'bg-[#f1efe9] text-[#6e6256]'
                 }`}
               >
                 {medication.isActive ? 'Active medication' : 'Inactive medication'}
@@ -91,11 +91,11 @@ export function MedicationDetailView({ medication }: Props) {
 
           <div className="flex flex-wrap gap-2">
             {zipCode ? (
-              <a href={buildGoodRxEstimateUrl(medication.name, zipCode)} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]">
+              <a href={buildGoodRxEstimateUrl(medication.name, zipCode)} target="_blank" rel="noopener noreferrer" className="rounded-full border border-[#3B6B4E] bg-white px-4 py-2.5 text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]">
                 View GoodRx estimate
               </a>
             ) : (
-              <Link href={profileRoutes.edit(medication.profileId)} className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]">
+              <Link href={profileRoutes.edit(medication.profileId)} className="rounded-full border border-[#3B6B4E] bg-white px-4 py-2.5 text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]">
                 Add ZIP for local prices
               </Link>
             )}
@@ -109,7 +109,7 @@ export function MedicationDetailView({ medication }: Props) {
             </button>
             <Link
               href={medicationRoutes.edit(medication.id)}
-              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+              className="rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
             >
               Edit medication
             </Link>
@@ -148,7 +148,7 @@ export function MedicationDetailView({ medication }: Props) {
 
       <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Care notes</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Care notes</p>
           <div className="mt-4 grid gap-4">
             <div className="rounded-[1.35rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Uses</p>

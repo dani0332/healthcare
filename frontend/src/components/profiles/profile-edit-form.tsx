@@ -17,7 +17,7 @@ import { ProfileTagInput } from './profile-tag-input';
 import { ProfilePhotoUploader } from './profile-photo-uploader';
 
 const fieldClass =
-  'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+  'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
 const fieldErrorClass =
   'border-[#C45C4A] bg-[#FFF8F6] ring-[#C45C4A]/20 focus:border-[#C45C4A] focus:ring-[#C45C4A]/30';
 
@@ -446,7 +446,7 @@ export function ProfileEditForm({ profile }: Props) {
                   }))
                 }
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  state.isSelf ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                  state.isSelf ? 'bg-[#3B6B4E] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
                 }`}
               >
                 Yes
@@ -461,7 +461,7 @@ export function ProfileEditForm({ profile }: Props) {
                   }))
                 }
                 className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  !state.isSelf ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                  !state.isSelf ? 'bg-[#3B6B4E] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
                 }`}
               >
                 No, this is someone I care for
@@ -529,7 +529,7 @@ export function ProfileEditForm({ profile }: Props) {
                   onClick={() => setField('gender', option.value)}
                   className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                     selected
-                      ? 'bg-[#7BAE8A] text-white'
+                      ? 'bg-[#3B6B4E] text-white'
                       : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
                   }`}
                 >
@@ -601,7 +601,7 @@ export function ProfileEditForm({ profile }: Props) {
                   onClick={() => setField('careSituation', option.value)}
                   className={`rounded-2xl border px-4 py-3 text-left text-sm transition ${
                     selected
-                      ? 'border-[#7BAE8A] bg-[#7BAE8A] font-semibold text-white'
+                      ? 'border-[#3B6B4E] bg-[#3B6B4E] font-semibold text-white'
                       : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'
                   }`}
                 >
@@ -623,7 +623,7 @@ export function ProfileEditForm({ profile }: Props) {
             values={state.medicalConditions}
             onChange={(values) => setField('medicalConditions', values)}
             placeholder="e.g. Type 2 diabetes"
-            accentClassName="bg-[#7BAE8A]"
+            accentClassName="bg-[#3B6B4E]"
           />
           <FieldError message={fieldErrors.medicalConditions} />
         </div>
@@ -634,7 +634,7 @@ export function ProfileEditForm({ profile }: Props) {
             values={state.allergies}
             onChange={(values) => setField('allergies', values)}
             placeholder="e.g. Penicillin"
-            accentClassName="bg-[#7BAE8A]"
+            accentClassName="bg-[#3B6B4E]"
           />
           <FieldError message={fieldErrors.allergies} />
         </div>
@@ -766,7 +766,7 @@ export function ProfileEditForm({ profile }: Props) {
             <button
               type="button"
               onClick={() => setField('additionalEmergencyContacts', [...state.additionalEmergencyContacts, { name: '', phone: '', relationship: '' }])}
-              className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+              className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42]"
             >
               Add contact
             </button>
@@ -951,7 +951,7 @@ export function ProfileEditForm({ profile }: Props) {
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {updateState.isLoading ? 'Saving…' : 'Update care profile'}
           </button>

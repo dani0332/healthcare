@@ -36,13 +36,13 @@ export function TagEditor({ label, placeholder, tags, onChange }: TagEditorProps
               commit();
             }
           }}
-          className="min-w-0 flex-1 rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+          className="min-w-0 flex-1 rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
           placeholder={placeholder}
         />
         <button
           type="button"
           onClick={commit}
-          className="rounded-xl bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+          className="rounded-xl bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42]"
         >
           Add
         </button>
@@ -51,7 +51,7 @@ export function TagEditor({ label, placeholder, tags, onChange }: TagEditorProps
       {tags.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-2">
           {tags.map((tag) => (
-            <span key={tag} className="inline-flex items-center gap-2 rounded-full border border-[#7BAE8A]/25 bg-[#EBF4EE] px-3 py-1 text-xs text-[#2d4a38]">
+            <span key={tag} className="inline-flex items-center gap-2 rounded-full border border-[#3B6B4E]/25 bg-[#EBF4EE] px-3 py-1 text-xs text-[#2d4a38]">
               {tag}
               <button
                 type="button"

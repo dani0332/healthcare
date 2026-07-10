@@ -74,7 +74,7 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage, portal =
         <button
           type="submit"
           disabled={isLoading || formState.isSubmitting}
-          className="mt-1 h-12 w-full rounded-full bg-[#7BAE8A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#6a9d79] disabled:cursor-wait disabled:opacity-75"
+          className="mt-1 h-12 w-full rounded-full bg-[#3B6B4E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
         >
           {isLoading || formState.isSubmitting ? 'Sending...' : 'Send reset link'}
         </button>
@@ -84,7 +84,7 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage, portal =
         Remembered your password?{' '}
         <Link
           href={loginHref}
-          className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4"
+          className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4"
         >
           Back to login
         </Link>

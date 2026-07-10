@@ -30,8 +30,8 @@ const appointmentDateFilterOptions: Array<{ value: AppointmentDateFilter; label:
 ];
 
 const statusClasses: Record<AppointmentStatus, string> = {
-  upcoming: 'border-[#7BAE8A]/35 bg-[#EBF4EE] text-[#2D6A4F]',
-  pending: 'border-[#7BAE8A]/35 bg-[#EBF4EE] text-[#2D6A4F]',
+  upcoming: 'border-[#3B6B4E]/35 bg-[#EBF4EE] text-[#2D6A4F]',
+  pending: 'border-[#3B6B4E]/35 bg-[#EBF4EE] text-[#2D6A4F]',
   completed: 'border-[#D9D2EA] bg-[#F0EEF8] text-[#4A3D7A]',
   cancelled: 'border-[#E8E0D8] bg-[#F3EEE8] text-[#8A6D66]',
 };
@@ -132,7 +132,7 @@ function StatusDropdown({ appointment, disabled, onChange }: StatusDropdownProps
         type="button"
         disabled={disabled}
         onClick={() => setOpen((value) => !value)}
-        className={`inline-flex min-h-[36px] w-full items-center justify-between gap-2 rounded-full border px-4 py-1.5 text-left text-xs font-semibold shadow-sm outline-none transition hover:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/30 disabled:cursor-wait disabled:opacity-70 ${editableStatusClass(appointment.status)}`}
+        className={`inline-flex min-h-[36px] w-full items-center justify-between gap-2 rounded-full border px-4 py-1.5 text-left text-xs font-semibold shadow-sm outline-none transition hover:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/30 disabled:cursor-wait disabled:opacity-70 ${editableStatusClass(appointment.status)}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Update status for ${appointment.title}`}
@@ -172,7 +172,7 @@ function StatusDropdown({ appointment, disabled, onChange }: StatusDropdownProps
               >
                 <span>{option.label}</span>
                 {selected ? (
-                  <svg className="h-4 w-4 text-[#4A7A5C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                  <svg className="h-4 w-4 text-[#315C42]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                     <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 ) : null}
@@ -245,7 +245,7 @@ export function AppointmentsTable({ appointments, canEdit = true, showFilters = 
       {showFilters ? (
         <div className="mb-4 flex flex-wrap gap-2">
           {appointmentDateFilterOptions.map((option) => (
-            <button key={option.value} type="button" onClick={() => setFilter(option.value)} className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${filter === option.value ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:border-[#7BAE8A]'}`}>
+            <button key={option.value} type="button" onClick={() => setFilter(option.value)} className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${filter === option.value ? 'border-[#3B6B4E] bg-[#3B6B4E] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:border-[#3B6B4E]'}`}>
               {option.label}
             </button>
           ))}
@@ -267,7 +267,7 @@ export function AppointmentsTable({ appointments, canEdit = true, showFilters = 
                   <tr key={appointment.id} className="text-sm text-[#5C6D5F] transition hover:bg-[#FDFBF8]">
                     <td className="px-4 py-4 font-medium text-[#1A2E22]">{when.date}</td>
                     <td className="px-3 py-4">{when.time}</td>
-                    <td className="px-3 py-4"><Link href={appointmentRoutes.detail(appointment.id)} className="block truncate font-semibold text-[#1A2E22] hover:text-[#4A7A5C] hover:underline">{appointment.title}</Link><span className="mt-1 block truncate text-xs text-[#8A9A8D]">{appointment.specialty || appointment.location || 'General visit'}</span></td>
+                    <td className="px-3 py-4"><Link href={appointmentRoutes.detail(appointment.id)} className="block truncate font-semibold text-[#1A2E22] hover:text-[#315C42] hover:underline">{appointment.title}</Link><span className="mt-1 block truncate text-xs text-[#8A9A8D]">{appointment.specialty || appointment.location || 'General visit'}</span></td>
                     <td className="px-3 py-4"><span className="block truncate">{appointment.doctorName || 'Not set'}</span></td>
                     <td className="px-3 py-4">
                       {canEdit ? (

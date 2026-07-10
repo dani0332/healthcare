@@ -20,5 +20,5 @@
     "ignoreDeprecations": "6.0"
   },
   "include": ["src/**/*.ts", "api/**/*.ts"],
-  "exclude": ["node_modules", "dist", "test", "**/*.spec.ts"]
+  "exclude": ["node_modules", "dist", "test", "**/*.spec.ts", "**/*.test.ts", "**/*.integration-spec.ts"]
 }

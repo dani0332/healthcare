@@ -58,7 +58,7 @@ export function InviteForm({ profileId, onSuccess }: Props) {
   const selectedProfiles = availableProfiles.filter((profile) => selectedProfileIds.includes(profile.id));
   const selected = ROLE_OPTIONS.find((option) => option.value === role) ?? ROLE_OPTIONS[3];
   const fieldClass =
-    'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+    'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
   const labelClass = 'mb-1 block text-sm font-medium text-[#2d4a38]';
 
   useEffect(() => {
@@ -127,7 +127,7 @@ export function InviteForm({ profileId, onSuccess }: Props) {
 
       {success ? (
         <div
-          className="rounded-xl border border-[#7BAE8A]/45 bg-[#7BAE8A]/12 px-4 py-3 text-sm text-[#2d5c3d]"
+          className="rounded-xl border border-[#3B6B4E]/45 bg-[#3B6B4E]/12 px-4 py-3 text-sm text-[#2d5c3d]"
           role="status"
         >
           {success}
@@ -175,20 +175,20 @@ export function InviteForm({ profileId, onSuccess }: Props) {
         <p className={labelClass}>
           Care profile access <span className="text-[#b85a2c]">*</span>
         </p>
-        <div className="space-y-2 rounded-xl border border-[#7BAE8A]/25 bg-[#F7FBF8] p-3">
+        <div className="space-y-2 rounded-xl border border-[#3B6B4E]/25 bg-[#F7FBF8] p-3">
           {profilesLoading ? (
             <p className="text-sm text-[#5C6D5F]">Loading care profiles...</p>
           ) : availableProfiles.length ? (
             availableProfiles.map((profile) => (
               <label
                 key={profile.id}
-                className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#7BAE8A]/20 bg-white px-3 py-2 text-sm text-[#1A2E22] shadow-sm transition hover:border-[#7BAE8A]/45"
+                className="flex cursor-pointer items-center gap-3 rounded-lg border border-[#3B6B4E]/20 bg-white px-3 py-2 text-sm text-[#1A2E22] shadow-sm transition hover:border-[#3B6B4E]/45"
               >
                 <input
                   type="checkbox"
                   checked={selectedProfileIds.includes(profile.id)}
                   onChange={() => toggleProfile(profile.id)}
-                  className="h-4 w-4 rounded border-[#7BAE8A]/50 text-[#7BAE8A] focus:ring-[#7BAE8A]"
+                  className="h-4 w-4 rounded border-[#3B6B4E]/50 text-[#3B6B4E] focus:ring-[#3B6B4E]"
                 />
                 <span className="font-medium">{profile.fullName}</span>
               </label>
@@ -201,7 +201,7 @@ export function InviteForm({ profileId, onSuccess }: Props) {
           All care profiles are selected by default. Uncheck any profile this invitee should not access.
         </p>
         {selectedProfiles.length ? (
-          <p className="mt-1 text-xs font-semibold text-[#45785A]">
+          <p className="mt-1 text-xs font-semibold text-[#315C42]">
             {selectedProfiles.length} profile{selectedProfiles.length === 1 ? '' : 's'} selected
           </p>
         ) : null}
@@ -229,11 +229,11 @@ export function InviteForm({ profileId, onSuccess }: Props) {
         </p>
       </div>
 
-      <div className="border-t border-[#7BAE8A]/20 pt-6">
+      <div className="border-t border-[#3B6B4E]/20 pt-6">
         <button
           type="submit"
           disabled={isLoading || selectedProfileIds.length === 0}
-          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#3B6B4E] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           {isLoading ? (
             <span className="inline-flex items-center gap-2">

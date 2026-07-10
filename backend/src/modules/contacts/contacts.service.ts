@@ -2,8 +2,9 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { ProfilesService } from '../profiles/profiles.service';
-import { ContactCategory } from '../shared/enums/domain.enums';
+import { CircleMemberStatus, ContactCategory } from '../shared/enums/domain.enums';
 import { CreateContactDto } from './dto/create-contact.dto';
 import { ListContactsQueryDto } from './dto/list-contacts-query.dto';
 import { SetContactFavoriteDto } from './dto/set-contact-favorite.dto';
@@ -41,8 +42,27 @@ export class ContactsService {
   async listContacts(ownerId: string, query: ListContactsQueryDto, context: ContactAuditContext) {
     const builder = this.contactRepository
       .createQueryBuilder('contact')
-      .where('contact.ownerId = :ownerId', { ownerId })
+      .leftJoin('contact.profile', 'profile')
+      .leftJoin(
+        CareCircleMemberEntity,
+        'member',
+        [
+          'member.profileId = contact.profileId',
+          'member.userId = :ownerId',
+          'member.status = :activeStatus',
+          'member.inviteAccepted = true',
+        ].join(' AND '),
+      )
+      .where(
+        `(${[
+          'contact.ownerId = :ownerId',
+          'profile.ownerId = :ownerId',
+          'member.id IS NOT NULL',
+        ].join(' OR ')})`,
+        { ownerId, activeStatus: CircleMemberStatus.ACTIVE },
+      )
       .andWhere('contact.deletedAt IS NULL');
+    builder.andWhere('(contact.profileId IS NULL OR profile.deletedAt IS NULL)');
 
     if (query.profileId) {
       await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);

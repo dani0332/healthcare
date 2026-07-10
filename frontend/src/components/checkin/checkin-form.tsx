@@ -81,8 +81,8 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               onClick={() => setFeeling(item.score)}
               className={`flex h-[52px] w-[52px] items-center justify-center rounded-2xl border-2 text-[28px] transition-all sm:h-14 sm:w-14 sm:text-[32px] ${
                 feeling === item.score
-                  ? 'border-[#7BAE8A] bg-[#EBF4EE] shadow-md ring-2 ring-[#7BAE8A]/30'
-                  : 'border-[#7BAE8A]/35 bg-white hover:border-[#7BAE8A]'
+                  ? 'border-[#3B6B4E] bg-[#EBF4EE] shadow-md ring-2 ring-[#3B6B4E]/30'
+                  : 'border-[#3B6B4E]/35 bg-white hover:border-[#3B6B4E]'
               }`}
               aria-label={item.label}
             >
@@ -101,7 +101,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               type="button"
               onClick={() => setMeds(value)}
               className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
-                meds === value ? 'bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
+                meds === value ? 'bg-[#3B6B4E] text-white shadow-sm' : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
               }`}
             >
               {value}
@@ -119,7 +119,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               type="button"
               onClick={() => setAppetite(value.toLowerCase() as CheckinAppetite)}
               className={`rounded-full px-4 py-2 text-sm font-semibold ${
-                appetite === value.toLowerCase() ? 'bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
+                appetite === value.toLowerCase() ? 'bg-[#3B6B4E] text-white shadow-sm' : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
               }`}
             >
               {value}
@@ -137,7 +137,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               type="button"
               onClick={() => setSleep(value.toLowerCase() as CheckinQuality)}
               className={`rounded-full px-4 py-2 text-sm font-semibold ${
-                sleep === value.toLowerCase() ? 'bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
+                sleep === value.toLowerCase() ? 'bg-[#3B6B4E] text-white shadow-sm' : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
               }`}
             >
               {value}
@@ -156,8 +156,8 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               onClick={() => setMood(item.value)}
               className={`rounded-full px-4 py-2 text-sm font-semibold ${
                 mood === item.value
-                  ? 'border border-[#7BAE8A] bg-[#7BAE8A] text-white shadow-sm'
-                  : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
+                  ? 'border border-[#3B6B4E] bg-[#3B6B4E] text-white shadow-sm'
+                  : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
               }`}
             >
               {item.label}
@@ -175,7 +175,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
           rows={4}
-          className="mt-2 w-full rounded-2xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
+          className="mt-2 w-full rounded-2xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E]"
           placeholder="A sweet moment, a concern, or something to share with family..."
         />
       </section>
@@ -183,7 +183,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
       <button
         type="submit"
         disabled={upsertState.isLoading}
-        className="w-full rounded-2xl bg-[#7BAE8A] py-3.5 text-base font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-60"
+        className="w-full rounded-2xl bg-[#3B6B4E] py-3.5 text-base font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-60"
       >
         {upsertState.isLoading ? 'Saving...' : hasExisting ? 'Update check-in' : "Save today's check-in"}
       </button>

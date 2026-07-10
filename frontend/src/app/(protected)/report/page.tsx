@@ -62,10 +62,10 @@ export default function ReportPage() {
   if (!profileId && !profilesLoading) {
     return (
       <main className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Health report</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Health report</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1A2E22]">Create a profile first</h1>
         <p className="mt-3 text-sm text-[#5C6D5F]">Reports are generated from care profile data.</p>
-        <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white">
+        <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white">
           Create care profile
         </Link>
       </main>
@@ -77,14 +77,14 @@ export default function ReportPage() {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] print:border-0 print:p-0 print:shadow-none">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Welluna health report</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Welluna health report</p>
             <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1A2E22]">{profileName}</h1>
             <p className="mt-2 text-sm text-[#5C6D5F]">Generated {formatDisplayDateTime(new Date())}</p>
           </div>
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white print:hidden"
+            className="rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white print:hidden"
           >
             Print / save PDF
           </button>

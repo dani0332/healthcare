@@ -93,7 +93,7 @@ export function getAppointmentTimingClasses(appointmentDate: string) {
     case 'today':
       return 'bg-[#fdf0e8] text-[#8b4a24] border border-[#f2a97e]/25';
     case 'soon':
-      return 'bg-[#ebf4ee] text-[#4a7a5c] border border-[#7bae8a]/20';
+      return 'bg-[#ebf4ee] text-[#315C42] border border-[#3B6B4E]/20';
     default:
       return 'bg-[#eef2fb] text-[#46628f] border border-[#d6deee]';
   }

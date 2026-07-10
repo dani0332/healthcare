@@ -209,7 +209,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
       <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">{title}</h2>
       <p className="mt-2 text-sm text-[#5C6D5F]">
         {subtitle}{' '}
-        <Link href={subtitleLink.href} className="font-medium text-[#4A7A5C] underline underline-offset-2">
+        <Link href={subtitleLink.href} className="font-medium text-[#315C42] underline underline-offset-2">
           {subtitleLink.label}
         </Link>
       </p>
@@ -269,7 +269,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
               <Link
                 href={forgotPasswordHref}
-                className="text-sm font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4"
+                className="text-sm font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4"
               >
                 Forgot password?
               </Link>
@@ -280,7 +280,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
         <button
           type="submit"
           disabled={formState.isSubmitting}
-          className="mt-1 h-12 w-full rounded-full bg-[#7BAE8A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#6a9d79] disabled:cursor-wait disabled:opacity-75"
+          className="mt-1 h-12 w-full rounded-full bg-[#3B6B4E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
         >
           {formState.isSubmitting
             ? 'Please wait...'
@@ -295,19 +295,19 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
       {isAdmin ? (
         <p className="mt-5 text-center text-sm leading-6 text-[#5C6D5F]">
           Need user access instead?{' '}
-          <Link href={authRoutes.userLogin} className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4">
+          <Link href={authRoutes.userLogin} className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4">
             Sign in as a user
           </Link>
         </p>
       ) : isSignup ? (
         <div className="mt-5">
-          <p className="text-center text-xs leading-6 text-[#8A9A8D]">
+          <p className="text-center text-xs leading-6 text-[#5C6D5F]">
             By continuing you agree to our{' '}
-            <Link href="/terms" className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4">
+            <Link href="/terms" className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4">
               Terms of Service
             </Link>{' '}
             and{' '}
-            <Link href="/privacy" className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4">
+            <Link href="/privacy" className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4">
               Privacy Policy
             </Link>
             .
@@ -315,13 +315,13 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
         </div>
       ) : (
         <div className="mt-5">
-          <p className="text-center text-xs leading-6 text-[#8A9A8D]">
+          <p className="text-center text-xs leading-6 text-[#5C6D5F]">
             By continuing you agree to our{' '}
-            <Link href="/terms" className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4">
+            <Link href="/terms" className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4">
               Terms of Service
             </Link>{' '}
             and{' '}
-            <Link href="/privacy" className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4">
+            <Link href="/privacy" className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4">
               Privacy Policy
             </Link>
             .

@@ -32,7 +32,7 @@ export default function ProfilesPage() {
           <div className="flex flex-wrap gap-3">
             <Link
               href={profileRoutes.create}
-              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+              className="rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
             >
               New profile
             </Link>
@@ -64,7 +64,7 @@ export default function ProfilesPage() {
         ) : (
           <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
             <div className="rounded-[1.35rem] border border-dashed border-[#e6ddd3] bg-[#fbf8f4] p-6">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">No profiles yet</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">No profiles yet</p>
               <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
                 Add your first care profile
               </h2>
@@ -73,7 +73,7 @@ export default function ProfilesPage() {
               </p>
               <Link
                 href={profileRoutes.create}
-                className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5A]"
+                className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5A]"
               >
                 Create profile
               </Link>
@@ -84,7 +84,7 @@ export default function ProfilesPage() {
 
       <section className="grid gap-4 xl:grid-cols-3">
         <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Overview</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Overview</p>
           <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
             Your care summary
           </h2>
@@ -105,7 +105,7 @@ export default function ProfilesPage() {
         </article>
 
         <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-[#fdfaf7] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Tips</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Tips</p>
           <ul className="mt-4 space-y-3 text-sm leading-7 text-[#5c6d5f]">
             <li className="rounded-2xl bg-white px-4 py-3">Keep the active profile set to the person you are currently managing.</li>
             <li className="rounded-2xl bg-white px-4 py-3">Upload a device photo to make the profile easier to identify in the sidebar.</li>
@@ -113,8 +113,8 @@ export default function ProfilesPage() {
           </ul>
         </article>
 
-        <article className="rounded-[1.75rem] border border-[#7BAE8A]/20 bg-[#EBF4EE] p-6">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Quick action</p>
+        <article className="rounded-[1.75rem] border border-[#3B6B4E]/20 bg-[#EBF4EE] p-6">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Quick action</p>
           <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl font-medium tracking-[-0.03em] text-[#1a2e22]">
             Add another profile
           </h3>
@@ -123,7 +123,7 @@ export default function ProfilesPage() {
           </p>
           <Link
             href={profileRoutes.create}
-            className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+            className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
           >
             New profile
           </Link>

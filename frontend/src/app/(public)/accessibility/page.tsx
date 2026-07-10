@@ -71,7 +71,7 @@ export default function AccessibilityPage() {
       <main className="px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-5xl space-y-8">
           <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 sm:p-8">
-            <span className="inline-flex rounded-full bg-[#EBF4EE] px-3 py-1 text-sm font-semibold uppercase tracking-[0.14em] text-[#4A7A5C]">
+            <span className="inline-flex rounded-full bg-[#EBF4EE] px-3 py-1 text-sm font-semibold uppercase tracking-[0.14em] text-[#315C42]">
               Accessibility
             </span>
             <h1 className="mt-4 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium text-[#1A2E22]">
@@ -117,7 +117,7 @@ export default function AccessibilityPage() {
                 'Consistent layouts and interaction patterns help reduce cognitive load over repeated daily use.',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
-                  <span aria-hidden="true" className="mt-0.5 text-[#4A7A5C]">
+                  <span aria-hidden="true" className="mt-0.5 text-[#315C42]">
                     ✓
                   </span>
                   <span>{item}</span>
@@ -138,15 +138,15 @@ export default function AccessibilityPage() {
 
           <Section title="Feedback & Reporting Issues">
             <p>If you encounter an accessibility barrier, we want to hear from you. Your feedback helps us improve Welluna for all caregiving families.</p>
-            <div className="rounded-xl border border-[#7BAE8A]/40 bg-[#EBF4EE] p-5">
-              <p className="font-semibold text-[#4A7A5C]">
+            <div className="rounded-xl border border-[#3B6B4E]/40 bg-[#EBF4EE] p-5">
+              <p className="font-semibold text-[#315C42]">
                 Contact:{' '}
                 <a className="underline-offset-2 hover:underline" href="mailto:contact@getwelluna.com">
                   contact@getwelluna.com
                 </a>
               </p>
-              <p className="mt-1 text-base text-[#4A7A5C]">Subject line: Accessibility Feedback</p>
-              <ul className="mt-3 list-inside list-disc space-y-1 text-base text-[#4A7A5C]">
+              <p className="mt-1 text-base text-[#315C42]">Subject line: Accessibility Feedback</p>
+              <ul className="mt-3 list-inside list-disc space-y-1 text-base text-[#315C42]">
                 <li>The page or feature where the issue occurred.</li>
                 <li>What assistive technology or device you were using.</li>
                 <li>What happened and what outcome you expected.</li>
@@ -170,7 +170,7 @@ export default function AccessibilityPage() {
               { label: 'Privacy', href: '/privacy' },
               { label: 'Terms', href: '/terms' },
             ].map((link) => (
-              <Link key={link.href} href={link.href} className="text-[#4A7A5C] underline-offset-2 hover:underline">
+              <Link key={link.href} href={link.href} className="text-[#315C42] underline-offset-2 hover:underline">
                 {link.label}
               </Link>
             ))}

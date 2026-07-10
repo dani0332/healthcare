@@ -21,7 +21,7 @@ export function DeleteAccountSection() {
         <p className="mt-2 text-sm text-[#7a3d32]">Your account is scheduled for permanent deletion on <strong>{new Date(data.deletionDueAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</strong>. All care profiles and health records will be permanently deleted.</p>
         <p className="mt-2 text-sm text-[#7a3d32]">You can cancel this request any time before the deletion date.</p>
         {error ? <p className="mt-3 text-sm font-medium text-[#9b4336]">{error}</p> : null}
-        <button type="button" disabled={busy} onClick={async () => { if (!window.confirm('Are you sure you want to cancel account deletion?')) return; try { await cancel().unwrap(); setError(null); } catch (e) { setError(getApiErrorMessage(e)); } }} className="mt-4 rounded-full border border-[#7BAE8A] bg-white px-5 py-2 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE] disabled:opacity-60">{cancelState.isLoading ? 'Cancelling...' : 'Cancel deletion request'}</button>
+        <button type="button" disabled={busy} onClick={async () => { if (!window.confirm('Are you sure you want to cancel account deletion?')) return; try { await cancel().unwrap(); setError(null); } catch (e) { setError(getApiErrorMessage(e)); } }} className="mt-4 rounded-full border border-[#3B6B4E] bg-white px-5 py-2 text-sm font-semibold text-[#315C42] hover:bg-[#EBF4EE] disabled:opacity-60">{cancelState.isLoading ? 'Cancelling...' : 'Cancel deletion request'}</button>
       </div>
     );
   }

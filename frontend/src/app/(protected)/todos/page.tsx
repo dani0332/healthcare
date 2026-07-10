@@ -83,7 +83,7 @@ export default function TodosPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl pb-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
       <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">To-Dos</h1>
       <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Coordinate tasks across your care circle.</p>
 
@@ -94,13 +94,13 @@ export default function TodosPage() {
               key={option.value}
               type="button"
               onClick={() => setFilter(option.value)}
-              className={`rounded-full border px-5 py-2 text-sm font-semibold transition ${filter === option.value ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white shadow-sm' : 'border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'}`}
+              className={`rounded-full border px-5 py-2 text-sm font-semibold transition ${filter === option.value ? 'border-[#3B6B4E] bg-[#3B6B4E] text-white shadow-sm' : 'border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'}`}
             >
               {option.label}
             </button>
           ))}
         </div>
-        <Link href={todoRoutes.create} className="rounded-2xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">
+        <Link href={todoRoutes.create} className="rounded-2xl bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#315C42]">
           + Add task
         </Link>
       </div>
@@ -178,7 +178,7 @@ export default function TodosPage() {
         ) : (
           <div className="flex min-h-[200px] flex-col items-center justify-center text-center">
             <p className="text-base text-[#5C6D5F]">No tasks yet.</p>
-            <Link href={todoRoutes.create} className="mt-6 rounded-2xl bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white hover:bg-[#4A7A5C]">
+            <Link href={todoRoutes.create} className="mt-6 rounded-2xl bg-[#3B6B4E] px-7 py-3 text-sm font-semibold text-white hover:bg-[#315C42]">
               Add first task
             </Link>
           </div>
@@ -186,7 +186,7 @@ export default function TodosPage() {
       </section>
 
       <p className="mt-9 text-center">
-        <Link href="/dashboard" className="text-sm font-medium text-[#45785A] hover:underline">Back to dashboard</Link>
+        <Link href="/dashboard" className="text-sm font-medium text-[#315C42] hover:underline">Back to dashboard</Link>
       </p>
     </main>
   );

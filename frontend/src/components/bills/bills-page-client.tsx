@@ -138,7 +138,7 @@ export function BillsPageClient() {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1a2e22]">Create a care profile first</h2>
         <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">Bills are attached to care profiles. Create a profile first, then return here to track premiums and healthcare costs.</p>
-        <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]">
+        <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]">
           Create profile
         </Link>
       </section>
@@ -150,7 +150,7 @@ export function BillsPageClient() {
   return (
     <div className="space-y-6">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">{elderName}&apos;s Bills</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">Stay ahead of premiums, utilities, and care-related expenses in one calm place.</p>
 
@@ -164,7 +164,7 @@ export function BillsPageClient() {
                   type="button"
                   onClick={() => handleSelectProfile(profile.id)}
                   className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                    isActive ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white shadow-sm' : 'border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
+                    isActive ? 'border-[#3B6B4E] bg-[#3B6B4E] text-white shadow-sm' : 'border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
                   }`}
                 >
                   {profile.fullName}
@@ -175,12 +175,12 @@ export function BillsPageClient() {
         ) : null}
       </section>
 
-      <section className="rounded-[1.75rem] border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
+      <section className="rounded-[1.75rem] border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
           <a
             href={addBillHref}
-            className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]"
+            className="inline-flex items-center justify-center rounded-lg bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#315C42]"
           >
             Add bill
           </a>
@@ -191,8 +191,8 @@ export function BillsPageClient() {
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-xl border border-[#7BAE8A]/30 bg-white px-4 py-4 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#45785A]">Due this month</p>
+              <div className="rounded-xl border border-[#3B6B4E]/30 bg-white px-4 py-4 shadow-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#315C42]">Due this month</p>
                 <p className="mt-1 text-2xl font-bold text-[#1a2e22]">{formatBillCurrency(totalDueThisMonth)}</p>
                 <p className="mt-1 text-xs text-[#5c6d5f]">Unpaid bills with a due date this month</p>
               </div>
@@ -234,7 +234,7 @@ export function BillsPageClient() {
               </div>
             ) : null}
 
-            <div id="add-bill" ref={formRef} className="scroll-mt-8 mt-10 rounded-xl border border-[#7BAE8A]/20 bg-white/90 p-5 shadow-sm">
+            <div id="add-bill" ref={formRef} className="scroll-mt-8 mt-10 rounded-xl border border-[#3B6B4E]/20 bg-white/90 p-5 shadow-sm">
               <h2 className="text-lg font-semibold text-[#1a2e22]">Add a bill</h2>
               <p className="mt-1 text-sm text-[#5c6d5f]">Amount is optional; you can still track due dates.</p>
               <div className="mt-4">
@@ -255,7 +255,7 @@ export function BillsPageClient() {
         )}
 
         <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-          <Link href={authRoutes.dashboard} className="font-medium text-[#45785A] underline-offset-2 hover:underline">
+          <Link href={authRoutes.dashboard} className="font-medium text-[#315C42] underline-offset-2 hover:underline">
             Back to dashboard
           </Link>
         </p>

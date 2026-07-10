@@ -33,11 +33,11 @@ function tabHref(profileId: string, tab: AppointmentTab) {
 
 function EmptyAppointments({ profileId, canEdit }: { profileId: string; canEdit: boolean }) {
   return (
-    <div className="flex min-h-[450px] flex-col items-center justify-center rounded-2xl border border-[#7BAE8A]/25 bg-white p-10 text-center shadow-sm">
-      <span className="flex h-[84px] w-[84px] items-center justify-center rounded-3xl bg-[#EBF4EE] text-[#7BAE8A]"><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 11h16M8 15h8" /></svg></span>
+    <div className="flex min-h-[450px] flex-col items-center justify-center rounded-2xl border border-[#3B6B4E]/25 bg-white p-10 text-center shadow-sm">
+      <span className="flex h-[84px] w-[84px] items-center justify-center rounded-3xl bg-[#EBF4EE] text-[#3B6B4E]"><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 11h16M8 15h8" /></svg></span>
       <h3 className="mt-8 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">No upcoming appointments</h3>
       <p className="mt-3 max-w-md text-base leading-7 text-[#5C6D5F]">Add your next appointment and your care circle<br className="hidden sm:block" /> will always know where you need to be.</p>
-      {canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-8 inline-flex items-center gap-2 rounded-2xl bg-[#7BAE8A] px-8 py-3 text-sm font-semibold text-white shadow-sm"><span className="text-xl font-light">+</span>Schedule first appointment</Link> : <p className="mt-6 rounded-full border border-[#E8E0D8] bg-[#F9F6F2] px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</p>}
+      {canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-8 inline-flex items-center gap-2 rounded-2xl bg-[#3B6B4E] px-8 py-3 text-sm font-semibold text-white shadow-sm"><span className="text-xl font-light">+</span>Schedule first appointment</Link> : <p className="mt-6 rounded-full border border-[#E8E0D8] bg-[#F9F6F2] px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</p>}
     </div>
   );
 }
@@ -100,7 +100,7 @@ export default function AppointmentsPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl pb-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
       <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Your Appointments</h1>
       <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Keep upcoming visits visible so everyone in the care circle can plan ahead.</p>
 
@@ -110,12 +110,12 @@ export default function AppointmentsPage() {
       {profileId ? (
         <>
           <nav className="mt-8 flex gap-1 rounded-2xl border border-[#E8E0D8] bg-white p-1.5 shadow-sm">
-            {([['upcoming', 'Upcoming'], ['todos', 'To-Dos'], ['preventive', 'Preventive Care']] as const).map(([tab, label]) => <Link key={tab} href={tabHref(profileId, tab)} className={`flex-1 rounded-xl py-2.5 text-center text-sm font-semibold transition ${activeTab === tab ? 'bg-[#7BAE8A] text-white shadow-sm' : 'text-[#5C6D5F] hover:bg-[#F3EEE8]'}`}>{label}</Link>)}
+            {([['upcoming', 'Upcoming'], ['todos', 'To-Dos'], ['preventive', 'Preventive Care']] as const).map(([tab, label]) => <Link key={tab} href={tabHref(profileId, tab)} className={`flex-1 rounded-xl py-2.5 text-center text-sm font-semibold transition ${activeTab === tab ? 'bg-[#3B6B4E] text-white shadow-sm' : 'text-[#5C6D5F] hover:bg-[#F3EEE8]'}`}>{label}</Link>)}
           </nav>
 
           {activeTab === 'upcoming' ? (
-            <section className="mt-5 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{allAppointments.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(allAppointments, 'Welluna-appointments')} className="rounded-lg border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] shadow-sm hover:bg-[#EBF4EE]">Export calendar (.ics)</button> : null}{canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">Add appointment</Link> : <span className="rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
+            <section className="mt-5 rounded-2xl border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-sm sm:p-8">
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{allAppointments.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(allAppointments, 'Welluna-appointments')} className="rounded-lg border border-[#3B6B4E] bg-white px-4 py-2 text-sm font-semibold text-[#315C42] shadow-sm hover:bg-[#EBF4EE]">Export calendar (.ics)</button> : null}{canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#315C42]">Add appointment</Link> : <span className="rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
               {appointmentsError ? (
                 <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p>
               ) : appointmentsLoading || appointmentsFetching ? (
@@ -134,8 +134,8 @@ export default function AppointmentsPage() {
                         onClick={() => setAppointmentFilter(value)}
                         className={`rounded-full border px-5 py-2 text-sm font-semibold transition ${
                           appointmentFilter === value
-                            ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white'
-                            : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:border-[#7BAE8A]'
+                            ? 'border-[#3B6B4E] bg-[#3B6B4E] text-white'
+                            : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:border-[#3B6B4E]'
                         }`}
                       >
                         {label}
@@ -159,17 +159,17 @@ export default function AppointmentsPage() {
           {activeTab === 'todos' ? (
             <section className="mt-7">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap gap-2">{([['all', 'All'], ['pending', 'Pending'], ['in_progress', 'In Progress'], ['completed', 'Completed']] as const).map(([value, label]) => <button key={value} type="button" onClick={() => setTodoFilter(value)} className={`rounded-full border px-5 py-2 text-sm font-semibold ${todoFilter === value ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'}`}>{label}</button>)}</div>
-                {canEdit ? <button type="button" onClick={() => setTaskModalOpen(true)} className="rounded-2xl bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]">+ Add task</button> : <span className="rounded-2xl border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}
+                <div className="flex flex-wrap gap-2">{([['all', 'All'], ['pending', 'Pending'], ['in_progress', 'In Progress'], ['completed', 'Completed']] as const).map(([value, label]) => <button key={value} type="button" onClick={() => setTodoFilter(value)} className={`rounded-full border px-5 py-2 text-sm font-semibold ${todoFilter === value ? 'border-[#3B6B4E] bg-[#3B6B4E] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'}`}>{label}</button>)}</div>
+                {canEdit ? <button type="button" onClick={() => setTaskModalOpen(true)} className="rounded-2xl bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#315C42]">+ Add task</button> : <span className="rounded-2xl border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}
               </div>
               <div className="mt-7 min-h-[265px] rounded-2xl border border-[#E8E0D8] bg-white p-8 shadow-sm">
-                {todosError ? <p className="text-sm text-[#9b4336]">We could not load tasks right now.</p> : todosLoading ? <p className="text-sm text-[#5C6D5F]">Loading tasks...</p> : filteredTodos.length ? <TodosTable todos={filteredTodos} /> : <div className="flex min-h-[200px] flex-col items-center justify-center text-center"><p className="text-base text-[#5C6D5F]">No tasks yet.</p>{canEdit ? <button type="button" onClick={() => setTaskModalOpen(true)} className="mt-6 rounded-2xl bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white">Add first task</button> : <p className="mt-4 text-sm text-[#8A9A8D]">Your current role is view-only.</p>}</div>}
+                {todosError ? <p className="text-sm text-[#9b4336]">We could not load tasks right now.</p> : todosLoading ? <p className="text-sm text-[#5C6D5F]">Loading tasks...</p> : filteredTodos.length ? <TodosTable todos={filteredTodos} /> : <div className="flex min-h-[200px] flex-col items-center justify-center text-center"><p className="text-base text-[#5C6D5F]">No tasks yet.</p>{canEdit ? <button type="button" onClick={() => setTaskModalOpen(true)} className="mt-6 rounded-2xl bg-[#3B6B4E] px-7 py-3 text-sm font-semibold text-white">Add first task</button> : <p className="mt-4 text-sm text-[#8A9A8D]">Your current role is view-only.</p>}</div>}
               </div>
             </section>
           ) : null}
 
           {activeTab === 'preventive' ? <section className="mt-7">{preventiveError ? <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load preventive care reminders.</p> : preventiveLoading ? <p className="rounded-xl bg-white p-4 text-sm text-[#5C6D5F]">Loading preventive care...</p> : <PreventiveCareTab profileId={profileId} initialData={preventiveCare} />}</section> : null}
-          <p className="mt-9 text-center"><Link href="/dashboard" className="text-sm font-medium text-[#45785A] hover:underline">Back to dashboard</Link></p>
+          <p className="mt-9 text-center"><Link href="/dashboard" className="text-sm font-medium text-[#315C42] hover:underline">Back to dashboard</Link></p>
         </>
       ) : !profilesLoading && !profilesError ? <p className="mt-8 text-sm text-[#5C6D5F]">Preparing your care profile...</p> : null}
 

@@ -60,7 +60,11 @@ function emergencyPathForToken(token: string) {
 }
 
 function publicFrontendUrl(frontendUrl: string, path: string) {
-  const baseUrl = frontendUrl.split(',')[0]?.trim().replace(/\/+$/, '') ?? '';
+  const baseUrl =
+    frontendUrl
+      .split(',')
+      .map((candidate) => candidate.trim().replace(/\/+$/, ''))
+      .filter(Boolean)[0] ?? '';
   return `${baseUrl}${path}`;
 }
 

@@ -79,7 +79,7 @@ export function CompletionPanel() {
       type="button"
       onClick={handleComplete}
       disabled={completeMeta.isLoading}
-      className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-75"
+      className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
     >
       {completeMeta.isLoading ? 'Saving...' : canComplete ? 'Go to dashboard' : 'Agree to continue'}
     </button>
@@ -93,7 +93,7 @@ export function CompletionPanel() {
     >
       <div className="space-y-5">
         <div className="mx-auto mb-2 h-16 w-16 rounded-full bg-[#EBF4EE] p-1">
-          <div className="flex h-full w-full items-center justify-center rounded-full border-2 border-[#7BAE8A] text-2xl text-[#2d5c3d]">
+          <div className="flex h-full w-full items-center justify-center rounded-full border-2 border-[#3B6B4E] text-2xl text-[#2d5c3d]">
             ✓
           </div>
         </div>
@@ -133,17 +133,17 @@ export function CompletionPanel() {
                   setAccepted(event.target.checked);
                   setError(null);
                 }}
-                className={`mt-1 h-4 w-4 rounded text-[#7BAE8A] focus:ring-[#7BAE8A] ${
+                className={`mt-1 h-4 w-4 rounded text-[#3B6B4E] focus:ring-[#3B6B4E] ${
                   showTermsAcceptanceError ? 'border-[#c45c4a]' : 'border-[#cfc3b5]'
                 }`}
               />
               <span>
                 I have reviewed and agree to the{' '}
-                <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#45785A] underline decoration-[#45785A]/30 underline-offset-4">
+                <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#315C42] underline decoration-[#315C42]/30 underline-offset-4">
                   Terms of Service
                 </a>{' '}
                 and{' '}
-                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#45785A] underline decoration-[#45785A]/30 underline-offset-4">
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#315C42] underline decoration-[#315C42]/30 underline-offset-4">
                   Privacy Policy
                 </a>
                 .
@@ -155,7 +155,7 @@ export function CompletionPanel() {
                 <p className="font-semibold text-[#1A2E22]">Terms of Service</p>
                 <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9a7b60]">Review</span>
               </div>
-              <div className="max-h-[300px] space-y-4 overflow-y-auto px-4 py-4">
+              <div className="space-y-4 px-4 py-4">
                 <pre className="whitespace-pre-wrap font-sans text-sm leading-6 text-[#5C6D5F]">{TERMS_TEXT}</pre>
               </div>
             </section>

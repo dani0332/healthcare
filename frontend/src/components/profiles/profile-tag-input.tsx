@@ -49,7 +49,7 @@ export function ProfileTagInput({
               addValue();
             }
           }}
-          className="min-w-0 flex-1 rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2"
+          className="min-w-0 flex-1 rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2"
           placeholder={placeholder}
         />
         <button
@@ -65,12 +65,12 @@ export function ProfileTagInput({
         <ul className="mt-3 flex flex-wrap gap-2">
           {values.map((value, index) => (
             <li key={`${value}-${index}`}>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#7BAE8A]/35 bg-[#7BAE8A]/10 px-3 py-1 text-sm text-[#2d4a38]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#3B6B4E]/35 bg-[#3B6B4E]/10 px-3 py-1 text-sm text-[#2d4a38]">
                 {value}
                 <button
                   type="button"
                   onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))}
-                  className="ml-0.5 rounded-full p-0.5 text-[#5c6d5f] hover:bg-[#7BAE8A]/20 hover:text-[#1a2e22]"
+                  className="ml-0.5 rounded-full p-0.5 text-[#5c6d5f] hover:bg-[#3B6B4E]/20 hover:text-[#1a2e22]"
                   aria-label={`Remove ${value}`}
                 >
                   ×

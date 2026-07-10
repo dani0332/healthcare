@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { getApiErrorMessage } from '@/lib/api-client';
@@ -10,6 +10,7 @@ import { authRoutes, buildInternalUrl } from '@/lib/routes';
 import { useLogoutMutation, useMeQuery } from '@/store/api/authApi';
 import { useAcceptCircleInviteMutation, useGetCircleInvitePreviewQuery } from '@/store/api/circleApi';
 import { profilesApi } from '@/store/api/profilesApi';
+import { usersApi, useAcceptTermsMutation } from '@/store/api/usersApi';
 import { clearSession, setSession } from '@/store/slices/authSlice';
 import { useAppDispatch } from '@/store/hooks';
 import { setActiveProfileId } from '@/store/slices/profileSlice';
@@ -31,8 +32,10 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
     isLoading: isInvitePreviewLoading,
   } = useGetCircleInvitePreviewQuery(token, { skip: !token || hasAcceptedInvite });
   const [acceptInvite, { isLoading: isAccepting }] = useAcceptCircleInviteMutation();
+  const [acceptTerms, acceptTermsState] = useAcceptTermsMutation();
   const [logout, logoutState] = useLogoutMutation();
   const [error, setError] = useState<string | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [showAuthChoices, setShowAuthChoices] = useState(accepted);
   const acceptedReturnPath = token ? buildInternalUrl(authRoutes.acceptInvite, { token, accepted: '1' }) : '';
   const loginHref = acceptedReturnPath ? buildInternalUrl(authRoutes.userLogin, { returnTo: acceptedReturnPath }) : authRoutes.userLogin;
@@ -77,6 +80,13 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
       return;
     }
 
+    if (!termsAccepted) {
+      const message = 'Please accept the Terms of Service to continue.';
+      setError(message);
+      toast.error(message);
+      return;
+    }
+
     if (acceptStartedRef.current || hasAcceptedInvite) {
       return;
     }
@@ -84,6 +94,7 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
     acceptStartedRef.current = true;
 
     try {
+      await acceptTerms({}).unwrap();
       const response = await acceptInvite({ token }).unwrap();
       setHasAcceptedInvite(true);
       dispatch(setActiveProfileId(response.member.profileId));
@@ -103,6 +114,12 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
           }),
         );
       }
+      try {
+        const refreshedUser = await dispatch(usersApi.endpoints.getMe.initiate(undefined, { forceRefetch: true })).unwrap();
+        dispatch(setSession(refreshedUser));
+      } catch {
+        // The local session was already marked as complete above; keep the user moving to the shared dashboard.
+      }
       dispatch(profilesApi.util.invalidateTags([{ type: 'Profiles', id: 'LIST' }]));
       toast.dismiss();
       toast.success(response.message ?? 'Invitation accepted.');
@@ -115,25 +132,7 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
       toast.dismiss();
       toast.error(message);
     }
-  }, [acceptInvite, dispatch, hasAcceptedInvite, inviteUnavailableMessage, isWrongAccount, logout, router, session, token]);
-
-  useEffect(() => {
-    if (
-      !accepted ||
-      !session?.authenticated ||
-      !token ||
-      isCheckingInvite ||
-      invitePreview?.status !== 'ready' ||
-      isWrongAccount ||
-      isAccepting ||
-      hasAcceptedInvite ||
-      acceptStartedRef.current
-    ) {
-      return;
-    }
-
-    void handleAccept();
-  }, [accepted, handleAccept, hasAcceptedInvite, invitePreview?.status, isAccepting, isCheckingInvite, isWrongAccount, session?.authenticated, token]);
+  }, [acceptInvite, acceptTerms, dispatch, hasAcceptedInvite, inviteUnavailableMessage, isWrongAccount, logout, router, session, termsAccepted, token]);
 
   const displayedError =
     hasAcceptedInvite
@@ -180,13 +179,13 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link
                     href={loginHref}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
                   >
                     Sign in
                   </Link>
                   <Link
                     href={signupHref}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#7BAE8A] bg-white px-5 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#3B6B4E] bg-white px-5 py-2.5 text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]"
                   >
                     Create account
                   </Link>
@@ -196,7 +195,7 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
               <button
                 type="button"
                 onClick={handleAccept}
-                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] sm:w-auto"
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] sm:w-auto"
               >
                 Accept invitation
               </button>
@@ -210,14 +209,38 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
               </div>
             ) : null}
             {canAcceptInvite || canClearWrongSession ? (
-              <button
-                type="button"
-                disabled={isAccepting || logoutState.isLoading}
-                onClick={handleAccept}
-                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60 sm:w-auto"
-              >
-                {isAccepting || logoutState.isLoading ? 'Please wait...' : 'Accept invitation'}
-              </button>
+              <>
+                {canAcceptInvite ? (
+                  <label className="flex items-start gap-3 rounded-2xl border border-[#E8E0D8] bg-[#FFFDFB] px-4 py-3 text-sm leading-6 text-[#5C6D5F]">
+                    <input
+                      type="checkbox"
+                      checked={termsAccepted}
+                      onChange={(event) => {
+                        setTermsAccepted(event.target.checked);
+                        if (event.target.checked && error === 'Please accept the Terms of Service to continue.') {
+                          setError(null);
+                        }
+                      }}
+                      className="mt-1 h-4 w-4 rounded border-[#C9D8CC] text-[#315C42] focus:ring-[#3B6B4E]"
+                    />
+                    <span>
+                      I have reviewed and agree to the{' '}
+                      <Link href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4">
+                        Terms of Service
+                      </Link>
+                      .
+                    </span>
+                  </label>
+                ) : null}
+                <button
+                  type="button"
+                  disabled={isAccepting || acceptTermsState.isLoading || logoutState.isLoading}
+                  onClick={handleAccept}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60 sm:w-auto"
+                >
+                  {isAccepting || acceptTermsState.isLoading || logoutState.isLoading ? 'Please wait...' : 'Accept invitation'}
+                </button>
+              </>
             ) : null}
           </div>
         )}

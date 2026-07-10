@@ -103,7 +103,7 @@ export function MedicationInteractionChecker({ medications, onlyForMedicationId 
       <div className="mt-4 rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm sm:p-6">
         {result.isLoading ? (
           <div className="flex items-center gap-3 rounded-2xl border border-[#E8E0D8] bg-[#F3EEE8] p-5 text-sm text-[#5C6D5F]">
-            <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-[#7BAE8A] border-t-transparent" aria-hidden />
+            <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-[#3B6B4E] border-t-transparent" aria-hidden />
             Checking for drug interactions...
           </div>
         ) : result.isError ? (
@@ -111,7 +111,7 @@ export function MedicationInteractionChecker({ medications, onlyForMedicationId 
             Interaction check temporarily unavailable. Please consult your pharmacist.
           </p>
         ) : warnings.length === 0 ? (
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#7BAE8A]/45 bg-[#EBF4EE] px-4 py-2 text-sm font-semibold text-[#2d5c3d]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#3B6B4E]/45 bg-[#EBF4EE] px-4 py-2 text-sm font-semibold text-[#2d5c3d]">
             <span aria-hidden>OK</span>
             No known interactions detected
           </div>

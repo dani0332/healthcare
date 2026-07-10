@@ -39,7 +39,7 @@ export function ChecklistItemCard({ item, initialChecked, onToggle }: Props) {
           aria-pressed={checked}
           className={[
             'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors duration-150',
-            checked ? 'border-[#7BAE8A] bg-[#7BAE8A]' : 'border-[#E8E0D8] bg-white hover:border-[#7BAE8A]',
+            checked ? 'border-[#3B6B4E] bg-[#3B6B4E]' : 'border-[#E8E0D8] bg-white hover:border-[#3B6B4E]',
           ].join(' ')}
         >
           {checked ? (
@@ -60,7 +60,7 @@ export function ChecklistItemCard({ item, initialChecked, onToggle }: Props) {
           </p>
           <p className="mt-1 text-sm text-[#5C6D5F]">{item.explanation}</p>
           <details className="group mt-2">
-            <summary className="flex list-none items-center gap-1 cursor-pointer text-xs font-medium text-[#7BAE8A] hover:text-[#4A7A5C]">
+            <summary className="flex list-none items-center gap-1 cursor-pointer text-xs font-medium text-[#3B6B4E] hover:text-[#315C42]">
               <span className="group-open:hidden">Show why this matters</span>
               <span className="hidden group-open:inline">Hide why this matters</span>
             </summary>
@@ -77,7 +77,7 @@ export function ChecklistItemCard({ item, initialChecked, onToggle }: Props) {
           {item.kinCareFeature && featureHrefs[item.kinCareFeature] ? (
             <Link
               href={featureHrefs[item.kinCareFeature]}
-              className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#7BAE8A] hover:text-[#4A7A5C]"
+              className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#3B6B4E] hover:text-[#315C42]"
             >
               Do this in Welluna
             </Link>

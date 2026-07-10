@@ -66,6 +66,13 @@ export const usersApi = createApi({
       }),
       invalidatesTags: ['UserPreferences'],
     }),
+    acceptTerms: builder.mutation<{ id: string; termsVersion: string; acceptedAt: string }, { termsVersion?: string } | void>({
+      query: (body) => ({
+        url: '/users/me/accept-terms',
+        method: 'POST',
+        data: body ?? {},
+      }),
+    }),
     getAccountDeletionStatus: builder.query<AccountDeletionStatus, void>({
       query: () => ({ url: '/users/me/deletion', method: 'GET' }),
       providesTags: ['UserPreferences'],
@@ -85,6 +92,7 @@ export const usersApi = createApi({
 });
 
 export const {
+  useAcceptTermsMutation,
   useCancelAccountDeletionMutation,
   useGetAccountDeletionStatusQuery,
   useExportMyDataMutation,

@@ -47,7 +47,7 @@ export default function SecurityPage() {
       <LandingNav />
       <main className="mx-auto max-w-4xl px-5 py-14 sm:px-6 lg:px-8">
         <section className="rounded-[1.5rem] border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-10">
-          <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#4A7A5C]">Security</p>
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#315C42]">Security</p>
           <h1 className="mt-3 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium tracking-[-0.03em] text-[#1A2E22]">
             Your family&apos;s information, protected the way it should be.
           </h1>

@@ -71,7 +71,7 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl }: P
             unoptimized
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[#ebf4ee] font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#4a7a5c]">
+          <div className="flex h-full w-full items-center justify-center bg-[#ebf4ee] font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#315C42]">
             <ProfileAvatarPlaceholder />
           </div>
         )}
@@ -88,7 +88,7 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl }: P
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
-            className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60"
+            className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60"
           >
             {photoUrl ? 'Change photo' : 'Upload photo'}
           </button>

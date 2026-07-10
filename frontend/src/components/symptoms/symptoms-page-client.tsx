@@ -203,12 +203,12 @@ export function SymptomsPageClient() {
     return (
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <div className="rounded-[1.35rem] border border-dashed border-[#e6ddd3] bg-[#fbf8f4] p-6">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Profiles required</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Profiles required</p>
           <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">Create a care profile first</h2>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
             Symptoms are attached to care profiles, not directly to the account. Create a profile first, then return here to start logging patterns.
           </p>
-          <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]">
+          <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]">
             Create care profile
           </Link>
         </div>
@@ -219,11 +219,11 @@ export function SymptomsPageClient() {
   return (
     <main className="space-y-8">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
-        <Link href={authRoutes.dashboard} className="text-sm font-medium text-[#45785A] hover:underline">
+        <Link href={authRoutes.dashboard} className="text-sm font-medium text-[#315C42] hover:underline">
           ← Dashboard
         </Link>
         <header className="mt-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Journal</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Journal</p>
           <h1 className="font-display text-3xl font-medium text-[#1A2E22]">Symptoms for {profileName}</h1>
         </header>
       </section>
@@ -234,7 +234,7 @@ export function SymptomsPageClient() {
         <div className="flex flex-wrap gap-2">
           <Link
             href={`${reportRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId ?? '')}`}
-            className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE]"
+            className="rounded-full border border-[#3B6B4E] bg-white px-4 py-2 text-sm font-semibold text-[#315C42] hover:bg-[#EBF4EE]"
           >
             Generate report (all health)
           </Link>
@@ -242,7 +242,7 @@ export function SymptomsPageClient() {
             type="button"
             onClick={() => downloadSymptomReport(profileName, flatRows)}
             disabled={flatRows.length === 0}
-            className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-50"
+            className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-50"
           >
             Export doctor visit PDF
           </button>
@@ -250,8 +250,8 @@ export function SymptomsPageClient() {
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="inline-flex rounded-full border border-[#E8E0D8] bg-white p-1" aria-label="Symptom log view">
-            <button type="button" onClick={() => setViewMode('table')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${viewMode === 'table' ? 'bg-[#7BAE8A] text-white' : 'text-[#5C6D5F]'}`}>Table</button>
-            <button type="button" onClick={() => setViewMode('timeline')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${viewMode === 'timeline' ? 'bg-[#7BAE8A] text-white' : 'text-[#5C6D5F]'}`}>Timeline</button>
+            <button type="button" onClick={() => setViewMode('table')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${viewMode === 'table' ? 'bg-[#3B6B4E] text-white' : 'text-[#5C6D5F]'}`}>Table</button>
+            <button type="button" onClick={() => setViewMode('timeline')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${viewMode === 'timeline' ? 'bg-[#3B6B4E] text-white' : 'text-[#5C6D5F]'}`}>Timeline</button>
           </div>
           <span className="text-sm font-medium text-[#2d4a38]">
             Filter
@@ -263,7 +263,7 @@ export function SymptomsPageClient() {
               aria-haspopup="listbox"
               aria-expanded={filterMenuOpen}
               onClick={() => setFilterMenuOpen((open) => !open)}
-              className="inline-flex min-w-[190px] items-center justify-between gap-3 rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#1A2E22] shadow-sm outline-none transition hover:border-[#7BAE8A] focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/20"
+              className="inline-flex min-w-[190px] items-center justify-between gap-3 rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#1A2E22] shadow-sm outline-none transition hover:border-[#3B6B4E] focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
             >
               <span className="max-w-[220px] truncate">{filterLabel}</span>
               <svg className={`h-4 w-4 shrink-0 transition-transform ${filterMenuOpen ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="none" aria-hidden>
@@ -295,7 +295,7 @@ export function SymptomsPageClient() {
                     >
                       <span className="truncate">{label}</span>
                       {selected ? (
-                        <svg className="h-4 w-4 shrink-0 text-[#7BAE8A]" viewBox="0 0 20 20" fill="none" aria-hidden>
+                        <svg className="h-4 w-4 shrink-0 text-[#3B6B4E]" viewBox="0 0 20 20" fill="none" aria-hidden>
                           <path d="m4.5 10.5 3.25 3.25L15.5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       ) : null}
@@ -369,7 +369,7 @@ export function SymptomsPageClient() {
                   const photoUrl = entry.photoUrl ?? null;
                   return (
                     <li key={entry.id} className="relative pb-6 last:pb-0">
-                      <span className="absolute -left-[31px] top-2 size-3 rounded-full border-2 border-white bg-[#7BAE8A] shadow" aria-hidden />
+                      <span className="absolute -left-[31px] top-2 size-3 rounded-full border-2 border-white bg-[#3B6B4E] shadow" aria-hidden />
                       <div className="rounded-xl border border-[#E8E0D8] bg-white px-5 py-4 shadow-sm">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
@@ -383,7 +383,7 @@ export function SymptomsPageClient() {
                         </div>
                         {entry.duration ? <p className="mt-2 text-sm text-[#5C6D5F]"><span className="font-medium text-[#2D4A38]">Duration:</span> {entry.duration}</p> : null}
                         {entry.notes ? <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">{entry.notes}</p> : null}
-                        {photoUrl ? <button type="button" onClick={() => handleViewPhoto(entry.id)} disabled={photoUrlState.isFetching} className="mt-3 text-sm font-semibold text-[#45785A] hover:underline disabled:opacity-60">View attached photo</button> : null}
+                        {photoUrl ? <button type="button" onClick={() => handleViewPhoto(entry.id)} disabled={photoUrlState.isFetching} className="mt-3 text-sm font-semibold text-[#315C42] hover:underline disabled:opacity-60">View attached photo</button> : null}
                       </div>
                     </li>
                   );

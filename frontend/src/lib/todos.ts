@@ -34,7 +34,7 @@ function parseTodoDateOnly(value: string | null | undefined) {
 export function getTodoPriorityClasses(priority: TodoPriority) {
   switch (priority) {
     case 'low':
-      return 'bg-[#EBF4EE] text-[#2d5c3d] border border-[#7BAE8A]/25';
+      return 'bg-[#EBF4EE] text-[#2d5c3d] border border-[#3B6B4E]/25';
     case 'medium':
       return 'bg-[#FEF7E8] text-[#9b6a18] border border-[#E8B86D]/35';
     case 'high':
@@ -49,7 +49,7 @@ export function getTodoStatusClasses(status: TodoStatus) {
     case 'pending':
       return 'bg-[#F3EEE8] text-[#5C6D5F] border border-[#E8E0D8]';
     case 'in_progress':
-      return 'bg-[#EBF4EE] text-[#2d5c3d] border border-[#7BAE8A]/25';
+      return 'bg-[#EBF4EE] text-[#2d5c3d] border border-[#3B6B4E]/25';
     case 'completed':
       return 'bg-[#F0EEF8] text-[#4a3d7a] border border-[#d8d2ea]';
     case 'cancelled':
@@ -129,7 +129,7 @@ export function getTodoDueClasses(todo: Pick<Todo, 'dueDate' | 'status'>) {
     return 'bg-[#FEF7E8] text-[#9b6a18] border border-[#E8B86D]/35';
   }
 
-  return 'bg-[#ebf4ee] text-[#4a7a5c] border border-[#7BAE8A]/20';
+  return 'bg-[#ebf4ee] text-[#315C42] border border-[#3B6B4E]/20';
 }
 
 export function getTodoErrorMessage(error: unknown, fallback = 'Something went wrong with this task request.') {

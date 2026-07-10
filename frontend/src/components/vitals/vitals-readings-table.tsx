@@ -34,7 +34,7 @@ export function VitalsReadingsTable({ type, vitals, onEdit, onDelete, isDeleting
     <section className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-[#E8E0D8] px-5 py-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#7BAE8A]">Reading history</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#3B6B4E]">Reading history</p>
           <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
             {getVitalTypeLabel(type)} readings
           </h2>
@@ -83,7 +83,7 @@ export function VitalsReadingsTable({ type, vitals, onEdit, onDelete, isDeleting
                 <td className="max-w-[260px] px-4 py-4 leading-6 text-[#5C6D5F]">
                   {expected ? (
                     <>
-                      <p className="font-medium text-[#4A7A5C]">✓ Marked as within expected range</p>
+                      <p className="font-medium text-[#315C42]">✓ Marked as within expected range</p>
                       {note ? <p className="mt-1">{note}</p> : null}
                     </>
                   ) : note || '-'}

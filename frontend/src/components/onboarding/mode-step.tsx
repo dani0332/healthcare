@@ -49,7 +49,7 @@ export function ModeStep() {
   function cardClass(selected: boolean) {
     return [
       'rounded-2xl border-2 p-4 text-left transition-all duration-200',
-      selected ? 'border-[#7BAE8A] bg-[#EBF4EE]' : 'border-[#E8E0D8] bg-white hover:border-[#d9cec3]',
+      selected ? 'border-[#3B6B4E] bg-[#EBF4EE]' : 'border-[#E8E0D8] bg-white hover:border-[#d9cec3]',
     ].join(' ');
   }
 
@@ -64,14 +64,14 @@ export function ModeStep() {
             type="button"
             onClick={handleContinue}
             disabled={isSaving}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
           >
             {isSaving ? 'Saving...' : 'Continue'}
           </button>
           <button
             type="button"
             onClick={() => router.push(onboardingRoutes.concern)}
-            className="block w-full text-center text-sm font-medium text-[#45785A] transition hover:text-[#1A2E22]"
+            className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
           >
             Back
           </button>

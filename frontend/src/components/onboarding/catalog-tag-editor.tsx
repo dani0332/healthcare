@@ -85,7 +85,7 @@ export function CatalogTagEditor({ catalogType, label, placeholder, tags, onChan
               else if (canAdd) void addCustom();
             }
           }}
-          className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 pr-10 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+          className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 pr-10 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
           placeholder={placeholder}
         />
         <svg className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6D5F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
@@ -101,7 +101,7 @@ export function CatalogTagEditor({ catalogType, label, placeholder, tags, onChan
             ))}
             {!query.isFetching && availableItems.length === 0 ? <p className="px-3 py-2 text-sm text-[#8A9A8D]">No matching options found.</p> : null}
             {canAdd ? (
-              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => void addCustom()} disabled={isAdding} className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-[#E8E0D8] px-3 py-2.5 text-left text-sm font-semibold text-[#45785A] hover:bg-[#EBF4EE] disabled:opacity-60">
+              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => void addCustom()} disabled={isAdding} className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-[#E8E0D8] px-3 py-2.5 text-left text-sm font-semibold text-[#315C42] hover:bg-[#EBF4EE] disabled:opacity-60">
                 <span className="text-lg leading-none">+</span>{isAdding ? 'Adding...' : `Add "${draft.trim()}"`}
               </button>
             ) : null}
@@ -109,7 +109,7 @@ export function CatalogTagEditor({ catalogType, label, placeholder, tags, onChan
         ) : null}
       </div>
 
-      {tags.length ? <div className="mt-3 flex flex-wrap gap-2">{tags.map((tag) => <span key={tag} className="inline-flex items-center gap-2 rounded-full border border-[#7BAE8A]/25 bg-[#EBF4EE] px-3 py-1 text-xs text-[#2d4a38]">{tag}<button type="button" onClick={() => onChange(tags.filter((current) => current !== tag))} className="text-[#5C6D5F] hover:text-[#1A2E22]" aria-label={`Remove ${tag}`}>x</button></span>)}</div> : null}
+      {tags.length ? <div className="mt-3 flex flex-wrap gap-2">{tags.map((tag) => <span key={tag} className="inline-flex items-center gap-2 rounded-full border border-[#3B6B4E]/25 bg-[#EBF4EE] px-3 py-1 text-xs text-[#2d4a38]">{tag}<button type="button" onClick={() => onChange(tags.filter((current) => current !== tag))} className="text-[#5C6D5F] hover:text-[#1A2E22]" aria-label={`Remove ${tag}`}>x</button></span>)}</div> : null}
     </div>
   );
 }

@@ -45,7 +45,7 @@ export function VitalRecordCard({ vital, onEdit, onDelete, isDeleting = false }:
 
       {expected || note ? (
         <div className="mt-4 rounded-2xl bg-[#fbf8f4] px-4 py-3 text-sm leading-6 text-[#5c6d5f]">
-          {expected ? <p className="font-medium text-[#4A7A5C]">✓ Marked as within expected range</p> : null}
+          {expected ? <p className="font-medium text-[#315C42]">✓ Marked as within expected range</p> : null}
           {note ? <p className={expected ? 'mt-1' : ''}>{note}</p> : null}
         </div>
       ) : null}

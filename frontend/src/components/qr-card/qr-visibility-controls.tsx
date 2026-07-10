@@ -123,7 +123,7 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {isPending ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#7BAE8A]/40 border-t-[#7BAE8A]" /> : null}
+          {isPending ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#3B6B4E]/40 border-t-[#3B6B4E]" /> : null}
           <svg
             width="16"
             height="16"
@@ -147,7 +147,7 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
           <div className="space-y-5">
             {FIELD_GROUPS.map((group, groupIndex) => (
               <div key={group.label}>
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">{group.label}</p>
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#315C42]">{group.label}</p>
                 <div className="space-y-3">
                   {group.fields.map((field) => (
                     <div key={field} className="flex items-center justify-between gap-4">
@@ -159,8 +159,8 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
                         aria-checked={visibility[field]}
                         disabled={isPending}
                         onClick={() => toggle(field)}
-                        className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#7BAE8A] focus:ring-offset-2 disabled:opacity-60 ${
-                          visibility[field] ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'
+                        className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#3B6B4E] focus:ring-offset-2 disabled:opacity-60 ${
+                          visibility[field] ? 'bg-[#3B6B4E]' : 'bg-[#E8E0D8]'
                         }`}
                       >
                         <span
@@ -179,7 +179,7 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
                       const allEnabled = combined.fields.every((field) => visibility[field]);
                       return (
                         <div key={combined.label}>
-                          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#4A7A5C]">{combined.group}</p>
+                          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#315C42]">{combined.group}</p>
                           <div className="flex items-center justify-between gap-4">
                             <p className="text-sm text-[#1A2E22]">{combined.label}</p>
                             <button
@@ -189,8 +189,8 @@ export function QrVisibilityControls({ profileId, initialVisibility, onVisibilit
                               aria-checked={allEnabled}
                               disabled={isPending}
                               onClick={() => toggleCombined(combined.fields)}
-                              className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#7BAE8A] focus:ring-offset-2 disabled:opacity-60 ${
-                                allEnabled ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'
+                              className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#3B6B4E] focus:ring-offset-2 disabled:opacity-60 ${
+                                allEnabled ? 'bg-[#3B6B4E]' : 'bg-[#E8E0D8]'
                               }`}
                             >
                               <span

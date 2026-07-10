@@ -88,7 +88,7 @@ export function MedicationNameCombobox({ id, value, onChange, onSelected, disabl
             select(suggestions[highlightedIndex]);
           }
         }}
-        className={className ?? 'w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2 disabled:opacity-60'}
+        className={className ?? 'w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2 disabled:opacity-60'}
         placeholder="e.g. Metformin"
       />
 
@@ -97,7 +97,7 @@ export function MedicationNameCombobox({ id, value, onChange, onSelected, disabl
       ) : null}
 
       {open && debouncedValue.length >= 1 ? (
-        <div id={listboxId} role="listbox" className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-[#7BAE8A]/35 bg-white p-1 shadow-xl">
+        <div id={listboxId} role="listbox" className="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-[#3B6B4E]/35 bg-white p-1 shadow-xl">
           {search.isError ? (
             <p className="px-3 py-2 text-sm text-[#9B4336]">Medication lookup is temporarily unavailable. Please refresh and try again, or enter the name manually.</p>
           ) : null}

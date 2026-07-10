@@ -11,7 +11,7 @@ import { useCreateMedicationMutation, useLazyGetMedicationDetailsQuery, useUpdat
 import type { Medication } from '@/types/medications';
 
 const fieldClass =
-  'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+  'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
 const readOnlyFieldClass =
   'w-full rounded-lg border border-[#D7E5DA] bg-[#F6FAF7] px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none';
 const unavailableMedicationDetailsPlaceholder = 'No information available. Please consult a physician.';
@@ -332,9 +332,9 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           <textarea id="med-side-effects" rows={3} value={state.sideEffects} readOnly className={readOnlyFieldClass} placeholder={unavailableDetails.sideEffects ? unavailableMedicationDetailsPlaceholder : ''} />
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-[#7BAE8A]/20 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 border-t border-[#3B6B4E]/20 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-sm text-sm leading-5 text-[#5C6D5F]">Fields marked with <span className="text-[#b85a2c]">*</span> are required. You can edit or add a photo later from your records.</p>
-          <button type="submit" disabled={busy} className="inline-flex min-h-[52px] min-w-[150px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:opacity-60">{busy ? 'Saving...' : 'Save medication'}</button>
+          <button type="submit" disabled={busy} className="inline-flex min-h-[52px] min-w-[150px] items-center justify-center rounded-lg bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42] disabled:opacity-60">{busy ? 'Saving...' : 'Save medication'}</button>
         </div>
       </form>
     );
@@ -539,7 +539,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
                     type="button"
                     onClick={() => setField('isActive', option.value)}
                     className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                      selected ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                      selected ? 'bg-[#3B6B4E] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
                     }`}
                   >
                     {option.label}
@@ -556,7 +556,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
               onClick={() => setField('needsReview', !state.needsReview)}
               className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                 state.needsReview
-                  ? 'bg-[#7BAE8A] text-white'
+                  ? 'bg-[#3B6B4E] text-white'
                   : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
               }`}
             >
@@ -586,7 +586,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? 'Saving...' : 'Update medication'}
           </button>

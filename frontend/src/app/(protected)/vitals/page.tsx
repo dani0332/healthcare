@@ -171,19 +171,19 @@ export default function VitalsPage() {
       <header>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Health</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Health</p>
             <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Health Vitals</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5C6D5F]">
               Track health readings over time and keep the care circle informed.
             </p>
-            {activeProfileName ? <p className="mt-3 text-sm font-medium text-[#4A7A5C]">Active profile: {activeProfileName}</p> : null}
+            {activeProfileName ? <p className="mt-3 text-sm font-medium text-[#315C42]">Active profile: {activeProfileName}</p> : null}
           </div>
 
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
               onClick={openCreateModal}
-              className="rounded-2xl bg-[#7BAE8A] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C]"
+              className="rounded-2xl bg-[#3B6B4E] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42]"
             >
               Log reading
             </button>
@@ -209,7 +209,7 @@ export default function VitalsPage() {
                     type="button"
                     onClick={() => setSelectedType(option.value)}
                     className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                      active ? 'bg-[#7BAE8A] text-white' : 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]'
+                      active ? 'bg-[#3B6B4E] text-white' : 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]'
                     }`}
                   >
                     {option.label}
@@ -225,7 +225,7 @@ export default function VitalsPage() {
                   type="button"
                   onClick={() => setTrendRange(value)}
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                    trendRange === value ? 'bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
+                    trendRange === value ? 'bg-[#3B6B4E] text-white shadow-sm' : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
                   }`}
                 >
                   {label}
@@ -241,7 +241,7 @@ export default function VitalsPage() {
                     type="button"
                     onClick={() => setPrintRange(value)}
                     className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                      printRange === value ? 'bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
+                      printRange === value ? 'bg-[#3B6B4E] text-white shadow-sm' : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
                     }`}
                   >
                     {label}
@@ -251,7 +251,7 @@ export default function VitalsPage() {
               <button
                 type="button"
                 onClick={handlePrintVitals}
-                className="inline-flex items-center justify-center rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={isPrintVitalsFetching}
               >
                 {isPrintVitalsFetching ? 'Preparing report...' : 'Print vitals'}
@@ -293,7 +293,7 @@ export default function VitalsPage() {
                       type="button"
                       onClick={() => setPage((current) => Math.max(1, current - 1))}
                       disabled={page === 1 || isFetching}
-                      className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] hover:bg-[#FDF8F4] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#315C42] hover:bg-[#FDF8F4] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Previous
                     </button>
@@ -301,7 +301,7 @@ export default function VitalsPage() {
                       type="button"
                       onClick={() => setPage((current) => current + 1)}
                       disabled={!vitalsResponse?.hasMore || isFetching}
-                      className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Next
                     </button>
@@ -312,7 +312,7 @@ export default function VitalsPage() {
           ) : (
             <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
               <div className="rounded-[1.35rem] border border-dashed border-[#e6ddd3] bg-[#fbf8f4] p-6">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">No readings yet</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">No readings yet</p>
                 <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
                   Start the {getVitalTypeLabel(selectedType).toLowerCase()} log
                 </h2>
@@ -322,7 +322,7 @@ export default function VitalsPage() {
                 <button
                   type="button"
                   onClick={openCreateModal}
-                  className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+                  className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
                 >
                   Log first reading
                 </button>
@@ -344,7 +344,7 @@ export default function VitalsPage() {
 
       <section className="hidden bg-white text-[#1A2E22] print:block">
         <header className="border-b border-[#d8d0c8] pb-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Welluna vitals report</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Welluna vitals report</p>
           <h1 className="mt-2 font-serif text-3xl">Vitals for {activeProfileName ?? 'active profile'}</h1>
           <div className="mt-3 grid gap-1 text-sm text-[#5C6D5F]">
             <p>Period: Last {printRange} days</p>

@@ -43,14 +43,14 @@ function SendArrowIcon() {
 function TypingIndicator() {
   return (
     <div className="flex items-end gap-2" role="status" aria-label="Welluna AI is typing">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#7BAE8A] text-[10px] font-bold tracking-tight text-white" aria-hidden>
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#3B6B4E] text-[10px] font-bold tracking-tight text-white" aria-hidden>
         AI
       </div>
-      <div className="rounded-2xl rounded-bl-md border border-[#7BAE8A]/20 bg-[#EAF5EF] px-4 py-3 shadow-sm">
+      <div className="rounded-2xl rounded-bl-md border border-[#3B6B4E]/20 bg-[#EAF5EF] px-4 py-3 shadow-sm">
         <div className="flex gap-1.5">
-          <span className="h-2 w-2 animate-bounce rounded-full bg-[#45785A]/50 [animation-delay:-0.2s]" />
-          <span className="h-2 w-2 animate-bounce rounded-full bg-[#45785A]/50 [animation-delay:-0.1s]" />
-          <span className="h-2 w-2 animate-bounce rounded-full bg-[#45785A]/50" />
+          <span className="h-2 w-2 animate-bounce rounded-full bg-[#315C42]/50 [animation-delay:-0.2s]" />
+          <span className="h-2 w-2 animate-bounce rounded-full bg-[#315C42]/50 [animation-delay:-0.1s]" />
+          <span className="h-2 w-2 animate-bounce rounded-full bg-[#315C42]/50" />
         </div>
       </div>
     </div>
@@ -121,7 +121,7 @@ export function ChatInterface({ profileId, elderName }: Props) {
   const empty = messages.length === 0 && !isLoading;
 
   return (
-    <div className="flex min-h-[420px] flex-col rounded-2xl border border-[#7BAE8A]/20 bg-linear-to-b from-white to-[#7BAE8A]/[0.04] shadow-sm">
+    <div className="flex min-h-[420px] flex-col rounded-2xl border border-[#3B6B4E]/20 bg-linear-to-b from-white to-[#3B6B4E]/[0.04] shadow-sm">
       <div className="max-h-[min(56vh,520px)] flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-5">
         {empty ? (
           <div className="space-y-3">
@@ -136,7 +136,7 @@ export function ChatInterface({ profileId, elderName }: Props) {
                     type="button"
                     onClick={() => void sendMessage(suggestion)}
                     disabled={isLoading}
-                    className="w-full rounded-xl border border-[#7BAE8A]/40 bg-[#EBF4EE] px-4 py-3 text-left text-sm leading-snug text-[#2d4a38] transition hover:border-[#7BAE8A] hover:bg-[#DDEFE4] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="w-full rounded-xl border border-[#3B6B4E]/40 bg-[#EBF4EE] px-4 py-3 text-left text-sm leading-snug text-[#2d4a38] transition hover:border-[#3B6B4E] hover:bg-[#DDEFE4] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {suggestion}
                   </button>
@@ -149,14 +149,14 @@ export function ChatInterface({ profileId, elderName }: Props) {
         {messages.map((message) => (
           <div key={message.id} className={`flex gap-2 ${message.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
             {message.role === 'assistant' ? (
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#7BAE8A] text-[10px] font-bold tracking-tight text-white" aria-hidden>
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#3B6B4E] text-[10px] font-bold tracking-tight text-white" aria-hidden>
                 AI
               </div>
             ) : null}
             <div className={`max-w-[85%] sm:max-w-[78%] ${message.role === 'user' ? 'items-end text-right' : 'items-start text-left'} flex flex-col gap-1`}>
               <div
                 className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm ${
-                  message.role === 'user' ? 'rounded-br-md bg-[#7BAE8A] text-white' : 'rounded-bl-md border border-[#7BAE8A]/15 bg-[#EAF5EF] text-[#1a2e22]'
+                  message.role === 'user' ? 'rounded-br-md bg-[#3B6B4E] text-white' : 'rounded-bl-md border border-[#3B6B4E]/15 bg-[#EAF5EF] text-[#1a2e22]'
                 }`}
               >
                 <p className="whitespace-pre-wrap">{message.content}</p>
@@ -179,7 +179,7 @@ export function ChatInterface({ profileId, elderName }: Props) {
         <div ref={bottomRef} />
       </div>
 
-      <div className="border-t border-[#7BAE8A]/15 px-4 py-3 sm:px-5">
+      <div className="border-t border-[#3B6B4E]/15 px-4 py-3 sm:px-5">
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -193,13 +193,13 @@ export function ChatInterface({ profileId, elderName }: Props) {
             onChange={(event) => setDraft(event.target.value)}
             placeholder="Ask about medications, appointments, care tips..."
             disabled={isLoading}
-            className="min-w-0 flex-1 rounded-xl border border-[#7BAE8A]/35 bg-white px-4 py-2.5 text-sm text-[#1a2e22] shadow-inner outline-none ring-[#7BAE8A]/25 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2 disabled:bg-[#f4f7f5]"
+            className="min-w-0 flex-1 rounded-xl border border-[#3B6B4E]/35 bg-white px-4 py-2.5 text-sm text-[#1a2e22] shadow-inner outline-none ring-[#3B6B4E]/25 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2 disabled:bg-[#f4f7f5]"
             autoComplete="off"
           />
           <button
             type="submit"
             disabled={isLoading || !draft.trim()}
-            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#7BAE8A] px-4 py-2.5 text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#3B6B4E] px-4 py-2.5 text-white shadow-sm transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="Send message"
           >
             <SendArrowIcon />

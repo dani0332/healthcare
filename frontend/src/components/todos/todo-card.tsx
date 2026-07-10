@@ -83,10 +83,10 @@ export function TodoCard({ todo, onDelete, onStatusChange }: Props) {
           }}
           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 text-xs transition-colors ${
             todo.status === 'completed'
-              ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white'
+              ? 'border-[#3B6B4E] bg-[#3B6B4E] text-white'
               : todo.status === 'in_progress'
-                ? 'border-[#7BAE8A] bg-[#7BAE8A] text-white'
-                : 'border-[#7BAE8A]/40 bg-white text-[#45785A]'
+                ? 'border-[#3B6B4E] bg-[#3B6B4E] text-white'
+                : 'border-[#3B6B4E]/40 bg-white text-[#315C42]'
           }`}
           aria-label={`Move task to ${TODO_STATUS_LABELS[nextStatus(todo.status)]}`}
         >
@@ -169,8 +169,8 @@ export function TodoCard({ todo, onDelete, onStatusChange }: Props) {
                 onClick={() => onStatusChange?.(todo.id, status)}
                 className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
                   todo.status === status
-                    ? 'border-transparent bg-[#7BAE8A] text-white'
-                    : 'border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
+                    ? 'border-transparent bg-[#3B6B4E] text-white'
+                    : 'border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
                 }`}
               >
                 {TODO_STATUS_LABELS[status]}
@@ -181,13 +181,13 @@ export function TodoCard({ todo, onDelete, onStatusChange }: Props) {
           <div className="flex flex-wrap gap-2">
             <Link
               href={todoRoutes.detail(todo.id)}
-              className="rounded-full bg-[#7BAE8A] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4A7A5C]"
+              className="rounded-full bg-[#3B6B4E] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#315C42]"
             >
               Open task
             </Link>
             <Link
               href={todoRoutes.edit(todo.id)}
-              className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition-colors hover:bg-[#EBF4EE]"
+              className="rounded-full border border-[#3B6B4E]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#315C42] transition-colors hover:bg-[#EBF4EE]"
             >
               Edit
             </Link>

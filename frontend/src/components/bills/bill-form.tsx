@@ -30,7 +30,7 @@ export function BillForm({ profileId, isSaving = false, bill, submitLabel, onSub
   const [notes, setNotes] = useState(bill?.notes ?? '');
 
   const fieldClass =
-    'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+    'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
   const labelClass = 'mb-1 block text-sm font-medium text-[#2d4a38]';
   const isEdit = Boolean(bill);
 
@@ -104,8 +104,8 @@ export function BillForm({ profileId, isSaving = false, bill, submitLabel, onSub
         <input id="bill-due-date" type="date" required value={dueDate} onChange={(event) => setDueDate(event.target.value)} className={fieldClass} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#7BAE8A]/25 bg-[#7BAE8A]/[0.06] px-4 py-3">
-        <input id="bill-recurring" type="checkbox" checked={isRecurring} onChange={(event) => setIsRecurring(event.target.checked)} className="size-4 rounded border-[#7BAE8A] text-[#7BAE8A] focus:ring-[#7BAE8A]" />
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#3B6B4E]/25 bg-[#3B6B4E]/[0.06] px-4 py-3">
+        <input id="bill-recurring" type="checkbox" checked={isRecurring} onChange={(event) => setIsRecurring(event.target.checked)} className="size-4 rounded border-[#3B6B4E] text-[#3B6B4E] focus:ring-[#3B6B4E]" />
         <label htmlFor="bill-recurring" className="text-sm font-medium text-[#2d4a38]">
           Recurring bill
         </label>
@@ -140,14 +140,14 @@ export function BillForm({ profileId, isSaving = false, bill, submitLabel, onSub
         />
       </div>
 
-      <div className="border-t border-[#7BAE8A]/20 pt-5">
+      <div className="border-t border-[#3B6B4E]/20 pt-5">
         <div className="flex flex-wrap gap-3">
           {onCancel ? (
             <button type="button" onClick={onCancel} className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#E8E0D8] bg-white px-6 py-2.5 text-sm font-semibold text-[#5C6D5F] shadow-sm transition hover:bg-[#FDF8F4]">
               Cancel
             </button>
           ) : null}
-          <button type="submit" disabled={isSaving} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={isSaving} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#3B6B4E] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60">
             {isSaving ? 'Saving...' : submitLabel ?? 'Add bill'}
           </button>
         </div>

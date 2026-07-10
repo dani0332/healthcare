@@ -45,14 +45,14 @@ export function PreviewStep() {
             type="button"
             onClick={handleContinue}
             disabled={isSaving}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
           >
             {isSaving ? 'Saving...' : 'Build the care profile'}
           </button>
           <button
             type="button"
             onClick={() => router.push(onboardingRoutes.mode)}
-            className="block w-full text-center text-sm font-medium text-[#45785A] transition hover:text-[#1A2E22]"
+            className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
           >
             Back
           </button>
@@ -61,7 +61,7 @@ export function PreviewStep() {
     >
       <section className="rounded-2xl border border-[#E8E0D8] bg-[#fcfaf7] p-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#7BAE8A] text-sm font-semibold text-white">
+          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#3B6B4E] text-sm font-semibold text-white">
             {name.slice(0, 2).toUpperCase()}
           </div>
           <div>
@@ -71,7 +71,7 @@ export function PreviewStep() {
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <span className="rounded-full bg-[#EBF4EE] px-3 py-1 text-xs text-[#4A7A5C]">Medication tracking</span>
+          <span className="rounded-full bg-[#EBF4EE] px-3 py-1 text-xs text-[#315C42]">Medication tracking</span>
           <span className="rounded-full bg-[#FDF0E8] px-3 py-1 text-xs text-[#8b4a24]">Appointments</span>
           <span className="rounded-full bg-[#EEF2FB] px-3 py-1 text-xs text-[#40608f]">Emergency info</span>
         </div>
@@ -81,7 +81,7 @@ export function PreviewStep() {
         <div className="space-y-3">
           <div className="flex items-center justify-between rounded-xl border border-[#E8E0D8] bg-white px-3 py-2">
             <p className="text-sm text-[#1A2E22]">Create a care profile</p>
-            <span className="rounded-full bg-[#EBF4EE] px-2.5 py-0.5 text-xs text-[#4A7A5C]">Next up</span>
+            <span className="rounded-full bg-[#EBF4EE] px-2.5 py-0.5 text-xs text-[#315C42]">Next up</span>
           </div>
           <div className="flex items-center justify-between rounded-xl border border-[#E8E0D8] bg-white px-3 py-2">
             <p className="text-sm text-[#1A2E22]">Add health basics</p>

@@ -1,10 +1,46 @@
 import { formatQrDate, calculateAge, hasAnyQrPreviewSection } from '@/lib/qr-card';
 import type { QrEmergencyCardRecord } from '@/types/qr';
 
-function buildEmergencyApiUrl(token: string) {
-  // Use the frontend proxy route instead of directly calling backend
-  // This ensures proper URL resolution in production
-  return `/api/v1/qr/emergency/${encodeURIComponent(token)}`;
+function trimTrailingSlash(value: string) {
+  return value.replace(/\/+$/, '');
+}
+
+function normalizeAbsoluteUrl(value: string | undefined) {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return '';
+  }
+
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    return trimTrailingSlash(new URL(candidate).toString());
+  } catch {
+    return '';
+  }
+}
+
+function resolveEmergencyApiBaseUrl(request: Request) {
+  const configuredApiUrl = normalizeAbsoluteUrl(process.env.NEXT_PUBLIC_API_URL);
+  if (configuredApiUrl) {
+    return configuredApiUrl;
+  }
+
+  return new URL('/api/v1', request.url).toString().replace(/\/+$/, '');
+}
+
+function buildEmergencyApiUrl(request: Request, token: string) {
+  const apiBaseUrl = resolveEmergencyApiBaseUrl(request);
+  const url = new URL(apiBaseUrl);
+  url.pathname = `${url.pathname.replace(/\/$/, '')}/qr/emergency/${encodeURIComponent(token)}`;
+  return url.toString();
+}
+
+async function readResponseBodySnippet(response: Response) {
+  try {
+    return (await response.clone().text()).slice(0, 800);
+  } catch {
+    return '';
+  }
 }
 
 function htmlEscape(value: string) {
@@ -16,7 +52,7 @@ function htmlEscape(value: string) {
     .replaceAll("'", '&#39;');
 }
 
-function notFoundHtml(message = 'LunaTag™ not found.') {
+function notFoundHtml(message = 'LunaTag\u2122 not found.') {
   return `<html><body style="font-family:Arial,sans-serif;padding:24px;">${htmlEscape(message)}</body></html>`;
 }
 
@@ -138,13 +174,13 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Welluna LunaTag™ - ${htmlEscape(elder_name)}</title>
+    <title>Welluna LunaTag\u2122 - ${htmlEscape(elder_name)}</title>
     <style>
       * { box-sizing: border-box; }
       body { margin: 0; background: #F3EEE8; color: #1A2E22; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
       .card { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
       .section { background: #ffffff; border: 1px solid #E8E0D8; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
-      .section-label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #7BAE8A; margin: 0 0 10px 0; }
+      .section-label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #3B6B4E; margin: 0 0 10px 0; }
       h1 { margin: 6px 0 0 0; font-size: 32px; line-height: 1.15; color: #1A2E22; }
       .blood-type { display: inline-block; background: #FCEBEB; color: #A32D2D; border: 1.5px solid #f0c0c0; padding: 6px 18px; border-radius: 20px; font-size: 20px; font-weight: 700; margin-top: 12px; }
       .emergency-banner { background: #A32D2D; color: #ffffff; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
@@ -163,7 +199,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
       </div>
 
       <div class="section">
-        <p class="section-label">Welluna LunaTag™</p>
+        <p class="section-label">Welluna LunaTag\u2122</p>
         <h1>${htmlEscape(elder_name)}</h1>
         ${visibility.show_blood_type && profile.blood_type ? `<div class="blood-type">Blood Type: ${htmlEscape(profile.blood_type)}</div>` : ''}
         ${visibility.show_age && age !== null ? `<div style="margin-top:10px;font-size:15px;color:#1A2E22;"><strong>Age:</strong> ${age}</div>` : ''}
@@ -194,7 +230,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
 export async function GET(request: Request, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
   let response: Response;
-  const apiUrl = buildEmergencyApiUrl(token);
+  const apiUrl = buildEmergencyApiUrl(request, token);
 
   try {
     response = await fetch(apiUrl, { cache: 'no-store' });
@@ -205,7 +241,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
       apiUrl,
       error: error instanceof Error ? error.message : String(error),
     });
-    return new Response(notFoundHtml('This LunaTag™ is unavailable right now.'), {
+    return new Response(notFoundHtml('This LunaTag\u2122 is unavailable right now.'), {
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
@@ -216,12 +252,15 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
   }
 
   if (!response.ok) {
+    const responseBody = await readResponseBodySnippet(response);
     console.warn('Emergency QR card API returned non-OK status:', {
       token,
+      apiUrl,
       status: response.status,
       statusText: response.statusText,
+      responseBody,
     });
-    return new Response(notFoundHtml(response.status === 404 ? 'LunaTag™ not found.' : 'This LunaTag™ is unavailable right now.'), {
+    return new Response(notFoundHtml(response.status === 404 ? 'LunaTag\u2122 not found.' : 'This LunaTag\u2122 is unavailable right now.'), {
       status: response.status === 404 ? 404 : 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
@@ -240,7 +279,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
       contentType: response.headers.get('content-type'),
       error: parseError instanceof Error ? parseError.message : String(parseError),
     });
-    return new Response(notFoundHtml('This LunaTag™ is unavailable right now.'), {
+    return new Response(notFoundHtml('This LunaTag\u2122 is unavailable right now.'), {
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
@@ -258,7 +297,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
       hasVisibility: !!record?.visibility,
       hasEmergencyPreferences: !!record?.emergency_preferences,
     });
-    return new Response(notFoundHtml('This LunaTag™ is unavailable right now.'), {
+    return new Response(notFoundHtml('This LunaTag\u2122 is unavailable right now.'), {
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
@@ -280,7 +319,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
       });
     }
   } catch {
-    return new Response(notFoundHtml('This LunaTag™ is unavailable right now.'), {
+    return new Response(notFoundHtml('This LunaTag\u2122 is unavailable right now.'), {
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
@@ -299,7 +338,7 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
       },
     });
   } catch {
-    return new Response(notFoundHtml('This LunaTag™ is unavailable right now.'), {
+    return new Response(notFoundHtml('This LunaTag\u2122 is unavailable right now.'), {
       status: 200,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',

@@ -104,7 +104,7 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
                 </td>
                 <td className="px-4 py-4">
                   {zipCode ? (
-                    <a href={buildGoodRxEstimateUrl(medication.name, zipCode)} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#45785A] underline underline-offset-2 hover:text-[#1A2E22]">View GoodRx estimate<span className="mt-0.5 block text-xs font-normal text-[#8A9A8D]">ZIP {zipCode}</span></a>
+                    <a href={buildGoodRxEstimateUrl(medication.name, zipCode)} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#315C42] underline underline-offset-2 hover:text-[#1A2E22]">View GoodRx estimate<span className="mt-0.5 block text-xs font-normal text-[#8A9A8D]">ZIP {zipCode}</span></a>
                   ) : canEdit && zipFormMedicationId === medication.id ? (
                     <div className="w-44 space-y-2">
                       <input
@@ -116,23 +116,23 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
                         inputMode="numeric"
                         maxLength={5}
                         placeholder="ZIP code"
-                        className="w-full rounded-lg border border-[#D9E7DD] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/20"
+                        className="w-full rounded-lg border border-[#D9E7DD] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
                       />
                       {zipError ? <p className="text-xs text-[#9B4336]">{zipError}</p> : null}
                       <div className="flex gap-2">
-                        <button type="button" disabled={updateProfileState.isLoading} onClick={saveZipCode} className="rounded-full bg-[#7BAE8A] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60">Save</button>
+                        <button type="button" disabled={updateProfileState.isLoading} onClick={saveZipCode} className="rounded-full bg-[#3B6B4E] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60">Save</button>
                         <button type="button" onClick={() => { setZipFormMedicationId(null); setZipError(null); }} className="rounded-full border border-[#E8E0D8] px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]">Cancel</button>
                       </div>
                     </div>
                   ) : canEdit ? (
-                    <button type="button" onClick={() => { setZipInput(zipCode ?? ''); setZipError(null); setZipFormMedicationId(medication.id); }} className="font-semibold text-[#45785A] underline underline-offset-2 hover:text-[#1A2E22]">
+                    <button type="button" onClick={() => { setZipInput(zipCode ?? ''); setZipError(null); setZipFormMedicationId(medication.id); }} className="font-semibold text-[#315C42] underline underline-offset-2 hover:text-[#1A2E22]">
                       Add ZIP for GoodRx
                     </button>
                   ) : (
                     <span className="text-[#8A9A8D]">ZIP not set</span>
                   )}
                 </td>
-                <td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${medication.isActive ? 'bg-[#EBF4EE] text-[#4A7A5C]' : 'bg-[#F1EFE9] text-[#6E6256]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
+                <td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${medication.isActive ? 'bg-[#EBF4EE] text-[#315C42]' : 'bg-[#F1EFE9] text-[#6E6256]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
                 <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${medication.name}`} items={canEdit ? [{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }, { label: 'Edit', href: medicationRoutes.edit(medication.id) }, { label: medication.isActive ? 'Deactivate' : 'Activate', onSelect: () => toggle(medication), disabled: statusState.isLoading }, { label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }] : [{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }]} /></td>
               </tr>
             );

@@ -29,7 +29,7 @@ function normalizeAbsoluteUrl(value: string | undefined, options?: { allowLocal?
 function resolveBackendBaseUrl() {
   const directCandidates = [
     process.env.NEXT_PUBLIC_API_URL,
-  ];
+  ].filter(Boolean);
 
   for (const candidate of directCandidates) {
     const normalized = normalizeAbsoluteUrl(candidate, { allowLocal: process.env.NODE_ENV !== 'production' });

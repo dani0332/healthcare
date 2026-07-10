@@ -109,7 +109,7 @@ export function TableActionsMenu({ label, items }: Props) {
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => open ? setOpen(false) : openMenu()}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E8E0D8] bg-white text-[#5C6D5F] transition hover:border-[#7BAE8A] hover:bg-[#F3EEE8] hover:text-[#1A2E22]"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E8E0D8] bg-white text-[#5C6D5F] transition hover:border-[#3B6B4E] hover:bg-[#F3EEE8] hover:text-[#1A2E22]"
         title={label}
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>

@@ -30,7 +30,7 @@ export function PublicCarePageClient({ slug }: Props) {
         <div className="mx-auto max-w-2xl">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#45785A] underline-offset-2 hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#315C42] underline-offset-2 hover:underline"
           >
             Back to home
           </Link>
@@ -53,7 +53,7 @@ export function PublicCarePageClient({ slug }: Props) {
         <BrandLogo ariaLabel="Welluna home" priority />
 
         <section className="mt-6 rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Care Circle</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Care Circle</p>
           <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">
             {data.firstName}&apos;s Care Page
           </h1>
@@ -99,7 +99,7 @@ export function PublicCarePageClient({ slug }: Props) {
           </p>
           <Link
             href="/signup"
-            className="mt-3 inline-block rounded-lg bg-[#7BAE8A] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#4A7A5C]"
+            className="mt-3 inline-block rounded-lg bg-[#3B6B4E] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#315C42]"
           >
             Create your free care page
           </Link>

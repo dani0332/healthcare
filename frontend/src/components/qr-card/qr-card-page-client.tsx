@@ -12,10 +12,33 @@ import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useGetQrCardQuery, useRegenerateQrTokenMutation } from '@/store/api/qrApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
-import type { QrVisibility } from '@/types/qr';
+import type { QrCardRecord, QrVisibility } from '@/types/qr';
 import { QrCardContent } from './qr-card-content';
 import { QrPreview } from './qr-preview';
 import { QrVisibilityControls } from './qr-visibility-controls';
+
+function buildPublicEmergencyUrl(qrCard: QrCardRecord | null | undefined, publicOrigin: string) {
+  if (!qrCard) {
+    return '';
+  }
+
+  const emergencyPath = qrCard.emergency_path?.trim();
+  const publicPath = emergencyPath?.startsWith('/emergency/')
+    ? emergencyPath
+    : qrCard.emergency_token
+      ? `/emergency/${encodeURIComponent(qrCard.emergency_token)}`
+      : '';
+
+  if (publicPath) {
+    if (publicOrigin) {
+      return new URL(publicPath, publicOrigin).toString();
+    }
+
+    return '';
+  }
+
+  return qrCard.qr_url?.trim() ?? '';
+}
 
 export function QrCardPageClient() {
   const dispatch = useAppDispatch();
@@ -25,7 +48,12 @@ export function QrCardPageClient() {
   const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
   const [previewVisibility, setPreviewVisibility] = useState<QrVisibility | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [publicOrigin, setPublicOrigin] = useState('');
   const [regenerateQrToken, { isLoading: isRegenerating }] = useRegenerateQrTokenMutation();
+
+  useEffect(() => {
+    setPublicOrigin(window.location.origin);
+  }, []);
 
   useEffect(() => {
     const queryProfile = profiles.find((profile) => profile.id === queryProfileId);
@@ -53,7 +81,7 @@ export function QrCardPageClient() {
 
   const isOnboarding = searchParams.get('onboarding') === 'true';
   const lastUpdated = qrCard?.last_updated ? formatQrDate(qrCard.last_updated) : null;
-  const qrUrl = qrCard?.qr_url ?? '';
+  const qrUrl = buildPublicEmergencyUrl(qrCard, publicOrigin);
   const canEditQrCard = Boolean(activeProfile?.canEdit);
 
   async function handleRegenerateToken() {
@@ -87,7 +115,7 @@ export function QrCardPageClient() {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1a2e22]">Create a care profile first</h2>
         <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">LunaTag™ is attached to care profiles. Create a profile first, then return here to set what first responders can see.</p>
-        <Link href="/profiles/new" className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]">
+        <Link href="/profiles/new" className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]">
           Create profile
         </Link>
       </section>
@@ -97,7 +125,7 @@ export function QrCardPageClient() {
   return (
     <div className="space-y-6">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
           LunaTag™ for {qrCard?.elder_name ?? activeProfile?.fullName ?? 'Care profile'}
         </h1>
@@ -130,7 +158,7 @@ export function QrCardPageClient() {
         ) : null}
       </section>
 
-      <section className="rounded-[1.75rem] border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
+      <section className="rounded-[1.75rem] border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
           {canEditQrCard ? (
@@ -179,7 +207,7 @@ export function QrCardPageClient() {
         )}
 
         <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-          <Link href={authRoutes.dashboard} className="font-medium text-[#45785A] underline-offset-2 hover:underline">
+          <Link href={authRoutes.dashboard} className="font-medium text-[#315C42] underline-offset-2 hover:underline">
             Back to dashboard
           </Link>
         </p>
@@ -193,7 +221,7 @@ export function QrCardPageClient() {
               <button
                 type="button"
                 onClick={() => setPreviewOpen(false)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-white text-[#4A7A5C] transition hover:bg-[#EBF4EE]"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-white text-[#315C42] transition hover:bg-[#EBF4EE]"
                 aria-label="Close preview"
               >
                 <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>

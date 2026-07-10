@@ -29,17 +29,17 @@ const ROLE_OPTIONS: { value: CircleMemberRole; label: string }[] = [
 
 function roleBadgeClass(role: string | null) {
   const normalizedRole = (role ?? '').toLowerCase();
-  if (normalizedRole === 'admin') return 'border-[#45785A]/40 bg-[#45785A]/15 text-[#2d4a38]';
-  if (normalizedRole === 'editor') return 'border-[#7BAE8A]/50 bg-[#7BAE8A]/15 text-[#2d5c3d]';
+  if (normalizedRole === 'admin') return 'border-[#315C42]/40 bg-[#315C42]/15 text-[#2d4a38]';
+  if (normalizedRole === 'editor') return 'border-[#3B6B4E]/50 bg-[#3B6B4E]/15 text-[#2d5c3d]';
   if (normalizedRole === 'caregiver') return 'border-[#F2A97E]/50 bg-[#F2A97E]/15 text-[#8b4a24]';
   if (normalizedRole === 'viewer') return 'border-slate-300 bg-slate-100 text-slate-700';
-  return 'border-[#7BAE8A]/30 bg-[#7BAE8A]/10 text-[#2d4a38]';
+  return 'border-[#3B6B4E]/30 bg-[#3B6B4E]/10 text-[#2d4a38]';
 }
 
 function statusBadgeClass(status: string | null) {
   const normalizedStatus = (status ?? '').toLowerCase();
   if (normalizedStatus === 'pending') return 'border-[#F2A97E]/55 bg-[#F2A97E]/18 text-[#8b4a24]';
-  if (normalizedStatus === 'active') return 'border-[#7BAE8A]/55 bg-[#7BAE8A]/20 text-[#2d5c3d]';
+  if (normalizedStatus === 'active') return 'border-[#3B6B4E]/55 bg-[#3B6B4E]/20 text-[#2d5c3d]';
   return 'border-slate-300 bg-slate-100 text-slate-600';
 }
 
@@ -152,7 +152,7 @@ export function CirclePageClient() {
         </p>
         <Link
           href={profileRoutes.create}
-          className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+          className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
         >
           Create profile
         </Link>
@@ -163,7 +163,7 @@ export function CirclePageClient() {
   return (
     <main className="space-y-6">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
         <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
           {elderName}&apos;s Care circle
         </h2>
@@ -193,7 +193,7 @@ export function CirclePageClient() {
                   className={[
                     'rounded-full border px-4 py-2 text-sm font-semibold transition',
                     isActive
-                      ? 'border-[#7BAE8A] bg-[#EBF4EE] text-[#2d6a4f]'
+                      ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#2d6a4f]'
                       : 'border-[#e8e0d8] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]',
                   ].join(' ')}
                 >
@@ -205,7 +205,7 @@ export function CirclePageClient() {
         ) : null}
       </section>
 
-      <section className="rounded-[1.75rem] border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
+      <section className="rounded-[1.75rem] border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
         <div className="mb-8 h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
 
         <h3 className="text-lg font-semibold text-[#1a2e22]">Members</h3>
@@ -222,7 +222,7 @@ export function CirclePageClient() {
             {members.map((member) => (
               <li
                 key={member.id}
-                className="rounded-xl border border-[#7BAE8A]/20 bg-white/90 px-4 py-3 shadow-sm"
+                className="rounded-xl border border-[#3B6B4E]/20 bg-white/90 px-4 py-3 shadow-sm"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -261,7 +261,7 @@ export function CirclePageClient() {
                         type="button"
                         disabled={resendState.isLoading}
                         onClick={() => void handleResendInvite(member.id, member.profileId)}
-                        className="rounded-full border border-[#7BAE8A] bg-white px-3 py-1 text-xs font-semibold text-[#45785A] transition hover:bg-[#EBF4EE] disabled:opacity-60"
+                        className="rounded-full border border-[#3B6B4E] bg-white px-3 py-1 text-xs font-semibold text-[#315C42] transition hover:bg-[#EBF4EE] disabled:opacity-60"
                       >
                         Resend invite
                       </button>
@@ -284,11 +284,11 @@ export function CirclePageClient() {
         )}
 
         {activeProfile && canManage ? (
-          <div className="mt-10 border-t border-[#7BAE8A]/20 pt-8">
+          <div className="mt-10 border-t border-[#3B6B4E]/20 pt-8">
             <button
               type="button"
               onClick={() => setInviteOpen(true)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#3B6B4E] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42]"
             >
               Invite member
             </button>
@@ -296,7 +296,7 @@ export function CirclePageClient() {
         ) : null}
 
         <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-          <Link href="/dashboard" className="font-medium text-[#45785A] underline-offset-2 hover:underline">
+          <Link href="/dashboard" className="font-medium text-[#315C42] underline-offset-2 hover:underline">
             Back to dashboard
           </Link>
         </p>

@@ -36,7 +36,7 @@ export function OnboardingCard({
                   <span
                     key={segment}
                     className={`h-2 rounded-full transition-all duration-300 ${
-                      segment <= step ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'
+                      segment <= step ? 'bg-[#3B6B4E]' : 'bg-[#E8E0D8]'
                     }`}
                     aria-hidden
                   />

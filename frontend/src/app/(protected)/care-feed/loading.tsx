@@ -11,7 +11,7 @@ export default function CareFeedLoading() {
         <SkeletonBox className="mt-3 h-4 w-full max-w-lg" />
       </section>
 
-      <section className="rounded-[1.75rem] border border-[#7BAE8A]/25 bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
+      <section className="rounded-[1.75rem] border border-[#3B6B4E]/25 bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
         <div className="mb-6 flex items-start justify-between gap-3">
           <div>
             <SkeletonBox className="h-7 w-32" />

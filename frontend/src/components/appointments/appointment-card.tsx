@@ -20,7 +20,7 @@ export function AppointmentCard({ appointment }: Props) {
               {getAppointmentTimingLabel(appointment.appointmentDate)}
             </span>
           </div>
-          <p className="mt-2 text-sm font-medium text-[#4A7A5C]">{formatAppointmentWhen(appointment.appointmentDate)}</p>
+          <p className="mt-2 text-sm font-medium text-[#315C42]">{formatAppointmentWhen(appointment.appointmentDate)}</p>
           <p className="mt-2 text-sm text-[#5c6d5f]">{formatAppointmentMeta(appointment)}</p>
         </div>
 
@@ -40,7 +40,7 @@ export function AppointmentCard({ appointment }: Props) {
       <div className="mt-4 flex flex-wrap gap-2">
         <Link
           href={appointmentRoutes.detail(appointment.id)}
-          className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+          className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42]"
         >
           Open appointment
         </Link>

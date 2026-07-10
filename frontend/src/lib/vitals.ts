@@ -26,7 +26,7 @@ export const weightUnitOptions = ['lbs', 'kg'];
 export const temperatureUnitOptions = ['F', 'C'];
 
 const toneClasses: Record<VitalClassificationTone, string> = {
-  green: 'bg-[#ebf4ee] text-[#4a7a5c]',
+  green: 'bg-[#ebf4ee] text-[#315C42]',
   amber: 'bg-[#fff4e8] text-[#9b6a2b]',
   red: 'bg-[#fdf0f0] text-[#a23b35]',
   blue: 'bg-[#eef5fb] text-[#3a6f91]',
@@ -35,7 +35,7 @@ const toneClasses: Record<VitalClassificationTone, string> = {
 };
 
 const toneDotClasses: Record<VitalClassificationTone, string> = {
-  green: 'bg-[#7BAE8A]',
+  green: 'bg-[#3B6B4E]',
   amber: 'bg-[#E8B86D]',
   red: 'bg-[#E24B4A]',
   blue: 'bg-[#89B8D4]',
@@ -44,7 +44,7 @@ const toneDotClasses: Record<VitalClassificationTone, string> = {
 };
 
 const toneHexColors: Record<VitalClassificationTone, string> = {
-  green: '#7BAE8A',
+  green: '#3B6B4E',
   amber: '#E8B86D',
   red: '#E24B4A',
   blue: '#89B8D4',

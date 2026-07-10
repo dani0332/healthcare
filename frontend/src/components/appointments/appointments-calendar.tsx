@@ -71,7 +71,7 @@ function specialtyColor(specialty: string | null) {
   const normalized = (specialty ?? '').toLowerCase();
   if (normalized.includes('cardio')) return '#F2A97E';
   if (normalized.includes('ophthal') || normalized.includes('eye')) return '#89B8D4';
-  if (normalized.includes('primary') || normalized.includes('gp') || normalized.includes('family')) return '#7BAE8A';
+  if (normalized.includes('primary') || normalized.includes('gp') || normalized.includes('family')) return '#3B6B4E';
   if (normalized.includes('neuro')) return '#A89CC8';
   if (normalized.includes('dent')) return '#E8B86D';
   if (normalized.includes('lab') || normalized.includes('blood')) return '#5DCAA5';
@@ -224,7 +224,7 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
             type="button"
             onClick={() => changeView('calendar')}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              view === 'calendar' ? 'bg-[#7BAE8A] text-white' : 'bg-white text-[#45785A] hover:bg-[#F3EEE8]'
+              view === 'calendar' ? 'bg-[#3B6B4E] text-white' : 'bg-white text-[#315C42] hover:bg-[#F3EEE8]'
             }`}
           >
             Calendar
@@ -233,7 +233,7 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
             type="button"
             onClick={() => changeView('list')}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              view === 'list' ? 'bg-[#7BAE8A] text-white' : 'bg-white text-[#45785A] hover:bg-[#F3EEE8]'
+              view === 'list' ? 'bg-[#3B6B4E] text-white' : 'bg-white text-[#315C42] hover:bg-[#F3EEE8]'
             }`}
           >
             List
@@ -242,7 +242,7 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
 
         <Link
           href={createHref}
-          className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C]"
+          className="inline-flex items-center justify-center rounded-lg bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42]"
         >
           Add appointment
         </Link>
@@ -254,7 +254,7 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
             <button
               type="button"
               onClick={() => setMonthDate((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}
-              className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-sm font-semibold text-[#45785A] hover:bg-[#F3EEE8]"
+              className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-sm font-semibold text-[#315C42] hover:bg-[#F3EEE8]"
               aria-label="Previous month"
             >
               Prev
@@ -270,14 +270,14 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
                   setMonthDate(new Date(now.getFullYear(), now.getMonth(), 1));
                   setSelectedDayKey(null);
                 }}
-                className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] hover:bg-[#F3EEE8]"
+                className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#315C42] hover:bg-[#F3EEE8]"
               >
                 Today
               </button>
               <button
                 type="button"
                 onClick={() => setMonthDate((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}
-                className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-sm font-semibold text-[#45785A] hover:bg-[#F3EEE8]"
+                className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-sm font-semibold text-[#315C42] hover:bg-[#F3EEE8]"
                 aria-label="Next month"
               >
                 Next
@@ -305,8 +305,8 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
                     setSelectedDayKey((current) => (current === cell.key ? null : cell.key));
                   }}
                   className={`group relative aspect-square rounded-lg border border-transparent p-1 text-left transition-all sm:p-1.5 ${
-                    cell.appointments.length > 0 ? 'border-[#E8E0D8] hover:border-[#7BAE8A]/45' : ''
-                  } ${cell.isToday ? 'ring-2 ring-[#7BAE8A]' : ''} ${muted}`}
+                    cell.appointments.length > 0 ? 'border-[#E8E0D8] hover:border-[#3B6B4E]/45' : ''
+                  } ${cell.isToday ? 'ring-2 ring-[#3B6B4E]' : ''} ${muted}`}
                   style={{ background: firstColor ? `${firstColor}1A` : 'transparent' }}
                 >
                   <span className="block text-[11px] font-semibold text-[#1A2E22] sm:text-xs">{cell.date.getDate()}</span>
@@ -347,7 +347,7 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
           </div>
 
           {selectedDayKey && selectedAppointments.length > 0 ? (
-            <div className="mt-5 rounded-2xl border-y border-r border-l-4 border-[#E8E0D8] border-l-[#7BAE8A] bg-white p-4 shadow-sm">
+            <div className="mt-5 rounded-2xl border-y border-r border-l-4 border-[#E8E0D8] border-l-[#3B6B4E] bg-white p-4 shadow-sm">
               <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">
                 {selectedPanelDateLabel(selectedDayKey)}
               </h3>
@@ -373,7 +373,7 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
                       {appointment.location?.trim() ? <p className="mt-1 text-sm text-[#5C6D5F]">{appointment.location}</p> : null}
                       {appointment.notes?.trim() ? <p className="mt-2 line-clamp-2 text-sm text-[#5C6D5F]">{appointment.notes.trim()}</p> : null}
                       <div className="mt-2 flex items-center gap-3">
-                        <Link href={appointmentRoutes.detail(appointment.id)} className="text-sm font-semibold text-[#45785A] hover:underline">
+                        <Link href={appointmentRoutes.detail(appointment.id)} className="text-sm font-semibold text-[#315C42] hover:underline">
                           View details
                         </Link>
                         <Link href={appointmentRoutes.edit(appointment.id)} className="text-sm font-semibold text-[#5C6D5F] hover:text-[#1A2E22]">
@@ -391,7 +391,7 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
         <div className="space-y-8">
           {Array.from(byMonth.entries()).map(([month, items]) => (
             <section key={month}>
-              <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">{month}</h2>
+              <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">{month}</h2>
               <ul className="mt-3 space-y-3">
                 {items.map((appointment) => {
                   const isPast = appointment.appointmentDate < nowIso;
@@ -400,12 +400,12 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
                     <li
                       key={appointment.id}
                       id={`appointment-${appointment.id}`}
-                      className={`rounded-xl border border-[#7BAE8A]/20 bg-white px-4 py-3 shadow-sm ${isPast ? 'opacity-50' : ''}`}
+                      className={`rounded-xl border border-[#3B6B4E]/20 bg-white px-4 py-3 shadow-sm ${isPast ? 'opacity-50' : ''}`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-[#1a2e22]">
-                            <span className="text-[#45785A]">{dayListLabel(appointment.appointmentDate)}</span> - {appointment.title}
+                            <span className="text-[#315C42]">{dayListLabel(appointment.appointmentDate)}</span> - {appointment.title}
                           </p>
                           <p className="mt-1 text-sm text-[#2d4a38]">
                             {appointment.doctorName?.trim()
@@ -425,7 +425,7 @@ export function AppointmentsCalendar({ appointments, profileId }: Props) {
                         <div className="flex items-center gap-2">
                           <Link
                             href={appointmentRoutes.detail(appointment.id)}
-                            className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition-colors hover:bg-[#F3EEE8]"
+                            className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#315C42] transition-colors hover:bg-[#F3EEE8]"
                           >
                             View
                           </Link>
