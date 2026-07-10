@@ -11,9 +11,21 @@ function normalizeAbsoluteUrl(value: string | undefined) {
     return '';
   }
 
+  if (trimmed.startsWith('/')) {
+    return '';
+  }
+
   const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   try {
     return trimTrailingSlash(new URL(candidate).toString());
+  } catch {
+    return '';
+  }
+}
+
+function resolveRequestOrigin(request: Request) {
+  try {
+    return new URL(request.url).origin;
   } catch {
     return '';
   }
@@ -25,7 +37,12 @@ function resolveEmergencyApiBaseUrl(request: Request) {
     return configuredApiUrl;
   }
 
-  return new URL('/api/v1', request.url).toString().replace(/\/+$/, '');
+  const requestOrigin = resolveRequestOrigin(request);
+  if (requestOrigin) {
+    return `${requestOrigin}/api/v1`;
+  }
+
+  throw new Error('Emergency QR API URL could not be resolved.');
 }
 
 function buildEmergencyApiUrl(request: Request, token: string) {
