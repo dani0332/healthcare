@@ -34,19 +34,64 @@ function isProtectedPath(pathname: string) {
   return protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
+function createNonce() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes));
+}
+
+function createContentSecurityPolicy(nonce: string) {
+  const isDevelopment = process.env.NODE_ENV === 'development';
+  const directives = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'self'",
+    "form-action 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https:${isDevelopment ? " http: 'unsafe-eval'" : ''}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data: https:",
+    `connect-src 'self' https: wss:${isDevelopment ? ' http: ws:' : ''}`,
+    "frame-src 'self' https://challenges.cloudflare.com",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+  ];
+
+  if (!isDevelopment) {
+    directives.push('upgrade-insecure-requests');
+  }
+
+  return directives.join('; ');
+}
+
 export function proxy(request: NextRequest) {
-  const { pathname, searchParams } = request.nextUrl;
+  const { pathname } = request.nextUrl;
   const isAuthenticated = hasAuthCookie(request.cookies);
+  const nonce = createNonce();
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', createContentSecurityPolicy(nonce));
 
   if (isProtectedPath(pathname) && !isAuthenticated) {
     const loginPath = pathname.startsWith('/admin') ? authRoutes.adminLogin : authRoutes.userLogin;
     const loginUrl = new URL(loginPath, request.url);
     const returnTarget = `${pathname}${request.nextUrl.search}`;
     loginUrl.searchParams.set('returnTo', returnTarget);
-    return NextResponse.redirect(loginUrl);
+    const response = NextResponse.redirect(loginUrl);
+    response.headers.set('Content-Security-Policy', createContentSecurityPolicy(nonce));
+    response.headers.set('x-nonce', nonce);
+    return response;
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+  response.headers.set('Content-Security-Policy', createContentSecurityPolicy(nonce));
+  response.headers.set('x-nonce', nonce);
+  return response;
 }
 
 export const config = {

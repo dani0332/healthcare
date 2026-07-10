@@ -219,7 +219,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-4 py-2 text-sm font-semibold text-[#4A7A5C] transition hover:border-[#7BAE8A]/60 hover:bg-[#EBF4EE]"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-4 py-2 text-sm font-semibold text-[#315C42] transition hover:border-[#3B6B4E]/60 hover:bg-[#EBF4EE]"
                   aria-label="Sign out"
                   title="Sign out"
                 >
@@ -238,7 +238,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                     <button
                       type="button"
                       onClick={() => setMobileMenuOpen(true)}
-                      className="inline-flex h-10 w-10 items-center justify-center border border-[#E8E0D8] bg-white text-[#4A7A5C] transition hover:bg-[#EBF4EE] lg:hidden"
+                      className="inline-flex h-10 w-10 items-center justify-center border border-[#E8E0D8] bg-white text-[#315C42] transition hover:bg-[#EBF4EE] lg:hidden"
                       aria-label="Open menu"
                       aria-expanded={mobileMenuOpen}
                     >
@@ -250,7 +250,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                   <HeaderProfileDropdown />
                   <Link
                     href={profileRoutes.create}
-                    className="hidden h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#4A7A5C] transition hover:border-[#7BAE8A]/60 hover:bg-[#EBF4EE] sm:inline-flex"
+                    className="hidden h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#315C42] transition hover:border-[#3B6B4E]/60 hover:bg-[#EBF4EE] sm:inline-flex"
                     aria-label="Add new profile"
                     title="Add new profile"
                   >
@@ -266,7 +266,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                   <HeaderSearchToggle />
                   <Link
                     href={qrRoutes.list}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#7BAE8A]/45 bg-[#EBF4EE] text-[#4A7A5C] transition hover:bg-[#DDEFE4]"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#3B6B4E]/45 bg-[#EBF4EE] text-[#315C42] transition hover:bg-[#DDEFE4]"
                     aria-label="Open LunaTag™"
                     title="LunaTag™"
                   >
@@ -281,7 +281,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                   <HeaderSearchToggle />
                   <Link
                     href={qrRoutes.list}
-                    className="inline-flex items-center gap-2 rounded-full border border-[#7BAE8A]/45 bg-[#EBF4EE] px-4 py-2 text-sm font-semibold text-[#4A7A5C] transition hover:bg-[#DDEFE4]"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#3B6B4E]/45 bg-[#EBF4EE] px-4 py-2 text-sm font-semibold text-[#315C42] transition hover:bg-[#DDEFE4]"
                   >
                     <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
                       <rect x="5" y="3" width="14" height="18" rx="2" />
@@ -292,7 +292,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#4A7A5C] transition hover:border-[#7BAE8A]/60 hover:bg-[#EBF4EE]"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#315C42] transition hover:border-[#3B6B4E]/60 hover:bg-[#EBF4EE]"
                     aria-label="Sign out"
                     title="Sign out"
                   >

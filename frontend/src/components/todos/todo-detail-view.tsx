@@ -45,7 +45,7 @@ export function TodoDetailView({ todo }: Props) {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Task overview</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Task overview</p>
             <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22] sm:text-4xl">
               {todo.title}
             </h1>
@@ -68,7 +68,7 @@ export function TodoDetailView({ todo }: Props) {
           <div className="flex flex-wrap gap-2">
             <Link
               href={todoRoutes.edit(todo.id)}
-              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+              className="rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
             >
               Edit task
             </Link>
@@ -107,7 +107,7 @@ export function TodoDetailView({ todo }: Props) {
 
       <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Task notes</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Task notes</p>
           <div className="mt-4 rounded-[1.35rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
             <p className="text-sm leading-7 text-[#5c6d5f]">{todo.description?.trim() || 'No additional task notes recorded yet.'}</p>
           </div>
@@ -115,7 +115,7 @@ export function TodoDetailView({ todo }: Props) {
 
         <div className="space-y-6">
           <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Follow-up details</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Follow-up details</p>
             <div className="mt-4 grid gap-4">
               <div className="rounded-[1.25rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Assigned contact</p>

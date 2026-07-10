@@ -11,7 +11,7 @@ export default function BillsLoading() {
         <SkeletonBox className="mt-3 h-4 w-full max-w-lg" />
       </section>
 
-      <section className="rounded-[1.75rem] border border-[#7BAE8A]/25 bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
+      <section className="rounded-[1.75rem] border border-[#3B6B4E]/25 bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
         <div className="mb-6 flex items-center justify-between gap-4">
           <SkeletonBox className="h-1 w-16" />
           <SkeletonBox className="h-10 w-24" />
@@ -27,7 +27,7 @@ export default function BillsLoading() {
           ))}
         </div>
 
-        <div className="mt-10 rounded-xl border border-[#7BAE8A]/20 bg-white/90 p-5">
+        <div className="mt-10 rounded-xl border border-[#3B6B4E]/20 bg-white/90 p-5">
           <SkeletonBox className="h-5 w-28" />
           <SkeletonBox className="mt-3 h-4 w-64" />
           <div className="mt-5 grid gap-5 sm:grid-cols-2">

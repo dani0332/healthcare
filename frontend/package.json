@@ -8,7 +8,11 @@
     "build": "next build",
     "postbuild": "node scripts/prepare-standalone.js",
     "start": "node .next/standalone/server.js",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:e2e": "playwright test",
+    "test:a11y": "playwright test tests/accessibility",
+    "test:performance": "playwright test tests/performance",
+    "perf:dashboard": "node scripts/load-test-dashboard.js"
   },
   "dependencies": {
     "@hookform/resolvers": "latest",
@@ -28,6 +32,10 @@
     "zod": "latest"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.12.1",
+    "@playwright/test": "^1.61.1",
+    "@axe-core/playwright": "^4.11.0",
+    "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4.3.0",
     "@types/node": "25.9.1",
     "@types/papaparse": "^5.5.2",

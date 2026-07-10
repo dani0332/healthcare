@@ -45,11 +45,11 @@ export function AdminDashboard() {
   const { data: stats, error, isLoading } = useGetAdminStatsQuery();
 
   const statCards = [
-    { label: 'Total users', value: stats?.totalUsers ?? 0, color: '#7BAE8A' },
-    { label: 'Care profiles', value: stats?.totalProfiles ?? 0, color: '#7BAE8A' },
-    { label: 'Medications tracked', value: stats?.totalMedications ?? 0, color: '#7BAE8A' },
-    { label: 'Documents stored', value: stats?.totalDocuments ?? 0, color: '#7BAE8A' },
-    { label: 'Pending deletions', value: stats?.pendingDeletions ?? 0, color: (stats?.pendingDeletions ?? 0) > 0 ? '#c45c4a' : '#7BAE8A' },
+    { label: 'Total users', value: stats?.totalUsers ?? 0, color: '#3B6B4E' },
+    { label: 'Care profiles', value: stats?.totalProfiles ?? 0, color: '#3B6B4E' },
+    { label: 'Medications tracked', value: stats?.totalMedications ?? 0, color: '#3B6B4E' },
+    { label: 'Documents stored', value: stats?.totalDocuments ?? 0, color: '#3B6B4E' },
+    { label: 'Pending deletions', value: stats?.pendingDeletions ?? 0, color: (stats?.pendingDeletions ?? 0) > 0 ? '#c45c4a' : '#3B6B4E' },
   ];
 
   const quickActions = [
@@ -58,7 +58,7 @@ export function AdminDashboard() {
       body: 'Search users, reset passwords, force sign out, view account details and audit logs.',
       href: '/admin/dashboard/users',
       iconBg: '#EBF4EE',
-      iconStroke: '#4A7A5C',
+      iconStroke: '#315C42',
       icon: 'users',
     },
     {
@@ -82,7 +82,7 @@ export function AdminDashboard() {
       body: 'Return to the main Welluna dashboard.',
       href: '/dashboard',
       iconBg: '#EBF4EE',
-      iconStroke: '#4A7A5C',
+      iconStroke: '#315C42',
       icon: 'grid',
     },
   ] as const;

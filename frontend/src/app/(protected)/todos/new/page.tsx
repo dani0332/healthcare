@@ -23,11 +23,11 @@ export default function NewTodoPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl pb-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
       <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Add task</h1>
       <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Coordinate the next care task and keep everyone aligned.</p>
 
-      <section className="mt-8 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
+      <section className="mt-8 rounded-2xl border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-sm sm:p-8">
         <div className="mb-8 h-1 w-16 rounded-full bg-[#F2A97E]" />
         {resolvedProfileId ? (
           <TodoForm mode="create" profileId={resolvedProfileId} profileName={resolvedProfileName} />
@@ -39,7 +39,7 @@ export default function NewTodoPage() {
       </section>
 
       <p className="mt-8 text-center text-sm text-[#5C6D5F]">
-        <Link href={todoRoutes.list} className="font-medium text-[#45785A] underline-offset-2 hover:underline">Back to tasks</Link>
+        <Link href={todoRoutes.list} className="font-medium text-[#315C42] underline-offset-2 hover:underline">Back to tasks</Link>
       </p>
     </main>
   );

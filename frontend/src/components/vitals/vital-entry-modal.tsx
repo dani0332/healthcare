@@ -18,9 +18,9 @@ import { useCreateVitalMutation, useUpdateVitalMutation } from '@/store/api/vita
 import type { BloodSugarContext, BloodSugarUnit, Vital, VitalCreateInput, VitalType } from '@/types/vitals';
 
 const inputClass =
-  'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+  'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
 const mvpInputClass =
-  'w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/20';
+  'w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20';
 
 type VitalModalState = {
   vitalType: VitalType;
@@ -295,7 +295,7 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
                       type="number"
                       value={state.systolic}
                       onChange={(event) => setField('systolic', event.target.value)}
-                      className="mt-1 w-[120px] rounded-2xl border-2 border-[#E8E0D8] bg-[#FDF8F4] py-4 text-center font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
+                      className="mt-1 w-[120px] rounded-2xl border-2 border-[#E8E0D8] bg-[#FDF8F4] py-4 text-center font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium text-[#1A2E22] outline-none focus:border-[#3B6B4E]"
                       aria-label="Systolic pressure"
                     />
                   </div>
@@ -310,7 +310,7 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
                       type="number"
                       value={state.diastolic}
                       onChange={(event) => setField('diastolic', event.target.value)}
-                      className="mt-1 w-[120px] rounded-2xl border-2 border-[#E8E0D8] bg-[#FDF8F4] py-4 text-center font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
+                      className="mt-1 w-[120px] rounded-2xl border-2 border-[#E8E0D8] bg-[#FDF8F4] py-4 text-center font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium text-[#1A2E22] outline-none focus:border-[#3B6B4E]"
                       aria-label="Diastolic pressure"
                     />
                   </div>
@@ -346,7 +346,7 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
                     step="0.01"
                     value={state.bloodSugarValue}
                     onChange={(event) => setField('bloodSugarValue', event.target.value)}
-                    className="mt-1 w-full max-w-xs rounded-2xl border-2 border-[#E8E0D8] bg-[#FDF8F4] py-3 text-center font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
+                    className="mt-1 w-full max-w-xs rounded-2xl border-2 border-[#E8E0D8] bg-[#FDF8F4] py-3 text-center font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium text-[#1A2E22] outline-none focus:border-[#3B6B4E]"
                   />
                 </div>
 
@@ -357,7 +357,7 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
                       type="button"
                       onClick={() => setField('bloodSugarUnit', unit)}
                       className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                        state.bloodSugarUnit === unit ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                        state.bloodSugarUnit === unit ? 'bg-[#3B6B4E] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
                       }`}
                     >
                       {unit}
@@ -514,7 +514,7 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
             <button
               type="submit"
               disabled={busy}
-              className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? 'Saving…' : isEdit ? 'Update vital' : 'Save vital'}
             </button>

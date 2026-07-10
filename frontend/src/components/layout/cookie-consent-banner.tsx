@@ -42,7 +42,7 @@ export function CookieConsentBanner() {
             <p className="max-w-3xl text-sm leading-6 text-[#5c6d5f]">
               Welluna uses strictly necessary cookies to keep your session secure and remember your preferences.
               Read more in the{' '}
-              <Link href="/privacy" className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4">
+              <Link href="/privacy" className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4">
                 Privacy Policy
               </Link>
               .
@@ -60,7 +60,7 @@ export function CookieConsentBanner() {
             <button
               type="button"
               onClick={() => persistChoice('accepted')}
-              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full bg-[#7BAE8A] px-4 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] sm:px-5"
+              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full bg-[#3B6B4E] px-4 text-sm font-semibold text-white transition hover:bg-[#315C42] sm:px-5"
             >
               Accept
             </button>

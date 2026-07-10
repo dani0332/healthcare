@@ -87,10 +87,10 @@ export function AdminAuditPageClient() {
           </div>
 
           <form className="flex flex-wrap gap-3" onSubmit={(event) => { event.preventDefault(); navigate(1, filterEmail, action, resourceType); }}>
-            <input value={filterEmail} onChange={(event) => setFilterEmail(event.target.value)} placeholder="Filter by name, email, or partial email..." className="w-72 rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none placeholder:text-[#5C6D5F] focus:border-[#7BAE8A]" />
-            <input value={action} onChange={(event) => setAction(event.target.value)} placeholder="Search action..." className="w-52 rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none placeholder:text-[#5C6D5F] focus:border-[#7BAE8A]" />
-            <input value={resourceType} onChange={(event) => setResourceType(event.target.value)} placeholder="Search resource..." className="w-52 rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none placeholder:text-[#5C6D5F] focus:border-[#7BAE8A]" />
-            <button type="submit" className="rounded-xl bg-[#7BAE8A] px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90">Filter</button>
+            <input value={filterEmail} onChange={(event) => setFilterEmail(event.target.value)} placeholder="Filter by name, email, or partial email..." className="w-72 rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none placeholder:text-[#5C6D5F] focus:border-[#3B6B4E]" />
+            <input value={action} onChange={(event) => setAction(event.target.value)} placeholder="Search action..." className="w-52 rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none placeholder:text-[#5C6D5F] focus:border-[#3B6B4E]" />
+            <input value={resourceType} onChange={(event) => setResourceType(event.target.value)} placeholder="Search resource..." className="w-52 rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none placeholder:text-[#5C6D5F] focus:border-[#3B6B4E]" />
+            <button type="submit" className="rounded-xl bg-[#3B6B4E] px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90">Filter</button>
             {appliedEmail || appliedAction || appliedResourceType ? <button type="button" onClick={() => { setFilterEmail(''); setAction(''); setResourceType(''); navigate(1, '', '', ''); }} className="rounded-xl border border-[#E8E0D8] bg-white px-4 py-2 text-sm text-[#5C6D5F] hover:bg-[#F3EEE8]">Clear</button> : null}
           </form>
 
@@ -107,7 +107,7 @@ export function AdminAuditPageClient() {
                   <td className="px-4 py-3 text-xs text-[#5C6D5F]"><p>{formatLabel(log.resource_type)}</p>{log.resource_id ? <p className="mt-1 font-mono text-[10px]">{log.resource_id}</p> : null}</td>
                   <td className="max-w-[360px] px-4 py-3 text-xs text-[#5C6D5F]">
                     <details>
-                      <summary className="cursor-pointer truncate text-xs font-medium text-[#45785A]">{metadataSummary(log)}</summary>
+                      <summary className="cursor-pointer truncate text-xs font-medium text-[#315C42]">{metadataSummary(log)}</summary>
                       <div className="mt-2 space-y-3 rounded-lg border border-[#E8E0D8] bg-[#F9F6F2] p-3">
                         <div className="grid gap-2 sm:grid-cols-2">
                           <p><strong>IP:</strong> {log.ip_address || '-'}</p>

@@ -152,14 +152,14 @@ export function ProfileStepForm() {
             type="button"
             onClick={handleContinue}
             disabled={pending}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
           >
             {pending ? 'Saving profile...' : 'Continue'}
           </button>
           <button
             type="button"
             onClick={() => router.push(isSelf ? onboardingRoutes.preview : onboardingRoutes.mode)}
-            className="block w-full text-center text-sm font-medium text-[#45785A] transition hover:text-[#1A2E22]"
+            className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
           >
             Back
           </button>
@@ -193,7 +193,7 @@ export function ProfileStepForm() {
                 type="text"
                 value={firstName}
                 onChange={(event) => setFirstName(event.target.value)}
-                className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+                className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
                 placeholder="Their first name"
                 autoComplete="off"
               />
@@ -208,7 +208,7 @@ export function ProfileStepForm() {
                 type="text"
                 value={lastName}
                 onChange={(event) => setLastName(event.target.value)}
-                className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+                className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
                 placeholder="Their last name"
                 autoComplete="off"
               />
@@ -222,7 +222,7 @@ export function ProfileStepForm() {
                 id="onboarding-relationship"
                 value={relationship}
                 onChange={(event) => setRelationship(event.target.value as CareProfileRelationship)}
-                className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+                className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
               >
                 {relationships.filter((item) => item !== 'self').map((item) => (
                   <option key={item} value={item}>

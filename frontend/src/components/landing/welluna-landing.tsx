@@ -20,7 +20,7 @@ const features: LandingCard[] = [
   {
     title: 'LunaTag™',
     body: 'A QR code any first responder can scan in seconds. No app, no login, no delay. Medications, allergies, blood type, and emergency contacts stay easy to find.',
-    tone: 'bg-[#EBF4EE] text-[#4A7A5C]',
+    tone: 'bg-[#EBF4EE] text-[#315C42]',
     icon: 'QR',
   },
   {
@@ -113,8 +113,8 @@ export function WellunaLanding({ fontClassName }: Props) {
 
           <div className="relative mx-auto grid max-w-6xl gap-12 px-5 sm:px-6 lg:grid-cols-5 lg:gap-10 lg:px-8">
             <div className="flex flex-col justify-center lg:col-span-3">
-              <p className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-[#4A7A5C]">
-                <span className="inline-flex h-2 w-2 rounded-full bg-[#7BAE8A] ring-4 ring-[#EBF4EE]" aria-hidden />
+              <p className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">
+                <span className="inline-flex h-2 w-2 rounded-full bg-[#3B6B4E] ring-4 ring-[#EBF4EE]" aria-hidden />
                 Trusted by caregiving families
               </p>
 
@@ -130,7 +130,7 @@ export function WellunaLanding({ fontClassName }: Props) {
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <Link href="/signup" className="inline-flex items-center justify-center rounded-full bg-[#7BAE8A] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#6a9d79]">
+                <Link href="/signup" className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">
                   Start for free
                 </Link>
                 <a href="#how-it-works" className="text-sm text-[#5C6D5F] underline underline-offset-2 transition hover:text-[#1A2E22]">
@@ -151,7 +151,7 @@ export function WellunaLanding({ fontClassName }: Props) {
             <div className="relative mx-auto w-full max-w-md lg:col-span-2 lg:mx-0 lg:max-w-none lg:pt-6">
               <div className="relative rounded-2xl border border-[#e8e0d8] bg-white p-5 shadow-[0_24px_60px_-12px_rgba(26,46,34,0.12)] transition hover:-translate-y-0.5 sm:p-6">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#EBF4EE] text-sm font-semibold text-[#4A7A5C]">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#EBF4EE] text-sm font-semibold text-[#315C42]">
                     EP
                   </div>
                   <div>
@@ -183,14 +183,14 @@ export function WellunaLanding({ fontClassName }: Props) {
                   ))}
                 </div>
 
-                <button type="button" className="mt-4 w-full rounded-xl bg-[#7BAE8A] py-2.5 text-sm font-semibold text-white transition hover:bg-[#6a9d79]">
+                <button type="button" className="mt-4 w-full rounded-xl bg-[#3B6B4E] py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]">
                   LunaTag™
                 </button>
               </div>
 
               <div className="absolute -bottom-2 left-0 z-10 max-w-[220px] rounded-xl border border-[#e8e0d8] bg-white p-3 shadow-lg sm:-left-4 sm:-bottom-4 sm:max-w-[240px] sm:p-4">
-                <div className="border-l-4 border-[#7BAE8A] pl-3">
-                  <p className="text-sm font-semibold uppercase tracking-wide text-[#4A7A5C]">Medication reminder</p>
+                <div className="border-l-4 border-[#3B6B4E] pl-3">
+                  <p className="text-sm font-semibold uppercase tracking-wide text-[#315C42]">Medication reminder</p>
                   <p className="mt-1 text-sm text-[#1A2E22]">Metformin 500mg - 8:00 AM</p>
                 </div>
               </div>
@@ -215,7 +215,7 @@ export function WellunaLanding({ fontClassName }: Props) {
                 { big: '5★', sub: 'From beta families' },
               ].map((item) => (
                 <div key={item.sub} className="text-center">
-                  <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium tracking-[-0.02em] text-[#7BAE8A] sm:text-[32px] lg:text-[36px]">
+                  <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium tracking-[-0.02em] text-[#3B6B4E] sm:text-[32px] lg:text-[36px]">
                     {item.big}
                   </p>
                   <p className="mt-1 text-sm leading-[1.75] text-[#5C6D5F]">{item.sub}</p>
@@ -227,7 +227,7 @@ export function WellunaLanding({ fontClassName }: Props) {
 
         <section id="features" className="scroll-mt-24 bg-[#f3eee8] py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#4A7A5C]">Everything you need</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">Everything you need</p>
             <h2 className="mt-3 max-w-3xl font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] lg:text-[40px]">
               One place for everything about their care
             </h2>
@@ -248,7 +248,7 @@ export function WellunaLanding({ fontClassName }: Props) {
 
         <section id="how-it-works" className="scroll-mt-24 bg-white py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#4A7A5C]">Simple to start</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">Simple to start</p>
             <h2 className="mt-3 max-w-2xl font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] lg:text-[40px]">
               Up and running in minutes
             </h2>
@@ -256,7 +256,7 @@ export function WellunaLanding({ fontClassName }: Props) {
             <div className="mt-14 flex flex-col gap-12 md:mt-16 md:flex-row md:items-start">
               {steps.map((step, index) => (
                 <div key={step.n} className="relative flex-1">
-                  <span className="pointer-events-none absolute -left-1 -top-8 select-none font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[120px] font-medium leading-none text-[#7BAE8A]/[0.12] sm:text-[140px]" aria-hidden>
+                  <span className="pointer-events-none absolute -left-1 -top-8 select-none font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[120px] font-medium leading-none text-[#3B6B4E]/[0.12] sm:text-[140px]" aria-hidden>
                     {step.n}
                   </span>
                   <div className="relative">
@@ -266,7 +266,7 @@ export function WellunaLanding({ fontClassName }: Props) {
                     <p className="mt-3 text-[17px] leading-[1.75] text-[#5C6D5F]">{step.desc}</p>
                   </div>
                   {index < steps.length - 1 ? (
-                    <div className="mt-8 hidden border-t-2 border-dashed border-[#7BAE8A] opacity-45 md:block" aria-hidden />
+                    <div className="mt-8 hidden border-t-2 border-dashed border-[#3B6B4E] opacity-45 md:block" aria-hidden />
                   ) : null}
                 </div>
               ))}
@@ -276,7 +276,7 @@ export function WellunaLanding({ fontClassName }: Props) {
 
         <section id="testimonials" className="scroll-mt-24 bg-[#EBF4EE] py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#4A7A5C]">From caregiving families</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">From caregiving families</p>
             <h2 className="mt-3 max-w-2xl font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] lg:text-[40px]">
               The difference it makes
             </h2>
@@ -284,7 +284,7 @@ export function WellunaLanding({ fontClassName }: Props) {
             <div className="mt-12 grid gap-6 lg:grid-cols-3">
               {testimonials.map((testimonial) => (
                 <blockquote key={testimonial.initials} className="overflow-hidden rounded-2xl border border-[#e8e0d8] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-8">
-                  <p className="border-l-2 border-[#7BAE8A] pl-4 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg italic leading-[1.75] text-[#1A2E22]">
+                  <p className="border-l-2 border-[#3B6B4E] pl-4 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg italic leading-[1.75] text-[#1A2E22]">
                     {testimonial.quote}
                   </p>
                   <footer className="mt-6 flex items-center gap-3">
@@ -299,7 +299,7 @@ export function WellunaLanding({ fontClassName }: Props) {
           </div>
         </section>
 
-        <section className="bg-[#7BAE8A] py-16 sm:py-20">
+        <section className="bg-[#3B6B4E] py-16 sm:py-20">
           <div className="mx-auto max-w-3xl px-5 text-center sm:px-6">
             <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-white sm:text-[40px]">
               Your family deserves a better way to care.
@@ -307,10 +307,10 @@ export function WellunaLanding({ fontClassName }: Props) {
             <p className="mt-5 text-[17px] leading-[1.75] text-white/80">
               Free for families. Always. HIPAA-aligned. No credit card needed.
             </p>
-            <Link href="/signup" className="mt-8 inline-flex items-center justify-center rounded-full bg-white px-10 py-4 text-base font-semibold text-[#4A7A5C] shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
+            <Link href="/signup" className="mt-8 inline-flex items-center justify-center rounded-full bg-white px-10 py-4 text-base font-semibold text-[#315C42] shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
               Start for free today
             </Link>
-            <p className="mt-5 text-sm text-white/70">Join thousands of caregiving families</p>
+            <p className="mt-5 text-sm text-white/90">Join thousands of caregiving families</p>
           </div>
         </section>
 
@@ -324,14 +324,14 @@ export function WellunaLanding({ fontClassName }: Props) {
                 height={120}
                 className="h-auto w-[178px] object-contain"
               />
-              <p className="mt-3 max-w-xs text-sm leading-[1.75] text-white/70">
+              <p className="mt-3 max-w-xs text-sm leading-[1.75] text-white/90">
                 Care, coordinated. Family, connected.
               </p>
-              <p className="mt-6 text-sm leading-6 text-white/70">© 2026 Welluna. All rights reserved.</p>
+              <p className="mt-6 text-sm leading-6 text-white/90">© 2026 Welluna. All rights reserved.</p>
             </div>
 
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-white/70">Product</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-white/90">Product</p>
               <ul className="mt-4 space-y-2 text-base">
                 {[
                   ['Features', '#features'],
@@ -340,7 +340,7 @@ export function WellunaLanding({ fontClassName }: Props) {
                   ['Security', '/security'],
                 ].map(([label, href]) => (
                   <li key={label}>
-                    <a href={href} className="text-white/70 transition hover:text-white">
+                    <a href={href} className="text-white/90 transition hover:text-white">
                       {label}
                     </a>
                   </li>
@@ -349,7 +349,7 @@ export function WellunaLanding({ fontClassName }: Props) {
             </div>
 
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-white/70">Company</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-white/90">Company</p>
               <ul className="mt-4 space-y-2 text-base">
                 {[
                   ['About', '/about'],
@@ -358,7 +358,7 @@ export function WellunaLanding({ fontClassName }: Props) {
                   ['Contact', 'mailto:contact@getwelluna.com'],
                 ].map(([label, href]) => (
                   <li key={label}>
-                    <a href={href} className="text-white/70 transition hover:text-white">
+                    <a href={href} className="text-white/90 transition hover:text-white">
                       {label}
                     </a>
                   </li>
@@ -367,14 +367,14 @@ export function WellunaLanding({ fontClassName }: Props) {
             </div>
 
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-white/70">Legal</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-white/90">Legal</p>
               <ul className="mt-4 space-y-2 text-base">
                 {[
                   ['Privacy Policy', '/privacy'],
                   ['Terms of Use', '/terms'],
                 ].map(([label, href]) => (
                   <li key={label}>
-                    <a href={href} className="text-white/70 transition hover:text-white">
+                    <a href={href} className="text-white/90 transition hover:text-white">
                       {label}
                     </a>
                   </li>

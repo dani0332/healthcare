@@ -61,7 +61,7 @@ export function PublicWellWishForm({ profileId }: Props) {
 
   if (success) {
     return (
-      <div className="rounded-2xl border border-[#7BAE8A]/30 bg-[#EBF4EE] px-5 py-4 text-sm text-[#2d5c3d]">
+      <div className="rounded-2xl border border-[#3B6B4E]/30 bg-[#EBF4EE] px-5 py-4 text-sm text-[#2d5c3d]">
         Your message has been sent and is awaiting review.
       </div>
     );
@@ -132,7 +132,7 @@ export function PublicWellWishForm({ profileId }: Props) {
             type="text"
             value={senderName}
             onChange={(event) => setSenderName(event.target.value)}
-            className="w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/20"
+            className="w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
           />
         </label>
 
@@ -143,7 +143,7 @@ export function PublicWellWishForm({ profileId }: Props) {
             placeholder="Never shown publicly"
             value={senderEmail}
             onChange={(event) => setSenderEmail(event.target.value)}
-            className="w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/20"
+            className="w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
           />
         </label>
 
@@ -154,7 +154,7 @@ export function PublicWellWishForm({ profileId }: Props) {
             maxLength={max}
             value={message}
             onChange={(event) => setMessage(event.target.value)}
-            className="min-h-[120px] w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/20"
+            className="min-h-[120px] w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
           />
           <p className="mt-1 text-xs text-[#8A9A8D]">{remaining} characters remaining</p>
         </label>
@@ -176,7 +176,7 @@ export function PublicWellWishForm({ profileId }: Props) {
         <button
           type="submit"
           disabled={isLoading || Boolean(captchaSiteKey && !captchaToken)}
-          className="rounded-xl bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60"
+          className="rounded-xl bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60"
         >
           Send Well Wishes
         </button>

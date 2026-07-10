@@ -46,12 +46,12 @@ export default function AskPage() {
   if (!activeProfile) {
     return (
       <main className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
           Ask about this care profile
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">Create a care profile first so Welluna AI can use the right medication and appointment context.</p>
-        <Link href="/profiles/new" className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]">
+        <Link href="/profiles/new" className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]">
           Create profile
         </Link>
       </main>
@@ -63,7 +63,7 @@ export default function AskPage() {
 
   return (
     <main className="mx-auto w-full max-w-2xl">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
       <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">{pageTitle}</h1>
       <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
         Welluna AI uses your profile, medications, and appointments to give practical, plain-language guidance. It is not a substitute for a clinician.
@@ -75,13 +75,13 @@ export default function AskPage() {
         </div>
       ) : null}
 
-      <div className="mt-8 rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
+      <div className="mt-8 rounded-2xl border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-sm sm:p-8">
         <div className="mb-6 h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
         <ChatInterface profileId={activeProfile.id} elderName={elderNameForChat} />
       </div>
 
       <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-        <Link href="/dashboard" className="font-medium text-[#45785A] underline-offset-2 hover:underline">
+        <Link href="/dashboard" className="font-medium text-[#315C42] underline-offset-2 hover:underline">
           Back to dashboard
         </Link>
       </p>

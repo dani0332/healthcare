@@ -20,7 +20,7 @@ import type { SubscriptionPlanKey } from '@/types/subscription';
 import { AdminGate } from './admin-dashboard';
 
 const PLAN_LABELS: Record<string, string> = { essential: 'Essential', solo: 'Solo', duo: 'Duo', family: 'Family' };
-const PLAN_COLORS: Record<string, string> = { essential: '#5C6D5F', solo: '#1A5FA0', duo: '#7BAE8A', family: '#C47A3A' };
+const PLAN_COLORS: Record<string, string> = { essential: '#5C6D5F', solo: '#1A5FA0', duo: '#3B6B4E', family: '#C47A3A' };
 
 function formatDate(iso: string | null) {
   if (!iso) return 'Never';
@@ -64,7 +64,7 @@ function PlanSelector({ user }: { user: AdminUserDetails }) {
           value={plan}
           disabled={isLoading}
           onChange={(event) => void handleChange(event.target.value as SubscriptionPlanKey)}
-          className="rounded-lg border border-[#E8E0D8] bg-white px-2 py-1 text-xs text-[#1A2E22] focus:border-[#7BAE8A] focus:outline-none disabled:opacity-50"
+          className="rounded-lg border border-[#E8E0D8] bg-white px-2 py-1 text-xs text-[#1A2E22] focus:border-[#3B6B4E] focus:outline-none disabled:opacity-50"
         >
           <option value="essential">Essential</option>
           <option value="solo">Solo</option>
@@ -147,7 +147,7 @@ function UserRow({ user }: { user: AdminUserDetails }) {
                   void run(() => resetPassword(user.id).unwrap(), 'Password reset email sent.');
                 }
               }}
-              className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2 text-xs font-bold text-[#45785A] transition hover:bg-[#EBF4EE]"
+              className="rounded-full border border-[#3B6B4E] bg-white px-4 py-2 text-xs font-bold text-[#315C42] transition hover:bg-[#EBF4EE]"
             >
               Send password reset
             </button>
@@ -167,7 +167,7 @@ function UserRow({ user }: { user: AdminUserDetails }) {
           {user.deletionScheduled ? (
             <div className="mb-4 border-t border-[#E8E0D8] pt-3">
               <p className="mb-2 text-xs font-medium text-[#5C6D5F]">This account is scheduled for deletion</p>
-              <button type="button" onClick={() => void run(() => cancelDeletion(user.id).unwrap(), 'Deletion cancelled.')} className="rounded-lg border border-[#7BAE8A] bg-[#EBF4EE] px-3 py-2 text-sm font-medium text-[#2D6A4F] transition-colors hover:bg-[#D4EDDA]">
+              <button type="button" onClick={() => void run(() => cancelDeletion(user.id).unwrap(), 'Deletion cancelled.')} className="rounded-lg border border-[#3B6B4E] bg-[#EBF4EE] px-3 py-2 text-sm font-medium text-[#2D6A4F] transition-colors hover:bg-[#D4EDDA]">
                 Cancel scheduled deletion
               </button>
             </div>
@@ -229,7 +229,7 @@ export function AdminUsersPageClient({ initialFilter = '' }: { initialFilter?: s
         <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
           <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <Link href="/admin/dashboard" className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#45785A] hover:text-[#1A2E22]">
+              <Link href="/admin/dashboard" className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#315C42] hover:text-[#1A2E22]">
                 Back to admin dashboard
               </Link>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c45c4a]">Admin</p>
@@ -239,7 +239,7 @@ export function AdminUsersPageClient({ initialFilter = '' }: { initialFilter?: s
           </div>
 
           <div className="mb-5">
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or email..." className="w-full rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/20" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or email..." className="w-full rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20" />
           </div>
 
           {filter === 'deletion' ? (

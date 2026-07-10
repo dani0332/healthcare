@@ -65,7 +65,7 @@ export function MobileNav({ items, open, onClose, onSignOut }: MobileNavProps) {
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 w-10 items-center justify-center border border-[#E8E0D8] bg-white text-[#4A7A5C] transition hover:bg-[#EBF4EE]"
+            className="inline-flex h-10 w-10 items-center justify-center border border-[#E8E0D8] bg-white text-[#315C42] transition hover:bg-[#EBF4EE]"
             aria-label="Close menu"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
@@ -85,7 +85,7 @@ export function MobileNav({ items, open, onClose, onSignOut }: MobileNavProps) {
               onClose();
               onSignOut();
             }}
-            className="flex w-full items-center justify-center gap-2 bg-[#7BAE8A] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+            className="flex w-full items-center justify-center gap-2 bg-[#3B6B4E] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42]"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
               <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" />

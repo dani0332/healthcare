@@ -96,14 +96,14 @@ export function HealthInfoStepForm() {
             type="button"
             onClick={handleContinue}
             disabled={pending}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
           >
             {pending ? 'Saving details...' : 'Continue'}
           </button>
           <button
             type="button"
             onClick={() => router.push(`${onboardingRoutes.profile}?profileId=${encodeURIComponent(profileId)}`)}
-            className="block w-full text-center text-sm font-medium text-[#45785A] transition hover:text-[#1A2E22]"
+            className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
           >
             Back
           </button>
@@ -125,7 +125,7 @@ export function HealthInfoStepForm() {
             max={today}
             value={dateOfBirth}
             onChange={(event) => setDateOfBirth(event.target.value)}
-            className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+            className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
           />
         </div>
 
@@ -137,7 +137,7 @@ export function HealthInfoStepForm() {
             id="onboarding-blood-type"
             value={bloodType}
             onChange={(event) => setBloodType(event.target.value as BloodType)}
-            className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+            className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
           >
             {bloodTypes.map((option) => (
               <option key={option} value={option}>

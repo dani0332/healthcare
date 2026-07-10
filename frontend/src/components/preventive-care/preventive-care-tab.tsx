@@ -26,7 +26,7 @@ function StatusBadge({ status }: { status: PreventiveCareStatus }) {
     return <span className="rounded-full border border-[#F2A97E]/50 bg-[#FDF0E8] px-2.5 py-0.5 text-xs font-semibold text-[#8b4a24]">Due soon</span>;
   }
   if (status === 'up-to-date') {
-    return <span className="rounded-full border border-[#7BAE8A]/45 bg-[#EBF4EE] px-2.5 py-0.5 text-xs font-semibold text-[#2d5c3d]">Up to date</span>;
+    return <span className="rounded-full border border-[#3B6B4E]/45 bg-[#EBF4EE] px-2.5 py-0.5 text-xs font-semibold text-[#2d5c3d]">Up to date</span>;
   }
   if (status === 'snoozed') {
     return <span className="rounded-full border border-[#E8D5B7] bg-[#FBF3E8] px-2.5 py-0.5 text-xs font-semibold text-[#8a6842]">Snoozed</span>;
@@ -279,7 +279,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
   }
 
   const inputClass =
-    'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+    'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
   const labelClass = 'mb-1 block text-sm font-medium text-[#2d4a38]';
 
   const needsAttention = items.filter((item) => {
@@ -297,17 +297,17 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
 
   return (
     <div>
-      {successMsg ? <div className="mb-4 rounded-xl border border-[#7BAE8A]/40 bg-[#EBF4EE] px-4 py-3 text-sm font-medium text-[#2d5c3d]">✓ {successMsg}</div> : null}
+      {successMsg ? <div className="mb-4 rounded-xl border border-[#3B6B4E]/40 bg-[#EBF4EE] px-4 py-3 text-sm font-medium text-[#2d5c3d]">✓ {successMsg}</div> : null}
 
       {!disclaimerDismissed ? (
-        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-[#7BAE8A]/35 bg-[#EBF4EE] px-5 py-4">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A7A5C" strokeWidth="1.9" className="mt-0.5 shrink-0" aria-hidden>
+        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-[#3B6B4E]/35 bg-[#EBF4EE] px-5 py-4">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#315C42" strokeWidth="1.9" className="mt-0.5 shrink-0" aria-hidden>
             <circle cx="12" cy="12" r="9" />
             <path d="M12 8v4M12 16h.01" strokeLinecap="round" />
           </svg>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-[#2d4a38]">For guidance only</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-[#4A7A5C]">
+            <p className="mt-0.5 text-xs leading-relaxed text-[#315C42]">
               These recommendations are general guidelines based on age and sex from USPSTF, CDC, and ACS sources. They are not a substitute for personalized medical advice. Always consult your doctor or care team before making health decisions.
             </p>
           </div>
@@ -315,7 +315,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
             type="button"
             onClick={() => setDisclaimerDismissed(true)}
             aria-label="Dismiss disclaimer"
-            className="shrink-0 rounded-full p-1 text-[#4A7A5C] transition-colors hover:bg-[#DDEFE4] hover:text-[#2d4a38]"
+            className="shrink-0 rounded-full p-1 text-[#315C42] transition-colors hover:bg-[#DDEFE4] hover:text-[#2d4a38]"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden>
               <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
@@ -329,7 +329,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
         <button
           type="button"
           onClick={openAdd}
-          className="inline-flex items-center gap-1.5 rounded-2xl bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#4A7A5C]"
+          className="inline-flex items-center gap-1.5 rounded-2xl bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#315C42]"
         >
           + Add screening
         </button>
@@ -343,7 +343,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
           <button
             type="button"
             onClick={openAdd}
-            className="mt-4 inline-flex rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#4A7A5C]"
+            className="mt-4 inline-flex rounded-2xl bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#315C42]"
           >
             Add first screening
           </button>
@@ -370,9 +370,9 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-[#7BAE8A]/30 bg-[#EBF4EE] px-5 py-4">
+            <div className="rounded-2xl border border-[#3B6B4E]/30 bg-[#EBF4EE] px-5 py-4">
               <p className="text-sm font-semibold text-[#2d5c3d]">✓ No screenings need attention</p>
-              <p className="mt-0.5 text-xs text-[#4A7A5C]">Nothing needs attention right now.</p>
+              <p className="mt-0.5 text-xs text-[#315C42]">Nothing needs attention right now.</p>
             </div>
           )}
 
@@ -455,7 +455,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
           {error ? <p className="mt-3 rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p> : null}
           <div className="mt-6 flex justify-end gap-3">
             <button type="button" onClick={closeModal} className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]">Cancel</button>
-            <button type="button" onClick={handleMarkDone} disabled={isPending || !doneDate} className="rounded-full bg-[#7BAE8A] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60">{isPending ? 'Saving...' : 'Confirm'}</button>
+            <button type="button" onClick={handleMarkDone} disabled={isPending || !doneDate} className="rounded-full bg-[#3B6B4E] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60">{isPending ? 'Saving...' : 'Confirm'}</button>
           </div>
         </ModalFrame>
       ) : null}
@@ -471,7 +471,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
           {error ? <p className="mt-3 rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p> : null}
           <div className="mt-6 flex justify-end gap-3">
             <button type="button" onClick={closeModal} className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]">Cancel</button>
-            <button type="button" onClick={handleSnooze} disabled={isPending || !snoozeDate} className="rounded-full bg-[#7BAE8A] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60">{isPending ? 'Saving...' : 'Snooze'}</button>
+            <button type="button" onClick={handleSnooze} disabled={isPending || !snoozeDate} className="rounded-full bg-[#3B6B4E] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60">{isPending ? 'Saving...' : 'Snooze'}</button>
           </div>
         </ModalFrame>
       ) : null}
@@ -512,7 +512,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
           {error ? <p className="mt-3 rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p> : null}
           <div className="mt-6 flex justify-end gap-3">
             <button type="button" onClick={closeModal} className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]">Cancel</button>
-            <button type="button" onClick={handleUpsert} disabled={isPending} className="rounded-full bg-[#7BAE8A] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:opacity-60">{isPending ? 'Saving...' : activeModal === 'add' ? 'Add screening' : 'Save changes'}</button>
+            <button type="button" onClick={handleUpsert} disabled={isPending} className="rounded-full bg-[#3B6B4E] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60">{isPending ? 'Saving...' : activeModal === 'add' ? 'Add screening' : 'Save changes'}</button>
           </div>
         </ModalFrame>
       ) : null}
@@ -600,7 +600,7 @@ function ScreeningCard({
                   <dd className="font-medium text-[#1A2E22]">
                     {item.providerName}
                     {item.providerPhone ? (
-                      <span className="ml-2 text-[#45785A]">
+                      <span className="ml-2 text-[#315C42]">
                         {item.providerPhone}
                       </span>
                     ) : null}
@@ -635,7 +635,7 @@ function ScreeningCard({
           <button
             type="button"
             onClick={() => onDone(item)}
-            className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
+            className="rounded-full border border-[#3B6B4E]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]"
           >
             Mark as done
           </button>

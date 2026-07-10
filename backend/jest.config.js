@@ -5,7 +5,7 @@ module.exports = {
   rootDir: '.',
   roots: ['<rootDir>/src'],
   testEnvironment: 'node',
-  testMatch: ['**/?(*.)+(spec|test).ts'],
+  testMatch: ['**/*.spec.ts', '**/*.test.ts', '**/*.integration-spec.ts'],
   transform: {
     '^.+\\.ts$': [
       'ts-jest',

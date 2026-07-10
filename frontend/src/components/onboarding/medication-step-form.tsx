@@ -103,7 +103,7 @@ export function MedicationStepForm() {
             type="button"
             onClick={handleContinue}
             disabled={pending}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
           >
             {pending ? 'Saving medications...' : 'Finish setup'}
           </button>
@@ -117,7 +117,7 @@ export function MedicationStepForm() {
           <button
             type="button"
             onClick={() => router.push(`${onboardingRoutes.healthInfo}?profileId=${encodeURIComponent(profileId)}`)}
-            className="block w-full text-center text-sm font-medium text-[#45785A] transition hover:text-[#1A2E22]"
+            className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
           >
             Back
           </button>
@@ -175,7 +175,7 @@ export function MedicationStepForm() {
                       next[index] = { ...next[index], dosage: event.target.value };
                       setMedications(next);
                     }}
-                    className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+                    className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
                     placeholder="e.g. 500 mg"
                   />
                 </div>
@@ -192,7 +192,7 @@ export function MedicationStepForm() {
                       next[index] = { ...next[index], frequency: event.target.value };
                       setMedications(next);
                     }}
-                    className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+                    className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
                   >
                     {frequencyOptions.map((option) => (
                       <option key={option || 'empty'} value={option}>
@@ -210,7 +210,7 @@ export function MedicationStepForm() {
           <button
             type="button"
             onClick={() => setMedications([...medications, { ...emptyMedication }])}
-            className="text-sm font-semibold text-[#4A7A5C] transition hover:text-[#1A2E22]"
+            className="text-sm font-semibold text-[#315C42] transition hover:text-[#1A2E22]"
           >
             + Add another medication
           </button>
@@ -218,7 +218,7 @@ export function MedicationStepForm() {
 
         <p className="text-xs text-[#8A9A8D]">
           Prefer to do this later? You can still manage medications any time from the{' '}
-          <Link href={medicationRoutes.list} className="font-semibold text-[#45785A] underline decoration-[#45785A]/30 underline-offset-4">
+          <Link href={medicationRoutes.list} className="font-semibold text-[#315C42] underline decoration-[#315C42]/30 underline-offset-4">
             medications page
           </Link>
           .

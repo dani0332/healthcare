@@ -14,7 +14,10 @@
     "admin:create": "ts-node --project tsconfig.json scripts/create-admin.ts",
     "create:admin": "ts-node --project tsconfig.json scripts/create-admin.ts",
     "lint": "eslint \"src/**/*.ts\" --fix",
-    "test": "jest"
+    "test": "jest",
+    "test:unit": "jest --runInBand",
+    "test:integration": "jest --runInBand --testMatch \"**/*.integration-spec.ts\"",
+    "perf:indexes": "node scripts/verify-performance-indexes.js"
   },
   "dependencies": {
     "@nestjs/common": "latest",
@@ -54,16 +57,21 @@
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.21",
+    "@nestjs/testing": "^11.1.28",
     "@types/compression": "^1.8.1",
     "@types/cookie-parser": "^1.4.10",
     "@types/jest": "latest",
     "@types/node": "latest",
     "@types/nodemailer": "^8.0.0",
     "@types/passport-jwt": "latest",
+    "@types/supertest": "^6.0.3",
+    "@types/supertest": "^7.2.0",
     "@typescript-eslint/eslint-plugin": "latest",
     "@typescript-eslint/parser": "latest",
     "eslint": "latest",
     "jest": "latest",
+    "supertest": "^7.1.4",
+    "supertest": "^7.2.2",
     "ts-jest": "latest",
     "ts-node": "latest",
     "typescript": "latest"

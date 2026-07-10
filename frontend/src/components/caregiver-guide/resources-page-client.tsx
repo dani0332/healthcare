@@ -52,7 +52,7 @@ function ResourceCard({ resource }: { resource: CaregiverGuideResource }) {
       href={resource.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="block rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all hover:border-[#7BAE8A] hover:shadow-md"
+      className="block rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm transition-all hover:border-[#3B6B4E] hover:shadow-md"
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold text-[#1A2E22]">{resource.name}</p>
@@ -202,7 +202,7 @@ export function ResourcesPageClient() {
             { label: 'Is it specific to your state?', text: 'Many programs - Medicaid, legal requirements, available services - vary significantly by state.' },
           ].map(({ label, text }) => (
             <div key={label} className="flex gap-2">
-              <span className="mt-0.5 text-[#7BAE8A]" aria-hidden>
+              <span className="mt-0.5 text-[#3B6B4E]" aria-hidden>
                 ✓
               </span>
               <p className="text-sm text-[#5C6D5F]">

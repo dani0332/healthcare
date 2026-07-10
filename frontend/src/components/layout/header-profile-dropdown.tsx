@@ -143,14 +143,14 @@ export function HeaderProfileDropdown() {
         aria-label="Select active profile"
         title="Select active profile"
         className={clsx(
-          'group relative flex h-10 w-full min-w-0 items-center justify-center rounded-full border border-[#e6ddd3] bg-[#fbf8f4] py-2.5 pl-4 pr-9 text-sm font-semibold text-[#1a2e22] shadow-sm outline-none transition hover:border-[#cfded4] hover:bg-white focus:border-[#7bae8a] focus:ring-4 focus:ring-[#7bae8a]/15 disabled:cursor-wait disabled:opacity-70 sm:pl-6 sm:pr-10 lg:pl-7 lg:pr-11',
-          isOpen ? 'border-[#7BAE8A] bg-white' : '',
+          'group relative flex h-10 w-full min-w-0 items-center justify-center rounded-full border border-[#e6ddd3] bg-[#fbf8f4] py-2.5 pl-4 pr-9 text-sm font-semibold text-[#1a2e22] shadow-sm outline-none transition hover:border-[#cfded4] hover:bg-white focus:border-[#3B6B4E] focus:ring-4 focus:ring-[#3B6B4E]/15 disabled:cursor-wait disabled:opacity-70 sm:pl-6 sm:pr-10 lg:pl-7 lg:pr-11',
+          isOpen ? 'border-[#3B6B4E] bg-white' : '',
         )}
       >
         <span className="block min-w-0 max-w-full truncate">{activeProfile?.label ?? 'Loading profiles...'}</span>
         <svg
           className={clsx(
-            'absolute right-4 h-4 w-4 text-[#4A7A5C] transition group-hover:-translate-y-0.5 sm:right-5',
+            'absolute right-4 h-4 w-4 text-[#315C42] transition group-hover:-translate-y-0.5 sm:right-5',
             isOpen ? 'rotate-180' : '',
           )}
           viewBox="0 0 20 20"
@@ -164,7 +164,7 @@ export function HeaderProfileDropdown() {
       </button>
 
       {isOpen ? (
-        <div className="absolute left-0 top-[calc(100%+1px)] z-50 w-full min-w-[190px] overflow-hidden rounded-2xl border border-[#7BAE8A] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)] sm:min-w-[220px] lg:min-w-[240px]">
+        <div className="absolute left-0 top-[calc(100%+1px)] z-50 w-full min-w-[190px] overflow-hidden rounded-2xl border border-[#3B6B4E] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)] sm:min-w-[220px] lg:min-w-[240px]">
           <div role="listbox" aria-label="Select active care profile" className="max-h-72 overflow-y-auto">
             {profiles.length > 0 ? (
               profiles.map((profile) => {
@@ -183,7 +183,7 @@ export function HeaderProfileDropdown() {
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EBF4EE] text-[#4A7A5C]">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EBF4EE] text-[#315C42]">
                         {profile.photoUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={profile.photoUrl} alt="" className="h-full w-full object-cover" />
@@ -194,7 +194,7 @@ export function HeaderProfileDropdown() {
                       <span className="min-w-0 truncate text-sm font-semibold">{profile.label}</span>
                     </span>
                     {selected ? (
-                      <svg className="h-4 w-4 shrink-0 text-[#4A7A5C]" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                      <svg className="h-4 w-4 shrink-0 text-[#315C42]" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                         <path d="m5 10 3 3 7-7" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     ) : null}
@@ -208,9 +208,9 @@ export function HeaderProfileDropdown() {
           <button
             type="button"
             onClick={handleAddProfile}
-            className="flex w-full items-center gap-3 border-t border-[#D7E5DA] bg-white px-4 py-3 text-left text-sm font-semibold text-[#4A7A5C] transition hover:bg-[#EBF4EE] hover:text-[#1A2E22]"
+            className="flex w-full items-center gap-3 border-t border-[#D7E5DA] bg-white px-4 py-3 text-left text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE] hover:text-[#1A2E22]"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EBF4EE] text-lg leading-none text-[#4A7A5C]" aria-hidden>
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EBF4EE] text-lg leading-none text-[#315C42]" aria-hidden>
               +
             </span>
             <span>Add new profile</span>

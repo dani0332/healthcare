@@ -41,7 +41,7 @@ export function UploadForm({ profileId }: Props) {
   const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fieldClass =
-    'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+    'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
   const labelClass = 'mb-1 block text-sm font-medium text-[#2d4a38]';
 
   const clearProgressTimer = () => {
@@ -207,7 +207,7 @@ export function UploadForm({ profileId }: Props) {
           }}
           onDrop={handleDrop}
           className={`flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-6 text-center transition ${
-            isDragging ? 'border-[#4A7A5C] bg-[#EBF4EE]' : 'border-[#7BAE8A]/45 bg-[#FDF8F4] hover:bg-[#EBF4EE]/60'
+            isDragging ? 'border-[#315C42] bg-[#EBF4EE]' : 'border-[#3B6B4E]/45 bg-[#FDF8F4] hover:bg-[#EBF4EE]/60'
           }`}
         >
           <span className="text-sm font-semibold text-[#2D5C3D]">Drop a document here or choose a file</span>
@@ -226,13 +226,13 @@ export function UploadForm({ profileId }: Props) {
 
       {(isLoading || progress > 0) ? (
         <div>
-          <div className="mb-1 flex justify-between text-xs font-medium text-[#45785A]">
+          <div className="mb-1 flex justify-between text-xs font-medium text-[#315C42]">
             <span>Upload progress</span>
             <span>{isLoading ? `${Math.min(progress, 99)}%` : '100%'}</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-[#7BAE8A]/20">
+          <div className="h-2 overflow-hidden rounded-full bg-[#3B6B4E]/20">
             <div
-              className="h-full rounded-full bg-[#7BAE8A] transition-[width] duration-200 ease-out"
+              className="h-full rounded-full bg-[#3B6B4E] transition-[width] duration-200 ease-out"
               style={{ width: `${isLoading ? Math.min(progress, 99) : 100}%` }}
             />
           </div>
@@ -240,16 +240,16 @@ export function UploadForm({ profileId }: Props) {
       ) : null}
 
       {successMessage ? (
-        <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#4A7A5C]">
+        <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#315C42]">
           {successMessage}
         </p>
       ) : null}
 
-      <div className="border-t border-[#7BAE8A]/20 pt-6">
+      <div className="border-t border-[#3B6B4E]/20 pt-6">
         <button
           type="submit"
           disabled={isLoading}
-          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#7BAE8A] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#3B6B4E] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           {isLoading ? (
             <span className="inline-flex items-center gap-2">

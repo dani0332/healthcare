@@ -83,7 +83,7 @@ export function MfaSetupPanel({ initialMessage }: MfaSetupPanelProps) {
     <div className="max-h-[calc(100vh-4rem)] w-full max-w-md overflow-y-auto pr-1">
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
-      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Security setup</p>
+      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Security setup</p>
       <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
         Multi-factor authentication
       </h2>
@@ -102,7 +102,7 @@ export function MfaSetupPanel({ initialMessage }: MfaSetupPanelProps) {
           type="button"
           onClick={handleSetup}
           disabled={isSettingUp || isVerifying}
-          className="h-12 w-full rounded-full bg-[#7BAE8A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#6a9d79] disabled:cursor-wait disabled:opacity-75"
+          className="h-12 w-full rounded-full bg-[#3B6B4E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
         >
           {isSettingUp ? 'Preparing MFA...' : 'Generate MFA setup'}
         </button>
@@ -119,7 +119,7 @@ export function MfaSetupPanel({ initialMessage }: MfaSetupPanelProps) {
                   <QRCodeSVG value={setupData.otpauthUrl} size={220} includeMargin />
                 </div>
                 <div className="w-full rounded-2xl bg-[#f8faf6] px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#4A7A5C]">Setup key</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#315C42]">Setup key</p>
                   <p className="mt-2 break-all font-mono text-xs leading-6 text-[#1A2E22]">{setupData.otpauthUrl}</p>
                 </div>
               </div>
@@ -162,7 +162,7 @@ export function MfaSetupPanel({ initialMessage }: MfaSetupPanelProps) {
 
       <p className="mt-5 text-center text-sm leading-6 text-[#5C6D5F]">
         Back to login?{' '}
-        <Link href={authRoutes.userLogin} className="font-semibold text-[#4A7A5C] underline decoration-[#4A7A5C]/40 decoration-2 underline-offset-4">
+        <Link href={authRoutes.userLogin} className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4">
           Sign in
         </Link>
       </p>

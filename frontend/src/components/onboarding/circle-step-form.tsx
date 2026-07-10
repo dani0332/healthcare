@@ -121,7 +121,7 @@ export function CircleStepForm() {
             type="button"
             onClick={handleInvite}
             disabled={pending}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
           >
             {pending ? 'Sending invite...' : 'Send invite'}
           </button>
@@ -135,7 +135,7 @@ export function CircleStepForm() {
           <button
             type="button"
             onClick={() => router.push(`${onboardingRoutes.medication}?profileId=${encodeURIComponent(profileId)}`)}
-            className="block w-full text-center text-sm font-medium text-[#45785A] transition hover:text-[#1A2E22]"
+            className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
           >
             Back
           </button>
@@ -157,7 +157,7 @@ export function CircleStepForm() {
               type="text"
               value={firstName}
               onChange={(event) => setFirstName(event.target.value)}
-              className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+              className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
               placeholder="e.g. Sam"
               autoComplete="given-name"
             />
@@ -171,7 +171,7 @@ export function CircleStepForm() {
               type="text"
               value={lastName}
               onChange={(event) => setLastName(event.target.value)}
-              className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+              className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
               placeholder="e.g. Johnson"
               autoComplete="family-name"
             />
@@ -187,7 +187,7 @@ export function CircleStepForm() {
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+            className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
             placeholder="caregiver@example.com"
           />
           <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
@@ -203,7 +203,7 @@ export function CircleStepForm() {
             id="onboarding-circle-role"
             value={role}
             onChange={(event) => setRole(event.target.value as CircleMemberRole)}
-            className="w-full rounded-xl border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#7BAE8A]/30 focus:border-[#7BAE8A] focus:ring-2"
+            className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
           >
             {roleOptions.map((option) => (
               <option key={option.value} value={option.value}>

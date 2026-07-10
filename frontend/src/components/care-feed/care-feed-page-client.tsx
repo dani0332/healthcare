@@ -50,7 +50,7 @@ function relativeTime(iso: string) {
 
 function roleBadge(role: string | null) {
   const key = (role ?? '').toLowerCase();
-  if (key === 'admin') return 'bg-[#EBF4EE] text-[#4A7A5C]';
+  if (key === 'admin') return 'bg-[#EBF4EE] text-[#315C42]';
   if (key === 'caregiver') return 'bg-[#FDF3EC] text-[#C47A3A]';
   if (key === 'editor') return 'bg-[#EDF2FB] text-[#46607A]';
   return 'bg-[#F3EEE8] text-[#5C6D5F]';
@@ -155,7 +155,7 @@ function ThreadedPost({
     <div className={visualDepth > 0 ? 'ml-4 border-l border-[#E8E0D8] pl-4' : ''}>
       <article className="rounded-xl border border-[#E8E0D8] bg-white p-4">
         <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#4A7A5C]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#315C42]">
             {initials(node.authorName ?? 'Care')}
           </div>
           <div className="min-w-0 flex-1">
@@ -165,9 +165,9 @@ function ThreadedPost({
                 {node.authorRole ?? 'family'}
               </span>
               <span className="text-xs text-[#8A9A8D]">{relativeTime(node.createdAt)}</span>
-              {isNew ? <span className="h-2 w-2 rounded-full bg-[#7BAE8A]" aria-hidden /> : null}
+              {isNew ? <span className="h-2 w-2 rounded-full bg-[#3B6B4E]" aria-hidden /> : null}
               {node.isPinned ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF4EE] px-2 py-0.5 text-[10px] font-semibold text-[#4A7A5C]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF4EE] px-2 py-0.5 text-[10px] font-semibold text-[#315C42]">
                   <span aria-hidden>Pin</span> Pinned
                 </span>
               ) : null}
@@ -243,7 +243,7 @@ function ThreadedPost({
               value={replyText}
               onChange={(event) => setReplyText(event.target.value)}
               placeholder="Write a reply..."
-              className="min-h-[80px] w-full rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
+              className="min-h-[80px] w-full rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E]"
             />
             <div className="mt-2 flex gap-2">
               <button
@@ -256,7 +256,7 @@ function ThreadedPost({
                   setReplyText('');
                   setReplyingTo(null);
                 }}
-                className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60"
+                className="rounded-lg bg-[#3B6B4E] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#315C42] disabled:opacity-60"
                 disabled={replyPending}
               >
                 {replyPending ? 'Posting...' : 'Post'}
@@ -277,7 +277,7 @@ function ThreadedPost({
             <textarea
               value={editText}
               onChange={(event) => setEditText(event.target.value)}
-              className="min-h-[80px] w-full rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
+              className="min-h-[80px] w-full rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E]"
               disabled={editPending}
             />
             <div className="mt-1 flex items-center justify-between">
@@ -307,7 +307,7 @@ function ThreadedPost({
                       setEditPending(false);
                     }
                   }}
-                  className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60"
+                  className="rounded-lg bg-[#3B6B4E] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#315C42] disabled:opacity-60"
                 >
                   {editPending ? 'Saving...' : 'Save'}
                 </button>
@@ -559,7 +559,7 @@ export function CareFeedPageClient() {
         </p>
         <Link
           href={profileRoutes.create}
-          className="mt-5 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+          className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
         >
           Create profile
         </Link>
@@ -570,7 +570,7 @@ export function CareFeedPageClient() {
   return (
     <main className="space-y-6">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
         <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
           {feed?.title ?? 'Care Feed'}
         </h2>
@@ -590,7 +590,7 @@ export function CareFeedPageClient() {
                   className={[
                     'rounded-full border px-4 py-2 text-sm font-semibold transition',
                     isActive
-                      ? 'border-[#7BAE8A] bg-[#EBF4EE] text-[#2d6a4f]'
+                      ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#2d6a4f]'
                       : 'border-[#e8e0d8] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]',
                   ].join(' ')}
                 >
@@ -603,7 +603,7 @@ export function CareFeedPageClient() {
       </section>
 
       <div className="relative">
-        <section className="rounded-[1.75rem] border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
+        <section className="rounded-[1.75rem] border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
           <div className="mb-6 flex items-start justify-between gap-3">
             <div>
               <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">Care Feed</h3>
@@ -625,8 +625,8 @@ export function CareFeedPageClient() {
           </div>
 
           {pinned.length > 0 ? (
-            <section className="mb-5 rounded-xl border border-[#7BAE8A]/25 bg-[#EBF4EE] p-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#4A7A5C]">Pinned</p>
+            <section className="mb-5 rounded-xl border border-[#3B6B4E]/25 bg-[#EBF4EE] p-4">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#315C42]">Pinned</p>
               <div className="space-y-3">
                 {[...pinned]
                   .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
@@ -661,7 +661,7 @@ export function CareFeedPageClient() {
           {canEditFeed ? (
             <section className="mb-6 rounded-xl border border-[#E8E0D8] bg-white p-4">
               <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#4A7A5C]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#315C42]">
                   {initials(feed?.currentUserName ?? 'Care')}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -670,7 +670,7 @@ export function CareFeedPageClient() {
                     value={composer}
                     onChange={(event) => setComposer(event.target.value)}
                     placeholder="Share an update with your care circle..."
-                    className="min-h-[100px] w-full rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
+                    className="min-h-[100px] w-full rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E]"
                   />
                   <div className="mt-2 flex items-center justify-between">
                     <span className={`text-xs ${composer.length > 900 ? 'text-[#A32D2D]' : 'text-[#8A9A8D]'}`}>
@@ -683,13 +683,13 @@ export function CareFeedPageClient() {
                         await handleCreate(composer.trim());
                         setComposer('');
                       }}
-                      className="rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C] disabled:opacity-60"
+                      className="rounded-lg bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#315C42] disabled:opacity-60"
                     >
                       {isPosting ? 'Posting...' : 'Post'}
                     </button>
                   </div>
                   {composerSuccess ? (
-                    <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#4A7A5C]">
+                    <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#315C42]">
                       {composerSuccess}
                     </p>
                   ) : null}
@@ -724,7 +724,7 @@ export function CareFeedPageClient() {
                   <button
                     type="button"
                     onClick={() => composerRef.current?.focus()}
-                    className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4A7A5C]"
+                    className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#315C42]"
                   >
                     Post first update
                   </button>
@@ -771,7 +771,7 @@ export function CareFeedPageClient() {
                   <button
                     type="button"
                     onClick={() => void handleToggleWishes()}
-                    className={`rounded-full px-3 py-1 text-sm font-semibold ${feed.settings.wellWishesEnabled ? 'bg-[#7BAE8A] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'}`}
+                    className={`rounded-full px-3 py-1 text-sm font-semibold ${feed.settings.wellWishesEnabled ? 'bg-[#3B6B4E] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'}`}
                     disabled={isUpdatingSettings}
                   >
                     {feed.settings.wellWishesEnabled ? 'Enabled' : 'Disabled'}
@@ -810,7 +810,7 @@ export function CareFeedPageClient() {
                         <button
                           type="button"
                           onClick={() => void handleModerateWish(wish.id, 'approved')}
-                          className="rounded-lg bg-[#7BAE8A] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#4A7A5C]"
+                          className="rounded-lg bg-[#3B6B4E] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#315C42]"
                         >
                           Approve
                         </button>
@@ -833,7 +833,7 @@ export function CareFeedPageClient() {
       </div>
 
       <p className="text-center text-sm text-[#5c6d5f]">
-        <Link href="/dashboard" className="font-medium text-[#45785A] underline-offset-2 hover:underline">
+        <Link href="/dashboard" className="font-medium text-[#315C42] underline-offset-2 hover:underline">
           Back to dashboard
         </Link>
       </p>

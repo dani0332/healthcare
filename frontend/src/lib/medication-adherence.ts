@@ -87,7 +87,7 @@ export function motivationalForStreak(streak: number, allTakenToday: boolean) {
 
 export function dotClass(status: DayAdherence) {
   if (status === 'future') return 'bg-[#C9C3BC]';
-  if (status === 'full') return 'bg-[#7BAE8A]';
+  if (status === 'full') return 'bg-[#3B6B4E]';
   if (status === 'partial') return 'bg-[#E8B86D]';
   return 'bg-[#E24B4A]';
 }

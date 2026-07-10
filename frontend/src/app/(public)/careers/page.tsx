@@ -12,7 +12,7 @@ export default function CareersPage() {
       <LandingNav />
       <main className="mx-auto max-w-3xl px-5 py-14 sm:px-6 lg:px-8">
         <section className="rounded-[1.5rem] border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-10">
-          <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#4A7A5C]">Welluna</p>
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#315C42]">Welluna</p>
           <h1 className="mt-3 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium tracking-[-0.03em] text-[#1A2E22]">
             Careers at Welluna
           </h1>
@@ -26,7 +26,7 @@ export default function CareersPage() {
             <p>
               We don't have any open positions at the moment, but we're always glad to hear from people who care about
               this mission. If you'd like to be considered for future opportunities, send your resume to{' '}
-              <a href="mailto:careers@getwelluna.com" className="font-semibold text-[#45785A] underline underline-offset-4">
+              <a href="mailto:careers@getwelluna.com" className="font-semibold text-[#315C42] underline underline-offset-4">
                 careers@getwelluna.com
               </a>
               . Let us know what you're passionate about and where you think you'd fit.

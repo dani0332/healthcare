@@ -51,11 +51,11 @@ export function AppointmentDetailView({ appointment }: Props) {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Appointment overview</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Appointment overview</p>
             <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22] sm:text-4xl">
               {appointment.title}
             </h1>
-            <p className="mt-2 text-sm font-medium text-[#4A7A5C]">{formatAppointmentWhen(appointment.appointmentDate)}</p>
+            <p className="mt-2 text-sm font-medium text-[#315C42]">{formatAppointmentWhen(appointment.appointmentDate)}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass[appointment.status]}`}>
                 {statusLabel[appointment.status]}
@@ -72,12 +72,12 @@ export function AppointmentDetailView({ appointment }: Props) {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => downloadAppointmentsCalendar([appointment], appointment.title)} className="rounded-full border border-[#7BAE8A] bg-white px-4 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]">
+            <button type="button" onClick={() => downloadAppointmentsCalendar([appointment], appointment.title)} className="rounded-full border border-[#3B6B4E] bg-white px-4 py-2.5 text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]">
               Add to calendar (.ics)
             </button>
             <Link
               href={appointmentRoutes.edit(appointment.id)}
-              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+              className="rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
             >
               Edit appointment
             </Link>
@@ -112,7 +112,7 @@ export function AppointmentDetailView({ appointment }: Props) {
 
       <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Visit notes</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Visit notes</p>
           <div className="mt-4 rounded-[1.35rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
             <p className="text-sm leading-7 text-[#5c6d5f]">{appointment.notes?.trim() || 'No appointment notes recorded yet.'}</p>
           </div>
@@ -120,7 +120,7 @@ export function AppointmentDetailView({ appointment }: Props) {
 
         <div className="space-y-6">
           <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Care summary</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Care summary</p>
             <div className="mt-4 grid gap-4">
               <div className="rounded-[1.25rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">When</p>

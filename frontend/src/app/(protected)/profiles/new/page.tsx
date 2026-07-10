@@ -20,7 +20,7 @@ export default function NewProfilePage() {
         </div>
 
         <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-          <Link href={profileRoutes.list} className="font-medium text-[#45785A] underline-offset-2 hover:underline">
+          <Link href={profileRoutes.list} className="font-medium text-[#315C42] underline-offset-2 hover:underline">
             Back to profiles
           </Link>
         </p>

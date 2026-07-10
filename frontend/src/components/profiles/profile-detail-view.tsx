@@ -104,7 +104,7 @@ export function ProfileDetailView({ profile }: Props) {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 flex-1 items-start gap-4">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[1.35rem] bg-[#ebf4ee] text-3xl font-semibold text-[#4a7a5c]">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[1.35rem] bg-[#ebf4ee] text-3xl font-semibold text-[#315C42]">
               {profile.photoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={profile.photoUrl} alt={profile.fullName} className="h-full w-full object-cover" />
@@ -114,13 +114,13 @@ export function ProfileDetailView({ profile }: Props) {
             </div>
 
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Profile overview</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Profile overview</p>
               <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22] sm:text-4xl">
                 {profile.fullName}
               </h1>
               <p className="mt-2 text-sm text-[#5c6d5f]">{subtitle}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <span className="rounded-full bg-[#ebf4ee] px-2.5 py-1 text-xs font-semibold text-[#4a7a5c]">
+                <span className="rounded-full bg-[#ebf4ee] px-2.5 py-1 text-xs font-semibold text-[#315C42]">
                   {profile.isSelf ? 'Self' : 'Care profile'}
                 </span>
                 <span className="rounded-full border border-[#efe7de] bg-[#fbf8f4] px-2.5 py-1 text-xs font-semibold text-[#5c6d5f]">
@@ -139,7 +139,7 @@ export function ProfileDetailView({ profile }: Props) {
           <div className="flex flex-wrap gap-2">
             <Link
               href={profileRoutes.edit(profile.id)}
-              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+              className="rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
             >
               Edit profile
             </Link>
@@ -151,7 +151,7 @@ export function ProfileDetailView({ profile }: Props) {
             </Link>
             <Link
               href={`${qrRoutes.list}?profileId=${encodeURIComponent(profile.id)}`}
-              className="rounded-full border border-[#7BAE8A]/45 bg-white px-4 py-2.5 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]"
+              className="rounded-full border border-[#3B6B4E]/45 bg-white px-4 py-2.5 text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]"
             >
               QR Card
             </Link>
@@ -165,7 +165,7 @@ export function ProfileDetailView({ profile }: Props) {
           <p className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1a2e22]">{activeMedications.length}</p>
         </Link>
         <Link href={`${appointmentRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 transition hover:-translate-y-px">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7BAE8A]">Appointments</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#3B6B4E]">Appointments</p>
           <p className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1a2e22]">{upcomingAppointments.length}</p>
         </Link>
         <Link href={`${documentRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 transition hover:-translate-y-px">
@@ -180,14 +180,14 @@ export function ProfileDetailView({ profile }: Props) {
 
       <section className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
         <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Health summary</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Health summary</p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div className="rounded-[1.35rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Medical conditions</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {profile.medicalConditions.length > 0 ? (
                   profile.medicalConditions.map((item) => (
-                    <span key={item} className="rounded-full bg-[#ebf4ee] px-3 py-1 text-xs font-semibold text-[#4a7a5c]">
+                    <span key={item} className="rounded-full bg-[#ebf4ee] px-3 py-1 text-xs font-semibold text-[#315C42]">
                       {item}
                     </span>
                   ))
@@ -221,8 +221,8 @@ export function ProfileDetailView({ profile }: Props) {
           ) : null}
 
           {profile.pinnedNotes?.trim() ? (
-            <div className="mt-4 rounded-[1.35rem] border border-[#7BAE8A]/25 bg-[#EBF4EE] p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#4A7A5C]">Pinned notes</p>
+            <div className="mt-4 rounded-[1.35rem] border border-[#3B6B4E]/25 bg-[#EBF4EE] p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#315C42]">Pinned notes</p>
               <p className="mt-2 text-sm leading-7 text-[#1a2e22]">{profile.pinnedNotes}</p>
             </div>
           ) : null}
@@ -232,7 +232,7 @@ export function ProfileDetailView({ profile }: Props) {
           <InfoPill label="Date of birth" value={formatDateLong(profile.dateOfBirth)} />
           <InfoPill label="ZIP code" value={profile.zipCode ?? 'Not set'} />
           <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Emergency details</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Emergency details</p>
             <div className="mt-4 space-y-3 text-sm leading-6 text-[#5c6d5f]">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Contact name</p>
@@ -273,7 +273,7 @@ export function ProfileDetailView({ profile }: Props) {
           </article>
 
           <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-[#fdfaf7] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Medical access</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Medical access</p>
             <div className="mt-4 space-y-3 text-sm leading-6 text-[#5c6d5f]">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Primary care doctor</p>
@@ -294,8 +294,8 @@ export function ProfileDetailView({ profile }: Props) {
             </div>
           </article>
 
-          <article className="rounded-[1.75rem] border border-[#7BAE8A]/20 bg-[#EBF4EE] p-6">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">HIPAA-aligned access</p>
+          <article className="rounded-[1.75rem] border border-[#3B6B4E]/20 bg-[#EBF4EE] p-6">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">HIPAA-aligned access</p>
             <p className="mt-3 text-sm leading-7 text-[#1a2e22]">
               This profile is only visible to signed-in members of your account. Photos can be added whenever uploads are available.
             </p>
@@ -307,7 +307,7 @@ export function ProfileDetailView({ profile }: Props) {
         <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">Current Medications</h2>
-            <Link href={`${medicationRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#45785A] hover:underline">
+            <Link href={`${medicationRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#315C42] hover:underline">
               View all
             </Link>
           </div>
@@ -331,7 +331,7 @@ export function ProfileDetailView({ profile }: Props) {
               ))
             )}
           </div>
-          <Link href={`${medicationRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]">
+          <Link href={`${medicationRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42]">
             Add medication
           </Link>
         </article>
@@ -339,7 +339,7 @@ export function ProfileDetailView({ profile }: Props) {
         <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">Upcoming Appointments</h2>
-            <Link href={`${appointmentRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#45785A] hover:underline">
+            <Link href={`${appointmentRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#315C42] hover:underline">
               View all
             </Link>
           </div>
@@ -353,7 +353,7 @@ export function ProfileDetailView({ profile }: Props) {
                   <div key={appointment.id} className="flex gap-3 rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3">
                     <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-white text-[#1A2E22]">
                       <span className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl leading-none">{monthDay.day}</span>
-                      <span className="text-[10px] font-semibold tracking-wide text-[#7BAE8A]">{monthDay.month}</span>
+                      <span className="text-[10px] font-semibold tracking-wide text-[#3B6B4E]">{monthDay.month}</span>
                     </div>
                     <div>
                       <p className="font-medium text-[#1A2E22]">{appointment.title}</p>
@@ -365,7 +365,7 @@ export function ProfileDetailView({ profile }: Props) {
               })
             )}
           </div>
-          <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]">
+          <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42]">
             Add appointment
           </Link>
         </article>
@@ -375,7 +375,7 @@ export function ProfileDetailView({ profile }: Props) {
         <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">Recent Notes</h2>
-            <Link href={`${careFeedRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#45785A] hover:underline">
+            <Link href={`${careFeedRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#315C42] hover:underline">
               View all
             </Link>
           </div>
@@ -386,7 +386,7 @@ export function ProfileDetailView({ profile }: Props) {
               notePreview.map((note) => (
                 <div key={note.id} className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#4A7A5C]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#315C42]">
                       {initialsFromName(note.authorName || 'Someone')}
                     </div>
                     <div>
@@ -399,7 +399,7 @@ export function ProfileDetailView({ profile }: Props) {
               ))
             )}
           </div>
-          <Link href={`${careFeedRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full border border-[#7BAE8A] bg-white px-4 py-2 text-sm font-semibold text-[#45785A] transition hover:bg-[#EBF4EE]">
+          <Link href={`${careFeedRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full border border-[#3B6B4E] bg-white px-4 py-2 text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]">
             Add note
           </Link>
         </article>
@@ -408,7 +408,7 @@ export function ProfileDetailView({ profile }: Props) {
           <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">Bills & Insurance</h2>
-              <Link href={`${billRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#45785A] hover:underline">
+              <Link href={`${billRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#315C42] hover:underline">
                 View all
               </Link>
             </div>
@@ -422,7 +422,7 @@ export function ProfileDetailView({ profile }: Props) {
                   {billCounts.dueSoon} bill{billCounts.dueSoon === 1 ? '' : 's'} due within 7 days
                 </div>
               ) : (
-                <div className="rounded-xl border border-[#7BAE8A]/35 bg-[#EBF4EE] px-4 py-3 text-sm font-medium text-[#2d5c3d]">
+                <div className="rounded-xl border border-[#3B6B4E]/35 bg-[#EBF4EE] px-4 py-3 text-sm font-medium text-[#2d5c3d]">
                   All bills up to date
                 </div>
               )}
@@ -437,7 +437,7 @@ export function ProfileDetailView({ profile }: Props) {
           <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">Documents</h2>
-              <Link href={`${documentRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#45785A] hover:underline">
+              <Link href={`${documentRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#315C42] hover:underline">
                 View all
               </Link>
             </div>
@@ -453,7 +453,7 @@ export function ProfileDetailView({ profile }: Props) {
         </aside>
       </section>
 
-      <section className="rounded-[1.75rem] border border-[#7BAE8A]/20 bg-[#EBF4EE] p-6">
+      <section className="rounded-[1.75rem] border border-[#3B6B4E]/20 bg-[#EBF4EE] p-6">
         <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">Emergency Information</h2>
         <div className="mt-4 grid gap-6 md:grid-cols-2">
           <div>
@@ -470,11 +470,11 @@ export function ProfileDetailView({ profile }: Props) {
               )}
             </div>
           </div>
-          <div className="rounded-xl border border-[#7BAE8A]/25 bg-white/70 p-4">
+          <div className="rounded-xl border border-[#3B6B4E]/25 bg-white/70 p-4">
             <p className="text-sm leading-relaxed text-[#5C6D5F]">
               First responders can scan the QR card for instant access to this information.
             </p>
-            <Link href={`${qrRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="mt-3 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]">
+            <Link href={`${qrRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="mt-3 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42]">
               Generate QR Card
             </Link>
           </div>

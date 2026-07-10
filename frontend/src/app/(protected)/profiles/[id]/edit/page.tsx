@@ -35,7 +35,7 @@ export default function EditProfilePage() {
         <p className="text-sm text-[#9b4336]">We could not load that care profile.</p>
         <Link
           href={profileRoutes.list}
-          className="mt-4 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+          className="mt-4 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
         >
           Back to profiles
         </Link>
@@ -58,7 +58,7 @@ export default function EditProfilePage() {
         </div>
 
         <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-          <Link href={profileRoutes.detail(profile.id)} className="font-medium text-[#45785A] underline-offset-2 hover:underline">
+          <Link href={profileRoutes.detail(profile.id)} className="font-medium text-[#315C42] underline-offset-2 hover:underline">
             Back to profile
           </Link>
         </p>

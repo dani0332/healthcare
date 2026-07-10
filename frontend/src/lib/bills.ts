@@ -24,7 +24,7 @@ export const BILL_BUCKET_LABELS: Record<BillBucket, string> = {
 };
 
 export const BILL_BUCKET_CLASSES: Record<BillBucket, string> = {
-  paid: 'bg-[#EBF4EE] text-[#45785A]',
+  paid: 'bg-[#EBF4EE] text-[#315C42]',
   overdue: 'bg-[#FDF4F2] text-[#9B4336]',
   dueSoon: 'bg-[#FFF4E8] text-[#8B4A24]',
   upcoming: 'bg-[#EEF5FB] text-[#426A88]',

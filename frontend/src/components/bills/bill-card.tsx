@@ -9,8 +9,8 @@ export function BillCard({ bill, variant }: { bill: BillRecord; variant: BillBuc
       : variant === 'dueSoon'
         ? 'border-[#F2A97E]/45 bg-[#F2A97E]/10'
         : variant === 'upcoming'
-          ? 'border-[#7BAE8A]/35 bg-[#7BAE8A]/[0.07]'
-          : 'border-[#7BAE8A]/20 bg-[#f6faf7]';
+          ? 'border-[#3B6B4E]/35 bg-[#3B6B4E]/[0.07]'
+          : 'border-[#3B6B4E]/20 bg-[#f6faf7]';
 
   return (
     <li className={`rounded-xl border px-4 py-4 shadow-sm ${border} ${variant === 'paid' ? 'opacity-80' : ''}`}>
@@ -18,7 +18,7 @@ export function BillCard({ bill, variant }: { bill: BillRecord; variant: BillBuc
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {variant === 'paid' || variant === 'overdue' || variant === 'dueSoon' || variant === 'upcoming' ? (
-              <span className="rounded-full border border-[#7BAE8A]/35 bg-white px-2 py-0.5 text-xs font-semibold text-[#45785A]">
+              <span className="rounded-full border border-[#3B6B4E]/35 bg-white px-2 py-0.5 text-xs font-semibold text-[#315C42]">
                 {BILL_BUCKET_LABELS[variant]}
               </span>
             ) : null}
@@ -27,7 +27,7 @@ export function BillCard({ bill, variant }: { bill: BillRecord; variant: BillBuc
               {BILL_CATEGORY_LABELS[bill.category]}
             </span>
             {bill.is_recurring && bill.recurrence ? (
-              <span className="rounded-full border border-[#7BAE8A]/40 bg-[#7BAE8A]/12 px-2 py-0.5 text-xs font-semibold text-[#45785A]">
+              <span className="rounded-full border border-[#3B6B4E]/40 bg-[#3B6B4E]/12 px-2 py-0.5 text-xs font-semibold text-[#315C42]">
                 Recurring - {BILL_RECURRENCE_LABELS[bill.recurrence]}
               </span>
             ) : null}

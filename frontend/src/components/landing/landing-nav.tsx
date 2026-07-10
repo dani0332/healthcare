@@ -87,7 +87,7 @@ export function LandingNav() {
           </Link>
           {authInitialized ? (
             isAuthenticated ? (
-              <Link href={dashboardHref} className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-base font-semibold text-white transition hover:bg-[#6a9d79]">
+              <Link href={dashboardHref} className="rounded-full bg-[#3B6B4E] px-5 py-2.5 text-base font-semibold text-white transition hover:bg-[#315C42]">
                 Dashboard
               </Link>
             ) : (
@@ -95,7 +95,7 @@ export function LandingNav() {
                 <Link href="/login" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
                   Sign in
                 </Link>
-                <Link href="/signup" className="rounded-full bg-[#7BAE8A] px-5 py-2.5 text-base font-semibold text-white transition hover:bg-[#6a9d79]">
+                <Link href="/signup" className="rounded-full bg-[#3B6B4E] px-5 py-2.5 text-base font-semibold text-white transition hover:bg-[#315C42]">
                   Get started free
                 </Link>
               </>
@@ -107,7 +107,7 @@ export function LandingNav() {
           {authInitialized ? (
             <Link
               href={isAuthenticated ? dashboardHref : '/signup'}
-              className="rounded-full bg-[#7BAE8A] px-4 py-2.5 text-base font-semibold text-white transition hover:bg-[#6a9d79]"
+              className="rounded-full bg-[#3B6B4E] px-4 py-2.5 text-base font-semibold text-white transition hover:bg-[#315C42]"
             >
               {isAuthenticated ? 'Dashboard' : 'Start free'}
             </Link>

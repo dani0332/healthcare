@@ -58,7 +58,7 @@ export default function MedicationsTodayPage() {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <p className="text-sm text-[#5c6d5f]">Select or create a care profile before viewing today&apos;s medications.</p>
         <div className="mt-4 flex gap-3">
-          <Link href={profileRoutes.create} className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white">
+          <Link href={profileRoutes.create} className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white">
             Create care profile
           </Link>
           <Link href={medicationRoutes.list} className="rounded-full border border-[#e6ddd3] px-4 py-2 text-sm font-semibold text-[#5c6d5f]">
@@ -74,7 +74,7 @@ export default function MedicationsTodayPage() {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">Today</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Today</p>
             <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1a2e22]">Today&apos;s medications</h1>
             <p className="mt-2 text-sm text-[#5c6d5f]">For {activeProfileName}</p>
           </div>
@@ -96,7 +96,7 @@ export default function MedicationsTodayPage() {
         </section>
       ) : medications.length > 0 ? (
         <>
-          <section className={`rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm sm:p-6 ${allTakenToday ? 'border-[#7BAE8A]/50 ring-1 ring-[#7BAE8A]/25' : ''}`}>
+          <section className={`rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm sm:p-6 ${allTakenToday ? 'border-[#3B6B4E]/50 ring-1 ring-[#3B6B4E]/25' : ''}`}>
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-3xl" aria-hidden>{allTakenToday ? '*' : '+'}</span>
               <div>

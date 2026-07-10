@@ -75,7 +75,7 @@ function FileIcon({ document }: { document: CareDocument }) {
   if (image) {
     return (
       <span
-        className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#7BAE8A]/40 bg-[#7BAE8A]/12 text-xs font-bold text-[#45785A]"
+        className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#3B6B4E]/40 bg-[#3B6B4E]/12 text-xs font-bold text-[#315C42]"
         aria-hidden
       >
         IMG
@@ -85,7 +85,7 @@ function FileIcon({ document }: { document: CareDocument }) {
 
   return (
     <span
-      className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#7BAE8A]/30 bg-[#7BAE8A]/8 text-xs font-bold text-[#5c6d5f]"
+      className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#3B6B4E]/30 bg-[#3B6B4E]/8 text-xs font-bold text-[#5c6d5f]"
       aria-hidden
     >
       FILE
@@ -160,7 +160,7 @@ export function DocumentsPageClient() {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 pb-12">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
         <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Your Documents</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">
           Store insurance cards, prescriptions, and other records securely. Downloads use a short-lived private link - file paths are never shown on this page.
@@ -178,7 +178,7 @@ export function DocumentsPageClient() {
                   className={[
                     'rounded-full border px-4 py-2 text-sm font-semibold transition',
                     isActive
-                      ? 'border-[#7BAE8A] bg-[#EBF4EE] text-[#2d6a4f]'
+                      ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#2d6a4f]'
                       : 'border-[#e8e0d8] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]',
                   ].join(' ')}
                 >
@@ -190,18 +190,18 @@ export function DocumentsPageClient() {
         ) : null}
       </header>
 
-      <section className="rounded-2xl border border-[#7BAE8A]/25 bg-linear-to-br from-white to-[#7BAE8A]/[0.06] p-6 shadow-sm sm:p-8">
+      <section className="rounded-2xl border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-sm sm:p-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
           <a
             href={activeProfile ? `/documents?profileId=${encodeURIComponent(activeProfile.id)}#upload` : '#upload'}
-            className="inline-flex items-center justify-center rounded-lg bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#4A7A5C]"
+            className="inline-flex items-center justify-center rounded-lg bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#315C42]"
           >
             Upload document
           </a>
         </div>
 
-        <div id="upload" className="scroll-mt-8 rounded-xl border border-[#7BAE8A]/20 bg-white/90 p-5 shadow-sm">
+        <div id="upload" className="scroll-mt-8 rounded-xl border border-[#3B6B4E]/20 bg-white/90 p-5 shadow-sm">
           <h3 className="text-lg font-semibold text-[#1a2e22]">Upload</h3>
           <p className="mt-1 text-sm text-[#5c6d5f]">Add a new file to this profile&apos;s vault.</p>
           {activeProfile ? (
@@ -218,7 +218,7 @@ export function DocumentsPageClient() {
               aria-label="Filter documents by category"
               value={categoryFilter}
               onChange={(event) => setCategoryFilter(event.target.value as DocumentCategory | 'all')}
-              className="rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2 text-sm text-[#2D4A38] outline-none focus:border-[#7BAE8A]"
+              className="rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2 text-sm text-[#2D4A38] outline-none focus:border-[#3B6B4E]"
             >
               <option value="all">All categories</option>
               {Object.entries(CATEGORY_TO_GROUP).map(([value, label]) => (

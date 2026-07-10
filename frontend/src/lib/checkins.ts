@@ -5,7 +5,7 @@ export function moodColor(mood: string | null | undefined): string {
   if (value === 'sad') return '#89B8D4';
   if (value === 'anxious') return '#E8B86D';
   if (value === 'neutral') return '#C9C3BC';
-  if (value === 'calm' || value === 'content') return '#7BAE8A';
+  if (value === 'calm' || value === 'content') return '#3B6B4E';
   if (value === 'happy') return '#F2A97E';
   return '#E8E0D8';
 }

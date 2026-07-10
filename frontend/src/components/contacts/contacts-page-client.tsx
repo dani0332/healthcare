@@ -46,7 +46,7 @@ function ContactCard({
           </div>
           {contact.title || contact.organization ? <p className="mt-1 text-sm text-[#5C6D5F]">{[contact.title, contact.organization].filter(Boolean).join(' - ')}</p> : null}
           {contact.phone ? (
-            <span className="mt-1 block text-sm font-medium text-[#45785A]">
+            <span className="mt-1 block text-sm font-medium text-[#315C42]">
               {contact.phone}
             </span>
           ) : null}
@@ -65,7 +65,7 @@ function ContactCard({
             {contact.phone_alt ? (
               <div className="flex gap-2">
                 <dt className="w-28 shrink-0 text-[#8A9A8D]">Alt phone</dt>
-                <dd className="text-[#45785A]">{contact.phone_alt}</dd>
+                <dd className="text-[#315C42]">{contact.phone_alt}</dd>
               </div>
             ) : null}
             {contact.address ? (
@@ -89,11 +89,11 @@ function ContactCard({
             <button
               type="button"
               onClick={() => onToggleFavorite(contact.id, !contact.is_favorite)}
-              className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] hover:bg-[#EBF4EE] transition-colors"
+              className="rounded-full border border-[#3B6B4E]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#315C42] hover:bg-[#EBF4EE] transition-colors"
             >
               {contact.is_favorite ? 'Unfavorite' : 'Favorite'}
             </button>
-            <button type="button" onClick={() => onEdit(contact)} className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] hover:bg-[#EBF4EE] transition-colors">
+            <button type="button" onClick={() => onEdit(contact)} className="rounded-full border border-[#3B6B4E]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#315C42] hover:bg-[#EBF4EE] transition-colors">
               Edit
             </button>
             <button type="button" onClick={() => onDelete(contact.id)} className="rounded-full border border-[#c45c4a]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] hover:bg-[#fdf4f2] transition-colors">
@@ -132,8 +132,8 @@ function ContactsTable({
                   <td className="px-5 py-4 font-semibold text-[#1A2E22]">{contact.is_favorite ? <span className="mr-2 text-[#C28B2C]" title="Favorite">*</span> : null}{fullName}</td>
                   <td className="px-4 py-4"><CategoryBadge category={contact.category} /></td>
                   <td className="px-4 py-4 text-[#5C6D5F]">{[contact.organization, contact.title].filter(Boolean).join(' - ') || '-'}</td>
-                  <td className="px-4 py-4">{contact.phone ? <span className="font-medium text-[#45785A]">{contact.phone}</span> : '-'}</td>
-                  <td className="px-4 py-4">{contact.email ? <span className="text-[#45785A]">{contact.email}</span> : '-'}</td>
+                  <td className="px-4 py-4">{contact.phone ? <span className="font-medium text-[#315C42]">{contact.phone}</span> : '-'}</td>
+                  <td className="px-4 py-4">{contact.email ? <span className="text-[#315C42]">{contact.email}</span> : '-'}</td>
                   <td className="max-w-[220px] px-4 py-4 text-[#5C6D5F]">{[contact.city, contact.state, contact.zip].filter(Boolean).join(', ') || contact.address || '-'}</td>
                   <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${fullName}`} items={[{ label: contact.is_favorite ? 'Remove favorite' : 'Add favorite', onSelect: () => onToggleFavorite(contact.id, !contact.is_favorite) }, { label: 'Edit', onSelect: () => onEdit(contact) }, { label: 'Delete', onSelect: () => onDelete(contact.id), destructive: true }]} /></td>
                 </tr>
@@ -279,7 +279,7 @@ export function ContactsPageClient() {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
             <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">Contacts</h1>
             <p className="mt-1 text-sm text-[#5C6D5F]">Medical providers, legal advisors, care team, and more.</p>
           </div>
@@ -289,7 +289,7 @@ export function ContactsPageClient() {
               setEditingContact(null);
               setShowForm(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-2xl bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:bg-[#4A7A5C]"
+            className="inline-flex items-center gap-1.5 rounded-2xl bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:bg-[#315C42]"
           >
             + Add contact
           </button>
@@ -305,7 +305,7 @@ export function ContactsPageClient() {
                 type="button"
                 onClick={() => updateFilters(category, profileFilter)}
                 className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  categoryFilter === category ? 'border border-[#7BAE8A] bg-[#7BAE8A] text-white shadow-sm' : 'border border-[#7BAE8A]/40 bg-white text-[#45785A] hover:bg-[#EBF4EE]'
+                  categoryFilter === category ? 'border border-[#3B6B4E] bg-[#3B6B4E] text-white shadow-sm' : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
                 }`}
               >
                 {category ? CONTACT_CATEGORY_LABELS[category] : 'All'}
@@ -323,7 +323,7 @@ export function ContactsPageClient() {
               id="contacts-profile-filter"
               value={profileFilter}
               onChange={(event) => updateFilters(categoryFilter, event.target.value)}
-              className="rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
+              className="rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E]"
             >
               <option value="">All profiles</option>
               {profiles.map((profile) => (
@@ -348,7 +348,7 @@ export function ContactsPageClient() {
                 setEditingContact(null);
                 setShowForm(true);
               }}
-              className="mt-4 inline-flex rounded-2xl bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#4A7A5C]"
+              className="mt-4 inline-flex rounded-2xl bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#315C42]"
             >
               Add first contact
             </button>

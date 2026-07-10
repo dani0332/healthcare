@@ -105,7 +105,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
             <BrandLogo className="w-fit" ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
 
             <div className="mt-20 max-w-xl">
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#4A7A5C]">{content.eyebrow}</p>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#315C42]">{content.eyebrow}</p>
               <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-5xl font-medium leading-[1.08] tracking-[-0.03em] text-[#1A2E22]">
                 {content.title.map((line) => (
                   <span key={line} className="block">
@@ -118,7 +118,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
               <ul className="mt-10 space-y-4 text-[17px] text-[#1A2E22]">
                 {content.points.map((point) => (
                   <li key={point} className="flex items-center gap-3">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#7BAE8A] shadow-[0_0_0_5px_rgba(123,174,138,0.12)]" aria-hidden />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#3B6B4E] shadow-[0_0_0_5px_rgba(123,174,138,0.12)]" aria-hidden />
                     <span>{point}</span>
                   </li>
                 ))}
@@ -127,7 +127,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
               {variant === 'signup' ? (
                 <div className="mt-10 max-w-sm rounded-2xl border border-[#e8e0d8] bg-white p-4 shadow-sm">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#4A7A5C]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#315C42]">
                       {copy.signup.cardInitials}
                     </div>
                     <p className="font-medium text-[#1A2E22]">{copy.signup.cardName}</p>
@@ -144,8 +144,8 @@ export function AuthShell({ variant, children }: AuthShellProps) {
               ) : null}
             </div>
 
-            <p className="mt-auto inline-flex w-fit items-center gap-2 rounded-full border border-[#7BAE8A]/30 bg-[#EBF4EE] px-3 py-1.5 text-xs font-medium text-[#4A7A5C]">
-              <span className="h-2 w-2 rounded-full bg-[#7BAE8A]" aria-hidden />
+            <p className="mt-auto inline-flex w-fit items-center gap-2 rounded-full border border-[#3B6B4E]/30 bg-[#EBF4EE] px-3 py-1.5 text-xs font-medium text-[#315C42]">
+              <span className="h-2 w-2 rounded-full bg-[#3B6B4E]" aria-hidden />
               {content.badge}
             </p>
           </div>

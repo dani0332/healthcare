@@ -11,7 +11,7 @@ import type { Appointment } from '@/types/appointments';
 import { SpecialtyCombobox } from './specialty-combobox';
 
 const fieldClass =
-  'w-full rounded-lg border border-[#7BAE8A]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#7BAE8A]/30 placeholder:text-[#8a9a8d] focus:border-[#7BAE8A] focus:ring-2';
+  'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
 
 type AppointmentFormMode = 'create' | 'edit';
 
@@ -184,7 +184,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
           <div><label className={labelClass} htmlFor="appointment-time">Time</label><input id="appointment-time" type="time" value={state.appointmentTime} onChange={(event) => setField('appointmentTime', event.target.value)} className={fieldClass} /></div>
         </div>
         <div><label className={labelClass} htmlFor="appointment-notes">Notes</label><textarea id="appointment-notes" rows={5} value={state.notes} onChange={(event) => setField('notes', event.target.value)} className={fieldClass} placeholder="Anything to remember before this visit..." /></div>
-        <div className="flex flex-col gap-4 border-t border-[#7BAE8A]/20 pt-7 sm:flex-row sm:items-center sm:justify-between"><p className="max-w-sm text-sm leading-5 text-[#5C6D5F]">Keep upcoming care visits organized so everyone in the care circle can prepare.</p><button type="submit" disabled={busy} className="inline-flex min-h-[54px] min-w-[170px] items-center justify-center rounded-lg bg-[#7BAE8A] px-7 py-3 text-sm font-semibold text-white shadow-sm disabled:opacity-60">{busy ? 'Saving...' : 'Save appointment'}</button></div>
+        <div className="flex flex-col gap-4 border-t border-[#3B6B4E]/20 pt-7 sm:flex-row sm:items-center sm:justify-between"><p className="max-w-sm text-sm leading-5 text-[#5C6D5F]">Keep upcoming care visits organized so everyone in the care circle can prepare.</p><button type="submit" disabled={busy} className="inline-flex min-h-[54px] min-w-[170px] items-center justify-center rounded-lg bg-[#3B6B4E] px-7 py-3 text-sm font-semibold text-white shadow-sm disabled:opacity-60">{busy ? 'Saving...' : 'Save appointment'}</button></div>
       </form>
     );
   }
@@ -323,7 +323,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? 'Saving...' : 'Update appointment'}
           </button>

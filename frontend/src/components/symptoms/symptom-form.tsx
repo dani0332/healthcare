@@ -219,7 +219,7 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
           aria-expanded={symptomMenuOpen}
           aria-controls="symptom-suggestions"
           placeholder="What did you notice?"
-          className="mt-1 w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2.5 pr-10 text-sm text-[#1A2E22] placeholder:text-[#8A9A8D] outline-none transition focus:border-[#7BAE8A] focus:ring-2 focus:ring-[#7BAE8A]/15"
+          className="mt-1 w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2.5 pr-10 text-sm text-[#1A2E22] placeholder:text-[#8A9A8D] outline-none transition focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/15"
         />
         <button
           type="button"
@@ -252,7 +252,7 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
                 >
                   <span>{item}</span>
                   {selected ? (
-                    <svg className="h-4 w-4 shrink-0 text-[#7BAE8A]" viewBox="0 0 20 20" fill="none" aria-hidden>
+                    <svg className="h-4 w-4 shrink-0 text-[#3B6B4E]" viewBox="0 0 20 20" fill="none" aria-hidden>
                       <path d="m4.5 10.5 3.25 3.25L15.5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   ) : null}
@@ -303,7 +303,7 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
           value={duration}
           onChange={(event) => setDuration(event.target.value)}
           placeholder='e.g. "Started this morning" or "2 days"'
-          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22] placeholder:text-[#8A9A8D] outline-none focus:border-[#7BAE8A]"
+          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22] placeholder:text-[#8A9A8D] outline-none focus:border-[#3B6B4E]"
         />
       </div>
 
@@ -316,7 +316,7 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
           type="datetime-local"
           value={occurredAt}
           onChange={(event) => setOccurredAt(event.target.value)}
-          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
+          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E]"
         />
       </div>
 
@@ -329,7 +329,7 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
           rows={3}
-          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#7BAE8A]"
+          className="mt-1 w-full rounded-xl border border-[#E8E0D8] px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E]"
         />
       </div>
 
@@ -363,7 +363,7 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
       ) : null}
 
       {successMessage ? (
-        <p className="rounded-xl border border-[#7BAE8A]/30 bg-[#EBF4EE] px-3 py-2 text-sm text-[#2d6a4f]">{successMessage}</p>
+        <p className="rounded-xl border border-[#3B6B4E]/30 bg-[#EBF4EE] px-3 py-2 text-sm text-[#2d6a4f]">{successMessage}</p>
       ) : null}
 
       <p className="text-xs text-[#8A9A8D]">For reference only. Consult your doctor for medical advice.</p>
@@ -371,7 +371,7 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full rounded-2xl bg-[#7BAE8A] py-3 text-sm font-semibold text-white transition hover:opacity-95 disabled:opacity-60"
+        className="w-full rounded-2xl bg-[#3B6B4E] py-3 text-sm font-semibold text-white transition hover:opacity-95 disabled:opacity-60"
       >
         {isSubmitting ? 'Saving...' : 'Save to journal'}
       </button>

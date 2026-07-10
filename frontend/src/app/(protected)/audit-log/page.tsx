@@ -62,11 +62,11 @@ export default function AuditLogPage() {
     <main className="-mx-4 -my-6 min-h-full bg-[#F3EEE8] px-4 pb-12 pt-6 sm:-mx-6 sm:px-6 sm:pb-16 sm:pt-8 lg:-mx-6">
       <div className="mx-auto w-full max-w-4xl">
         <div className="mb-8">
-          <Link href="/settings" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#45785A] hover:text-[#1A2E22]">
+          <Link href="/settings" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#315C42] hover:text-[#1A2E22]">
             <span aria-hidden>&lt;</span>
             Back to settings
           </Link>
-          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#7BAE8A]">Welluna</p>
+          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
           <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">Audit Log</h1>
           <p className="mt-1 text-sm text-[#5C6D5F]">
             A record of actions taken in your account.

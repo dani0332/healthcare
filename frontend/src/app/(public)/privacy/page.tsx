@@ -58,7 +58,7 @@ export default function PrivacyPage() {
       <main className="px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-4xl space-y-6">
           <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#4A7A5C]">Welluna</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">Welluna</p>
             <h1 className="mt-3 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium tracking-[-0.03em] text-[#1A2E22]">
               Privacy Policy
             </h1>
@@ -80,10 +80,10 @@ export default function PrivacyPage() {
           ))}
 
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/" className="inline-flex rounded-full bg-[#7BAE8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]">
+            <Link href="/" className="inline-flex rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]">
               Back to home
             </Link>
-            <Link href="/terms" className="inline-flex rounded-full border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#4A7A5C] transition hover:bg-[#EBF4EE]">
+            <Link href="/terms" className="inline-flex rounded-full border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]">
               Terms of Service
             </Link>
           </div>

@@ -109,8 +109,8 @@ export function NotificationsForm() {
               aria-checked={prefs[item.key]}
               onClick={() => toggle(item.key)}
               disabled={isLoading || updateMeta.isLoading}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#7BAE8A] focus:ring-offset-2 disabled:cursor-wait disabled:opacity-60 ${
-                prefs[item.key] ? 'bg-[#7BAE8A]' : 'bg-[#E8E0D8]'
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#3B6B4E] focus:ring-offset-2 disabled:cursor-wait disabled:opacity-60 ${
+                prefs[item.key] ? 'bg-[#3B6B4E]' : 'bg-[#E8E0D8]'
               }`}
             >
               <span
@@ -126,7 +126,7 @@ export function NotificationsForm() {
       <button
         type="submit"
         disabled={isLoading || updateMeta.isLoading}
-        className="rounded-full bg-[#7BAE8A] px-5 py-2 text-sm font-semibold text-white transition-all hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-60"
+        className="rounded-full bg-[#3B6B4E] px-5 py-2 text-sm font-semibold text-white transition-all hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-60"
       >
         {updateMeta.isLoading ? 'Saving...' : 'Save preferences'}
       </button>

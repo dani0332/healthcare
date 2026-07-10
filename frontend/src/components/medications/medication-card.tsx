@@ -26,7 +26,7 @@ function toTitleCase(value: string) {
 
 function refillUrgency(daysToRefill: number | null) {
   if (daysToRefill == null || daysToRefill > 14) return null;
-  if (daysToRefill >= 8) return { barClass: 'bg-[#7BAE8A]', label: `Refill in ${daysToRefill} days` };
+  if (daysToRefill >= 8) return { barClass: 'bg-[#3B6B4E]', label: `Refill in ${daysToRefill} days` };
   if (daysToRefill >= 4) return { barClass: 'bg-[#F2A97E]', label: `Refill soon - ${daysToRefill} days left` };
   if (daysToRefill >= 1) return { barClass: 'bg-red-400', label: `Refill urgent - ${daysToRefill} days left` };
   return { barClass: 'bg-red-500', label: 'Refill overdue' };
@@ -79,7 +79,7 @@ export function MedicationCard({ medication, zipCode }: Props) {
             <Link href={medicationRoutes.detail(medication.id)} className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22] underline-offset-2 hover:underline">
               {toTitleCase(medication.name)}
             </Link>
-            <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${medication.isActive ? 'bg-[#ebf4ee] text-[#4a7a5c]' : 'bg-[#f1efe9] text-[#6e6256]'}`}>
+            <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${medication.isActive ? 'bg-[#ebf4ee] text-[#315C42]' : 'bg-[#f1efe9] text-[#6e6256]'}`}>
               {medication.isActive ? 'Active' : 'Inactive'}
             </span>
             {medication.needsReview ? (
@@ -151,7 +151,7 @@ export function MedicationCard({ medication, zipCode }: Props) {
               href={buildGoodRxEstimateUrl(medication.name, zipCode)}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-full border border-[#e6ddd3] bg-white px-3 py-1.5 text-xs font-semibold text-[#5c6d5f] transition hover:border-[#7BAE8A] hover:text-[#1A2E22]"
+              className="rounded-full border border-[#e6ddd3] bg-white px-3 py-1.5 text-xs font-semibold text-[#5c6d5f] transition hover:border-[#3B6B4E] hover:text-[#1A2E22]"
             >
               Check local prices
             </a>
@@ -160,7 +160,7 @@ export function MedicationCard({ medication, zipCode }: Props) {
             type="button"
             onClick={handleToggleStatus}
             disabled={statusState.isLoading}
-            className="rounded-full border border-[#7BAE8A]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#45785A] transition hover:bg-[#EBF4EE] disabled:opacity-60"
+            className="rounded-full border border-[#3B6B4E]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#315C42] transition hover:bg-[#EBF4EE] disabled:opacity-60"
           >
             {statusState.isLoading ? 'Updating...' : medication.isActive ? 'Mark as inactive' : 'Reactivate'}
           </button>
@@ -176,7 +176,7 @@ export function MedicationCard({ medication, zipCode }: Props) {
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href={medicationRoutes.detail(medication.id)} className="rounded-full bg-[#7BAE8A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]">
+        <Link href={medicationRoutes.detail(medication.id)} className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42]">
           Open medication
         </Link>
         <Link href={medicationRoutes.edit(medication.id)} className="rounded-full border border-[#e6ddd3] bg-white px-4 py-2 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]">

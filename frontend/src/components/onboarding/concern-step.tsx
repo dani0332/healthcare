@@ -45,7 +45,7 @@ export function ConcernStep() {
             type="button"
             onClick={handleContinue}
             disabled={isSaving}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#7BAE8A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#4A7A5C] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
           >
             {isSaving ? 'Saving...' : 'Continue'}
           </button>
@@ -69,8 +69,8 @@ export function ConcernStep() {
               onClick={() => setSelected(option.value)}
               className={`w-full rounded-2xl border px-4 py-4 text-left transition-all ${
                 isSelected
-                  ? 'border-[#7BAE8A] bg-[#EBF4EE] shadow-sm'
-                  : 'border-[#E8E0D8] bg-white hover:border-[#7BAE8A]/50 hover:shadow-sm'
+                  ? 'border-[#3B6B4E] bg-[#EBF4EE] shadow-sm'
+                  : 'border-[#E8E0D8] bg-white hover:border-[#3B6B4E]/50 hover:shadow-sm'
               }`}
             >
               <div className="flex items-start justify-between gap-4">
@@ -79,7 +79,7 @@ export function ConcernStep() {
                   <p className="mt-1 text-xs leading-relaxed text-[#5C6D5F]">{option.description}</p>
                 </div>
                 {isSelected ? (
-                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#7BAE8A] text-xs text-white">
+                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#3B6B4E] text-xs text-white">
                     ✓
                   </span>
                 ) : null}

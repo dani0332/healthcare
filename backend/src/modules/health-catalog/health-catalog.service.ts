@@ -46,7 +46,7 @@ export class HealthCatalogService {
       .where('(entry.owner_id IS NULL OR entry.owner_id = :userId)', { userId });
 
     if (normalizedQuery) {
-      builder.andWhere("entry.normalized_name ILIKE :query ESCAPE '\\\\'", {
+      builder.andWhere("entry.normalized_name ILIKE :query ESCAPE '\\'", {
         query: `%${this.escapeLike(normalizedQuery)}%`,
       });
     }

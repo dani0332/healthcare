@@ -100,7 +100,7 @@ export function QrEmergencySettings({ profileId, initialPreferences, onPreferenc
   return (
     <form onSubmit={handleSubmit} className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
       <div className="mb-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7BAE8A]">Emergency details</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#3B6B4E]">Emergency details</p>
         <h2 className="mt-1 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl font-medium text-[#1A2E22]">Hospital, language, and contacts</h2>
         <p className="mt-1 text-sm leading-5 text-[#5C6D5F]">These details appear on the public LunaTag™ page for first responders.</p>
       </div>
@@ -112,7 +112,7 @@ export function QrEmergencySettings({ profileId, initialPreferences, onPreferenc
             value={preferences.preferred_hospital_name ?? ''}
             onChange={(event) => updateField('preferred_hospital_name', event.target.value)}
             placeholder="e.g. Memorial Hospital"
-            className="mt-2 w-full rounded-xl border border-[#D7E5DA] bg-white px-4 py-3 text-sm text-[#1A2E22] shadow-sm outline-none transition focus:border-[#7BAE8A] focus:ring-4 focus:ring-[#7BAE8A]/15"
+            className="mt-2 w-full rounded-xl border border-[#D7E5DA] bg-white px-4 py-3 text-sm text-[#1A2E22] shadow-sm outline-none transition focus:border-[#3B6B4E] focus:ring-4 focus:ring-[#3B6B4E]/15"
             maxLength={200}
           />
         </label>
@@ -123,7 +123,7 @@ export function QrEmergencySettings({ profileId, initialPreferences, onPreferenc
             value={preferences.preferred_hospital_location ?? ''}
             onChange={(event) => updateField('preferred_hospital_location', event.target.value)}
             placeholder="e.g. 123 Main St, Austin, TX"
-            className="mt-2 w-full rounded-xl border border-[#D7E5DA] bg-white px-4 py-3 text-sm text-[#1A2E22] shadow-sm outline-none transition focus:border-[#7BAE8A] focus:ring-4 focus:ring-[#7BAE8A]/15"
+            className="mt-2 w-full rounded-xl border border-[#D7E5DA] bg-white px-4 py-3 text-sm text-[#1A2E22] shadow-sm outline-none transition focus:border-[#3B6B4E] focus:ring-4 focus:ring-[#3B6B4E]/15"
             maxLength={300}
           />
         </label>
@@ -133,7 +133,7 @@ export function QrEmergencySettings({ profileId, initialPreferences, onPreferenc
           <select
             value={preferences.language ?? ''}
             onChange={(event) => updateField('language', event.target.value)}
-            className="mt-2 w-full rounded-xl border border-[#D7E5DA] bg-white px-4 py-3 text-sm text-[#1A2E22] shadow-sm outline-none transition focus:border-[#7BAE8A] focus:ring-4 focus:ring-[#7BAE8A]/15"
+            className="mt-2 w-full rounded-xl border border-[#D7E5DA] bg-white px-4 py-3 text-sm text-[#1A2E22] shadow-sm outline-none transition focus:border-[#3B6B4E] focus:ring-4 focus:ring-[#3B6B4E]/15"
           >
             <option value="">Select preferred language</option>
             {LANGUAGE_OPTIONS.map((language) => (
@@ -154,7 +154,7 @@ export function QrEmergencySettings({ profileId, initialPreferences, onPreferenc
               type="button"
               onClick={addContact}
               disabled={preferences.emergency_contacts.length >= CONTACT_LIMIT}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#7BAE8A]/45 bg-white px-3 py-2 text-xs font-semibold text-[#45785A] transition hover:bg-[#EBF4EE] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#3B6B4E]/45 bg-white px-3 py-2 text-xs font-semibold text-[#315C42] transition hover:bg-[#EBF4EE] disabled:opacity-50"
             >
               <span aria-hidden>+</span>
               Add
@@ -169,14 +169,14 @@ export function QrEmergencySettings({ profileId, initialPreferences, onPreferenc
                     value={contact.name}
                     onChange={(event) => updateContact(index, 'name', event.target.value)}
                     placeholder="Contact name"
-                    className="rounded-lg border border-[#D7E5DA] px-3 py-2.5 text-sm outline-none transition focus:border-[#7BAE8A] focus:ring-4 focus:ring-[#7BAE8A]/15"
+                    className="rounded-lg border border-[#D7E5DA] px-3 py-2.5 text-sm outline-none transition focus:border-[#3B6B4E] focus:ring-4 focus:ring-[#3B6B4E]/15"
                     maxLength={120}
                   />
                   <input
                     value={contact.phone}
                     onChange={(event) => updateContact(index, 'phone', event.target.value)}
                     placeholder="Phone number"
-                    className="rounded-lg border border-[#D7E5DA] px-3 py-2.5 text-sm outline-none transition focus:border-[#7BAE8A] focus:ring-4 focus:ring-[#7BAE8A]/15"
+                    className="rounded-lg border border-[#D7E5DA] px-3 py-2.5 text-sm outline-none transition focus:border-[#3B6B4E] focus:ring-4 focus:ring-[#3B6B4E]/15"
                     maxLength={40}
                   />
                 </div>
@@ -185,7 +185,7 @@ export function QrEmergencySettings({ profileId, initialPreferences, onPreferenc
                     value={contact.relationship ?? ''}
                     onChange={(event) => updateContact(index, 'relationship', event.target.value)}
                     placeholder="Relationship"
-                    className="min-w-0 flex-1 rounded-lg border border-[#D7E5DA] px-3 py-2.5 text-sm outline-none transition focus:border-[#7BAE8A] focus:ring-4 focus:ring-[#7BAE8A]/15"
+                    className="min-w-0 flex-1 rounded-lg border border-[#D7E5DA] px-3 py-2.5 text-sm outline-none transition focus:border-[#3B6B4E] focus:ring-4 focus:ring-[#3B6B4E]/15"
                     maxLength={80}
                   />
                   <button
@@ -208,7 +208,7 @@ export function QrEmergencySettings({ profileId, initialPreferences, onPreferenc
       <button
         type="submit"
         disabled={updateState.isLoading}
-        className="mt-5 w-full rounded-lg bg-[#7BAE8A] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4A7A5C] disabled:opacity-60"
+        className="mt-5 w-full rounded-lg bg-[#3B6B4E] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42] disabled:opacity-60"
       >
         {updateState.isLoading ? 'Saving...' : 'Save emergency details'}
       </button>

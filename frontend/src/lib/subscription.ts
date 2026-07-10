@@ -89,7 +89,7 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
 export const PLAN_COLORS: Record<SubscriptionPlanKey, string> = {
   essential: '#5C6D5F',
   solo: '#1A5FA0',
-  duo: '#7BAE8A',
+  duo: '#3B6B4E',
   family: '#C47A3A',
 };
 

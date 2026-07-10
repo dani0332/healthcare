@@ -35,7 +35,7 @@ export default function EditAppointmentPage() {
         <p className="text-sm text-[#9b4336]">We could not load that appointment.</p>
         <Link
           href={appointmentRoutes.list}
-          className="mt-4 inline-flex rounded-full bg-[#7BAE8A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4A7A5C]"
+          className="mt-4 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
         >
           Back to appointments
         </Link>
@@ -63,7 +63,7 @@ export default function EditAppointmentPage() {
         </div>
 
         <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-          <Link href={appointmentRoutes.detail(appointment.id)} className="font-medium text-[#45785A] underline-offset-2 hover:underline">
+          <Link href={appointmentRoutes.detail(appointment.id)} className="font-medium text-[#315C42] underline-offset-2 hover:underline">
             Back to appointment
           </Link>
         </p>
