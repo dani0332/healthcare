@@ -16,7 +16,8 @@
     "lint": "eslint \"src/**/*.ts\" --fix",
     "test": "jest",
     "test:unit": "jest --runInBand",
-    "test:integration": "jest --runInBand --testMatch \"**/*.integration-spec.ts\""
+    "test:integration": "jest --runInBand --testMatch \"**/*.integration-spec.ts\"",
+    "perf:indexes": "node scripts/verify-performance-indexes.js"
   },
   "dependencies": {
     "@nestjs/common": "latest",

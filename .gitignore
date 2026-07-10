@@ -17,12 +17,9 @@ frontend/node_modules/
 *.txt
 VERCEL_ENV_SETUP.md
 
-# Non-production test files and QA reports
-backend/**/*.spec.ts
-backend/**/*integration-spec.ts
-frontend/playwright.config.ts
-frontend/tests/
+# Non-production QA reports
 docs/ms6-*.md
+docs/welluna-technical-documentation-package.md
 docs/security/*-report.html
 docs/security/*-report.json
 

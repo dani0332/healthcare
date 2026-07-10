@@ -10,7 +10,9 @@
     "start": "node .next/standalone/server.js",
     "lint": "next lint",
     "test:e2e": "playwright test",
-    "test:a11y": "playwright test tests/accessibility"
+    "test:a11y": "playwright test tests/accessibility",
+    "test:performance": "playwright test tests/performance",
+    "perf:dashboard": "node scripts/load-test-dashboard.js"
   },
   "dependencies": {
     "@hookform/resolvers": "latest",
