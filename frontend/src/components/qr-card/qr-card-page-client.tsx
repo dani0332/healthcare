@@ -7,7 +7,6 @@ import { toast } from 'sonner';
 import { authRoutes } from '@/lib/routes';
 import { formatQrDate, normalizeQrVisibility } from '@/lib/qr-card';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { ProfileSelectorNav } from '@/components/shared/profile-selector';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useGetQrCardQuery, useRegenerateQrTokenMutation } from '@/store/api/qrApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -144,18 +143,6 @@ export function QrCardPageClient() {
           </div>
         ) : null}
 
-        {profiles.length > 1 ? (
-          <div className="mt-6">
-            <ProfileSelectorNav
-              profiles={profiles.map((profile) => ({
-                id: profile.id,
-                full_name: profile.fullName,
-                date_of_birth: profile.dateOfBirth,
-              }))}
-              selectedProfileId={activeProfile?.id ?? ''}
-            />
-          </div>
-        ) : null}
       </section>
 
       <section className="rounded-[1.75rem] border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">

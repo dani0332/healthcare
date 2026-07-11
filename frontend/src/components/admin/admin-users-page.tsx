@@ -18,9 +18,16 @@ import { selectAuthUser } from '@/store/slices/authSlice';
 import type { AdminUserDetails } from '@/types/admin';
 import type { SubscriptionPlanKey } from '@/types/subscription';
 import { AdminGate } from './admin-dashboard';
+import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
 
 const PLAN_LABELS: Record<string, string> = { essential: 'Essential', solo: 'Solo', duo: 'Duo', family: 'Family' };
 const PLAN_COLORS: Record<string, string> = { essential: '#5C6D5F', solo: '#1A5FA0', duo: '#3B6B4E', family: '#C47A3A' };
+const PLAN_OPTIONS: ThemedSelectOption<SubscriptionPlanKey>[] = [
+  { value: 'essential', label: 'Essential' },
+  { value: 'solo', label: 'Solo' },
+  { value: 'duo', label: 'Duo' },
+  { value: 'family', label: 'Family' },
+];
 
 function formatDate(iso: string | null) {
   if (!iso) return 'Never';
@@ -60,17 +67,15 @@ function PlanSelector({ user }: { user: AdminUserDetails }) {
         <span className="rounded-full px-2.5 py-0.5 text-xs font-bold text-white" style={{ backgroundColor: PLAN_COLORS[plan] ?? '#5C6D5F' }}>
           {PLAN_LABELS[plan] ?? plan}
         </span>
-        <select
+        <ThemedSelect
+          ariaLabel={`Plan for ${user.fullName || user.email}`}
           value={plan}
           disabled={isLoading}
-          onChange={(event) => void handleChange(event.target.value as SubscriptionPlanKey)}
-          className="rounded-lg border border-[#E8E0D8] bg-white px-2 py-1 text-xs text-[#1A2E22] focus:border-[#3B6B4E] focus:outline-none disabled:opacity-50"
-        >
-          <option value="essential">Essential</option>
-          <option value="solo">Solo</option>
-          <option value="duo">Duo</option>
-          <option value="family">Family</option>
-        </select>
+          options={PLAN_OPTIONS}
+          onChange={(newPlan) => void handleChange(newPlan)}
+          className="min-h-[32px] min-w-[7.5rem] rounded-lg border-[#3B6B4E]/35 bg-white px-3 py-1 text-xs text-[#315C42] hover:bg-[#F6FAF7]"
+          menuWidth={150}
+        />
         {isLoading ? <span className="text-xs text-[#5C6D5F]">Saving...</span> : null}
       </div>
     </div>

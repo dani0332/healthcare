@@ -43,6 +43,15 @@ function statusBadgeClass(status: string | null) {
   return 'border-slate-300 bg-slate-100 text-slate-600';
 }
 
+function roleLabel(role: string | null) {
+  return ROLE_OPTIONS.find((option) => option.value === role)?.label ?? 'Select role';
+}
+
+function statusLabel(status: string | null) {
+  if (!status) return 'Status';
+  return status.charAt(0).toUpperCase() + status.slice(1);
+}
+
 export function CirclePageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -54,6 +63,8 @@ export function CirclePageClient() {
   const [updateMember, updateState] = useUpdateCircleMemberMutation();
   const [deleteMember, deleteState] = useDeleteCircleMemberMutation();
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [openRoleMenuId, setOpenRoleMenuId] = useState<string | null>(null);
+  const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
   const queryProfileId = searchParams.get('profileId');
   const isOnboarding = searchParams.get('onboarding') === 'true';
 
@@ -105,6 +116,8 @@ export function CirclePageClient() {
   }
 
   async function handleResendInvite(memberId: string, profileId: string) {
+    setOpenActionMenuId(null);
+
     try {
       await resendInvite({ memberId, profileId }).unwrap();
       toast.success('Invitation sent again. The new link is valid for 48 hours.');
@@ -114,6 +127,8 @@ export function CirclePageClient() {
   }
 
   async function handleRoleChange(memberId: string, profileId: string, role: CircleMemberRole) {
+    setOpenRoleMenuId(null);
+
     try {
       await updateMember({ memberId, profileId, data: { role } }).unwrap();
       toast.success('Member role updated.');
@@ -123,6 +138,8 @@ export function CirclePageClient() {
   }
 
   async function handleRemoveMember(memberId: string, profileId: string, memberName: string) {
+    setOpenActionMenuId(null);
+
     if (!window.confirm(`Remove ${memberName} from this care circle?`)) return;
 
     try {
@@ -231,51 +248,157 @@ export function CirclePageClient() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {canManage ? (
-                      <select
-                        aria-label={`Role for ${member.fullName}`}
-                        value={member.role}
-                        disabled={updateState.isLoading}
-                        onChange={(event) =>
-                          void handleRoleChange(member.id, member.profileId, event.target.value as CircleMemberRole)
-                        }
-                        className={`rounded-full border px-2.5 py-1 text-xs font-semibold capitalize outline-none ${roleBadgeClass(member.role)}`}
+                      <div
+                        className="relative"
+                        onBlur={(event) => {
+                          if (!event.currentTarget.contains(event.relatedTarget)) {
+                            setOpenRoleMenuId(null);
+                          }
+                        }}
                       >
-                        {ROLE_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                      </select>
+                        <button
+                          type="button"
+                          aria-label={`Role for ${member.fullName}`}
+                          aria-haspopup="listbox"
+                          aria-expanded={openRoleMenuId === member.id}
+                          disabled={updateState.isLoading}
+                          onClick={() => {
+                            setOpenActionMenuId(null);
+                            setOpenRoleMenuId((current) => (current === member.id ? null : member.id));
+                          }}
+                          className={[
+                            'inline-flex min-h-[38px] min-w-[9rem] items-center justify-between gap-3 rounded-full border px-4 py-1.5 text-sm font-semibold capitalize shadow-sm transition focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/30 disabled:cursor-not-allowed disabled:opacity-60',
+                            roleBadgeClass(member.role),
+                          ].join(' ')}
+                        >
+                          <span>{roleLabel(member.role)}</span>
+                          <span
+                            aria-hidden="true"
+                            className={[
+                              'h-2.5 w-2.5 border-b-2 border-r-2 border-current transition-transform',
+                              openRoleMenuId === member.id ? 'rotate-[225deg]' : 'rotate-45',
+                            ].join(' ')}
+                          />
+                        </button>
+                        {openRoleMenuId === member.id ? (
+                          <div
+                            role="listbox"
+                            aria-label={`Choose role for ${member.fullName}`}
+                            className="absolute right-0 top-[calc(100%+0.45rem)] z-30 w-full min-w-[9rem] overflow-hidden rounded-2xl border border-[#d8e5dc] bg-white py-1.5 shadow-[0_18px_35px_rgba(26,46,34,0.16)]"
+                          >
+                            {ROLE_OPTIONS.map((option) => {
+                              const isSelected = option.value === member.role;
+                              return (
+                                <button
+                                  key={option.value}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={isSelected}
+                                  onMouseDown={(event) => event.preventDefault()}
+                                  onClick={() => void handleRoleChange(member.id, member.profileId, option.value)}
+                                  className={[
+                                    'flex w-full items-center px-4 py-2.5 text-left text-sm font-semibold transition',
+                                    isSelected
+                                      ? 'bg-[#EBF4EE] text-[#1f5138]'
+                                      : 'text-[#315C42] hover:bg-[#F6FAF7]',
+                                  ].join(' ')}
+                                >
+                                  {option.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                      </div>
                     ) : (
                       <span
-                        className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${roleBadgeClass(member.role)}`}
+                        className={`rounded-full border px-4 py-1.5 text-sm font-semibold capitalize ${roleBadgeClass(member.role)}`}
                       >
-                        {member.role ?? '-'}
+                        {roleLabel(member.role)}
                       </span>
                     )}
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${statusBadgeClass(member.status)}`}
-                    >
-                      {member.status ?? '-'}
-                    </span>
-                    {canManage && member.status === 'pending' ? (
-                      <button
-                        type="button"
-                        disabled={resendState.isLoading}
-                        onClick={() => void handleResendInvite(member.id, member.profileId)}
-                        className="rounded-full border border-[#3B6B4E] bg-white px-3 py-1 text-xs font-semibold text-[#315C42] transition hover:bg-[#EBF4EE] disabled:opacity-60"
-                      >
-                        Resend invite
-                      </button>
-                    ) : null}
                     {canManage ? (
-                      <button
-                        type="button"
-                        disabled={deleteState.isLoading}
-                        onClick={() => void handleRemoveMember(member.id, member.profileId, member.fullName)}
-                        className="rounded-full border border-[#c45c4a]/40 bg-white px-3 py-1 text-xs font-semibold text-[#9b4336] transition hover:bg-[#fdf4f2] disabled:opacity-60"
+                      <div
+                        className="relative"
+                        onBlur={(event) => {
+                          if (!event.currentTarget.contains(event.relatedTarget)) {
+                            setOpenActionMenuId(null);
+                          }
+                        }}
                       >
-                        Remove
-                      </button>
-                    ) : null}
+                        <button
+                          type="button"
+                          aria-label={`Actions for ${member.fullName}`}
+                          aria-haspopup="menu"
+                          aria-expanded={openActionMenuId === member.id}
+                          disabled={resendState.isLoading || deleteState.isLoading}
+                          onClick={() => {
+                            setOpenRoleMenuId(null);
+                            setOpenActionMenuId((current) => (current === member.id ? null : member.id));
+                          }}
+                          className={[
+                            'inline-flex min-h-[38px] min-w-[9rem] items-center justify-between gap-3 rounded-full border px-4 py-1.5 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/30 disabled:cursor-not-allowed disabled:opacity-60',
+                            statusBadgeClass(member.status),
+                          ].join(' ')}
+                        >
+                          <span>{statusLabel(member.status)}</span>
+                          <span
+                            aria-hidden="true"
+                            className={[
+                              'h-2.5 w-2.5 border-b-2 border-r-2 border-current transition-transform',
+                              openActionMenuId === member.id ? 'rotate-[225deg]' : 'rotate-45',
+                            ].join(' ')}
+                          />
+                        </button>
+                        {openActionMenuId === member.id ? (
+                          <div
+                            role="menu"
+                            aria-label={`Member actions for ${member.fullName}`}
+                            className="absolute right-0 top-[calc(100%+0.45rem)] z-30 w-full min-w-[11rem] overflow-hidden rounded-2xl border border-[#d8e5dc] bg-white py-1.5 shadow-[0_18px_35px_rgba(26,46,34,0.16)]"
+                          >
+                            <div className="px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">
+                              Status
+                            </div>
+                            <div
+                              className={[
+                                'mx-2 mb-1 rounded-xl border px-3 py-2 text-sm font-semibold',
+                                statusBadgeClass(member.status),
+                              ].join(' ')}
+                            >
+                              {statusLabel(member.status)}
+                            </div>
+                            {member.status === 'pending' ? (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onMouseDown={(event) => event.preventDefault()}
+                                disabled={resendState.isLoading}
+                                onClick={() => void handleResendInvite(member.id, member.profileId)}
+                                className="flex w-full items-center px-4 py-2.5 text-left text-sm font-semibold text-[#315C42] transition hover:bg-[#F6FAF7] disabled:cursor-not-allowed disabled:opacity-60"
+                              >
+                                Resend invite
+                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onMouseDown={(event) => event.preventDefault()}
+                              disabled={deleteState.isLoading}
+                              onClick={() => void handleRemoveMember(member.id, member.profileId, member.fullName)}
+                              className="flex w-full items-center px-4 py-2.5 text-left text-sm font-semibold text-[#9b4336] transition hover:bg-[#fdf4f2] disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <span
+                        className={`inline-flex min-h-[38px] items-center rounded-full border px-4 py-1.5 text-sm font-semibold capitalize shadow-sm ${statusBadgeClass(member.status)}`}
+                      >
+                        {statusLabel(member.status)}
+                      </span>
+                    )}
                   </div>
                 </div>
               </li>

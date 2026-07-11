@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { io } from 'socket.io-client';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { careFeedRoutes, profileRoutes } from '@/lib/routes';
+import { profileRoutes } from '@/lib/routes';
 import {
   useCreateCareFeedNoteMutation,
   useDeleteCareFeedNoteMutation,
@@ -355,7 +355,6 @@ function ThreadedPost({
 }
 
 export function CareFeedPageClient() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const activeProfileId = useAppSelector(selectActiveProfileId);
@@ -455,11 +454,6 @@ export function CareFeedPageClient() {
   const nodeByIdMap = useMemo(() => buildNodeByIdMap(roots), [roots]);
   const depthByIdMap = useMemo(() => buildDepthByIdMap(roots), [roots]);
   const canEditFeed = Boolean(feed?.canEdit);
-
-  function handleSelectProfile(profileId: string) {
-    dispatch(setActiveProfileId(profileId));
-    router.replace(`${careFeedRoutes.list}?profileId=${encodeURIComponent(profileId)}`, { scroll: false });
-  }
 
   async function handleCreate(content: string, parentId?: string) {
     try {
@@ -577,29 +571,6 @@ export function CareFeedPageClient() {
         <p className="mt-3 text-sm leading-7 text-[#5c6d5f]">
           Share updates and observations so everyone supporting this profile stays in sync.
         </p>
-
-        {profiles.length > 1 ? (
-          <div className="mt-6 flex flex-wrap gap-2">
-            {profiles.map((profile) => {
-              const isActive = profile.id === activeProfile?.id;
-              return (
-                <button
-                  key={profile.id}
-                  type="button"
-                  onClick={() => handleSelectProfile(profile.id)}
-                  className={[
-                    'rounded-full border px-4 py-2 text-sm font-semibold transition',
-                    isActive
-                      ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#2d6a4f]'
-                      : 'border-[#e8e0d8] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]',
-                  ].join(' ')}
-                >
-                  {profile.fullName}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
       </section>
 
       <div className="relative">

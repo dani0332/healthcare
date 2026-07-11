@@ -16,6 +16,10 @@ import { PasswordForm } from './password-form';
 
 const cardClass = 'rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm';
 
+function normalizeProfileConfirmation(value: string | null | undefined) {
+  return value?.trim().replace(/\s+/g, ' ').toLowerCase() ?? '';
+}
+
 export function SettingsOverview() {
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectAuthUser);
@@ -26,10 +30,15 @@ export function SettingsOverview() {
   const [deleteProfile, deleteProfileState] = useDeleteProfileMutation();
   const [exportMyData, exportState] = useExportMyDataMutation();
   const [showModeDialog, setShowModeDialog] = useState(false);
+  const [pendingDeleteProfile, setPendingDeleteProfile] = useState<{ id: string; name: string } | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const initials = useMemo(() => {
     const source = user?.fullName?.trim() || user?.email || '';
     return source.split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
   }, [user]);
+  const deleteConfirmationMatches = pendingDeleteProfile
+    ? normalizeProfileConfirmation(deleteConfirmation) === normalizeProfileConfirmation(pendingDeleteProfile.name)
+    : false;
 
   useEffect(() => setFullName(user?.fullName ?? ''), [user?.fullName]);
 
@@ -43,16 +52,31 @@ export function SettingsOverview() {
     }
   }
 
-  async function handleDeleteProfile(profileId: string, profileName: string) {
-    const confirmation = window.prompt(`Type ${profileName} to permanently delete this care profile and its data.`);
-    if (confirmation !== profileName) {
-      if (confirmation !== null) toast.error('Profile name did not match. Nothing was deleted.');
+  function openDeleteProfileModal(profileId: string, profileName: string) {
+    setPendingDeleteProfile({ id: profileId, name: profileName });
+    setDeleteConfirmation('');
+  }
+
+  function closeDeleteProfileModal() {
+    if (deleteProfileState.isLoading) return;
+    setPendingDeleteProfile(null);
+    setDeleteConfirmation('');
+  }
+
+  async function handleDeleteProfile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pendingDeleteProfile) return;
+    if (!deleteConfirmationMatches) {
+      toast.error('Profile name did not match. Nothing was deleted.');
       return;
     }
 
+    const profileToDelete = pendingDeleteProfile;
     try {
-      await deleteProfile(profileId).unwrap();
-      toast.success(`${profileName} and its associated data were deleted.`);
+      await deleteProfile(profileToDelete.id).unwrap();
+      toast.success(`${profileToDelete.name} and its associated data were deleted.`);
+      setPendingDeleteProfile(null);
+      setDeleteConfirmation('');
     } catch {
       toast.error('Could not delete this care profile.');
     }
@@ -109,7 +133,7 @@ export function SettingsOverview() {
                 <h3 className="font-display text-lg text-[#1A2E22]">Care Profiles</h3>
                 <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-4"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Who are you managing care for?</p><p className="mt-2 text-sm font-medium text-[#1A2E22]">{user?.preferences?.mode === 'self' ? 'My Health' : 'Someone I care for'}</p></div>
                 <div className="mt-4 flex flex-wrap gap-2"><Link href={profileRoutes.create} className="rounded-xl border border-[#3B6B4E]/40 bg-white px-4 py-2 text-sm font-semibold text-[#315C42] hover:bg-[#EBF4EE]">+ Add a care profile</Link></div>
-                {profiles.length ? <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-white p-4"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Your profiles</p><ul className="mt-3 divide-y divide-[#E8E0D8]">{profiles.map((profile) => { const isOwner = profile.ownerId === user?.id; return <li key={profile.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><div><span className="block text-sm font-medium text-[#1A2E22]">{profile.fullName}</span>{!isOwner ? <span className="text-xs text-[#8A9A8D]">Shared with you</span> : null}</div><div className="flex items-center gap-3">{isOwner ? <><Link href={profileRoutes.edit(profile.id)} className="text-xs font-medium text-[#315C42] underline underline-offset-2 hover:text-[#315C42]">Edit</Link><button type="button" disabled={deleteProfileState.isLoading} onClick={() => void handleDeleteProfile(profile.id, profile.fullName)} className="text-xs font-medium text-[#9B4336] underline underline-offset-2 hover:text-[#7A3D32] disabled:opacity-50">Delete</button></> : <Link href={profileRoutes.detail(profile.id)} className="text-xs font-medium text-[#315C42] underline underline-offset-2 hover:text-[#315C42]">View</Link>}</div></li>; })}</ul></div> : null}
+                {profiles.length ? <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-white p-4"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Your profiles</p><ul className="mt-3 divide-y divide-[#E8E0D8]">{profiles.map((profile) => { const isOwner = profile.ownerId === user?.id; return <li key={profile.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><div><span className="block text-sm font-medium text-[#1A2E22]">{profile.fullName}</span>{!isOwner ? <span className="text-xs text-[#8A9A8D]">Shared with you</span> : null}</div><div className="flex items-center gap-3">{isOwner ? <><Link href={profileRoutes.edit(profile.id)} className="text-xs font-medium text-[#315C42] underline underline-offset-2 hover:text-[#315C42]">Edit</Link><button type="button" disabled={deleteProfileState.isLoading} onClick={() => openDeleteProfileModal(profile.id, profile.fullName)} className="text-xs font-medium text-[#9B4336] underline underline-offset-2 hover:text-[#7A3D32] disabled:opacity-50">Delete</button></> : <Link href={profileRoutes.detail(profile.id)} className="text-xs font-medium text-[#315C42] underline underline-offset-2 hover:text-[#315C42]">View</Link>}</div></li>; })}</ul></div> : null}
                 <button type="button" onClick={() => setShowModeDialog(true)} className="mt-4 text-sm font-medium text-[#315C42] underline-offset-2 hover:underline">Change who you're managing care for</button>
                 {showModeDialog ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4"><div role="dialog" aria-modal="true" aria-labelledby="care-mode-title" className="w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-xl"><h4 id="care-mode-title" className="font-display text-xl text-[#1A2E22]">Change care mode</h4><p className="mt-2 text-sm text-[#5C6D5F]">Switching your primary mode won't affect your existing profiles.</p><div className="mt-5 flex gap-2"><button type="button" onClick={() => setShowModeDialog(false)} className="flex-1 rounded-xl border border-[#E8E0D8] px-4 py-2 text-sm font-semibold text-[#5C6D5F]">Cancel</button><button type="button" disabled={preferenceState.isLoading} onClick={async () => { try { const updated = await updatePreferences({ mode: user?.preferences?.mode === 'self' ? 'caregiver' : 'self' }).unwrap(); if (user) dispatch(authSlice.actions.setSession({ ...user, preferences: updated })); setShowModeDialog(false); toast.success('Care mode updated.'); } catch { toast.error('Could not update care mode.'); } }} className="flex-1 rounded-xl bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">{preferenceState.isLoading ? 'Saving...' : `Switch to ${user?.preferences?.mode === 'self' ? 'caregiver' : 'my health'}`}</button></div></div></div> : null}
               </div>
@@ -154,6 +178,56 @@ export function SettingsOverview() {
           <section className={cardClass}><p className="mb-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8A9A8D]">Danger Zone</p><DeleteAccountSection /></section>
         </div>
       </div>
+      {pendingDeleteProfile ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A2E22]/45 p-4">
+          <form
+            onSubmit={handleDeleteProfile}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-profile-title"
+            aria-describedby="delete-profile-description"
+            className="w-full max-w-lg rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-2xl"
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9B4336]">Delete care profile</p>
+            <h2 id="delete-profile-title" className="font-display mt-2 text-2xl text-[#1A2E22]">
+              Delete {pendingDeleteProfile.name}?
+            </h2>
+            <p id="delete-profile-description" className="mt-3 text-sm leading-6 text-[#5C6D5F]">
+              This permanently deletes this care profile and its associated data. Type the profile name below to confirm.
+            </p>
+            <label htmlFor="delete-profile-confirmation" className="mt-5 block text-sm font-semibold text-[#2D4A38]">
+              Type "{pendingDeleteProfile.name}"
+            </label>
+            <input
+              id="delete-profile-confirmation"
+              value={deleteConfirmation}
+              onChange={(event) => setDeleteConfirmation(event.target.value)}
+              autoFocus
+              className="mt-2 w-full rounded-xl border border-[#D8CFC4] bg-white px-4 py-3 text-sm text-[#1A2E22] outline-none transition focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/25"
+            />
+            {deleteConfirmation && !deleteConfirmationMatches ? (
+              <p className="mt-2 text-xs font-medium text-[#9B4336]">Profile name does not match.</p>
+            ) : null}
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={closeDeleteProfileModal}
+                disabled={deleteProfileState.isLoading}
+                className="rounded-full border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F7F2EC] disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!deleteConfirmationMatches || deleteProfileState.isLoading}
+                className="rounded-full bg-[#9B4336] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#7A3D32] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {deleteProfileState.isLoading ? 'Deleting...' : 'Delete profile'}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </main>
   );
 }
