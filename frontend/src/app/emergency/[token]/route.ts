@@ -32,7 +32,7 @@ function resolveRequestOrigin(request: Request) {
 }
 
 function resolveEmergencyApiBaseUrl(request: Request) {
-  const configuredApiUrl = normalizeAbsoluteUrl(process.env.NEXT_PUBLIC_API_URL);
+  const configuredApiUrl = normalizeAbsoluteUrl(process.env.BACKEND_API_URL || process.env.NEXT_PUBLIC_API_URL);
   if (configuredApiUrl) {
     return configuredApiUrl;
   }

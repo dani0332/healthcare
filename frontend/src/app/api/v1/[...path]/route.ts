@@ -28,6 +28,7 @@ function normalizeAbsoluteUrl(value: string | undefined, options?: { allowLocal?
 
 function resolveBackendBaseUrl() {
   const directCandidates = [
+    process.env.BACKEND_API_URL,
     process.env.NEXT_PUBLIC_API_URL,
   ].filter(Boolean);
 
@@ -39,7 +40,7 @@ function resolveBackendBaseUrl() {
   }
 
   throw new Error(
-    'Backend API URL is not configured. Set NEXT_PUBLIC_API_URL to the backend /api/v1 base URL.',
+    'Backend API URL is not configured. Set BACKEND_API_URL or NEXT_PUBLIC_API_URL to the backend /api/v1 base URL.',
   );
 }
 
