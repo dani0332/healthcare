@@ -12,6 +12,7 @@ import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/aut
 import { selectActiveProfileId } from '@/store/slices/profileSlice';
 import type { TodoStatus } from '@/types/todos';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
+import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
 
 type TodoFilter = 'all' | Exclude<TodoStatus, 'cancelled'>;
 
@@ -21,6 +22,19 @@ const FILTERS: Array<{ value: TodoFilter; label: string }> = [
   { value: 'in_progress', label: 'In Progress' },
   { value: 'completed', label: 'Completed' },
 ];
+
+const TODO_STATUS_OPTIONS: ThemedSelectOption<TodoStatus>[] = [
+  { value: 'pending', label: TODO_STATUS_LABELS.pending },
+  { value: 'in_progress', label: TODO_STATUS_LABELS.in_progress },
+  { value: 'completed', label: TODO_STATUS_LABELS.completed },
+  { value: 'cancelled', label: TODO_STATUS_LABELS.cancelled },
+];
+
+function statusSelectClass(overdue: boolean) {
+  return overdue
+    ? 'border-[#c45c4a]/45 bg-[#fdf4f2] text-[#9b4336] hover:bg-[#fdf4f2]'
+    : 'border-[#3B6B4E]/35 bg-white text-[#315C42] hover:bg-[#F6FAF7]';
+}
 
 function TodoDueDate({ todo }: { todo: { dueDate: string | null; status: TodoStatus } }) {
   if (!todo.dueDate) {
@@ -145,19 +159,15 @@ export default function TodosPage() {
                       <td className="px-4 py-4 text-[#5C6D5F]">{todo.assignedProfileName || todo.assignedToName || 'Unassigned'}</td>
                       <td className="px-4 py-4 text-[#5C6D5F]">{todo.medicalContactName || '-'}</td>
                       <td className="px-4 py-4">
-                        <select
+                        <ThemedSelect
+                          ariaLabel={`Status for ${todo.title}`}
                           value={todo.status}
+                          options={TODO_STATUS_OPTIONS}
                           disabled={updateState.isLoading}
-                          onChange={(event) => void handleStatusChange(todo.id, event.target.value as TodoStatus)}
-                          className={`rounded-full border bg-white px-3 py-2 text-xs font-semibold ${
-                            overdue ? 'border-[#c45c4a]/35 text-[#9b4336]' : 'border-[#E8E0D8] text-[#1A2E22]'
-                          }`}
-                        >
-                          <option value="pending">{TODO_STATUS_LABELS.pending}</option>
-                          <option value="in_progress">{TODO_STATUS_LABELS.in_progress}</option>
-                          <option value="completed">{TODO_STATUS_LABELS.completed}</option>
-                          <option value="cancelled">{TODO_STATUS_LABELS.cancelled}</option>
-                        </select>
+                          onChange={(status) => void handleStatusChange(todo.id, status)}
+                          className={statusSelectClass(overdue)}
+                          menuWidth={180}
+                        />
                       </td>
                       <td className="px-5 py-4">
                         <TableActionsMenu

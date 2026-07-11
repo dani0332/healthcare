@@ -9,6 +9,7 @@ import { CONTACT_CATEGORY_COLORS, CONTACT_CATEGORY_LABELS } from '@/lib/contacts
 import type { ContactCategory, ContactRecord, ContactUpsertInput } from '@/types/contacts';
 import { ContactForm } from './contact-form';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
+import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
 
 const categories: (ContactCategory | null)[] = [null, 'medical', 'care_circle', 'legal', 'general'];
 
@@ -227,6 +228,14 @@ export function ContactsPageClient() {
     });
   }, [categoryFilter, contacts, profileFilter]);
 
+  const profileFilterOptions = useMemo<ThemedSelectOption<string>[]>(
+    () => [
+      { value: '', label: 'All profiles' },
+      ...profiles.map((profile) => ({ value: profile.id, label: profile.fullName })),
+    ],
+    [profiles],
+  );
+
   async function handleSave(data: ContactUpsertInput) {
     try {
       if (editingContact) {
@@ -316,22 +325,17 @@ export function ContactsPageClient() {
 
         {profiles.length > 1 ? (
           <div className="mb-5">
-            <label htmlFor="contacts-profile-filter" className="sr-only">
+            <span className="sr-only">
               Filter by profile
-            </label>
-            <select
-              id="contacts-profile-filter"
+            </span>
+            <ThemedSelect
+              ariaLabel="Filter contacts by profile"
               value={profileFilter}
-              onChange={(event) => updateFilters(categoryFilter, event.target.value)}
-              className="rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E]"
-            >
-              <option value="">All profiles</option>
-              {profiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.fullName}
-                </option>
-              ))}
-            </select>
+              options={profileFilterOptions}
+              onChange={(value) => updateFilters(categoryFilter, value)}
+              className="min-h-[42px] min-w-[12rem] rounded-xl border-[#3B6B4E]/35 bg-white text-[#315C42] hover:bg-[#F6FAF7]"
+              menuWidth={220}
+            />
           </div>
         ) : null}
 

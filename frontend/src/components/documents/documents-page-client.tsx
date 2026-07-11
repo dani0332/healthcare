@@ -10,6 +10,7 @@ import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import type { CareDocument, DocumentCategory } from '@/types/documents';
+import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
 
 const CATEGORY_TO_GROUP: Record<DocumentCategory, string> = {
   general: 'General',
@@ -24,6 +25,16 @@ const CATEGORY_TO_GROUP: Record<DocumentCategory, string> = {
   'glasses-rx': 'Glasses Rx',
   other: 'Other',
 };
+
+type DocumentCategoryFilter = DocumentCategory | 'all';
+
+const DOCUMENT_CATEGORY_OPTIONS: ThemedSelectOption<DocumentCategoryFilter>[] = [
+  { value: 'all', label: 'All categories' },
+  ...Object.entries(CATEGORY_TO_GROUP).map(([value, label]) => ({
+    value: value as DocumentCategory,
+    label,
+  })),
+];
 
 function formatFileSize(bytes: number | null) {
   if (bytes == null || Number.isNaN(bytes)) return '—';
@@ -104,7 +115,7 @@ export function DocumentsPageClient() {
   const activeProfileId = useAppSelector(selectActiveProfileId);
   const { data: profiles = [], isLoading: isProfilesLoading, isError: isProfilesError } = useGetProfilesQuery();
   const queryProfileId = searchParams.get('profileId');
-  const [categoryFilter, setCategoryFilter] = useState<DocumentCategory | 'all'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<DocumentCategoryFilter>('all');
 
   useEffect(() => {
     if (!profiles.length) {
@@ -214,17 +225,14 @@ export function DocumentsPageClient() {
         <div className="mt-10">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-lg font-semibold text-[#1a2e22]">Your documents</h3>
-            <select
-              aria-label="Filter documents by category"
+            <ThemedSelect
+              ariaLabel="Filter documents by category"
               value={categoryFilter}
-              onChange={(event) => setCategoryFilter(event.target.value as DocumentCategory | 'all')}
-              className="rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2 text-sm text-[#2D4A38] outline-none focus:border-[#3B6B4E]"
-            >
-              <option value="all">All categories</option>
-              {Object.entries(CATEGORY_TO_GROUP).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
+              options={DOCUMENT_CATEGORY_OPTIONS}
+              onChange={(value) => setCategoryFilter(value as DocumentCategoryFilter)}
+              className="min-h-[42px] min-w-[13rem] rounded-lg border-[#3B6B4E]/40 bg-white text-[#2D4A38] hover:bg-[#F6FAF7]"
+              menuWidth={260}
+            />
           </div>
           {isError ? (
             <p className="mt-4 rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">
