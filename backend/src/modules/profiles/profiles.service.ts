@@ -372,7 +372,7 @@ export class ProfilesService {
     ].filter((key): key is string => Boolean(key?.trim()))));
 
     await Promise.all(objectKeys.map((key) => this.photoStorage.destroyRawFile(key)));
-    await this.profileRepository.remove(profile);
+    await this.profileRepository.softDelete(profile.id);
 
     await this.logAudit(context, {
       action: 'delete_profile',
@@ -508,7 +508,7 @@ export class ProfilesService {
 
   private async requireOwnedProfile(ownerId: string, profileId: string) {
     const profile = await this.profileRepository.findOne({
-      where: { id: profileId, ownerId },
+      where: { id: profileId, ownerId, deletedAt: IsNull() },
     });
 
     if (!profile) {

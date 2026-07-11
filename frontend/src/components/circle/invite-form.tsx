@@ -41,6 +41,7 @@ export function InviteForm({ profileId, onSuccess }: Props) {
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<CircleMemberRole>('viewer');
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const [selectedProfileIds, setSelectedProfileIds] = useState<string[]>([profileId]);
   const [profileSelectionInitialized, setProfileSelectionInitialized] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -208,22 +209,69 @@ export function InviteForm({ profileId, onSuccess }: Props) {
       </div>
 
       <div>
-        <label className={labelClass} htmlFor="invite-role">
+        <p className={labelClass} id="invite-role-label">
           Role <span className="text-[#b85a2c]">*</span>
-        </label>
-        <select
-          id="invite-role"
-          name="role"
-          value={role}
-          onChange={(event) => setRole(event.target.value as CircleMemberRole)}
-          className={fieldClass}
+        </p>
+        <div
+          className="relative"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setRoleMenuOpen(false);
+            }
+          }}
         >
-          {ROLE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label} - {option.description}
-            </option>
-          ))}
-        </select>
+          <button
+            type="button"
+            aria-labelledby="invite-role-label"
+            aria-haspopup="listbox"
+            aria-expanded={roleMenuOpen}
+            onClick={() => setRoleMenuOpen((open) => !open)}
+            className="inline-flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg border border-[#3B6B4E]/40 bg-white px-4 py-2.5 text-left text-sm font-semibold text-[#1a2e22] shadow-sm outline-none transition hover:bg-[#F6FAF7] focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/30"
+          >
+            <span>
+              {selected.label}
+              <span className="ml-2 font-normal text-[#5C6D5F]">{selected.description}</span>
+            </span>
+            <span
+              aria-hidden="true"
+              className={[
+                'h-2.5 w-2.5 shrink-0 border-b-2 border-r-2 border-[#315C42] transition-transform',
+                roleMenuOpen ? 'rotate-[225deg]' : 'rotate-45',
+              ].join(' ')}
+            />
+          </button>
+          {roleMenuOpen ? (
+            <div
+              role="listbox"
+              aria-labelledby="invite-role-label"
+              className="absolute left-0 top-[calc(100%+0.45rem)] z-30 w-full overflow-hidden rounded-2xl border border-[#d8e5dc] bg-white py-1.5 shadow-[0_18px_35px_rgba(26,46,34,0.16)]"
+            >
+              {ROLE_OPTIONS.map((option) => {
+                const isSelected = option.value === role;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      setRole(option.value);
+                      setRoleMenuOpen(false);
+                    }}
+                    className={[
+                      'flex w-full flex-col px-4 py-3 text-left text-sm transition',
+                      isSelected ? 'bg-[#EBF4EE] text-[#1f5138]' : 'text-[#315C42] hover:bg-[#F6FAF7]',
+                    ].join(' ')}
+                  >
+                    <span className="font-semibold">{option.label}</span>
+                    <span className="mt-0.5 text-xs text-[#5C6D5F]">{option.description}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
         <p className="mt-2 rounded-lg border border-[#F2A97E]/30 bg-[#F2A97E]/10 px-3 py-2 text-xs leading-relaxed text-[#5c3d28]">
           <span className="font-semibold text-[#2d4a38]">{selected.label}:</span> {selected.description}
         </p>
