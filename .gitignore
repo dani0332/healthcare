@@ -17,11 +17,9 @@ frontend/node_modules/
 *.txt
 VERCEL_ENV_SETUP.md
 
-# Non-production QA reports
-docs/ms6-*.md
+# Client documentation drafts
+docs/ms6-testing-security-final-delivery-report.md
 docs/welluna-technical-documentation-package.md
-docs/security/*-report.html
-docs/security/*-report.json
 
 # Git ignore files must remain tracked
 !.gitignore
