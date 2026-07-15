@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import { useLogoutMutation } from '@/store/api/authApi';
 import { refreshAuthSession } from '@/store/api/axios-base-query';
 import { useAppSelector } from '@/store/hooks';
@@ -28,7 +27,6 @@ export function SessionTimeoutController() {
     } catch {
       // The server session may already have expired.
     } finally {
-      toast.warning('You were signed out after 15 minutes of inactivity.');
       router.replace(`${authRoutes.userLogin}?timeout=1`);
     }
   }, [logout, router]);

@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import clsx from 'clsx';
 import { useMeQuery, useLogoutMutation } from '@/store/api/authApi';
+import { markManualLogoutStarted } from '@/store/api/axios-base-query';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectAuthStatus, selectAuthUser, selectIsAuthenticated } from '@/store/slices/authSlice';
 import type { ProtectedShellProps, NavItem } from '@/types/layout';
@@ -58,6 +59,9 @@ const navItems: NavItem[] = [
 
 export function ProtectedShell({ children, hideNavigation = false }: ProtectedShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sessionExpiredRedirecting, setSessionExpiredRedirecting] = useState(false);
+  const sessionExpiredHandledRef = useRef(false);
+  const manualLogoutHandledRef = useRef(false);
   const pathname = usePathname();
   const router = useRouter();
   const user = useAppSelector(selectAuthUser);
@@ -73,19 +77,41 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   const isAdminArea = pathname.startsWith('/admin');
 
   useEffect(() => {
+    const handleSessionExpired = () => {
+      if (sessionExpiredHandledRef.current) {
+        return;
+      }
+
+      sessionExpiredHandledRef.current = true;
+      setSessionExpiredRedirecting(true);
+      toast.warning('Your session expired. Please sign in again.');
+      const loginPath = pathname.startsWith('/admin') ? authRoutes.adminLogin : authRoutes.userLogin;
+      router.replace(`${loginPath}?session=expired`);
+    };
+
+    window.addEventListener('welluna:auth-session-expired', handleSessionExpired);
+    return () => window.removeEventListener('welluna:auth-session-expired', handleSessionExpired);
+  }, [pathname, router]);
+
+  useEffect(() => {
+    if (sessionExpiredRedirecting) {
+      return;
+    }
+
     if (isResolvingSession) {
       return;
     }
 
     if (!isAuthenticated) {
-      router.replace(authRoutes.userLogin);
+      const loginPath = pathname.startsWith('/admin') ? authRoutes.adminLogin : authRoutes.userLogin;
+      router.replace(loginPath);
       return;
     }
 
     if (!user?.isAdmin && !isOnboardingComplete(user)) {
       router.replace(resolveOnboardingResumePath(user));
     }
-  }, [isAuthenticated, isResolvingSession, router, user]);
+  }, [isAuthenticated, isResolvingSession, pathname, router, sessionExpiredRedirecting, user]);
 
   const pageTitle = useMemo(() => {
     if (pathname.startsWith('/admin/dashboard/audit')) return 'Platform Audit Log';
@@ -181,17 +207,25 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
 
   const handleSignOut = async () => {
+    if (manualLogoutHandledRef.current) {
+      return;
+    }
+
+    manualLogoutHandledRef.current = true;
+    markManualLogoutStarted();
+    toast.dismiss();
+
     try {
       await logout().unwrap();
     } catch {
       // Session may already be gone.
     } finally {
-      toast.success('You have been signed out.');
+      toast.success('You have been signed out.', { id: 'manual-sign-out' });
       router.replace(user?.isAdmin ? authRoutes.adminLogin : authRoutes.userLogin);
     }
   };
 
-  if (!isResolvingSession && !isAuthenticated) {
+  if (sessionExpiredRedirecting || (!isResolvingSession && !isAuthenticated)) {
     return null;
   }
 
