@@ -50,6 +50,49 @@ function toError(error: unknown): AxiosBaseQueryError {
 }
 
 let refreshPromise: Promise<void> | null = null;
+const AUTH_SESSION_EXPIRED_EVENT = 'welluna:auth-session-expired';
+const MANUAL_LOGOUT_STORAGE_KEY = 'welluna:manual-logout-started-at';
+const MANUAL_LOGOUT_SUPPRESSION_MS = 15_000;
+
+export function markManualLogoutStarted() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  window.sessionStorage.setItem(MANUAL_LOGOUT_STORAGE_KEY, String(Date.now()));
+}
+
+function isManualLogoutInProgress() {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  const rawValue = window.sessionStorage.getItem(MANUAL_LOGOUT_STORAGE_KEY);
+  const startedAt = rawValue ? Number(rawValue) : NaN;
+
+  if (!Number.isFinite(startedAt)) {
+    return false;
+  }
+
+  if (Date.now() - startedAt <= MANUAL_LOGOUT_SUPPRESSION_MS) {
+    return true;
+  }
+
+  window.sessionStorage.removeItem(MANUAL_LOGOUT_STORAGE_KEY);
+  return false;
+}
+
+function notifySessionExpired() {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  if (isManualLogoutInProgress()) {
+    return;
+  }
+
+  window.dispatchEvent(new CustomEvent(AUTH_SESSION_EXPIRED_EVENT));
+}
 
 export function refreshAuthSession() {
   if (!refreshPromise) {
@@ -104,6 +147,7 @@ export const axiosBaseQuery =
           return { data: retry.data };
         } catch (refreshError) {
           api.dispatch(authSlice.actions.clearSession());
+          notifySessionExpired();
           return { error: toError(refreshError) };
         }
       }

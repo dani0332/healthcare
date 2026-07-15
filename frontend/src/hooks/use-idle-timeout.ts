@@ -73,9 +73,14 @@ export function useIdleTimeout({
     const activityEvents: Array<keyof WindowEventMap> = [
       'click',
       'keydown',
+      'mousedown',
       'mousemove',
+      'pointerdown',
+      'pointermove',
       'scroll',
       'touchstart',
+      'touchmove',
+      'wheel',
     ];
     const handleActivity = () => recordActivity();
     const handleVisibility = () => {
