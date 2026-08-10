@@ -1,3 +1,6 @@
+"use client";
+
+import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import clsx from 'clsx';
@@ -103,6 +106,27 @@ function FeatureIcon({ tone, label }: { tone: string; label: string }) {
 }
 
 export function WellunaLanding({ fontClassName }: Props) {
+  const [waitlistSubmitted, setWaitlistSubmitted] = useState(false);
+  const [popupOpen, setPopupOpen] = useState(false);
+  const [waitlistErrors, setWaitlistErrors] = useState<Record<string, string>>({});
+
+  function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const firstName = String(form.get('firstName') ?? '').trim();
+    const lastName = String(form.get('lastName') ?? '').trim();
+    const email = String(form.get('email') ?? '').trim();
+    const consent = form.get('consent') === 'on';
+    const errors: Record<string, string> = {};
+    if (!firstName) errors.firstName = 'First name is required.';
+    if (!lastName) errors.lastName = 'Last name is required.';
+    if (!email) errors.email = 'Email address is required.';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Enter a valid email address.';
+    if (!consent) errors.consent = 'Please agree to receive product updates.';
+    setWaitlistErrors(errors);
+    if (Object.keys(errors).length === 0) setWaitlistSubmitted(true);
+  }
+
   return (
     <div className={`${fontClassName} min-h-screen bg-[#f3eee8] text-[#1A2E22]`}>
       <LandingNav />
@@ -130,9 +154,15 @@ export function WellunaLanding({ fontClassName }: Props) {
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <button type="button" onClick={() => setPopupOpen(true)} className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">
+                  popup
+                </button>
                 <Link href="/signup" className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">
                   Start for free
                 </Link>
+                <a href="#waitlist" className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">
+                  Join the Waitlist
+                </a>
                 <a href="#how-it-works" className="text-sm text-[#5C6D5F] underline underline-offset-2 transition hover:text-[#1A2E22]">
                   See how it works
                 </a>
@@ -298,6 +328,44 @@ export function WellunaLanding({ fontClassName }: Props) {
             </div>
           </div>
         </section>
+
+        <section id="waitlist" className="scroll-mt-24 bg-[#ffffff] py-16 sm:py-24">
+          <div className="mx-auto max-w-3xl px-5 sm:px-6">
+            <div className="rounded-3xl border border-[#e8e0d8] bg-white p-6 shadow-[0_24px_60px_-12px_rgba(26,46,34,0.12)] sm:p-10">
+              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">Early access</p>
+              <h2 className="mt-3 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[30px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] sm:text-[40px]">Join the Welluna Waitlist</h2>
+              <p className="mt-4 max-w-2xl text-[17px] leading-[1.75] text-[#5C6D5F]">Be among the first to hear about our progress and get notified when early access becomes available.</p>
+              {waitlistSubmitted ? (
+                <p className="mt-8 rounded-2xl bg-[#EBF4EE] p-5 text-[17px] leading-[1.75] text-[#315C42]" role="status">Thanks for joining the Welluna waitlist! We&apos;ll keep you updated on our progress and let you know as soon as early access is available.</p>
+              ) : (
+                <form className="mt-8 space-y-5" noValidate onSubmit={handleWaitlistSubmit}>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    {[['firstName', 'First Name'], ['lastName', 'Last Name']].map(([name, label]) => (
+                      <div key={name}><label htmlFor={name} className="text-sm font-semibold text-[#1A2E22]">{label}</label><input id={name} name={name} type="text" aria-invalid={Boolean(waitlistErrors[name])} aria-describedby={waitlistErrors[name] ? name + '-error' : undefined} className="mt-2 w-full rounded-xl border border-[#d8d0c8] bg-[#fdfbf9] px-4 py-3 text-[#1A2E22] outline-none transition focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20" />{waitlistErrors[name] ? <p id={name + '-error'} className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors[name]}</p> : null}</div>
+                    ))}
+                  </div>
+                  <div><label htmlFor="waitlist-email" className="text-sm font-semibold text-[#1A2E22]">Email Address</label><input id="waitlist-email" name="email" type="email" aria-invalid={Boolean(waitlistErrors.email)} aria-describedby={waitlistErrors.email ? 'email-error' : undefined} className="mt-2 w-full rounded-xl border border-[#d8d0c8] bg-[#fdfbf9] px-4 py-3 text-[#1A2E22] outline-none transition focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20" />{waitlistErrors.email ? <p id="email-error" className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors.email}</p> : null}</div>
+                  <div><label className="flex items-start gap-3 text-sm leading-6 text-[#5C6D5F]"><input name="consent" type="checkbox" className="mt-1 h-4 w-4 accent-[#3B6B4E]" aria-invalid={Boolean(waitlistErrors.consent)} /><span>I agree to receive product updates and announcements.</span></label>{waitlistErrors.consent ? <p className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors.consent}</p> : null}</div>
+                  <button type="submit" className="inline-flex w-full items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42] sm:w-auto">Join the Waitlist</button>
+                </form>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {popupOpen ? (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A2E22]/60 p-4" role="dialog" aria-modal="true" aria-labelledby="waitlist-popup-title">
+            <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-10">
+              <div className="flex items-start justify-between gap-4"><div><p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">Early access</p><h2 id="waitlist-popup-title" className="mt-3 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[30px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] sm:text-[40px]">Join the Welluna Waitlist</h2></div><button type="button" onClick={() => setPopupOpen(false)} aria-label="Close waitlist popup" className="rounded-full px-3 py-1 text-2xl leading-none text-[#5C6D5F] transition hover:bg-[#EBF4EE] hover:text-[#1A2E22]">&times;</button></div>
+              <p className="mt-4 text-[17px] leading-[1.75] text-[#5C6D5F]">Be among the first to hear about our progress and get notified when early access becomes available.</p>
+              {waitlistSubmitted ? <p className="mt-8 rounded-2xl bg-[#EBF4EE] p-5 text-[17px] leading-[1.75] text-[#315C42]" role="status">Thanks for joining the Welluna waitlist! We&apos;ll keep you updated on our progress and let you know as soon as early access is available.</p> : <form className="mt-8 space-y-5" noValidate onSubmit={handleWaitlistSubmit}>
+                <div className="grid gap-5 sm:grid-cols-2"><div><label htmlFor="popup-firstName" className="text-sm font-semibold text-[#1A2E22]">First Name</label><input id="popup-firstName" name="firstName" type="text" className="mt-2 w-full rounded-xl border border-[#d8d0c8] bg-[#fdfbf9] px-4 py-3 text-[#1A2E22] outline-none transition focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20" /></div><div><label htmlFor="popup-lastName" className="text-sm font-semibold text-[#1A2E22]">Last Name</label><input id="popup-lastName" name="lastName" type="text" className="mt-2 w-full rounded-xl border border-[#d8d0c8] bg-[#fdfbf9] px-4 py-3 text-[#1A2E22] outline-none transition focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20" /></div></div>
+                <div><label htmlFor="popup-email" className="text-sm font-semibold text-[#1A2E22]">Email Address</label><input id="popup-email" name="email" type="email" className="mt-2 w-full rounded-xl border border-[#d8d0c8] bg-[#fdfbf9] px-4 py-3 text-[#1A2E22] outline-none transition focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20" /></div>
+                <label className="flex items-start gap-3 text-sm leading-6 text-[#5C6D5F]"><input name="consent" type="checkbox" className="mt-1 h-4 w-4 accent-[#3B6B4E]" /><span>I agree to receive product updates and announcements.</span></label><button type="submit" className="inline-flex w-full items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">Join the Waitlist</button>
+              </form>}
+            </div>
+          </div>
+        ) : null}
 
         <section className="bg-[#3B6B4E] py-16 sm:py-20">
           <div className="mx-auto max-w-3xl px-5 text-center sm:px-6">
