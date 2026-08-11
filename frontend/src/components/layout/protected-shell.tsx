@@ -35,7 +35,7 @@ import { SidebarNav } from './sidebar-nav';
 import { MobileNav } from './mobile-nav';
 import { SessionTimeoutController } from './session-timeout-controller';
 import { BrandLogo } from './brand-logo';
-import { HeaderSearchToggle } from '@/components/search/search-bar';
+import { HeaderSearchToggle, SearchBar } from '@/components/search/search-bar';
 import { HeaderProfileDropdown } from './header-profile-dropdown';
 
 const navItems: NavItem[] = [
@@ -268,6 +268,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
             ) : (
               <div className="grid grid-cols-[auto_1fr_auto] items-center gap-4">
                 <div className="flex min-w-0 items-center gap-2">
+                  {isDashboard ? <div className="hidden w-[min(460px,42vw)] lg:block"><SearchBar /></div> : null}
                   {!hideNavigation ? (
                     <button
                       type="button"
@@ -281,8 +282,8 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                       </svg>
                     </button>
                   ) : null}
-                  <HeaderProfileDropdown />
-                  <Link
+                  {!isDashboard ? <HeaderProfileDropdown onSignOut={handleSignOut} /> : null}
+                  {!isDashboard ? <Link
                     href={profileRoutes.create}
                     className="hidden h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#315C42] transition hover:border-[#3B6B4E]/60 hover:bg-[#EBF4EE] sm:inline-flex"
                     aria-label="Add new profile"
@@ -291,7 +292,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                     <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
                       <path d="M12 5v14M5 12h14" strokeLinecap="round" />
                     </svg>
-                  </Link>
+                  </Link> : null}
                 </div>
 
                 <div aria-hidden />
@@ -312,7 +313,32 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                 </div>
 
                 <div className="hidden items-center justify-end gap-3 lg:flex">
-                  <HeaderSearchToggle />
+                  {isDashboard ? (
+                    <>
+                      <Link
+                        href={careFeedRoutes.list}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#E8E0D8] bg-white text-[#1A2E22] transition hover:border-[#3B6B4E]/50 hover:bg-[#EBF4EE]"
+                        aria-label="Open messages"
+                        title="Messages"
+                      >
+                        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.5a2.5 2.5 0 0 1-1-2Z" strokeLinejoin="round" />
+                          <path d="M8 8h8M8 11h5" strokeLinecap="round" />
+                        </svg>
+                      </Link>
+                      <button
+                        type="button"
+                        className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#E8E0D8] bg-white text-[#1A2E22] transition hover:border-[#3B6B4E]/50 hover:bg-[#EBF4EE]"
+                        aria-label="Notifications"
+                        title="Notifications"
+                      >
+                        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                          <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#16803B] px-1 text-[10px] font-bold text-white">3</span>
+                      </button>
+                    </>
+                  ) : null}
                   <Link
                     href={qrRoutes.list}
                     className="inline-flex items-center gap-2 rounded-full border border-[#3B6B4E]/45 bg-[#EBF4EE] px-4 py-2 text-sm font-semibold text-[#315C42] transition hover:bg-[#DDEFE4]"
@@ -323,19 +349,9 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                     </svg>
                     LunaTag™
                   </Link>
-                  <button
-                    type="button"
-                    onClick={handleSignOut}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#315C42] transition hover:border-[#3B6B4E]/60 hover:bg-[#EBF4EE]"
-                    aria-label="Sign out"
-                    title="Sign out"
-                  >
-                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M14 16l4-4-4-4" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M18 12H9" />
-                    </svg>
-                  </button>
+                  {isDashboard ? <HeaderProfileDropdown onSignOut={handleSignOut} /> : null}
+                  {isDashboard ? <div className="hidden w-[min(460px,42vw)]"><SearchBar /></div> : <HeaderSearchToggle />}
+                  
                 </div>
               </div>
             )}

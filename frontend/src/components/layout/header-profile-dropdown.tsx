@@ -39,7 +39,7 @@ function areProfilesEqual(left: ProfileOption[], right: ProfileOption[]) {
   });
 }
 
-export function HeaderProfileDropdown() {
+export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const dispatch = useAppDispatch();
@@ -133,7 +133,7 @@ export function HeaderProfileDropdown() {
   }
 
   return (
-    <div ref={containerRef} className="relative min-w-0 flex-1 sm:flex-none sm:w-[220px] lg:w-[240px]">
+    <div ref={containerRef} className="relative min-w-0 flex-1 sm:flex-none sm:w-[160px] lg:w-[160px]">
       <button
         type="button"
         onClick={() => setIsOpen((current) => !current)}
@@ -143,14 +143,22 @@ export function HeaderProfileDropdown() {
         aria-label="Select active profile"
         title="Select active profile"
         className={clsx(
-          'group relative flex h-10 w-full min-w-0 items-center justify-center rounded-full border border-[#e6ddd3] bg-[#fbf8f4] py-2.5 pl-4 pr-9 text-sm font-semibold text-[#1a2e22] shadow-sm outline-none transition hover:border-[#cfded4] hover:bg-white focus:border-[#3B6B4E] focus:ring-4 focus:ring-[#3B6B4E]/15 disabled:cursor-wait disabled:opacity-70 sm:pl-6 sm:pr-10 lg:pl-7 lg:pr-11',
-          isOpen ? 'border-[#3B6B4E] bg-white' : '',
+          'group relative flex h-10 w-full min-w-0 items-center justify-end gap-2 rounded-full border border-transparent bg-transparent py-1.5 pl-2 pr-8 text-sm font-semibold text-[#1A2E22] outline-none transition hover:bg-[#F8FAFC] focus:bg-[#F8FAFC] focus:ring-2 focus:ring-[#3B6B4E]/15 disabled:cursor-wait disabled:opacity-70',
+          isOpen ? 'bg-[#F8FAFC]' : '',
         )}
       >
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EBF4EE] text-[#315C42] ring-1 ring-[#E8E0D8]">
+          {activeProfile?.photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={activeProfile.photoUrl} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <ProfileAvatarPlaceholder className="h-4 w-4" />
+          )}
+        </span>
         <span className="block min-w-0 max-w-full truncate">{activeProfile?.label ?? 'Loading profiles...'}</span>
         <svg
           className={clsx(
-            'absolute right-4 h-4 w-4 text-[#315C42] transition group-hover:-translate-y-0.5 sm:right-5',
+            'absolute right-1 h-4 w-4 text-[#1A2E22] transition',
             isOpen ? 'rotate-180' : '',
           )}
           viewBox="0 0 20 20"
@@ -164,7 +172,7 @@ export function HeaderProfileDropdown() {
       </button>
 
       {isOpen ? (
-        <div className="absolute left-0 top-[calc(100%+1px)] z-50 w-full min-w-[190px] overflow-hidden rounded-2xl border border-[#3B6B4E] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)] sm:min-w-[220px] lg:min-w-[240px]">
+        <div className="absolute right-0 top-[calc(100%+0.65rem)] z-50 w-[260px] overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)]">
           <div role="listbox" aria-label="Select active care profile" className="max-h-72 overflow-y-auto">
             {profiles.length > 0 ? (
               profiles.map((profile) => {
@@ -191,7 +199,10 @@ export function HeaderProfileDropdown() {
                           <ProfileAvatarPlaceholder className="h-5 w-5" />
                         )}
                       </span>
-                      <span className="min-w-0 truncate text-sm font-semibold">{profile.label}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-[#1A2E22]">{profile.label}</span>
+                        <span className="block truncate text-xs font-normal text-[#5C6D5F]">{profile.description || profile.badge}</span>
+                      </span>
                     </span>
                     {selected ? (
                       <svg className="h-4 w-4 shrink-0 text-[#315C42]" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -215,6 +226,16 @@ export function HeaderProfileDropdown() {
             </span>
             <span>Add new profile</span>
           </button>
+          {onSignOut ? (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="flex w-full items-center gap-3 border-t border-[#D7E5DA] bg-white px-4 py-3 text-left text-sm font-semibold text-[#A33D32] transition hover:bg-[#FDECEC]"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FDECEC] text-[#A33D32]" aria-hidden>↪</span>
+              <span>Sign out</span>
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>
