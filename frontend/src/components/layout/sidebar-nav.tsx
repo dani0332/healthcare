@@ -57,7 +57,7 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
           'group flex w-full items-center gap-3 border text-sm font-semibold transition duration-200',
           nested ? 'px-5 py-2.5' : 'px-6 py-3',
           active
-            ? 'border-[#3B6B4E] bg-[#315C42] text-white shadow-[0_10px_22px_rgba(74,122,92,0.22)]'
+            ? 'border-transparent bg-[#EBF4EE] text-[#16803B] shadow-none'
             : 'border-transparent bg-white text-[#315C42] hover:border-[#DDE8E1] hover:bg-[#F4F8F5] hover:text-[#1A2E22]',
         )}
       >
@@ -65,7 +65,7 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
           className={clsx(
             'flex shrink-0 items-center justify-center transition',
             nested ? 'h-7 w-7' : 'h-8 w-8',
-            active ? 'bg-white/18 text-white' : 'bg-[#EBF4EE] text-[#315C42] group-hover:bg-white',
+            active ? 'bg-transparent text-[#16803B]' : 'bg-[#EBF4EE] text-[#315C42] group-hover:bg-white',
           )}
         >
           <NavIcon label={item.label} />
@@ -90,7 +90,7 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
           className={clsx(
             'flex w-full items-center gap-3 border px-6 py-3 text-left text-sm font-semibold transition duration-200',
             active
-              ? 'border-[#3B6B4E] bg-[#315C42] text-white shadow-[0_10px_22px_rgba(74,122,92,0.22)]'
+              ? 'border-transparent bg-[#EBF4EE] text-[#16803B] shadow-none'
               : 'border-transparent bg-white text-[#315C42] hover:border-[#DDE8E1] hover:bg-[#F4F8F5] hover:text-[#1A2E22]',
           )}
           aria-expanded={expanded}
@@ -98,7 +98,7 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
           <span
             className={clsx(
               'flex h-8 w-8 shrink-0 items-center justify-center transition',
-              active ? 'bg-white/18 text-white' : 'bg-[#EBF4EE] text-[#315C42] group-hover/menu:bg-white',
+              active ? 'bg-transparent text-[#16803B]' : 'bg-[#EBF4EE] text-[#315C42] group-hover/menu:bg-white',
             )}
           >
             <NavIcon label={section === 'Daily care' ? 'Health Vitals' : section === 'Planning & records' ? 'Appointments' : 'Care Circle'} />

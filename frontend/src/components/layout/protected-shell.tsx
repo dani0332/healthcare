@@ -230,7 +230,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }
 
   return (
-    <div className="min-h-screen bg-[#f3eee8]">
+    <div className="min-h-screen bg-white">
       <div className="flex min-h-screen">
         {!hideNavigation ? <aside className="hidden h-screen w-[280px] shrink-0 flex-col border-r border-[#E8E0D8] bg-white lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
           <div className="border-b border-[#E8E0D8] px-5 py-6">
@@ -343,7 +343,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
 
           <main
             className={clsx(
-              'flex-1 px-4 py-6 pb-6 sm:px-6 lg:px-6',
+              'flex-1 bg-white px-4 py-6 pb-6 sm:px-6 lg:px-6',
               authStatus === 'loading' && !isAuthenticated ? 'opacity-80' : '',
             )}
           >
