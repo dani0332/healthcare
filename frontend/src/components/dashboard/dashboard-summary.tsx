@@ -28,6 +28,7 @@ import type { Appointment } from '@/types/appointments';
 import type { CareFeedNote } from '@/types/care-feed';
 import type { Medication } from '@/types/medications';
 import type { Vital } from '@/types/vitals';
+import { DashboardPhase3 } from './dashboard-cards';
 
 type Tone = 'green' | 'amber' | 'red' | 'slate' | 'blue' | 'purple';
 
@@ -343,6 +344,7 @@ export function DashboardSummary() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+      <DashboardPhase3 name={firstName(caregiverName)} />
       <div className="overflow-hidden rounded-[1.75rem] border border-[#E8E0D8] bg-white shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <section className="flex items-end justify-between px-6 pb-5 pt-5 sm:px-8 sm:pt-7">
           <div>
