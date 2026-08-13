@@ -36,10 +36,11 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
   const pathname = usePathname();
   const [openSection, setOpenSection] = useState<string | null>(null);
   const dashboardItem = items.find((item) => item.label === 'Dashboard') ?? null;
+  const primaryItems = items.filter((item) => !item.section && item.label !== 'Dashboard');
   const settingsItems = items.filter((item) => item.section === 'Settings');
-  const groupedSections = (['Daily care', 'Planning & records', 'People'] as const).map((section) => ({
+  const groupedSections = (['Daily Care', 'Caregivers'] as const).map((section) => ({
     section,
-    items: items.filter((item) => (item.section ?? 'Daily care') === section && item.label !== 'Dashboard'),
+    items: items.filter((item) => item.section === section),
   }));
   const activeSection = groupedSections.find(({ items: sectionItems }) =>
     sectionItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)),
@@ -75,7 +76,7 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
     );
   }
 
-  function renderNestedGroup(section: 'Daily care' | 'Planning & records' | 'People', sectionItems: NavItem[]) {
+  function renderNestedGroup(section: 'Daily Care' | 'Caregivers', sectionItems: NavItem[]) {
     if (!sectionItems.length) return null;
 
     const hasActiveChild = sectionItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
@@ -101,7 +102,7 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
               active ? 'bg-transparent text-[#16803B]' : 'bg-[#EBF4EE] text-[#315C42] group-hover/menu:bg-white',
             )}
           >
-            <NavIcon label={section === 'Daily care' ? 'Health Vitals' : section === 'Planning & records' ? 'Appointments' : 'Care Circle'} />
+            <NavIcon label={section === 'Daily Care' ? 'Health Vitals' : 'Care Circle'} />
           </span>
           <span className="flex-1 truncate">{section}</span>
           <svg
@@ -138,6 +139,9 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
     <nav aria-label="Primary" className="w-full">
       <ul className="space-y-1">
         {dashboardItem ? <li>{renderNavLink(dashboardItem)}</li> : null}
+        {primaryItems.map((item) => (
+          <li key={item.href}>{renderNavLink(item)}</li>
+        ))}
         {groupedSections.map(({ section, items: sectionItems }) => (
           <li key={section}>{renderNestedGroup(section, sectionItems)}</li>
         ))}

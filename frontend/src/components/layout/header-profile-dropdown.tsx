@@ -133,7 +133,7 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
   }
 
   return (
-    <div ref={containerRef} className="relative min-w-0 flex-1 sm:flex-none sm:w-[160px] lg:w-[160px]">
+    <div ref={containerRef} className="relative min-w-0 flex-1 sm:flex-none sm:w-[158px] lg:w-[158px]">
       <button
         type="button"
         onClick={() => setIsOpen((current) => !current)}
@@ -143,22 +143,22 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
         aria-label="Select active profile"
         title="Select active profile"
         className={clsx(
-          'group relative flex h-10 w-full min-w-0 items-center justify-end gap-2 rounded-full border border-transparent bg-transparent py-1.5 pl-2 pr-8 text-sm font-semibold text-[#1A2E22] outline-none transition hover:bg-[#F8FAFC] focus:bg-[#F8FAFC] focus:ring-2 focus:ring-[#3B6B4E]/15 disabled:cursor-wait disabled:opacity-70',
+          'group relative flex h-12 w-full min-w-0 items-center justify-end gap-3 rounded-full border border-transparent bg-transparent py-1 pl-1 pr-7 text-base font-semibold text-[#1A2E22] outline-none transition hover:bg-[#F8FAFC] focus:bg-[#F8FAFC] focus:ring-2 focus:ring-[#3B6B4E]/15 disabled:cursor-wait disabled:opacity-70',
           isOpen ? 'bg-[#F8FAFC]' : '',
         )}
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EBF4EE] text-[#315C42] ring-1 ring-[#E8E0D8]">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EBF4EE] text-[#315C42] ring-1 ring-[#E8E0D8]">
           {activeProfile?.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={activeProfile.photoUrl} alt="" className="h-full w-full object-cover" />
           ) : (
-            <ProfileAvatarPlaceholder className="h-4 w-4" />
+            <ProfileAvatarPlaceholder className="h-5 w-5" />
           )}
         </span>
         <span className="block min-w-0 max-w-full truncate">{activeProfile?.label ?? 'Loading profiles...'}</span>
         <svg
           className={clsx(
-            'absolute right-1 h-4 w-4 text-[#1A2E22] transition',
+            'absolute right-0 h-4 w-4 text-[#1A2E22] transition',
             isOpen ? 'rotate-180' : '',
           )}
           viewBox="0 0 20 20"

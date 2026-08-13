@@ -23,9 +23,9 @@ export function SearchBar() {
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search..."
+        placeholder="Search here..."
         maxLength={100}
-        className="h-12 w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-12 py-2 text-sm text-[#1A2E22] placeholder:text-[#8A9A8D] focus:border-[#3B6B4E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/20"
+        className="h-[54px] w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-12 py-2 text-base text-[#1A2E22] shadow-sm shadow-[#1A2E22]/[0.02] placeholder:text-[#7B8C83] focus:border-[#D7E5DA] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/15"
       />
       <button type="submit" className="sr-only" aria-label="Search">Search</button>
     </form>
@@ -68,7 +68,7 @@ export function HeaderSearchToggle() {
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#315C42] transition hover:border-[#3B6B4E]/60 hover:bg-[#EBF4EE]"
+        className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] text-[#1A2E22] shadow-sm shadow-[#1A2E22]/[0.02] transition hover:border-[#D7E5DA] hover:bg-white"
         aria-label={open ? 'Close search' : 'Open search'}
         title="Search"
       >
