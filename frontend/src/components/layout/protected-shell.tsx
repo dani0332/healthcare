@@ -247,7 +247,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
         </aside> : null}
 
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-[#e8e0d8] bg-white px-4 py-3 sm:px-6 lg:min-h-[58px] lg:px-8">
+          <header className="sticky top-0 z-30 border-b border-[#e8e0d8] bg-white px-4 py-3 sm:px-6 lg:min-h-[58px] lg:px-6">
             {isAdminArea ? (
               <div className="flex items-center justify-end">
                 <button
@@ -363,7 +363,8 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
               authStatus === 'loading' && !isAuthenticated ? 'opacity-80' : '',
             )}
           >
-            <div className="mx-auto flex w-[95%] max-w-none flex-col gap-6 [&>*]:w-full [&>*]:max-w-none">
+            {/* <div className="mx-auto flex w-[95%] max-w-none flex-col gap-6 [&>*]:w-full [&>*]:max-w-none"> */}
+            <div className="flex w-[100%] max-w-none flex-col gap-6 [&>*]:w-full [&>*]:max-w-none">
               {isResolvingSession ? (
                 <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
                   Checking your secure session...

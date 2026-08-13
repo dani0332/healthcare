@@ -1,9 +1,66 @@
 'use client';
-import { useState } from 'react';
+
+import { useEffect, useRef, useState } from 'react';
 import type { DashboardTask, TaskStatus } from './dashboard-card-types';
-const statuses: TaskStatus[] = ['Due', 'Taken', 'Pending'];
-const tone: Record<TaskStatus, string> = { Taken: 'bg-[#EBF4EE] text-[#16803B]', Due: 'bg-[#FFF1E3] text-[#C47A3A]', Pending: 'bg-[#FDECEC] text-[#D91C1C]' };
+
+const statuses: TaskStatus[] = ['Pending', 'Missed', 'Completed', 'Skipped'];
+const tone: Record<TaskStatus, string> = {
+  Pending: 'bg-[#FDECEF] text-[#E34B63]',
+  Missed: 'bg-[#FEF0E3] text-[#F07825]',
+  Completed: 'bg-[#EAF6EE] text-[#21844A]',
+  Skipped: 'bg-[#EFEFEF] text-[#777777]',
+};
+
 export function MedicationsCareTasksCard({ initialTasks }: { initialTasks: DashboardTask[] }) {
+  const cardRef = useRef<HTMLElement>(null);
   const [tasks, setTasks] = useState(initialTasks);
-  return <article className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-6"><div className="flex items-center justify-between gap-4"><h2 className="flex items-center gap-2 text-base font-semibold"><img src="/images/dashboard/status-check.svg" alt="" className="h-6 w-6" />Today&apos;s Medications &amp; Care Tasks</h2><span className="text-sm font-semibold text-[#16803B]">{tasks.filter((task) => task.status === 'Taken').length} of {tasks.length} Completed</span></div><div className="mt-5 space-y-2">{tasks.map((task) => <div key={task.id} className="flex min-h-[64px] items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2"><span className="w-14 shrink-0 text-center text-sm font-semibold leading-[1.3] text-[#16803B]">{task.time}</span><span className="h-9 border-l border-[#E5E7EB]" /><img src={`/images/dashboard/${task.icon}`} alt="" className="h-7 w-7 shrink-0" /><span className="min-w-0 flex-1"><span className="block text-sm font-semibold tracking-[-0.01em]">{task.title}</span><span className="block text-xs tracking-[-0.02em] text-[#5C6D5F]">{task.detail}</span></span><select aria-label={`Status for ${task.title}`} value={task.status} onChange={(event) => setTasks((current) => current.map((item) => item.id === task.id ? { ...item, status: event.target.value as TaskStatus } : item))} className={`rounded border-0 px-3 py-1 text-xs outline-none ${tone[task.status]}`}>{statuses.map((status) => <option key={status} value={status}>{status}</option>)}</select><button type="button" aria-label={`More actions for ${task.title}`} className="px-1 text-lg leading-none">•••</button></div>)}</div><button type="button" className="mt-6 h-12 w-full rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]">View All Medication &amp; Tasks</button></article>;
+  const [openStatusId, setOpenStatusId] = useState<string | null>(null);
+  const [openActionsId, setOpenActionsId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (openStatusId === null && openActionsId === null) return;
+    const closeMenus = (event: MouseEvent) => {
+      if (!(event.target as HTMLElement).closest('button,[role="listbox"]')) {
+        setOpenStatusId(null);
+        setOpenActionsId(null);
+      }
+    };
+    document.addEventListener('mousedown', closeMenus);
+    return () => document.removeEventListener('mousedown', closeMenus);
+  }, [openStatusId, openActionsId]);
+
+  function updateStatus(id: string, status: TaskStatus) {
+    setTasks((current) => current.map((item) => (item.id === id ? { ...item, status } : item)));
+    setOpenStatusId(null);
+  }
+
+  return (
+    <article ref={cardRef} className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-6">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="flex items-center gap-2 text-base font-semibold"><img src="/images/dashboard/status-check.svg" alt="" className="h-6 w-6" />Today&apos;s Medications &amp; Care Tasks</h2>
+        <span className="text-sm font-semibold text-[#16803B]">{tasks.filter((task) => task.status === 'Completed').length} of {tasks.length} Completed</span>
+      </div>
+      <div className="mt-5 space-y-2">
+        {tasks.map((task) => (
+          <div key={task.id} className="flex min-h-[64px] items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2">
+            <span className="w-14 shrink-0 text-center text-sm font-semibold leading-[1.3] text-[#16803B]">{task.time}</span>
+            <span className="h-9 border-l border-[#E5E7EB]" />
+            <img src={`/images/dashboard/${task.icon}`} alt="" className="h-7 w-7 shrink-0" />
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold tracking-[-0.01em]">{task.title}</span><span className="block text-xs tracking-[-0.02em] text-[#5C6D5F]">{task.detail}</span></span>
+            <div className="relative shrink-0">
+              <button type="button" aria-haspopup="listbox" aria-expanded={openStatusId === task.id} onClick={() => { setOpenActionsId(null); setOpenStatusId(openStatusId === task.id ? null : task.id); }} className={`inline-flex w-fit items-center gap-2 rounded px-3 py-1.5 text-xs ${tone[task.status]}`}>
+                <span>{task.status}</span><img src="/images/dashboard/arrow-icon.svg" alt="" aria-hidden className={`h-2 w-2 transition-transform ${openStatusId === task.id ? 'rotate-180' : ''}`} />
+              </button>
+              {openStatusId === task.id ? <div role="listbox" className="absolute right-0 top-full z-20 mt-1 w-32 overflow-hidden rounded-lg border border-[#E5E7EB] bg-white p-2 shadow-[0_8px_20px_rgba(0,0,0,0.12)]">{statuses.map((status) => <button key={status} type="button" role="option" aria-selected={task.status === status} onClick={() => updateStatus(task.id, status)} className={`mb-1 block w-full rounded px-2 py-1.5 text-left text-xs last:mb-0 ${tone[status]}`}>{status}</button>)}</div> : null}
+            </div>
+            <div className="relative shrink-0">
+              <button type="button" aria-label={`More actions for ${task.title}`} aria-expanded={openActionsId === task.id} onClick={() => { setOpenStatusId(null); setOpenActionsId(openActionsId === task.id ? null : task.id); }} className="px-1 text-lg leading-none">•••</button>
+              {openActionsId === task.id ? <div className="absolute right-0 top-full z-20 mt-1 w-28 rounded border border-[#E5E7EB] bg-white p-1 shadow-lg"><button type="button" className="block w-full rounded px-3 py-2 text-left text-xs hover:bg-[#F8FAFC]">Edit</button><button type="button" className="block w-full rounded px-3 py-2 text-left text-xs text-[#D91C1C] hover:bg-[#FDECEC]">Delete</button></div> : null}
+            </div>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="mt-6 h-12 w-full rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]">View All Medication &amp; Tasks</button>
+    </article>
+  );
 }

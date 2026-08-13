@@ -1,4 +1,4 @@
-export type TaskStatus = 'Taken' | 'Due' | 'Pending';
+export type TaskStatus = 'Pending' | 'Missed' | 'Completed' | 'Skipped';
 
 export type DashboardTask = {
   id: string;
