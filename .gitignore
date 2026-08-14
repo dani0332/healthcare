@@ -23,3 +23,5 @@ docs/welluna-technical-documentation-package.md
 
 # Git ignore files must remain tracked
 !.gitignore
+
+.idea
