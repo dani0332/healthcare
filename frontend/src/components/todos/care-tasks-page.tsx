@@ -171,11 +171,22 @@ function TaskRow({
 }) {
   return (
     <div className="grid min-h-[94px] grid-cols-[22px_48px_minmax(210px,1fr)_220px_140px_28px] items-center gap-4 overflow-visible rounded-lg border border-[#EEF2EF] bg-white px-4 transition hover:border-[#DCE8E0] hover:bg-[#FCFEFD]">
-      <input
-        type="checkbox"
-        aria-label={`Select ${task.title}`}
-        className="h-4 w-4 rounded border-[#A8B6AD] text-[#16803B] focus:ring-[#16803B]/20"
-      />
+      <label className="relative flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+        <input
+          type="checkbox"
+          aria-label={`Select ${task.title}`}
+          className="peer sr-only"
+        />
+        <span className="block h-[18px] w-[18px] rounded-[4px] border border-[#A8B6AD] bg-white transition peer-checked:border-[#16803B] peer-checked:bg-[#16803B] peer-focus-visible:ring-2 peer-focus-visible:ring-[#16803B]/20" />
+        <svg
+          className="pointer-events-none absolute h-3 w-3 text-white opacity-0 transition peer-checked:opacity-100"
+          viewBox="0 0 12 12"
+          fill="none"
+          aria-hidden
+        >
+          <path d="M2.5 6.2 5 8.6l4.7-5.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </label>
       <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#EEF8F1] text-[#16803B]">
         <TaskIcon type={task.icon} />
       </span>
@@ -650,9 +661,6 @@ export function CareTasksPage() {
         <div className="xl:pt-[88px]">
           <PatientProfileCard />
         </div>
-      </div>
-      <div className="mt-20 border-t border-[#DCE8E0] pt-6 text-center text-sm text-[#1A2E22]">
-        All data is encrypted and HIPPA Aligned.
       </div>
       <div className="mt-16 border-t border-[#E8E0D8] pt-12">
         <ExistingTodosWorkSection />
