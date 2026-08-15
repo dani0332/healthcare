@@ -1,0 +1,175 @@
+'use client';
+
+import { useState } from 'react';
+import { caregiverGuideOverviewData, type CaregiverGuideSectionIcon, type CaregiverQuickResource } from './caregiver-guide-overview-data';
+
+function GuideIcon({ type, className = 'h-7 w-7' }: { type: CaregiverGuideSectionIcon | CaregiverQuickResource['icon'] | 'reminder' | 'help'; className?: string }) {
+  const common = `${className}`;
+
+  if (type === 'heart') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M4.5 12.2C2.3 7.8 7.4 4.4 10.4 7.5L12 9.1l1.6-1.6c3-3.1 8.1.3 5.9 4.7C17.9 15.6 12 19.5 12 19.5s-5.9-3.9-7.5-7.3Z" /></svg>;
+  }
+
+  if (type === 'medications') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M10.2 20.1a5 5 0 0 1-7.1-7.1l7.8-7.8a5 5 0 0 1 7.1 7.1l-7.8 7.8Z" /><path d="m8.8 7.3 7.9 7.9" strokeLinecap="round" /></svg>;
+  }
+
+  if (type === 'health') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M3 12h4l2-5 4 10 2-5h6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  }
+
+  if (type === 'memory') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M9 4a3 3 0 0 0-3 3v.5A3.5 3.5 0 0 0 4 11a3.5 3.5 0 0 0 2 3.2V15a3 3 0 0 0 3 3M15 4a3 3 0 0 1 3 3v.5a3.5 3.5 0 0 1 2 3.5 3.5 3.5 0 0 1-2 3.2V15a3 3 0 0 1-3 3M12 5v14" strokeLinecap="round" /></svg>;
+  }
+
+  if (type === 'mobility') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><circle cx="13" cy="4.5" r="2" /><path d="m12 7-2.5 4.2 3 2.8-1.8 6M13 14l4 2.5M10 11l-4 2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  }
+
+  if (type === 'nutrition') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M7 3v8M4 3v8M10 3v8M4 11h6M7 11v10" strokeLinecap="round" /><path d="M16 3c2.2 1.9 3.5 4.4 3.5 7.2V21M15 13h5" strokeLinecap="round" /></svg>;
+  }
+
+  if (type === 'sleep') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M18.5 16.5A8 8 0 0 1 7.5 5.5 7.3 7.3 0 1 0 18.5 16.5Z" /></svg>;
+  }
+
+  if (type === 'communication') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6A2.5 2.5 0 0 1 16.5 15H10l-4 4v-4.2A2.5 2.5 0 0 1 5 12.5v-6Z" /><path d="M8 9h.01M12 9h.01M16 9h.01" strokeLinecap="round" /></svg>;
+  }
+
+  if (type === 'emergency') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z" /><path d="M9 12h6M12 9v6" strokeLinecap="round" /></svg>;
+  }
+
+  if (type === 'pdf' || type === 'documents' || type === 'getting-started' || type === 'resources') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M7 20h10a2 2 0 0 0 2-2V9l-5-5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" /><path d="M14 4v5h5M8 13h8M8 16h5" strokeLinecap="round" /></svg>;
+  }
+
+  if (type === 'phone' || type === 'help') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M5 12a7 7 0 0 1 14 0v4a3 3 0 0 1-3 3h-2M5 12v4a2 2 0 0 0 2 2h1v-6H5Zm14 0h-3v6h1a2 2 0 0 0 2-2v-4Z" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  }
+
+  if (type === 'support' || type === 'self-care') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-4 4-6 7-6s5.8 2 7 6" strokeLinecap="round" /></svg>;
+  }
+
+  if (type === 'reminder') {
+    return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  }
+
+  return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M5 12h14M12 5v14" strokeLinecap="round" /></svg>;
+}
+
+function ChevronDown({ open }: { open: boolean }) {
+  return (
+    <svg className={`h-5 w-5 transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function QuickResourceCard({ resource }: { resource: CaregiverQuickResource }) {
+  return (
+    <button type="button" className="flex min-h-[72px] items-center gap-4 rounded-lg border border-[#DCE8E0] bg-white px-4 text-left transition hover:border-[#28A65A] hover:bg-[#FCFEFD]">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#EEF8F1] text-[#28A65A]">
+        <GuideIcon type={resource.icon} className="h-6 w-6" />
+      </span>
+      <span>
+        <span className="block text-sm font-bold text-[#1A2E22]">{resource.title}</span>
+        <span className="mt-1 block text-sm text-[#8A9590]">{resource.description}</span>
+      </span>
+    </button>
+  );
+}
+
+export function CaregiverGuideOverview() {
+  const [openSectionId, setOpenSectionId] = useState<string | null>(null);
+
+  return (
+    <section className="w-full pb-10 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+      <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-[#1A2E22] sm:text-[36px]">Caregiver Guide</h1>
+
+      <div className="mt-7 overflow-hidden rounded-xl border border-[#DCE8E0] bg-white">
+        {caregiverGuideOverviewData.sections.map((section) => {
+          const open = openSectionId === section.id;
+          return (
+            <div key={section.id} className="border-b border-[#DCE8E0] last:border-b-0">
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpenSectionId(open ? null : section.id)}
+                className="flex min-h-[86px] w-full items-center gap-4 px-5 py-4 text-left transition hover:bg-[#FCFEFD] sm:px-6"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#EEF8F1] text-[#28A65A]">
+                  <GuideIcon type={section.icon} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-bold text-[#1A2E22]">{section.title}</span>
+                  <span className="mt-1 block text-sm text-[#8A9590]">{section.description}</span>
+                </span>
+                <span className="shrink-0 text-[#1A2E22]">
+                  <ChevronDown open={open} />
+                </span>
+              </button>
+              <div className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+                <div className="overflow-hidden">
+                  <div className={`bg-[#FCFEFD] px-5 transition-all duration-300 ease-in-out sm:px-[82px] ${open ? 'pb-5 opacity-100' : 'pb-0 opacity-0'}`}>
+                    <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-[#5C6D5F]">
+                      {section.content.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <section className="mt-6 rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
+        <div className="flex items-center gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#EEF8F1] text-[#28A65A]">
+            <GuideIcon type="documents" />
+          </span>
+          <div>
+            <h2 className="text-base font-bold text-[#1A2E22]">{caregiverGuideOverviewData.medication.name}</h2>
+            <p className="mt-1 text-sm text-[#8A9590]">{caregiverGuideOverviewData.medication.dose}</p>
+          </div>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {caregiverGuideOverviewData.quickResources.map((resource) => (
+            <QuickResourceCard key={resource.id} resource={resource} />
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-6 flex items-start gap-4 rounded-xl bg-[#EEF8F1] px-5 py-5 text-[#1A2E22] sm:px-6">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/70 text-[#28A65A]">
+          <GuideIcon type="reminder" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-base font-bold">Important reminder</h2>
+          <p className="mt-1 text-sm text-[#8A9590]">This guide is for informational purposes only and does not replace professional medical advice. Always consult your care team for medical guidance.</p>
+        </div>
+        <button type="button" aria-label="Dismiss reminder" className="shrink-0 text-2xl leading-none text-[#5C6D5F]">×</button>
+      </section>
+
+      <section className="mt-6 flex flex-col gap-5 rounded-xl border border-[#DCE8E0] bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex items-center gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#EEF8F1] text-[#28A65A]">
+            <GuideIcon type="help" />
+          </span>
+          <div>
+            <h2 className="text-base font-bold text-[#1A2E22]">Still need help?</h2>
+            <p className="mt-1 text-sm text-[#8A9590]">Our care support team is here to help you every step of the way.</p>
+          </div>
+        </div>
+        <button type="button" className="h-12 w-full rounded-lg border border-[#28A65A] bg-white px-8 text-sm font-bold text-[#078834] transition hover:bg-[#F6FAF7] sm:w-auto">
+          Contact Care Support
+        </button>
+      </section>
+    </section>
+  );
+}
