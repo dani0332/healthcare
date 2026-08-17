@@ -55,7 +55,7 @@ export class EmailService {
 
   private getFromAddress() {
     const candidate = this.hasRealSendgridKey()
-      ? WELLUNA_FROM_ADDRESS
+      ? this.env.sendgridFromEmail || WELLUNA_FROM_ADDRESS
       : this.env.mailFrom || this.env.sendgridFromEmail || WELLUNA_FROM_ADDRESS;
 
     if (!candidate) {
@@ -258,6 +258,19 @@ export class EmailService {
       intro: `${input.inviterName} invited you to help care for ${input.elderName}. Your role will be ${normalizedRole || 'viewer'}.`,
       actionText: 'Review invitation',
       footerNote: `Role access: ${roleDescription} This invitation expires in 48 hours.`,
+    });
+  }
+
+  async sendWaitlistConfirmationEmail(to: string, name: string | null) {
+    await this.deliver({
+      to,
+      name,
+      link: this.env.frontendUrl,
+      subject: `${WELLUNA_BRAND_NAME} - You're on the waitlist`,
+      heading: "You're on the Welluna waitlist",
+      intro: `Hi${name ? ` ${name}` : ''}, thanks for joining the Welluna waitlist. We'll email you as soon as your spot is ready.`,
+      actionText: 'Visit Welluna',
+      footerNote: 'You received this because this address was submitted on the Welluna waitlist form. No further action is needed.',
     });
   }
 
