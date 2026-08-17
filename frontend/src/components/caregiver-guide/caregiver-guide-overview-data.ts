@@ -32,10 +32,10 @@ export const caregiverGuideOverviewData = {
   sections: [
     {
       id: 'getting-started',
-      title: 'Getting Started',
-      description: 'Essential first steps and overview for new caregivers.',
+      title: 'Establish Power of Attorney (POA)',
+      description: 'Work with an attorney to establish both a Financial POA and a Healthcare POA (also called a Healthcare Proxy).',
       icon: 'getting-started',
-      content: ['Create or review the care profile.', 'Confirm emergency contacts.', 'Invite trusted caregivers to the care circle.'],
+      content: ['Without POA, you may be legally barred from managing bank accounts, signing documents, or making healthcare decisions — even in an emergency.'],
     },
     {
       id: 'daily-care-basics',
