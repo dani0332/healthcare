@@ -1,0 +1,32 @@
+[browser] Detected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior="smooth"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior
+⨯ TypeError: fetch failed
+    at async proxyRequest (src\app\api\v1\[...path]\route.ts:76:20)
+  74 |   }
+  75 |
+> 76 |   const response = await fetch(targetUrl, init);
+     |                    ^
+  77 |   const body = await response.arrayBuffer();
+  78 |   const nextResponse = new NextResponse(body, {
+  79 |     status: response.status, {
+  [cause]: AggregateError: 
+      at ignore-listed frames {
+    code: 'ECONNREFUSED',
+    [errors]: [ [Error], [Error] ]
+  }
+}
+[browser] Detected `scroll-behavior: smooth` on the `<html>` element. To disable smooth scrolling during route transitions, add `data-scroll-behavior="smooth"` to your <html> element. Learn more: https://nextjs.org/docs/messages/missing-data-scroll-behavior
+⨯ TypeError: fetch failed
+    at async proxyRequest (src\app\api\v1\[...path]\route.ts:76:20)
+  74 |   }
+  75 |
+> 76 |   const response = await fetch(targetUrl, init);
+     |                    ^
+  77 |   const body = await response.arrayBuffer();
+  78 |   const nextResponse = new NextResponse(body, {
+  79 |     status: response.status, {
+  [cause]: AggregateError: 
+      at ignore-listed frames {
+    code: 'ECONNREFUSED',
+    [errors]: [ [Error], [Error] ]
+  }
+}

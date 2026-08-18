@@ -99,7 +99,7 @@ export function CaregiverGuideOverview() {
                 type="button"
                 aria-expanded={open}
                 onClick={() => setOpenSectionId(open ? null : section.id)}
-                className="flex min-h-[86px] w-full items-center gap-4 px-5 py-4 text-left transition hover:bg-[#FCFEFD] sm:px-6"
+                className="flex min-h-[86px] w-full items-center gap-4 px-5 pt-4 pb-0 text-left transition hover:bg-[#FCFEFD] sm:px-6"
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#EEF8F1] text-[#28A65A]">
                   <GuideIcon type={section.icon} />
@@ -114,14 +114,17 @@ export function CaregiverGuideOverview() {
               </button>
               <div className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
                 <div className="overflow-hidden">
-                  <div className={`bg-[#FCFEFD] px-5 transition-all duration-300 ease-in-out sm:px-[82px] ${open ? 'pb-5 opacity-100' : 'pb-0 opacity-0'}`}>
-                    <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-[#5C6D5F]">
+                  <div className={`bg-[#FCFEFD] px-5 transition-all duration-300 ease-in-out sm:px-[82px] ${open ? 'pb-3 opacity-100' : 'pb-0 opacity-0'}`}>
                       {section.content.map((item) => (
-                        <li key={item}>{item}</li>
+                        <p className="list-disc space-y-2 text-sm leading-6 text-[#8A9590] pl-1" key={item}>{item}</p>
                       ))}
-                    </ul>
                   </div>
                 </div>
+              </div>
+              <div className="bg-[#FCFEFD] pl-5 pb-5 sm:px-[82px]">
+                    {section.proTip.map((item) => (
+                      <p className="pl-1 rounded-md block space-y-2 text-xs leading-6 text-[#0C8A3D]" key={item}>{item}</p>
+                    ))}
               </div>
             </div>
           );
