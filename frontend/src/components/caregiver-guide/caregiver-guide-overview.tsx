@@ -1,7 +1,17 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
-import { caregiverGuideOverviewData, type CaregiverGuideSectionIcon, type CaregiverQuickResource } from './caregiver-guide-overview-data';
+import { caregiverGuideOverviewData, type CaregiverGuideSection, type CaregiverGuideSectionIcon, type CaregiverQuickResource } from './caregiver-guide-overview-data';
+import { useGetCaregiverGuideContentQuery } from '@/store/api/caregiverGuideApi';
+import type { CaregiverGuideResource, CaregiverGuideResourceCategory } from '@/types/caregiver-guide';
+
+const featureHrefs: Record<string, string> = {
+  medications: '/medications',
+  documents: '/documents',
+  'qr-card': '/qr-card',
+  circle: '/circle',
+};
 
 function GuideIcon({ type, className = 'h-7 w-7' }: { type: CaregiverGuideSectionIcon | CaregiverQuickResource['icon'] | 'reminder' | 'help'; className?: string }) {
   const common = `${className}`;
@@ -83,15 +93,75 @@ function QuickResourceCard({ resource }: { resource: CaregiverQuickResource }) {
   );
 }
 
+const lockedGuideIcons: CaregiverGuideSectionIcon[] = [
+  ...caregiverGuideOverviewData.sections.map((section) => section.icon),
+  'emergency',
+  'emergency',
+  'communication',
+  'documents',
+  'self-care',
+];
+
+const resourceCategoryOrder: Array<{ id: CaregiverGuideResourceCategory; label: string }> = [
+  { id: 'government', label: 'Government & Official' },
+  { id: 'eldercare', label: 'Eldercare' },
+  { id: 'legal_financial', label: 'Legal & Financial' },
+  { id: 'policy', label: 'Policy & Guidance' },
+];
+
+function HelpfulResourceCard({ resource }: { resource: CaregiverGuideResource }) {
+  return (
+    <a
+      href={resource.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="block rounded-xl border border-[#DCE8E0] bg-white p-5 transition hover:border-[#28A65A] hover:bg-[#FCFEFD]"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm font-bold text-[#1A2E22]">{resource.name}</p>
+        <span className="shrink-0 text-xs font-medium text-[#3B6B4E]">Open</span>
+      </div>
+      <p className="mt-2 text-sm text-[#5C6D5F]">{resource.description}</p>
+      <div className="mt-4 rounded-lg bg-[#EEF8F1] px-3 py-2 text-xs leading-5 text-[#3B6B4E]">
+        <span className="font-semibold text-[#1A2E22]">When to use: </span>
+        {resource.whenToUse}
+      </div>
+    </a>
+  );
+}
+
 export function CaregiverGuideOverview() {
   const [openSectionId, setOpenSectionId] = useState<string | null>(null);
+  const { data: legacyContent } = useGetCaregiverGuideContentQuery();
+  const legacyItems = legacyContent?.checklistCategories.flatMap((category) => category.items) ?? [];
+  const sections: CaregiverGuideSection[] = legacyItems.length
+    ? legacyItems.map((legacyItem, index) => {
+        const fallbackSection = caregiverGuideOverviewData.sections[index];
+        return {
+          ...(fallbackSection ?? {
+            id: legacyItem.id,
+            title: legacyItem.title,
+            description: legacyItem.explanation,
+            icon: lockedGuideIcons[index] ?? 'resources',
+            content: [],
+            proTip: [],
+          }),
+          id: legacyItem.id,
+          title: legacyItem.title,
+          description: legacyItem.explanation,
+          content: [legacyItem.whyItMatters],
+          proTip: legacyItem.proTip ? [legacyItem.proTip] : [],
+          kinCareFeature: legacyItem.kinCareFeature,
+        };
+      })
+    : [...caregiverGuideOverviewData.sections];
 
   return (
     <section className="w-full pb-10 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
-      <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-[#1A2E22] sm:text-[36px]">Caregiver Guide</h1>
+      <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-[#1A2E22] sm:text-[36px]">Caregiver Starter Guide</h1>
 
       <div className="mt-7 overflow-hidden rounded-xl border border-[#DCE8E0] bg-white">
-        {caregiverGuideOverviewData.sections.map((section) => {
+        {sections.map((section) => {
           const open = openSectionId === section.id;
           return (
             <div key={section.id} className="border-b border-[#DCE8E0] last:border-b-0">
@@ -114,22 +184,64 @@ export function CaregiverGuideOverview() {
               </button>
               <div className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
                 <div className="overflow-hidden">
-                  <div className={`bg-[#FCFEFD] px-5 transition-all duration-300 ease-in-out sm:px-[82px] ${open ? 'pb-3 opacity-100' : 'pb-0 opacity-0'}`}>
+                  <div className={`bg-[#FCFEFD] pl-[80px] pr-5 transition-all duration-300 ease-in-out sm:px-[82px] ${open ? 'pb-3 opacity-100' : 'pb-0 opacity-0'}`}>
                       {section.content.map((item) => (
                         <p className="list-disc space-y-2 text-sm leading-6 text-[#8A9590] pl-1" key={item}>{item}</p>
                       ))}
                   </div>
                 </div>
               </div>
-              <div className="bg-[#FCFEFD] pl-5 pb-5 sm:px-[82px]">
-                    {section.proTip.map((item) => (
-                      <p className="pl-1 rounded-md block space-y-2 text-xs leading-6 text-[#0C8A3D]" key={item}>{item}</p>
-                    ))}
+              <div className="bg-[#FCFEFD] pl-[80px] pb-5 pr-5 sm:px-[82px]">
+                    {section.proTip.map((item) => {
+                      const tip = item.replace(/^Pro tip:\s*/i, '');
+                      return (
+                        <p className="pl-1 rounded-md block space-y-2 text-xs font-normal leading-6 text-[#0C8A3D]" key={item}>
+                          <span className="font-semibold">Pro tip: </span>{tip}
+                        </p>
+                      );
+                    })}
+                {section.kinCareFeature && featureHrefs[section.kinCareFeature] ? (
+                  <Link
+                    href={featureHrefs[section.kinCareFeature]}
+                    className="mt-2 inline-flex pl-1 text-sm font-medium text-[#0C8A3D] hover:underline"
+                  >
+                    Do this in Welluna
+                  </Link>
+                ) : null}
               </div>
             </div>
           );
         })}
       </div>
+
+      {legacyContent?.resources?.length ? (
+        <section className="mt-6 rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
+          <h2 className="text-2xl font-semibold tracking-[-0.01em] text-[#1A2E22]">Helpful Resources</h2>
+          <p className="mt-2 text-sm text-[#5C6D5F]">Curated links to trusted organizations. All links open in a new tab.</p>
+
+          <div className="mt-7 space-y-7">
+            {resourceCategoryOrder.map((category) => {
+              const resources = legacyContent.resources.filter((resource) => resource.category === category.id);
+              if (!resources.length) {
+                return null;
+              }
+
+              return (
+                <div key={category.id}>
+                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-[#3B6B4E]">
+                    {legacyContent.resourceCategoryLabels[category.id] ?? category.label}
+                  </h3>
+                  <div className="space-y-3">
+                    {resources.map((resource) => (
+                      <HelpfulResourceCard key={resource.id} resource={resource} />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       <section className="mt-6 rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <div className="flex items-center gap-4">

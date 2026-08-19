@@ -43,7 +43,7 @@
 :root {
   --font-inter: "Inter", "Segoe UI", Arial, sans-serif;
   --font-dm-sans: var(--font-inter);
-  --font-lora: "Lora", Georgia, "Times New Roman", serif;
+  --font-lora: var(--font-inter);
 }
 
 body {
@@ -51,5 +51,5 @@ body {
 }
 
 .font-display {
-  font-family: var(--font-lora), ui-serif, Georgia, serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }

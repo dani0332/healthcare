@@ -11,7 +11,8 @@ export type CaregiverGuideSectionIcon =
   | 'wellbeing'
   | 'emergency'
   | 'self-care'
-  | 'resources';
+  | 'resources'
+  | 'documents';
 
 export type CaregiverGuideSection = {
   id: string;
@@ -20,6 +21,7 @@ export type CaregiverGuideSection = {
   icon: CaregiverGuideSectionIcon;
   content: string[];
   proTip: string[];
+  kinCareFeature?: 'medications' | 'documents' | 'qr-card' | 'circle';
 };
 
 export type CaregiverQuickResource = {
