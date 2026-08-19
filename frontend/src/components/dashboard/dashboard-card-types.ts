@@ -1,4 +1,5 @@
 export type TaskStatus = 'Pending' | 'Missed' | 'Completed' | 'Skipped';
+export type MedicationStatus = 'Due' | 'Missed';
 
 export type DashboardTask = {
   id: string;
@@ -7,6 +8,7 @@ export type DashboardTask = {
   detail: string;
   icon: string;
   status: TaskStatus;
+  medicationStatus?: MedicationStatus;
 };
 
 export type DashboardAppointment = {

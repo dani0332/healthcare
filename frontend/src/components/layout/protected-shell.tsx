@@ -206,7 +206,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }, [pathname]);
 
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
-  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list;
+  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list;
 
   const handleSignOut = async () => {
     if (manualLogoutHandledRef.current) {

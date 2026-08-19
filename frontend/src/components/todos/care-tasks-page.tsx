@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
@@ -16,7 +16,6 @@ import type { Todo, TodoStatus } from '@/types/todos';
 
 type TaskFilter = 'all' | 'pending' | 'completed';
 type TodoFilter = 'all' | Exclude<TodoStatus, 'cancelled'>;
-type CategoryFilter = 'all' | 'caregiver' | 'medical';
 
 type CareTask = {
   id: string;
@@ -25,7 +24,6 @@ type CareTask = {
   time: string;
   assignee: string;
   avatarClass: string;
-  icon: 'heart' | 'pill' | 'meal' | 'walk' | 'drop';
   status: Exclude<TodoStatus, 'cancelled'>;
 };
 
@@ -33,12 +31,6 @@ const taskFilters: Array<{ value: TaskFilter; label: string }> = [
   { value: 'all', label: 'All Tasks' },
   { value: 'pending', label: 'Pending' },
   { value: 'completed', label: 'Completed' },
-];
-
-const categoryOptions: ThemedSelectOption<CategoryFilter>[] = [
-  { value: 'all', label: 'All Categories' },
-  { value: 'caregiver', label: 'Caregiver Tasks' },
-  { value: 'medical', label: 'Medical Tasks' },
 ];
 
 const legacyFilters: Array<{ value: TodoFilter; label: string }> = [
@@ -56,18 +48,7 @@ const todoStatusOptions: ThemedSelectOption<TodoStatus>[] = [
 ];
 
 const avatarClasses = ['bg-[#1f2f4f]', 'bg-[#e7ddd3]', 'bg-[#f0c88c]', 'bg-[#7a4b2b]', 'bg-[#376855]'];
-
-function getTaskIcon(todo: Todo): CareTask['icon'] {
-  const text = `${todo.title} ${todo.description ?? ''}`.toLowerCase();
-
-  if (text.includes('blood pressure') || text.includes('heart')) return 'heart';
-  if (text.includes('medication') || text.includes('medicine') || text.includes('pill')) return 'pill';
-  if (text.includes('breakfast') || text.includes('meal') || text.includes('food')) return 'meal';
-  if (text.includes('walk')) return 'walk';
-  if (text.includes('blood') || text.includes('sugar')) return 'drop';
-
-  return 'heart';
-}
+const LOCKED_TASKS_PAGE_SIZE = 10;
 
 function mapTodoToCareTask(todo: Todo, index: number): CareTask | null {
   if (todo.status === 'cancelled') return null;
@@ -79,55 +60,8 @@ function mapTodoToCareTask(todo: Todo, index: number): CareTask | null {
     time: todo.dueDate ? formatTodoDueDate(todo.dueDate) : 'No due date',
     assignee: todo.assignedProfileName || todo.assignedToName || todo.profileName || 'Unassigned',
     avatarClass: avatarClasses[index % avatarClasses.length],
-    icon: getTaskIcon(todo),
     status: todo.status,
   };
-}
-
-function TaskIcon({ type }: { type: CareTask['icon'] }) {
-  const common = 'h-7 w-7';
-
-  if (type === 'heart') {
-    return (
-      <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-        <path d="M3.5 12.3c-1.9-4.2 3-7.9 6.2-4.6L12 10l2.3-2.3c3.2-3.3 8.1.4 6.2 4.6C18.9 16 12 20.2 12 20.2S5.1 16 3.5 12.3Z" strokeLinejoin="round" />
-        <path d="M6.5 13h3l1.2-3.2 2.4 6.4 1.4-3.2h3" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-
-  if (type === 'pill') {
-    return (
-      <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
-        <path d="M10.2 20.1a5 5 0 0 1-7.1-7.1l7.8-7.8a5 5 0 0 1 7.1 7.1l-7.8 7.8Z" />
-        <path d="m8.8 7.3 7.9 7.9" strokeLinecap="round" />
-      </svg>
-    );
-  }
-
-  if (type === 'meal') {
-    return (
-      <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
-        <path d="M7 3v8M4 3v8M10 3v8M4 11h6M7 11v10" strokeLinecap="round" />
-        <path d="M16 3c2.2 1.9 3.5 4.4 3.5 7.2V21M15 13h5" strokeLinecap="round" />
-      </svg>
-    );
-  }
-
-  if (type === 'walk') {
-    return (
-      <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
-        <circle cx="13" cy="4.5" r="2" />
-        <path d="m12 7-2.5 4.2 3 2.8-1.8 6M13 14l4 2.5M10 11l-4 2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
-      <path d="M12 3s6 6.2 6 11a6 6 0 0 1-12 0c0-4.8 6-11 6-11Z" />
-    </svg>
-  );
 }
 
 function Avatar({ name, className }: { name: string; className: string }) {
@@ -170,25 +104,9 @@ function TaskRow({
   updating: boolean;
 }) {
   return (
-    <div className="grid min-h-[94px] grid-cols-[22px_48px_minmax(210px,1fr)_220px_140px_28px] items-center gap-4 overflow-visible rounded-lg border border-[#EEF2EF] bg-white px-4 transition hover:border-[#DCE8E0] hover:bg-[#FCFEFD]">
-      <label className="relative flex h-[18px] w-[18px] shrink-0 items-center justify-center">
-        <input
-          type="checkbox"
-          aria-label={`Select ${task.title}`}
-          className="peer sr-only"
-        />
-        <span className="block h-[18px] w-[18px] rounded-[4px] border border-[#A8B6AD] bg-white transition peer-checked:border-[#16803B] peer-checked:bg-[#16803B] peer-focus-visible:ring-2 peer-focus-visible:ring-[#16803B]/20" />
-        <svg
-          className="pointer-events-none absolute h-3 w-3 text-white opacity-0 transition peer-checked:opacity-100"
-          viewBox="0 0 12 12"
-          fill="none"
-          aria-hidden
-        >
-          <path d="M2.5 6.2 5 8.6l4.7-5.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </label>
-      <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#EEF8F1] text-[#16803B]">
-        <TaskIcon type={task.icon} />
+    <div className="grid min-h-[94px] grid-cols-[48px_minmax(210px,1fr)_220px_140px_28px] items-center gap-4 overflow-visible rounded-lg border border-[#EEF2EF] bg-white px-4 transition hover:border-[#DCE8E0] hover:bg-[#FCFEFD]">
+      <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#EEF8F1]">
+        <img src="/images/dashboard/care-tasks.svg" alt="" className="h-7 w-7" />
       </span>
       <div className="min-w-0">
         <Link href={todoRoutes.detail(task.id)} className="block truncate text-sm font-bold text-[#1A2E22] hover:underline">
@@ -230,8 +148,6 @@ function TaskPanel({
   showTabs,
   filter,
   setFilter,
-  category,
-  setCategory,
   isLoading,
   isError,
   emptyMessage,
@@ -245,8 +161,6 @@ function TaskPanel({
   showTabs?: boolean;
   filter: TaskFilter;
   setFilter: (filter: TaskFilter) => void;
-  category: CategoryFilter;
-  setCategory: (category: CategoryFilter) => void;
   isLoading?: boolean;
   isError?: boolean;
   emptyMessage: string;
@@ -255,6 +169,14 @@ function TaskPanel({
   deleting: boolean;
   updating: boolean;
 }) {
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(tasks.length / LOCKED_TASKS_PAGE_SIZE));
+  const paginatedTasks = tasks.slice((page - 1) * LOCKED_TASKS_PAGE_SIZE, page * LOCKED_TASKS_PAGE_SIZE);
+
+  useEffect(() => {
+    setPage((currentPage) => Math.min(currentPage, totalPages));
+  }, [totalPages]);
+
   return (
     <section className="rounded-xl border border-[#DCE8E0] bg-white p-6">
       {showTabs ? (
@@ -274,14 +196,6 @@ function TaskPanel({
               </button>
             ))}
           </div>
-          <ThemedSelect
-            ariaLabel="Filter task categories"
-            value={category}
-            options={categoryOptions}
-            onChange={setCategory}
-            menuWidth={180}
-            className="min-h-[34px] min-w-[128px] rounded-lg border-[#E5E7EB] bg-white px-3 py-1 text-xs font-medium text-[#1A2E22] shadow-none hover:bg-[#F8FAFC]"
-          />
         </div>
       ) : null}
       <h2 className={showTabs ? 'mt-6 text-2xl font-bold text-[#1A2E22]' : 'text-2xl font-bold text-[#1A2E22]'}>
@@ -297,7 +211,7 @@ function TaskPanel({
             Loading tasks...
           </div>
         ) : tasks.length ? (
-          tasks.map((task) => (
+          paginatedTasks.map((task) => (
             <TaskRow
               key={task.id}
               task={task}
@@ -313,6 +227,29 @@ function TaskPanel({
           </div>
         )}
       </div>
+      {showTabs && totalPages > 1 ? (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF2EF] pt-4">
+          <p className="text-xs text-[#748A80]">Page {page} of {totalPages}</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={page === 1}
+              onClick={() => setPage((currentPage) => Math.max(1, currentPage - 1))}
+              className="rounded-lg border border-[#DCE8E0] bg-white px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F6FAF7] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={page === totalPages}
+              onClick={() => setPage((currentPage) => Math.min(totalPages, currentPage + 1))}
+              className="rounded-lg border border-[#DCE8E0] bg-white px-3 py-1.5 text-xs font-semibold text-[#16803B] transition hover:bg-[#F6FAF7] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      ) : null}
       {!showTabs ? (
         <div className="mt-6 flex justify-center">
           <button type="button" className="h-12 min-w-[220px] rounded-lg border border-[#28A65A] bg-white px-8 text-sm font-bold text-[#16803B] transition hover:bg-[#F6FAF7]">
@@ -572,7 +509,6 @@ export function CareTasksPage() {
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const activeProfileId = useAppSelector(selectActiveProfileId);
   const [filter, setFilter] = useState<TaskFilter>('all');
-  const [category, setCategory] = useState<CategoryFilter>('all');
   const [updateTodo, updateState] = useUpdateTodoMutation();
   const [deleteTodo, deleteState] = useDeleteTodoMutation();
   const { data: profiles, isLoading: profilesLoading, isError: profilesError } = useGetProfilesQuery(undefined, {
@@ -590,8 +526,6 @@ export function CareTasksPage() {
     .map((todo, index) => mapTodoToCareTask(todo, index))
     .filter((task): task is CareTask => task !== null);
   const visibleTasks = careTasks.filter((task) => filter === 'all' || task.status === filter);
-  const upcomingTasks = visibleTasks.filter((task) => task.status !== 'completed');
-  const completedTasks = visibleTasks.filter((task) => task.status === 'completed');
   const loadingTasks = profilesLoading || isLoading || isFetching || (!profilesError && !profileId);
   const taskError = profilesError || isError;
 
@@ -626,31 +560,14 @@ export function CareTasksPage() {
 
           <div className="mt-7 space-y-6">
             <TaskPanel
-              title="Upcoming Tasks"
-              tasks={upcomingTasks}
+              title={filter === 'completed' ? 'Completed Tasks' : 'Upcoming Tasks'}
+              tasks={visibleTasks}
               showTabs
               filter={filter}
               setFilter={setFilter}
-              category={category}
-              setCategory={setCategory}
               isLoading={loadingTasks}
               isError={taskError}
               emptyMessage="No upcoming tasks found."
-              onDelete={handleDelete}
-              onStatusChange={handleStatusChange}
-              deleting={deleteState.isLoading}
-              updating={updateState.isLoading}
-            />
-            <TaskPanel
-              title="Completed  Tasks"
-              tasks={completedTasks}
-              filter={filter}
-              setFilter={setFilter}
-              category={category}
-              setCategory={setCategory}
-              isLoading={loadingTasks}
-              isError={taskError}
-              emptyMessage="No completed tasks found."
               onDelete={handleDelete}
               onStatusChange={handleStatusChange}
               deleting={deleteState.isLoading}

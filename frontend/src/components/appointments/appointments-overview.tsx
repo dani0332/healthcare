@@ -246,20 +246,13 @@ export function AppointmentsOverview() {
         <p className="mt-2 text-base leading-7 text-[#748A80] sm:text-[18px]">View and manage upcoming doctor appointments</p>
       </header>
 
-      <div className="mt-7 grid gap-6 min-[1024px]:grid-cols-[minmax(0,1fr)_320px] min-[1280px]:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0">
-          <h2 className="text-[24px] font-bold leading-tight tracking-[-0.01em] text-[#1A2E22]">Upcoming Appointments</h2>
-          <div className="mt-6 space-y-3">
-            {appointmentsOverviewData.upcomingAppointments.map((appointment) => (
-              <AppointmentCard key={appointment.id} appointment={appointment} />
-            ))}
-            <PreviousVisitsCard />
-          </div>
-        </div>
-        <div className="space-y-5 min-[1024px]:pt-[50px]">
-          <NextAppointmentCard />
-          <ChecklistCard />
-          <FamilyNotesCard />
+      <div className="mt-7">
+        <h2 className="text-[24px] font-bold leading-tight tracking-[-0.01em] text-[#1A2E22]">Upcoming Appointments</h2>
+        <div className="mt-6 space-y-3">
+          {appointmentsOverviewData.upcomingAppointments.map((appointment) => (
+            <AppointmentCard key={appointment.id} appointment={appointment} />
+          ))}
+          <PreviousVisitsCard />
         </div>
       </div>
 
