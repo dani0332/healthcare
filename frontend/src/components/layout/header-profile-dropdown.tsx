@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import clsx from 'clsx';
 import { formatProfileSubtitle, profileRelationshipLabels } from '@/lib/profiles';
-import { profileRoutes } from '@/lib/routes';
+import { authRoutes, profileRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
@@ -43,8 +44,6 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const dispatch = useAppDispatch();
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const profiles = useAppSelector(selectProfiles);
   const activeProfileId = useAppSelector(selectActiveProfileId);
@@ -110,24 +109,6 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
     };
   }, [isOpen]);
 
-  const handleSelect = (profileId: string) => {
-    if (!profileId) return;
-
-    dispatch(setActiveProfileId(profileId));
-    setIsOpen(false);
-    const next = new URLSearchParams(searchParams.toString());
-
-    if (next.has('profileId')) {
-      next.set('profileId', profileId);
-      router.replace(`${pathname}?${next.toString()}`);
-    }
-  };
-
-  const handleAddProfile = () => {
-    setIsOpen(false);
-    router.push(profileRoutes.create);
-  };
-
   if (!activeProfile && !showLoading) {
     return null;
   }
@@ -143,7 +124,7 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
         aria-label="Select active profile"
         title="Select active profile"
         className={clsx(
-          'group relative flex h-12 w-full min-w-0 items-center justify-end gap-3 rounded-full border border-transparent bg-transparent py-1 pl-1 pr-7 text-base font-semibold text-[#1A2E22] outline-none transition hover:bg-[#F8FAFC] focus:bg-[#F8FAFC] focus:ring-2 focus:ring-[#3B6B4E]/15 disabled:cursor-wait disabled:opacity-70',
+          'group relative flex h-12 w-full min-w-0 items-center justify-end gap-3 rounded-full border border-transparent bg-transparent py-1 pl-1 pr-7 text-sm font-semibold text-[#1A2E22] outline-none transition hover:bg-[#F8FAFC] focus:bg-[#F8FAFC] focus:ring-2 focus:ring-[#3B6B4E]/15 disabled:cursor-wait disabled:opacity-70',
           isOpen ? 'bg-[#F8FAFC]' : '',
         )}
       >
@@ -172,68 +153,32 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
       </button>
 
       {isOpen ? (
-        <div className="absolute right-0 top-[calc(100%+0.65rem)] z-50 w-[260px] overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)]">
-          <div role="listbox" aria-label="Select active care profile" className="max-h-72 overflow-y-auto">
-            {profiles.length > 0 ? (
-              profiles.map((profile) => {
-                const selected = profile.id === activeProfile?.id;
-
-                return (
-                  <button
-                    key={profile.id}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    onClick={() => handleSelect(profile.id)}
-                    className={clsx(
-                      'flex w-full items-center justify-between gap-3 border-b border-[#D7E5DA] px-4 py-3 text-left transition last:border-b-0',
-                      selected ? 'bg-[#EBF4EE] text-[#1A2E22]' : 'bg-white text-[#5C6D5F] hover:bg-[#F8F4EF] hover:text-[#1A2E22]',
-                    )}
-                  >
-                    <span className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EBF4EE] text-[#315C42]">
-                        {profile.photoUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={profile.photoUrl} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          <ProfileAvatarPlaceholder className="h-5 w-5" />
-                        )}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[#1A2E22]">{profile.label}</span>
-                        <span className="block truncate text-xs font-normal text-[#5C6D5F]">{profile.description || profile.badge}</span>
-                      </span>
-                    </span>
-                    {selected ? (
-                      <svg className="h-4 w-4 shrink-0 text-[#315C42]" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                        <path d="m5 10 3 3 7-7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    ) : null}
-                  </button>
-                );
-              })
-            ) : (
-              <div className="rounded-xl bg-[#F8F4EF] px-3 py-3 text-sm text-[#5C6D5F]">Loading profiles...</div>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={handleAddProfile}
-            className="flex w-full items-center gap-3 border-t border-[#D7E5DA] bg-white px-4 py-3 text-left text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE] hover:text-[#1A2E22]"
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EBF4EE] text-lg leading-none text-[#315C42]" aria-hidden>
-              +
-            </span>
-            <span>Add new profile</span>
-          </button>
+        <div className="absolute right-0 top-[calc(100%+0.65rem)] z-50 w-[240px] overflow-hidden rounded-b-xl rounded-t-none border border-[#E8E0D8] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)]">
+          <Link href={profileRoutes.list} onClick={() => setIsOpen(false)} className="flex h-16 items-center gap-4 px-6 text-sm font-normal text-[#1A2E22] transition hover:bg-[#F8FAFC]">
+            <svg className="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 20c1.2-4 4-6 7-6s5.8 2 7 6" strokeLinecap="round" />
+            </svg>
+            <span>Profile</span>
+          </Link>
+          <Link href={authRoutes.settings} onClick={() => setIsOpen(false)} className="flex h-16 items-center gap-4 border-t border-[#E8E0D8] px-6 text-sm font-normal text-[#1A2E22] transition hover:bg-[#F8FAFC]">
+            <svg className="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1A7 7 0 0 0 15 6l-.3-2.6h-4L10.4 6A7 7 0 0 0 9 7.1l-2.4-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.4-1A7 7 0 0 0 10.4 18l.3 2.6h4L15 18a7 7 0 0 0 1.5-1.1l2.4 1 2-3.4-2-1.5a7 7 0 0 0 .1-1Z" />
+            </svg>
+            <span>Settings</span>
+          </Link>
           {onSignOut ? (
             <button
               type="button"
               onClick={onSignOut}
-              className="flex w-full items-center gap-3 border-t border-[#D7E5DA] bg-white px-4 py-3 text-left text-sm font-semibold text-[#A33D32] transition hover:bg-[#FDECEC]"
+              className="flex h-16 w-full items-center gap-4 border-t border-[#E8E0D8] bg-white px-6 text-left text-sm font-normal text-[#D91C1C] transition hover:bg-[#FFF5F5]"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FDECEC] text-[#A33D32]" aria-hidden>↪</span>
-              <span>Sign out</span>
+              <svg className="h-6 w-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                <path d="M12 3v9" strokeLinecap="round" />
+                <path d="M7.8 5.7a8 8 0 1 0 8.4 0" strokeLinecap="round" />
+              </svg>
+              <span>Logout</span>
             </button>
           ) : null}
         </div>

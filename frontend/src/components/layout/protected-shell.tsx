@@ -55,7 +55,6 @@ const navItems: NavItem[] = [
   { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads', section: 'Settings' },
   { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Settings' },
   { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses', section: 'Settings' },
-  { href: authRoutes.settings, label: 'Settings', hint: 'Account, notifications, and preferences', section: 'Settings' },
 ];
 
 export function ProtectedShell({ children, hideNavigation = false }: ProtectedShellProps) {
