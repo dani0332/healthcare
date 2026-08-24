@@ -1,0 +1,111 @@
+'use client';
+
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import type { Medication } from '@/types/medications';
+import { medicationRoutes } from '@/lib/routes';
+
+type LockedMedicationsOverviewProps = {
+  medications: Medication[];
+  profileId?: string;
+  canEdit: boolean;
+};
+
+const formatDate = (value: string | null) => {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
+};
+
+function MedicationIcon() {
+  return <img src="/images/dashboard/medications.svg" alt="" className="h-8 w-8" aria-hidden />;
+}
+
+export function LockedMedicationsOverview({ medications, profileId, canEdit }: LockedMedicationsOverviewProps) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const createHref = profileId ? `${medicationRoutes.create}?profileId=${encodeURIComponent(profileId)}` : medicationRoutes.create;
+
+  const visibleMedications = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    return medications.filter((medication) => {
+      const matchesFilter = filter === 'all' || (filter === 'active' ? medication.isActive : !medication.isActive);
+      const searchable = [medication.name, medication.dosage, medication.frequency].filter(Boolean).join(' ').toLowerCase();
+      return matchesFilter && (!normalizedQuery || searchable.includes(normalizedQuery));
+    });
+  }, [filter, medications, query]);
+
+  return (
+    <section aria-labelledby="locked-medications-title" className="pb-12">
+      <div className="flex flex-wrap items-start justify-between gap-5">
+        <div>
+          <h1 id="locked-medications-title" className="text-[36px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Medications</h1>
+          <p className="mt-2 text-lg leading-7 text-[#789087]">Manage medications, dosage and schedules prescribed by the doctor</p>
+        </div>
+        {canEdit ? (
+          <Link href={createHref} className="inline-flex h-12 items-center gap-3 rounded-lg bg-[#0B8738] px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#08712f]">
+            <span className="text-2xl font-light leading-none">+</span>
+            Add Medication
+          </Link>
+        ) : null}
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+        <label className="flex h-[52px] w-full max-w-[330px] items-center gap-3 rounded-xl border border-[#E3EAE6] bg-white px-4 text-[#0B8738] focus-within:border-[#0B8738]">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" strokeLinecap="round" /></svg>
+          <span className="sr-only">Search medications</span>
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Medication.." className="min-w-0 flex-1 bg-transparent text-sm text-[#1A2E22] outline-none placeholder:text-[#789087]" />
+        </label>
+        <label className="flex h-[52px] items-center gap-3 rounded-xl border border-[#E3EAE6] bg-white px-5 text-sm text-[#1A2E22]">
+          <span>Filter</span>
+          <select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} aria-label="Filter medications" className="cursor-pointer appearance-none bg-transparent pr-4 outline-none">
+            <option value="all">All</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+          <svg className="-ml-5 pointer-events-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </label>
+      </div>
+
+      <div className="mt-6 overflow-hidden rounded-xl border border-[#DDE7E1] bg-white">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1080px] border-collapse text-left">
+            <thead className="bg-[#F5F8F6] text-[13px] uppercase tracking-[0.02em] text-[#1A2E22]">
+              <tr>
+                <th className="w-[23%] px-12 py-4 font-medium text-[#159447]">Medication</th>
+                <th className="w-[15%] px-4 py-4 font-medium">Dosage</th>
+                <th className="w-[15%] px-4 py-4 font-medium">Schedule</th>
+                <th className="w-[12%] px-4 py-4 font-medium">Next time</th>
+                <th className="w-[12%] px-4 py-4 font-medium">Start date</th>
+                <th className="w-[12%] px-4 py-4 font-medium">End date</th>
+                <th className="w-[10%] px-4 py-4 font-medium">Status</th>
+                <th className="w-12 px-4 py-4 font-medium">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E7ECE9] text-sm text-[#1A2E22]">
+              {visibleMedications.map((medication) => (
+                <tr key={medication.id} className="h-[94px] hover:bg-[#FBFDFC]">
+                  <td className="px-12 py-4">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFF6F1]"><MedicationIcon /></span>
+                      <div className="min-w-0"><div className="truncate font-semibold">{medication.name}</div><div className="mt-1 text-xs text-[#789087]">{medication.dosage || '—'}</div></div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-4 text-sm">{medication.dosage || '—'}</td>
+                  <td className="px-4 py-4"><div>{medication.frequency || 'Not scheduled'}</div><div className="mt-1 text-xs text-[#789087]">{medication.frequency ? 'As prescribed' : '—'}</div></td>
+                  <td className="px-4 py-4 text-sm">—</td>
+                  <td className="px-4 py-4 text-sm">{formatDate(medication.startDate ?? medication.createdAt)}</td>
+                  <td className="px-4 py-4 text-sm">{formatDate(medication.endDate)}</td>
+                  <td className="px-4 py-4"><span className={`inline-flex min-w-[90px] justify-center rounded-md px-3 py-2 text-xs font-medium ${medication.isActive ? 'bg-[#EAF6EE] text-[#07843A]' : 'bg-[#F3F4F3] text-[#68756D]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
+                  <td className="px-4 py-4"><Link href={`${medicationRoutes.detail(medication.id)}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''}`} className="text-xl leading-none text-[#1A2E22] hover:text-[#0B8738]" aria-label={`Open ${medication.name}`}>⋮</Link></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!visibleMedications.length ? <p className="px-6 py-10 text-center text-sm text-[#789087]">No medications match your search.</p> : null}
+      </div>
+    </section>
+  );
+}
