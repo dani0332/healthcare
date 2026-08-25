@@ -48,7 +48,7 @@ function createContentSecurityPolicy(nonce: string) {
     "object-src 'none'",
     "frame-ancestors 'self'",
     "form-action 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https:${isDevelopment ? " http: 'unsafe-eval'" : ''}`,
+    `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com${isDevelopment ? " http: 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data: https:",
