@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { MedicationsTable } from '@/components/medications/medications-table';
 import { MedicationInteractionChecker } from '@/components/medications/medication-interaction-checker';
+import { LockedMedicationsOverview } from '@/components/medications/locked-medications-overview';
 import { medicationRoutes, profileRoutes } from '@/lib/routes';
 import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -35,6 +36,11 @@ export default function MedicationsPage() {
 
   return (
     <main className="mx-auto w-full pb-10">
+      {!profilesLoading && profileId && !isLoading && !isFetching && !isError ? (
+        <LockedMedicationsOverview medications={medications ?? []} profileId={profileId} canEdit={canEdit} />
+      ) : null}
+
+      <section className="border-t border-[#E8E0D8] pt-12">
       <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#315C42] transition-colors hover:text-[#1A2E22]">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         Back to dashboard
@@ -78,6 +84,7 @@ export default function MedicationsPage() {
           {activeMedications.length >= 2 ? <section className="rounded-2xl border border-[#E8E0D8] bg-white p-5"><MedicationInteractionChecker medications={activeMedications} /></section> : null}
         </div>
       )}
+      </section>
     </main>
   );
 }

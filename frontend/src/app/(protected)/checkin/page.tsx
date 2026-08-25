@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckinForm } from '@/components/checkin/checkin-form';
+import { LockedCheckinOverview } from '@/components/checkin/locked-checkin-overview';
 import { EmptyCheckin } from '@/components/empty-states/empty-checkin';
 import { addDaysToDateKey, formatLocalDateKey, getFeelingOption, moodColor } from '@/lib/checkins';
 import { authRoutes, profileRoutes } from '@/lib/routes';
@@ -112,6 +113,9 @@ export default function CheckinPage() {
 
   return (
     <main className="space-y-8">
+      {!isLoading && resolvedProfileId ? <LockedCheckinOverview profileId={resolvedProfileId} profileName={activeProfileName} checkinDate={todayYmd} todayRow={todayRow} /> : null}
+
+      <div className="border-t border-[#E8E0D8] pt-12">
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
         <Link href={authRoutes.dashboard} className="text-sm font-medium text-[#315C42] hover:underline">
           Dashboard
@@ -209,6 +213,7 @@ export default function CheckinPage() {
           </section>
         </>
       ) : null}
+      </div>
     </main>
   );
 }

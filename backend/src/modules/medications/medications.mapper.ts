@@ -15,6 +15,8 @@ export function mapMedicationEntity(
     prescribingDoctor: entity.prescribingDoctor,
     pharmacy: entity.pharmacy,
     refillDate: entity.refillDate,
+    startDate: entity.startDate,
+    endDate: entity.endDate,
     refillsRemaining: entity.refillsRemaining,
     prescriptionNumber: entity.prescriptionNumber,
     uses: entity.uses,
