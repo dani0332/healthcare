@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Medication } from '@/types/medications';
 import { medicationRoutes } from '@/lib/routes';
 
@@ -25,7 +25,17 @@ function MedicationIcon() {
 export function LockedMedicationsOverview({ medications, profileId, canEdit }: LockedMedicationsOverviewProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
   const createHref = profileId ? `${medicationRoutes.create}?profileId=${encodeURIComponent(profileId)}` : medicationRoutes.create;
+
+  useEffect(() => {
+    const closeFilter = (event: MouseEvent) => {
+      if (!filterRef.current?.contains(event.target as Node)) setFilterOpen(false);
+    };
+    document.addEventListener('mousedown', closeFilter);
+    return () => document.removeEventListener('mousedown', closeFilter);
+  }, []);
 
   const visibleMedications = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -57,15 +67,19 @@ export function LockedMedicationsOverview({ medications, profileId, canEdit }: L
           <span className="sr-only">Search medications</span>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Medication.." className="min-w-0 flex-1 bg-transparent text-sm text-[#1A2E22] outline-none placeholder:text-[#789087]" />
         </label>
-        <label className="flex h-[52px] items-center gap-3 rounded-xl border border-[#E3EAE6] bg-white px-5 text-sm text-[#1A2E22]">
-          <span>Filter</span>
-          <select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} aria-label="Filter medications" className="cursor-pointer appearance-none bg-transparent pr-4 outline-none">
-            <option value="all">All</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-          <svg className="-ml-5 pointer-events-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </label>
+        <div ref={filterRef} className="relative">
+          <button type="button" onClick={() => setFilterOpen((open) => !open)} aria-haspopup="listbox" aria-expanded={filterOpen} className="flex h-[52px] items-center gap-2 rounded-xl border border-[#CFE2D5] bg-[#FBFDFC] px-4 text-sm font-medium text-[#315C42] shadow-sm transition-colors hover:border-[#8CBD99] focus:border-[#0B8738] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/15">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M4 7h16M7 12h10M10 17h4" strokeLinecap="round" /></svg>
+            <span>{filter === 'all' ? 'All' : filter === 'active' ? 'Active' : 'Inactive'}</span>
+            <svg className={`ml-2 transition-transform ${filterOpen ? 'rotate-180' : ''}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          {filterOpen ? <div role="listbox" aria-label="Filter medications" className="absolute right-0 z-20 mt-2 w-full min-w-[150px] overflow-hidden rounded-xl border border-[#CFE2D5] bg-white p-1.5 shadow-[0_12px_28px_rgba(26,46,34,0.14)]">
+            {(['all', 'active', 'inactive'] as const).map((option) => {
+              const label = option === 'all' ? 'All' : option === 'active' ? 'Active' : 'Inactive';
+              return <button key={option} type="button" role="option" aria-selected={filter === option} onClick={() => { setFilter(option); setFilterOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition ${filter === option ? 'bg-[#EBF4EE] font-semibold text-[#0B8738]' : 'text-[#315C42] hover:bg-[#F4F8F5]'}`}>{label}{filter === option ? <span aria-hidden>✓</span> : null}</button>;
+            })}
+          </div> : null}
+        </div>
       </div>
 
       <div className="mt-6 overflow-hidden rounded-xl border border-[#DDE7E1] bg-white">
