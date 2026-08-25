@@ -16,23 +16,18 @@ export function SearchBar() {
 
   return (
     <form onSubmit={handleSubmit} className="relative w-full">
+      <svg className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#16803B]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="m21 21-4.35-4.35m2.1-5.4a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z" />
+      </svg>
       <input
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search..."
+        placeholder="Search here..."
         maxLength={100}
-        className="w-full rounded-full border border-[#E8E0D8] bg-white px-4 py-2 pr-10 text-sm text-[#1A2E22] placeholder:text-[#5C6D5F] focus:border-[#3B6B4E] focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/20"
+        className="h-[54px] w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-12 py-2 text-base text-[#1A2E22] shadow-sm shadow-[#1A2E22]/[0.02] placeholder:text-[#7B8C83] focus:border-[#D7E5DA] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/15"
       />
-      <button
-        type="submit"
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5C6D5F] hover:text-[#1A2E22]"
-        aria-label="Search"
-      >
-        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
-      </button>
+      <button type="submit" className="sr-only" aria-label="Search">Search</button>
     </form>
   );
 }
@@ -73,7 +68,7 @@ export function HeaderSearchToggle() {
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#315C42] transition hover:border-[#3B6B4E]/60 hover:bg-[#EBF4EE]"
+        className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] text-[#1A2E22] shadow-sm shadow-[#1A2E22]/[0.02] transition hover:border-[#D7E5DA] hover:bg-white"
         aria-label={open ? 'Close search' : 'Open search'}
         title="Search"
       >

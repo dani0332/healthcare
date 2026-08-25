@@ -11,18 +11,10 @@ function normalizeApiBaseUrl(value: string | undefined) {
     return normalized;
   }
 
-  const isLoopbackHost = (hostname: string) => hostname === 'localhost' || hostname.startsWith('127.');
-  const apiHostname = (() => {
-    try {
-      return new URL(normalized).hostname;
-    } catch {
-      return '';
-    }
-  })();
-  const isBrowserLocal = isLoopbackHost(window.location.hostname);
-  const pointsToLocalApi = isLoopbackHost(apiHostname);
-
-  return pointsToLocalApi && !isBrowserLocal ? '' : normalized;
+  // Browser requests go through the same-origin Next.js proxy. This avoids
+  // CORS and loopback-host failures when the UI is opened via a LAN IP,
+  // reverse proxy, or another hostname.
+  return '';
 }
 
 const apiBaseUrl = normalizeApiBaseUrl(process.env.NEXT_PUBLIC_API_URL) || '/api/v1';

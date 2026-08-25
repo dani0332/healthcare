@@ -1,0 +1,61 @@
+type Props = {
+  name: string;
+  data: {
+    summary: string;
+    detail: string;
+    appointmentTime: string;
+    medicationCount: number;
+  };
+};
+
+export function CurrentStatusCard({ name, data }: Props) {
+  return (
+    <article className="rounded-2xl border border-[#DDEBE2] bg-[#F7FCF9] p-6 lg:col-span-5">
+      <h2 className="flex items-center gap-2 text-[22px] font-semibold leading-none tracking-[-0.01em] text-[#24352D]">
+        <img
+          src="/images/dashboard/status-check.svg"
+          alt=""
+          className="h-7 w-7"
+        />
+        Today’s Summary
+      </h2>
+      <div className="mt-6 grid gap-6 pt-5 sm:grid-cols-2">
+        <div>
+          <p className="text-base font-bold text-[#16803B]">
+            {data.summary}
+          </p>
+          <p className="mt-4 text-base font-medium leading-[1.8] tracking-[-0.01em] whitespace-pre-line">
+            {data.detail}
+          </p>
+        </div>
+        <div className="border-l border-[#E5E7EB] pl-6">
+          <p className="font-semibold">Upcoming Today</p>
+          <p className="mt-5 flex gap-3 text-sm">
+            <img
+              src="/images/dashboard/appointment-calendar.svg"
+              alt=""
+              className="h-7 w-7"
+            />
+            <span>
+              {data.appointmentTime}
+              <br />
+              Doctor Appointment
+            </span>
+          </p>
+          <p className="mt-5 flex gap-3 text-sm">
+            <img
+              src="/images/dashboard/medication-green.svg"
+              alt=""
+              className="h-7 w-7"
+            />
+            <span>
+              {data.medicationCount} Medications
+              <br />
+              Due today
+            </span>
+          </p>
+        </div>
+      </div>
+    </article>
+  );
+}

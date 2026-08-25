@@ -35,26 +35,26 @@ import { SidebarNav } from './sidebar-nav';
 import { MobileNav } from './mobile-nav';
 import { SessionTimeoutController } from './session-timeout-controller';
 import { BrandLogo } from './brand-logo';
-import { HeaderSearchToggle } from '@/components/search/search-bar';
+import { HeaderSearchToggle, SearchBar } from '@/components/search/search-bar';
 import { HeaderProfileDropdown } from './header-profile-dropdown';
 
 const navItems: NavItem[] = [
-  { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview', section: 'Daily care' },
-  { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning', section: 'Daily care' },
-  { href: vitalRoutes.list, label: 'Health Vitals', hint: 'Trends, readings, and recent entries', section: 'Daily care' },
-  { href: checkinRoutes.list, label: 'Daily Check-in', hint: 'Mood, sleep, appetite, and medication notes', section: 'Daily care' },
-  { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Daily care' },
-  { href: todoRoutes.list, label: 'To-Dos', hint: 'To-dos, ownership, and follow-up', section: 'Daily care' },
-  { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes', section: 'Planning & records' },
-  { href: preventiveCareRoutes.list, label: 'Preventive Care', hint: 'Screenings and due reminders', section: 'Planning & records' },
-  { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads', section: 'Planning & records' },
-  { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses', section: 'Planning & records' },
-  { href: caregiverGuideRoutes.list, label: 'Caregiver Guide', hint: 'Caregiver checklist and resources', section: 'Planning & records' },
-  { href: profileRoutes.list, label: 'Profiles', hint: 'People, health details, and photos', section: 'People' },
-  { href: circleRoutes.list, label: 'Care Circle', hint: 'Invites, shared access, and roles', section: 'People' },
-  { href: contactRoutes.list, label: 'Contacts', hint: 'Providers, legal contacts, and helpers', section: 'People' },
-  { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Shared updates, notes, and replies', section: 'People' },
-  { href: authRoutes.settings, label: 'Settings', hint: 'Account, notifications, and preferences', section: 'Settings' },
+  { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
+  { href: authRoutes.patients, label: 'Patients', hint: 'People and health profiles' },
+  { href: vitalRoutes.list, label: 'Health Vitals', hint: 'Trends, readings, and recent entries', section: 'Daily Care' },
+  { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning', section: 'Daily Care' },
+  { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes', section: 'Daily Care' },
+  { href: circleRoutes.list, label: 'Care Circle', hint: 'Invites, shared access, and roles', section: 'Caregivers' },
+  { href: todoRoutes.list, label: 'Care Tasks', hint: 'To-dos, ownership, and follow-up', section: 'Caregivers' },
+  { href: checkinRoutes.list, label: 'Caregiver Check-in', hint: 'Mood, sleep, appetite, and medication notes', section: 'Caregivers' },
+  { href: profileRoutes.list, label: 'Caregiver Profiles', hint: 'People, health details, and photos', section: 'Caregivers' },
+  { href: authRoutes.inviteCaregiver, label: 'Invite Caregiver', hint: 'Invite caregivers to your care circle', section: 'Caregivers' },
+  { href: caregiverGuideRoutes.list, label: 'Caregiver Guide', hint: 'Caregiver checklist and resources', section: 'Caregivers' },
+  { href: preventiveCareRoutes.list, label: 'Preventive Care', hint: 'Screenings and due reminders', section: 'Caregivers' },
+  { href: authRoutes.report, label: 'Reports', hint: 'Care summaries and records', section: 'Settings' },
+  { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads', section: 'Settings' },
+  { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Settings' },
+  { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses', section: 'Settings' },
 ];
 
 export function ProtectedShell({ children, hideNavigation = false }: ProtectedShellProps) {
@@ -205,6 +205,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }, [pathname]);
 
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
+  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list;
 
   const handleSignOut = async () => {
     if (manualLogoutHandledRef.current) {
@@ -230,7 +231,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }
 
   return (
-    <div className="min-h-screen bg-[#f3eee8]">
+    <div className="min-h-screen bg-white">
       <div className="flex min-h-screen">
         {!hideNavigation ? <aside className="hidden h-screen w-[280px] shrink-0 flex-col border-r border-[#E8E0D8] bg-white lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
           <div className="border-b border-[#E8E0D8] px-5 py-6">
@@ -247,7 +248,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
         </aside> : null}
 
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-[#e8e0d8] bg-white px-4 py-3 sm:px-6 lg:min-h-[58px] lg:px-8">
+          <header className="sticky top-0 z-30 border-b border-[#e8e0d8] bg-white px-4 py-4 sm:px-6 lg:min-h-[74px] lg:px-8">
             {isAdminArea ? (
               <div className="flex items-center justify-end">
                 <button
@@ -268,6 +269,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
             ) : (
               <div className="grid grid-cols-[auto_1fr_auto] items-center gap-4">
                 <div className="flex min-w-0 items-center gap-2">
+                  <div className="hidden w-[min(528px,42vw)] lg:block"><SearchBar /></div>
                   {!hideNavigation ? (
                     <button
                       type="button"
@@ -281,17 +283,16 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                       </svg>
                     </button>
                   ) : null}
-                  <HeaderProfileDropdown />
-                  <Link
+                  {!isDashboard ? <Link
                     href={profileRoutes.create}
-                    className="hidden h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#315C42] transition hover:border-[#3B6B4E]/60 hover:bg-[#EBF4EE] sm:inline-flex"
+                    className="hidden h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] text-[#1A2E22] shadow-sm shadow-[#1A2E22]/[0.02] transition hover:border-[#D7E5DA] hover:bg-white sm:inline-flex lg:hidden"
                     aria-label="Add new profile"
                     title="Add new profile"
                   >
                     <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
                       <path d="M12 5v14M5 12h14" strokeLinecap="round" />
                     </svg>
-                  </Link>
+                  </Link> : null}
                 </div>
 
                 <div aria-hidden />
@@ -307,35 +308,48 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                     <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
                       <rect x="5" y="3" width="14" height="18" rx="2" />
                       <path d="M8 8h3v3H8zM13 8h3M13 12h3M8 16h8" />
+                      <path d="m16.5 14.5 1.5 1.5 3-4" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </Link>
                 </div>
 
-                <div className="hidden items-center justify-end gap-3 lg:flex">
-                  <HeaderSearchToggle />
+                <div className="hidden items-center justify-end gap-6 lg:flex">
                   <Link
                     href={qrRoutes.list}
-                    className="inline-flex items-center gap-2 rounded-full border border-[#3B6B4E]/45 bg-[#EBF4EE] px-4 py-2 text-sm font-semibold text-[#315C42] transition hover:bg-[#DDEFE4]"
+                    className="inline-flex h-12 items-center gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-4 text-base font-medium text-[14px] text-[#6F8178] shadow-sm shadow-[#1A2E22]/[0.02] transition hover:border-[#D7E5DA] hover:bg-white hover:text-[#315C42]"
                   >
-                    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                    <svg className="h-5 w-5 shrink-0 text-[#3B8A61]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
                       <rect x="5" y="3" width="14" height="18" rx="2" />
                       <path d="M8 8h3v3H8zM13 8h3M13 12h3M8 16h8" />
+                      <path d="m16.5 14.5 1.5 1.5 3-4" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    LunaTag™
+                    Luna Tag
+                  </Link>
+                  <Link
+                    href={careFeedRoutes.list}
+                    className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] text-[#1A2E22] shadow-sm shadow-[#1A2E22]/[0.02] transition hover:border-[#D7E5DA] hover:bg-white"
+                    aria-label="Open messages"
+                    title="Messages"
+                  >
+                    <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
+                      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.5a2.5 2.5 0 0 1-1-2Z" strokeLinejoin="round" />
+                      <path d="M8 8h8M8 11h5" strokeLinecap="round" />
+                    </svg>
                   </Link>
                   <button
                     type="button"
-                    onClick={handleSignOut}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-[#F3EEE8] text-[#315C42] transition hover:border-[#3B6B4E]/60 hover:bg-[#EBF4EE]"
-                    aria-label="Sign out"
-                    title="Sign out"
+                    className="relative inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] text-[#1A2E22] shadow-sm shadow-[#1A2E22]/[0.02] transition hover:border-[#D7E5DA] hover:bg-white"
+                    aria-label="Notifications"
+                    title="Notifications"
                   >
-                    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M14 16l4-4-4-4" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M18 12H9" />
+                    <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
+                      <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
+                    <span className="absolute -right-1 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#16803B] px-1 text-[11px] font-bold leading-none text-white">3</span>
                   </button>
+                  
+                  <HeaderProfileDropdown onSignOut={handleSignOut} />
+                  
                 </div>
               </div>
             )}
@@ -343,18 +357,19 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
 
           <main
             className={clsx(
-              'flex-1 px-4 py-6 pb-6 sm:px-6 lg:px-6',
+              'flex-1 bg-white px-4 py-6 pb-6 sm:px-6 lg:px-6',
               authStatus === 'loading' && !isAuthenticated ? 'opacity-80' : '',
             )}
           >
-            <div className="mx-auto flex w-[95%] max-w-none flex-col gap-6 [&>*]:w-full [&>*]:max-w-none">
+            {/* <div className="mx-auto flex w-[95%] max-w-none flex-col gap-6 [&>*]:w-full [&>*]:max-w-none"> */}
+            <div className="flex w-[100%] max-w-none flex-col gap-6 [&>*]:w-full [&>*]:max-w-none">
               {isResolvingSession ? (
                 <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
                   Checking your secure session...
                 </section>
               ) : (
                 <>
-                  {!isDashboard ? (
+                  {!isDashboard && !usesLockedPageHeading ? (
                     <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
                       {pageTitle}
                     </h1>
