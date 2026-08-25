@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
   useGetTodayDoseCountQuery,
-  useGetTodayDosesQuery,
+  useGetDosesQuery,
   useRecordDoseMutation,
   useUndoDoseMutation,
 } from '@/store/api/medicationsApi';
@@ -57,9 +57,13 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
   const [recordDose, recordState] = useRecordDoseMutation();
   const [undoDose, undoState] = useUndoDoseMutation();
   const { data: countData } = useGetTodayDoseCountQuery({ medicationId });
-  const { data: dosesData } = useGetTodayDosesQuery({ medicationId });
+  const { data: dosesData } = useGetDosesQuery({ medicationId });
 
-  const doses = dosesData?.doses ?? [];
+  // `/doses` now returns every state, not just taken ones. This component still assumes
+  // every row it receives was logged — it counts them, and pairs them to slots by position.
+  // Filtering here keeps today's behaviour exactly while that rewrite is pending; drop the
+  // filter and use `scheduledAt` for real slot binding when it happens.
+  const doses = (dosesData?.doses ?? []).filter((dose) => dose.takenAt !== null);
   const dailyLimit = useMemo(() => getMaxDailyDoses(frequency), [frequency]);
   const slots = useMemo(() => getScheduledTimes(frequency), [frequency]);
 
@@ -78,6 +82,12 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
       await recordDose({
         medicationId,
         data: {
+          // `POST /doses` now requires the caller to say which dose they mean: a
+          // `medicationDoseId` for a scheduled slot, or `isAdhoc` for one with no slot.
+          // This component has no slot picker yet, so every dose it logs is unscheduled —
+          // which is exactly what it produced before, just now stated rather than implied.
+          // The rewrite that adds the picker should send `medicationDoseId` instead.
+          isAdhoc: true,
           takenAt: new Date(dateTimeValue).toISOString(),
         },
       }).unwrap();
@@ -104,7 +114,7 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
     <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Dose tracker</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Dose tracker xx</p>
           <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
             {medicationName}
           </h3>

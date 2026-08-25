@@ -17,6 +17,11 @@ export type Medication = {
   attachmentMimeType: string | null;
   attachmentSize: number | null;
   attachmentUrl: string | null;
+  /** ISO-8601 with offset. Null when the medication has no schedule. */
+  startAt: string | null;
+  endAt: string | null;
+  /** Active, but `endAt` has passed. Surface this — nothing auto-deactivates. */
+  scheduleEnded: boolean;
   isActive: boolean;
   needsReview: boolean;
   createdAt: string;
@@ -79,37 +84,92 @@ export type MedicationImportResponse = {
   firstNeedsReviewMedicationId: string | null;
 };
 
+/**
+ * A dose row. There is no `status` field — derive state the way the server does:
+ *
+ * - `takenAt !== null` → taken
+ * - `skipped` → skipped
+ * - `scheduledAt === null` → ad-hoc (an extra dose, an as-needed dose, or a legacy row);
+ *   never missed, never pending
+ * - otherwise `isMissed` → missed, else pending
+ *
+ * `isMissed` is computed server-side on every read. Do not recompute it from the clock.
+ */
 export type MedicationDose = {
   id: string;
+  medicationId: string;
+  medicationName: string | null;
+  profileId: string;
+  /**
+   * ISO-8601 **with the profile owner's offset** — `2026-08-24T21:00:00+05:00`. Null marks
+   * an ad-hoc dose. Format it with `new Date(scheduledAt)`; there is no server-side date
+   * string, deliberately.
+   */
+  scheduledAt: string | null;
   takenAt: string | null;
+  skipped: boolean;
+  skipReason: string | null;
+  isMissed: boolean;
   notes: string | null;
 };
 
-export type MedicationDoseHistoryRow = {
-  id: string;
-  medicationId: string;
-  profileId: string;
-  scheduledDate: string;
-  taken: boolean;
-  skipReason: string | null;
-  takenAt: string | null;
-};
-
-export type MedicationDoseHistoryResponse = {
-  doses: MedicationDoseHistoryRow[];
-};
 
 export type MedicationTodayDoseCountResponse = {
   count: number;
 };
 
-export type MedicationTodayDosesResponse = {
+export type MedicationDosesResponse = {
   doses: MedicationDose[];
+  /** Present on the paged reads. Fetch the next page with `offset += limit`. */
+  hasMore?: boolean;
 };
 
+export type MedicationDoseListQuery = {
+  profileId: string;
+  /** `YYYY-MM-DD`, required, at most 62 days apart. */
+  start: string;
+  end: string;
+  limit?: number;
+  offset?: number;
+};
+
+
+export type MedicationUpcomingDosesQuery = {
+  profileId?: string;
+  /** Cap on rows, not a page size — there is no offset on this endpoint. */
+  count?: number;
+  from?: string;
+  until?: string;
+  /** Defaults to true server-side. An overdue dose matters more than the next one. */
+  includeMissed?: boolean;
+};
+
+/**
+ * `POST /medications/:id/doses`.
+ *
+ * Send **exactly one** of `medicationDoseId` or `isAdhoc: true` — both, or neither, is a
+ * 400. The server does no timestamp matching and will not guess which slot you meant.
+ *
+ * `isAdhoc` covers medications with no slots at all (`As needed`) and extra doses beyond
+ * the day's schedule. It is a statement of intent, not a stored field.
+ */
 export type MedicationDoseInput = {
-  takenAt: string;
+  medicationDoseId?: string;
+  isAdhoc?: boolean;
+  /** Required unless skipping. */
+  takenAt?: string;
+  skipped?: boolean;
+  skipReason?: string;
   notes?: string;
+};
+
+export type MedicationCompleteDoseInput = {
+  takenAt?: string;
+  notes?: string;
+};
+
+export type MedicationSkipDoseInput = {
+  skipReason?: string;
 };
 
 export type MedicationInteractionWarning = {

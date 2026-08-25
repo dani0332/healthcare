@@ -3,8 +3,11 @@ import { axiosBaseQuery } from './axios-base-query';
 import type {
   Medication,
   MedicationCreateInput,
+  MedicationCompleteDoseInput,
+  MedicationDose,
   MedicationDoseInput,
-  MedicationDoseHistoryResponse,
+  MedicationSkipDoseInput,
+  MedicationDoseListQuery,
   MedicationDetailsResponse,
   MedicationImportInput,
   MedicationImportResponse,
@@ -12,7 +15,8 @@ import type {
   MedicationQuery,
   MedicationStatusInput,
   MedicationTodayDoseCountResponse,
-  MedicationTodayDosesResponse,
+  MedicationDosesResponse,
+  MedicationUpcomingDosesQuery,
   MedicationUpdateInput,
 } from '@/types/medications';
 
@@ -102,13 +106,24 @@ export const medicationsApi = createApi({
       }),
       providesTags: (_result, _error, arg) => [{ type: 'Medications', id: `DOSE-COUNT-${arg.medicationId}` }],
     }),
-    getTodayDoses: builder.query<MedicationTodayDosesResponse, { medicationId: string; date?: string }>({
-      query: ({ medicationId, date }) => ({
-        url: `/medications/${encodeURIComponent(medicationId)}/today-doses`,
+    getDoses: builder.query<
+      MedicationDosesResponse,
+      { medicationId: string; date?: string; startDate?: string; endDate?: string }
+    >({
+      query: ({ medicationId, ...params }) => ({
+        url: `/medications/${encodeURIComponent(medicationId)}/doses`,
         method: 'GET',
-        params: date ? { date } : undefined,
+        params: Object.keys(params).length ? params : undefined,
       }),
       providesTags: (_result, _error, arg) => [{ type: 'Medications', id: `DOSES-${arg.medicationId}` }],
+    }),
+    getUpcomingDoses: builder.query<MedicationDosesResponse, MedicationUpcomingDosesQuery | void>({
+      query: (params) => ({
+        url: '/medications/upcoming-doses',
+        method: 'GET',
+        params: params ?? undefined,
+      }),
+      providesTags: [{ type: 'Medications', id: 'UPCOMING-DOSES' }],
     }),
     searchMedicationNames: builder.query<{ suggestions: string[] }, string>({
       query: (q) => ({
@@ -126,9 +141,9 @@ export const medicationsApi = createApi({
       }),
       keepUnusedDataFor: 3600,
     }),
-    getDoseHistory: builder.query<MedicationDoseHistoryResponse, { profileId: string; startDate: string; endDate: string }>({
+    listProfileDoses: builder.query<MedicationDosesResponse, MedicationDoseListQuery>({
       query: (params) => ({
-        url: '/medications/dose-history',
+        url: '/medications/doses',
         method: 'GET',
         params,
       }),
@@ -160,7 +175,7 @@ export const medicationsApi = createApi({
         data: body,
       }),
     }),
-    recordDose: builder.mutation<{ doseId: string; takenAt: string | null }, { medicationId: string; data: MedicationDoseInput }>({
+    recordDose: builder.mutation<MedicationDose, { medicationId: string; data: MedicationDoseInput }>({
       query: ({ medicationId, data }) => ({
         url: `/medications/${encodeURIComponent(medicationId)}/doses`,
         method: 'POST',
@@ -173,7 +188,35 @@ export const medicationsApi = createApi({
         { type: 'Medications', id: 'LIST' },
       ],
     }),
-    undoDose: builder.mutation<{ message?: string }, { medicationId: string; doseId: string }>({
+    completeDose: builder.mutation<MedicationDose, { medicationId: string; doseId: string; data?: MedicationCompleteDoseInput }>({
+      query: ({ medicationId, doseId, data }) => ({
+        url: `/medications/${encodeURIComponent(medicationId)}/doses/${encodeURIComponent(doseId)}/complete`,
+        method: 'PATCH',
+        data: data ?? {},
+      }),
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'Medications', id: `DOSE-COUNT-${arg.medicationId}` },
+        { type: 'Medications', id: `DOSES-${arg.medicationId}` },
+        { type: 'Medications', id: 'UPCOMING-DOSES' },
+        { type: 'Medications', id: 'DOSE-HISTORY' },
+        { type: 'Medications', id: 'LIST' },
+      ],
+    }),
+    skipDose: builder.mutation<MedicationDose, { medicationId: string; doseId: string; data?: MedicationSkipDoseInput }>({
+      query: ({ medicationId, doseId, data }) => ({
+        url: `/medications/${encodeURIComponent(medicationId)}/doses/${encodeURIComponent(doseId)}/skip`,
+        method: 'PATCH',
+        data: data ?? {},
+      }),
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'Medications', id: `DOSE-COUNT-${arg.medicationId}` },
+        { type: 'Medications', id: `DOSES-${arg.medicationId}` },
+        { type: 'Medications', id: 'UPCOMING-DOSES' },
+        { type: 'Medications', id: 'DOSE-HISTORY' },
+        { type: 'Medications', id: 'LIST' },
+      ],
+    }),
+    undoDose: builder.mutation<MedicationDose | { message?: string }, { medicationId: string; doseId: string }>({
       query: ({ medicationId, doseId }) => ({
         url: `/medications/${encodeURIComponent(medicationId)}/doses/${encodeURIComponent(doseId)}`,
         method: 'DELETE',
@@ -192,14 +235,17 @@ export const {
   useCheckMedicationInteractionsMutation,
   useCreateMedicationMutation,
   useDeleteMedicationMutation,
-  useGetDoseHistoryQuery,
+  useListProfileDosesQuery,
   useLazyGetMedicationDetailsQuery,
   useGetMedicationQuery,
   useGetMedicationsQuery,
   useGetTodayDoseCountQuery,
-  useGetTodayDosesQuery,
+  useGetDosesQuery,
+  useGetUpcomingDosesQuery,
   useImportMedicationsMutation,
   useRecordDoseMutation,
+  useCompleteDoseMutation,
+  useSkipDoseMutation,
   useSearchMedicationNamesQuery,
   useUndoDoseMutation,
   useUploadMedicationAttachmentMutation,

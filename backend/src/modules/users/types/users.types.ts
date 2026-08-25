@@ -6,6 +6,7 @@ export interface UserProfileResponse {
   id: string;
   email: string;
   fullName: string | null;
+  timezone: string | null;
   emailVerified: boolean;
   mfaEnabled: boolean;
   isAdmin: boolean;
@@ -19,6 +20,7 @@ export interface UserProfileResponse {
 
 export interface UpdateMeDtoInput {
   fullName?: string;
+  timezone?: string;
 }
 
 export interface UpdatePreferencesDtoInput {

@@ -1,0 +1,3098 @@
+{
+  "info": {
+    "_postman_id": "c955b4e1-354e-4f5d-871b-2c523e550016",
+    "name": "Welluna API (v1)",
+    "description": "Generated from the NestJS controllers in backend/src/modules.\n\nSetup:\n1. Set the `baseUrl` variable (default http://localhost:4000).\n2. Run Auth > Login. Its test script stores `accessToken` automatically.\n3. Collection-level Bearer auth then applies to every request except the ones marked Public (they use No Auth).\n\nNotes:\n- Global prefix is `/api/v1` for everything EXCEPT `POST /subscriptions/webhook`, which main.ts explicitly excludes from the prefix.\n- The global ValidationPipe uses whitelist + forbidNonWhitelisted, so any field not on the DTO returns 400. Remove optional keys you don't need rather than inventing new ones.\n- Login may return a pending state instead of a token when email verification or MFA is on; follow with Verify Login / Verify Login MFA.\n- The waitlist module is not present in the working tree, so its endpoints are not included.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "7112455"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "debugToken",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": "user@example.com"
+    },
+    {
+      "key": "password",
+      "value": "ChangeMe123!"
+    },
+    {
+      "key": "profileId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "medicationId",
+      "value": ""
+    },
+    {
+      "key": "doseId",
+      "value": ""
+    },
+    {
+      "key": "appointmentId",
+      "value": ""
+    },
+    {
+      "key": "billId",
+      "value": ""
+    },
+    {
+      "key": "contactId",
+      "value": ""
+    },
+    {
+      "key": "todoId",
+      "value": ""
+    },
+    {
+      "key": "vitalId",
+      "value": ""
+    },
+    {
+      "key": "symptomId",
+      "value": ""
+    },
+    {
+      "key": "photoId",
+      "value": ""
+    },
+    {
+      "key": "documentId",
+      "value": ""
+    },
+    {
+      "key": "noteId",
+      "value": ""
+    },
+    {
+      "key": "wellWishId",
+      "value": ""
+    },
+    {
+      "key": "memberId",
+      "value": ""
+    },
+    {
+      "key": "preventiveCareId",
+      "value": ""
+    },
+    {
+      "key": "inviteToken",
+      "value": ""
+    },
+    {
+      "key": "emergencyToken",
+      "value": ""
+    },
+    {
+      "key": "publicSlug",
+      "value": ""
+    },
+    {
+      "key": "scheduleStartAt",
+      "value": ""
+    },
+    {
+      "key": "scheduleEndAt",
+      "value": ""
+    },
+    {
+      "key": "medicationDoseId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "backend/src/modules/auth/auth.controller.ts",
+      "item": [
+        {
+          "name": "Register (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"Test User\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login (Public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  if (pm.environment.name) { pm.environment.set(key, value); } else { pm.collectionVariables.set(key, value); }",
+                  "};",
+                  "",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { body = {}; }",
+                  "const scope = body.data && typeof body.data === 'object' ? body.data : body;",
+                  "const token = scope.accessToken || scope.access_token || scope.token || scope.jwt;",
+                  "if (token) {",
+                  "  setVar('accessToken', token);",
+                  "  console.log('accessToken stored');",
+                  "} else {",
+                  "  console.log('No token in response — login may be pending verification/MFA. Response keys: ' + Object.keys(scope).join(', '));",
+                  "}",
+                  "const refresh = scope.refreshToken || scope.refresh_token;",
+                  "if (refresh) { setVar('refreshToken', refresh); }",
+                  "if (scope.debugToken) {",
+                  "  setVar('debugToken', scope.debugToken);",
+                  "  console.log('debugToken stored');",
+                  "",
+                  "  pm.sendRequest({",
+                  "    url: pm.variables.replaceIn('{{baseUrl}}/api/v1/auth/verify-login'),",
+                  "    method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json' },",
+                  "    body: {",
+                  "      mode: 'raw',",
+                  "      raw: JSON.stringify({ code: scope.debugToken })",
+                  "    }",
+                  "  }, function (err, res) {",
+                  "    if (err) { console.log('verify-login auto-call failed: ' + err); return; }",
+                  "    let vBody = {};",
+                  "    try { vBody = res.json(); } catch (e) { vBody = {}; }",
+                  "    const vScope = vBody.data && typeof vBody.data === 'object' ? vBody.data : vBody;",
+                  "    const vTokens = vScope.tokens && typeof vScope.tokens === 'object' ? vScope.tokens : vScope;",
+                  "    const vAccess = vTokens.accessToken || vTokens.access_token || vTokens.token || vTokens.jwt;",
+                  "    const vRefresh = vTokens.refreshToken || vTokens.refresh_token;",
+                  "    if (vAccess) {",
+                  "      setVar('accessToken', vAccess);",
+                  "      console.log('accessToken stored (via auto verify-login)');",
+                  "    } else {",
+                  "      console.log('verify-login auto-call returned no token. Response keys: ' + Object.keys(vScope).join(', '));",
+                  "    }",
+                  "    if (vRefresh) {",
+                  "      setVar('refreshToken', vRefresh);",
+                  "      console.log('refreshToken stored (via auto verify-login)');",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "description": "portal must be 'user' or 'admin' (AUTH_LOGIN_PORTALS).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"portal\": \"user\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/logout"
+          }
+        },
+        {
+          "name": "Refresh Session (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/refresh",
+            "description": "refreshToken is optional in the body; the endpoint also falls back to the refresh cookie.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Forgot Password (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/forgot-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reset Password (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/reset-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"paste-reset-token\",\n  \"newPassword\": \"NewPassw0rd!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/change-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"NewPassw0rd!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify Email (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/verify-email",
+            "description": "Send either code or token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify Login (Public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {",
+                  "  if (pm.environment.name) { pm.environment.set(key, value); } else { pm.collectionVariables.set(key, value); }",
+                  "};",
+                  "",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { body = {}; }",
+                  "const scope = body.data && typeof body.data === 'object' ? body.data : body;",
+                  "const tokens = scope.tokens && typeof scope.tokens === 'object' ? scope.tokens : scope;",
+                  "const token = tokens.accessToken || tokens.access_token || tokens.token || tokens.jwt;",
+                  "if (token) {",
+                  "  setVar('accessToken', token);",
+                  "  console.log('accessToken stored');",
+                  "} else {",
+                  "  console.log('No token in response — verify-login may still be pending. Response keys: ' + Object.keys(scope).join(', '));",
+                  "}",
+                  "const refresh = tokens.refreshToken || tokens.refresh_token;",
+                  "if (refresh) {",
+                  "  setVar('refreshToken', refresh);",
+                  "  console.log('refreshToken stored');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/verify-login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{debugToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Resend Login Code (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/resend-login-code",
+            "description": "Takes no DTO; the pending login is resolved from the request/session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify Login MFA (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/verify-login-mfa",
+            "description": "Send totpCode or backupCode.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totpCode\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Current Session",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "MFA Setup",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/auth/mfa/setup"
+          }
+        },
+        {
+          "name": "MFA Verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/mfa/verify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "MFA Disable",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/mfa/disable",
+            "description": "password required; plus totpCode or backupCode.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{password}}\",\n  \"totpCode\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "backend/src/modules/users/users.controller.ts",
+      "item": [
+        {
+          "name": "Get Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/users/me"
+          }
+        },
+        {
+          "name": "Update Me",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/users/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Updated Name\",\n  \"timezone\": \"Asia/Karachi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "`timezone` is an IANA name (`Asia/Karachi`), not an offset. Changing it **regenerates every future medication dose** at the new wall-clock times; past, taken, and skipped doses are untouched.\n\nAn unrecognised zone is a 400. Medications whose slot times would not actually move are skipped, so a same-offset change costs nothing."
+          }
+        },
+        {
+          "name": "Get Preferences",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/users/me/preferences"
+          }
+        },
+        {
+          "name": "Update Preferences",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/users/me/preferences",
+            "description": "mode: self | caregiver. primaryConcern: medications | appointments | emergency | coordination | null.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"caregiver\",\n  \"primaryConcern\": \"medications\",\n  \"onboardingCompleted\": true,\n  \"onboardingChecklistDismissed\": false,\n  \"notificationSettings\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Guide Progress",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/users/me/guide-progress"
+          }
+        },
+        {
+          "name": "Update Guide Progress",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/users/me/guide-progress",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentStep\": \"step-2\",\n  \"completedSteps\": [\"step-1\"],\n  \"completedItems\": [\"item-1\"],\n  \"lastRoute\": \"/dashboard\",\n  \"activeProfileId\": \"{{profileId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Accept Terms",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/users/me/accept-terms",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"termsVersion\": \"2024-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Deletion Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/users/me/deletion"
+          }
+        },
+        {
+          "name": "Export My Data",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/users/me/export"
+          }
+        },
+        {
+          "name": "Request Account Deletion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/users/me/deletion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"No longer needed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cancel Account Deletion",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/users/me/deletion"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profiles",
+      "description": "backend/src/modules/profiles/profiles.controller.ts",
+      "item": [
+        {
+          "name": "List Profiles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/profiles"
+          }
+        },
+        {
+          "name": "Create Profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/profiles",
+            "description": "relationship: parent|spouse|sibling|child|friend|other|self. gender: male|female|non-binary|prefer_not_to_say. bloodType: A+|A-|B+|B-|AB+|AB-|O+|O-|unknown. careSituation: independent|family|professional|facility.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"isSelf\": false,\n  \"relationship\": \"parent\",\n  \"gender\": \"female\",\n  \"dateOfBirth\": \"1950-04-12\",\n  \"bloodType\": \"O+\",\n  \"medicalConditions\": [\"Hypertension\"],\n  \"allergies\": [\"Penicillin\"],\n  \"notes\": \"Prefers morning appointments\",\n  \"zipCode\": \"10001\",\n  \"careSituation\": \"family\",\n  \"emergencyContactName\": \"John Doe\",\n  \"emergencyContactPhone\": \"+15551234567\",\n  \"emergencyContactRelationship\": \"son\",\n  \"preferredHospitalName\": \"City General\",\n  \"preferredHospitalLocation\": \"Manhattan, NY\",\n  \"preferredLanguage\": \"en\",\n  \"additionalEmergencyContacts\": [\n    { \"name\": \"Mary Doe\", \"phone\": \"+15559876543\", \"relationship\": \"daughter\" }\n  ],\n  \"primaryCareDoctor\": \"Dr. Smith\",\n  \"primaryCareDoctorPhone\": \"+15550001111\",\n  \"insuranceProvider\": \"Acme Health\",\n  \"insurancePolicyNumber\": \"POL-123456\",\n  \"pinnedNotes\": \"Hard of hearing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/profiles/{{profileId}}"
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/profiles/{{profileId}}",
+            "description": "PartialType of CreateCareProfileDto — send only the fields you want to change.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Updated notes\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Profile",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/profiles/{{profileId}}"
+          }
+        },
+        {
+          "name": "Upload Profile Photo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/profiles/{{profileId}}/photo",
+            "description": "multipart/form-data, file field name is 'photo'. Select a file in the Body tab.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Profile Photo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/profiles/{{profileId}}/photo"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Onboarding",
+      "description": "backend/src/modules/onboarding/onboarding.controller.ts",
+      "item": [
+        {
+          "name": "Get Onboarding State",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/onboarding/state"
+          }
+        },
+        {
+          "name": "Update Onboarding State",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/onboarding/state",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"caregiver\",\n  \"primaryConcern\": \"medications\",\n  \"onboardingChecklistDismissed\": false,\n  \"currentStep\": \"profile\",\n  \"completedSteps\": [\"welcome\"],\n  \"lastRoute\": \"/onboarding/profile\",\n  \"activeProfileId\": \"{{profileId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Complete Onboarding",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/onboarding/complete",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"termsVersion\": \"2024-01-01\",\n  \"destination\": \"/dashboard\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Medications",
+      "description": "backend/src/modules/medications/medications.controller.ts",
+      "item": [
+        {
+          "name": "Get Frequencies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/frequencies",
+            "description": "The frequency catalog. Send `key` when writing a medication; the server stores the `label`.\n\n`times` are the slots within one interval, `intervalCount` is the gap between intervals (always 1 today), and `maxScheduleDays` caps how far past `startAt` that `endAt` may be set — it varies by frequency because it is a row-volume budget.\n\n`schedulable: false` (As needed, Other) generates no doses at all; those are recorded ad-hoc."
+          }
+        },
+        {
+          "name": "List Medications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications?profileId={{profileId}}&isActive=true"
+          }
+        },
+        {
+          "name": "Get Upcoming Doses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/upcoming-doses?profileId={{profileId}}&count=6",
+            "description": "The dashboard tile. Next N **unactioned** doses for the selected profile.\n\n`count` (1-100, default 10) is a **cap, not a page size** — there is no `offset` here, deliberately: you do not page a tile.\n\nThe lower bound is always applied:\n- `includeMissed=false` → from `now()`\n- `includeMissed=true` (default) → from `now - 48h`, or an explicit `from`\n\nThat matters: without a bound, `ORDER BY scheduledAt ASC LIMIT 6` returns the six **oldest** missed doses in the whole history, so the further behind you fall the less the tile says about what is next.\n\nAd-hoc doses never appear — no `scheduledAt`, and already taken. Inactive and deleted medications are excluded.\n\nEvery dose read returns the same object:\n```\n{\n  \"id\", \"medicationId\", \"medicationName\", \"profileId\",\n  \"scheduledAt\": \"2026-08-24T21:00:00+05:00\",   // null = ad-hoc\n  \"takenAt\", \"skipped\", \"skipReason\", \"isMissed\", \"notes\"\n}\n```\nTimestamps carry the **profile owner's** offset, not UTC and not yours. No `status`, no `scheduledDate`, no `taken` — derive state from the three fields."
+          }
+        },
+        {
+          "name": "Get Upcoming Doses (forward only)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/upcoming-doses?profileId={{profileId}}&includeMissed=false&count=6",
+            "description": "Same query, missed doses excluded — compare the first row against the default call to see what the 48h lookback pulls in.\n\nNote `includeMissed=false` genuinely works now: it was parsed with `Boolean(\"false\")`, which is `true`, so the flag was silently ignored."
+          }
+        },
+        {
+          "name": "Create Medication (with schedule)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications",
+            "description": "Send `frequency` as a **key** from GET /medications/frequencies — the server stores the canonical label, so the response reads back \"Twice daily\".\n\n`startAt` / `endAt` are timestamps **with an offset**, not dates. A bare date is rejected. Both or neither: sending one is a 400.\n\nOn success the medication's doses are generated immediately; check them with Get Doses.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"name\": \"Lisinopril\",\n  \"dosage\": \"10 mg\",\n  \"frequency\": \"twice_daily\",\n  \"startAt\": \"{{scheduleStartAt}}\",\n  \"endAt\": \"{{scheduleEndAt}}\",\n  \"prescribingDoctor\": \"Dr. Smith\",\n  \"pharmacy\": \"Corner Pharmacy\",\n  \"refillDate\": \"2026-09-01\",\n  \"refillsRemaining\": 3,\n  \"prescriptionNumber\": \"RX-99881\",\n  \"uses\": \"Blood pressure\",\n  \"sideEffects\": \"Dizziness\",\n  \"notes\": \"Take with water\",\n  \"isActive\": true,\n  \"needsReview\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"medicationId\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Medication (as needed, no schedule)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications",
+            "description": "An `as_needed` medication has no slots. Sending `startAt` / `endAt` alongside it is a 400 — there is nothing to schedule. Its doses are recorded ad-hoc instead.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"name\": \"Ibuprofen\",\n  \"dosage\": \"200 mg\",\n  \"frequency\": \"as_needed\",\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create Medication (rejected: end date beyond cap)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications",
+            "description": "Expected **400**. `four_times_daily` caps at 30 days; this asks for far more. The cap is a row-volume budget — 4 doses a day for 30 days is already 120 rows.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"name\": \"Cap Test\",\n  \"frequency\": \"four_times_daily\",\n  \"startAt\": \"{{scheduleStartAt}}\",\n  \"endAt\": \"2027-12-31T23:59:00+00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create Medication (rejected: bare date, no offset)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications",
+            "description": "Expected **400**. `startAt` carries no timezone offset. The server will not assume UTC — that assumption is exactly what the old `scheduled_date` column got wrong.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"name\": \"Offset Test\",\n  \"frequency\": \"once_daily\",\n  \"startAt\": \"2099-01-01T00:00:00\",\n  \"endAt\": \"2099-01-20T00:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Import Medications",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications/import",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"csvSizeBytes\": 1024,\n  \"medications\": [\n    {\n      \"name\": \"Metformin\",\n      \"dosage\": \"500mg\",\n      \"frequency\": \"Twice daily\",\n      \"prescribingDoctor\": \"Dr. Smith\",\n      \"pharmacy\": \"Corner Pharmacy\",\n      \"refillDate\": \"2026-09-15\",\n      \"refillsRemaining\": 2,\n      \"prescriptionNumber\": \"RX-11223\",\n      \"uses\": \"Diabetes\",\n      \"sideEffects\": \"Nausea\",\n      \"notes\": \"With meals\",\n      \"needsReview\": false,\n      \"isActive\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List Profile Doses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/doses?profileId={{profileId}}&start=2026-08-01&end=2026-09-30&limit=50&offset=0",
+            "description": "Renamed from `dose-history`. One profile, **every medication**, all states, newest first.\n\n`profileId`, `start`, and `end` are **required** — this spans a whole regimen, and unbounded it is a full scan. Range capped at **62 days**.\n\n\"Show more\" = `offset += limit`. `hasMore` in the response says whether another page exists; there is no total count.\n\n**Inactive medications are excluded here** to keep the list to current medications — but they are included by `/:id/doses`, since that history belongs to the medication you navigated to. Consequence: adherence from this endpoint omits discontinued medications.\n\nEvery dose read returns the same object:\n```\n{\n  \"id\", \"medicationId\", \"medicationName\", \"profileId\",\n  \"scheduledAt\": \"2026-08-24T21:00:00+05:00\",   // null = ad-hoc\n  \"takenAt\", \"skipped\", \"skipReason\", \"isMissed\", \"notes\"\n}\n```\nTimestamps carry the **profile owner's** offset, not UTC and not yours. No `status`, no `scheduledDate`, no `taken` — derive state from the three fields."
+          }
+        },
+        {
+          "name": "List Profile Doses (rejected: range over 62 days)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/doses?profileId={{profileId}}&start=2026-01-01&end=2026-12-31",
+            "description": "Expected **400**. A profile-wide range is capped at 62 days; one medication gets 366."
+          }
+        },
+        {
+          "name": "Check Interactions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications/interactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medications\": [\n    { \"name\": \"Lisinopril\" },\n    { \"id\": \"{{medicationId}}\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Search Medication Names",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications/search",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"q\": \"lisin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Medication Details",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications/details",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Lisinopril\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Medication",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}",
+            "description": "The medication payload now carries `startAt`, `endAt`, and **`scheduleEnded`**.\n\n`scheduleEnded` is true when the medication is still `isActive` but its `endAt` has passed. Nothing auto-deactivates — surface it and let the caregiver extend or stop it. To test: PATCH `endAt` to a past date and re-read."
+          }
+        },
+        {
+          "name": "Get Today Dose Count",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/today-dose-count?date=2026-08-17",
+            "description": "**Deprecated.** It fed a client-side daily dose cap that no longer exists now that doses are pre-scheduled — the schedule itself answers \"how many today\".\n\nKept on **UTC** day boundaries deliberately, unlike `/doses`: giving a route that is being removed timezone-correct boundaries is work spent on something scheduled for deletion. Removed in chunk 5."
+          }
+        },
+        {
+          "name": "Get Doses (today)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/doses",
+            "description": "Renamed from `today-doses` — the old path is gone.\n\nReturns **every state**: pending, missed, taken, skipped, and ad-hoc. With no params it defaults to today **in the profile owner's timezone**.\n\nPaged like the profile-wide list: `limit` (max 50) + `offset`, with `hasMore`. Range capped at 366 days — higher than the profile-wide 62, because one medication is bounded where a whole regimen is not.\n\n**Includes inactive medications**, unlike `/medications/doses`.\n\nEvery dose read returns the same object:\n```\n{\n  \"id\", \"medicationId\", \"medicationName\", \"profileId\",\n  \"scheduledAt\": \"2026-08-24T21:00:00+05:00\",   // null = ad-hoc\n  \"takenAt\", \"skipped\", \"skipReason\", \"isMissed\", \"notes\"\n}\n```\nTimestamps carry the **profile owner's** offset, not UTC and not yours. No `status`, no `scheduledDate`, no `taken` — derive state from the three fields."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const doses = pm.response.json().doses || [];",
+                  "if (doses.length) {",
+                  "  pm.collectionVariables.set(\"doseId\", doses[0].id);",
+                  "  const pending = doses.find((d) => d.scheduledAt && !d.takenAt && !d.skipped);",
+                  "  if (pending) pm.collectionVariables.set(\"medicationDoseId\", pending.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Doses (single day)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/doses?date=2026-08-22",
+            "description": "`date` is a **bare local date** — deliberately unlike the medication's `startAt` / `endAt`, which are offset-bearing instants. This filters a read against a calendar day; those define a schedule.\n\nResolved in the profile owner's timezone, so a 21:00 slot comes back under its own local date rather than tomorrow's."
+          }
+        },
+        {
+          "name": "Get Doses (range)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/doses?startDate=2026-08-22&endDate=2026-08-29&limit=50&offset=0",
+            "description": "Both `startDate` and `endDate` are required together — one alone is a 400. Capped at 366 days.\n\nSending `date` alongside them is also a 400: pick a day or a range, not both."
+          }
+        },
+        {
+          "name": "Get Doses (rejected: half-open range)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/doses?startDate=2026-08-22",
+            "description": "Expected **400**. A range needs both ends."
+          }
+        },
+        {
+          "name": "Record Dose (scheduled slot)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/doses",
+            "description": "Actions a **known slot**. `medicationDoseId` comes from Get Doses — that request captures a pending one into `{{medicationDoseId}}` for you.\n\nSend **exactly one** of `medicationDoseId` or `isAdhoc: true`. Both → 400. Neither → 400. There is no timestamp matching and no nearest-slot guessing: if you do not say which dose you mean, the server will not choose for you.\n\n**409, not 404, when the slot was already actioned.** The row exists; only its state moved. Two caregivers on one profile can hit the same slot at once, so every write claims its row with a conditional UPDATE rather than reading then writing. Refresh and show the current state — do not treat it as a missing record.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medicationDoseId\": \"{{medicationDoseId}}\",\n  \"takenAt\": \"2026-08-25T09:04:00+05:00\",\n  \"notes\": \"Taken with breakfast\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Record Dose (skip a slot)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/doses",
+            "description": "Skipping is a first-class outcome, not a missing dose — declining on doctor's orders must not read the same as forgetting.\n\n`takenAt` must be **absent**: a skipped dose was never taken. Sending both is rejected by the DTO *and* by a CHECK constraint on the table.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medicationDoseId\": \"{{medicationDoseId}}\",\n  \"skipped\": true,\n  \"skipReason\": \"Doctor said to hold today\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Record Dose (ad-hoc, no slot)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/doses",
+            "description": "For `As needed` medications, which generate no slots at all, and for an extra dose beyond the day's schedule.\n\nInserts a row with `scheduledAt: null` — that null **is** the ad-hoc marker; there is no `is_adhoc` column. An ad-hoc dose can never be pending or missed: it comes into existence already taken, so `skipped: true` alongside `isAdhoc` is a 400.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isAdhoc\": true,\n  \"takenAt\": \"2026-08-25T14:30:00+05:00\",\n  \"notes\": \"Extra dose for a headache\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"doseId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record Dose (rejected: neither id nor isAdhoc)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/doses",
+            "description": "Expected **400**. The caller has not said which dose they mean.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"takenAt\": \"2026-08-25T09:04:00+05:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Complete Dose (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/doses/{{medicationDoseId}}/complete",
+            "description": "The same thing as `POST` with a `medicationDoseId`, addressed by path instead of body. No ad-hoc branch here — the dose is named in the URL.\n\n`takenAt` is optional and defaults to now; send it when recording something taken earlier.\n\n**409, not 404, when the slot was already actioned.** The row exists; only its state moved. Two caregivers on one profile can hit the same slot at once, so every write claims its row with a conditional UPDATE rather than reading then writing. Refresh and show the current state — do not treat it as a missing record.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"takenAt\": \"2026-08-25T09:04:00+05:00\",\n  \"notes\": \"Taken with breakfast\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Skip Dose (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/doses/{{medicationDoseId}}/skip",
+            "description": "`takenAt` stays null. `skipReason` is free text — a served catalog was considered and deferred.\n\n**409, not 404, when the slot was already actioned.** The row exists; only its state moved. Two caregivers on one profile can hit the same slot at once, so every write claims its row with a conditional UPDATE rather than reading then writing. Refresh and show the current state — do not treat it as a missing record.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skipReason\": \"Doctor said to hold today\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Undo Dose",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/doses/{{doseId}}",
+            "description": "Branches on whether the dose had a slot:\n\n- **ad-hoc** (`scheduledAt: null`) → the row is **deleted**. It only existed because someone logged it.\n- **scheduled** → **reverted to pending**, never deleted. Deleting would silently remove a dose the caregiver still owes.\n\nThe guard inverts here: taking and skipping claim a row that is *not yet* actioned, undo claims one that *is*. Undoing an already-pending dose returns **409** rather than quietly succeeding.\n\n**Changing your mind is two calls.** There is no edit endpoint — skipped-by-mistake is undo, then record. Same for correcting a `takenAt`."
+          }
+        },
+        {
+          "name": "Update Medication (extend schedule)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}",
+            "description": "Pushing `endAt` out **appends** slots — existing future doses keep their ids, so a dose id the client is holding stays valid.\n\nChanging `frequency` or `startAt` instead **rebuilds** the future schedule and issues new ids. Taken, skipped, and past doses survive either way.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endAt\": \"{{scheduleEndAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Medication Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upload Medication Attachment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}/attachment",
+            "description": "multipart/form-data, file field name is 'file'.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Medication",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/medications/{{medicationId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Appointments",
+      "description": "backend/src/modules/appointments/appointments.controller.ts",
+      "item": [
+        {
+          "name": "List Appointments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/appointments?profileId={{profileId}}&from=2026-08-01&to=2026-09-30"
+          }
+        },
+        {
+          "name": "Upcoming Appointments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/appointments/upcoming?profileId={{profileId}}&from=2026-08-01&to=2026-09-30&limit=10"
+          }
+        },
+        {
+          "name": "Create Appointment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/appointments",
+            "description": "status: upcoming | pending | completed | cancelled.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"title\": \"Cardiology follow-up\",\n  \"status\": \"upcoming\",\n  \"doctorName\": \"Dr. Smith\",\n  \"specialty\": \"Cardiology\",\n  \"location\": \"City General, Suite 300\",\n  \"appointmentDate\": \"2026-09-10\",\n  \"appointmentTime\": \"14:30\",\n  \"notes\": \"Bring previous ECG\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Search Specialties",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/appointments/specialties/search",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"q\": \"cardio\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Appointment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/appointments/{{appointmentId}}"
+          }
+        },
+        {
+          "name": "Update Appointment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/appointments/{{appointmentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upload Appointment Attachment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/appointments/{{appointmentId}}/attachment",
+            "description": "multipart/form-data, file field name is 'file'.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Appointment",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/appointments/{{appointmentId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vitals",
+      "description": "backend/src/modules/vitals/vitals.controller.ts",
+      "item": [
+        {
+          "name": "List Vitals",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/vitals?profileId={{profileId}}&type=blood_pressure&from=2026-08-01&to=2026-08-31&page=1&limit=20"
+          }
+        },
+        {
+          "name": "Create Vital",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/vitals",
+            "description": "vitalType: blood_pressure | blood_sugar | weight | oxygen | temperature | heart_rate | other. bloodSugarUnit: mg/dL | mmol/L. bloodSugarContext: fasting | post_meal | random. Send only the value fields relevant to the vitalType.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"vitalType\": \"blood_pressure\",\n  \"measuredAt\": \"2026-08-17T09:00:00.000Z\",\n  \"systolic\": 128,\n  \"diastolic\": 82,\n  \"heartRate\": 72,\n  \"notes\": \"Morning reading\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Vital Trends",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/vitals/trends?profileId={{profileId}}&type=blood_pressure&from=2026-07-01&to=2026-08-31"
+          }
+        },
+        {
+          "name": "Get Vital",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/vitals/{{vitalId}}"
+          }
+        },
+        {
+          "name": "Update Vital",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/vitals/{{vitalId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"systolic\": 124,\n  \"diastolic\": 79\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Vital",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/vitals/{{vitalId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Symptoms",
+      "description": "backend/src/modules/symptoms/symptoms.controller.ts",
+      "item": [
+        {
+          "name": "List Symptoms",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/symptoms?profileId={{profileId}}&from=2026-08-01&to=2026-08-31"
+          }
+        },
+        {
+          "name": "Create Symptom",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/symptoms",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"symptom\": \"Headache\",\n  \"severity\": 4,\n  \"duration\": \"2 hours\",\n  \"notes\": \"Behind the eyes\",\n  \"occurredAt\": \"2026-08-17T07:15:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Symptom",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/symptoms/{{symptomId}}"
+          }
+        },
+        {
+          "name": "Update Symptom",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/symptoms/{{symptomId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"severity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Symptom Photo URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/symptoms/{{symptomId}}/photo-url"
+          }
+        },
+        {
+          "name": "Upload Symptom Photo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/symptoms/{{symptomId}}/photos",
+            "description": "multipart/form-data, file field name is 'file'.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Symptom Photo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/symptoms/{{symptomId}}/photos/{{photoId}}"
+          }
+        },
+        {
+          "name": "Delete Symptom",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/symptoms/{{symptomId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check-ins",
+      "description": "backend/src/modules/checkins/checkins.controller.ts",
+      "item": [
+        {
+          "name": "List Check-ins",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/checkins?profileId={{profileId}}&from=2026-08-01&to=2026-08-31"
+          }
+        },
+        {
+          "name": "Upsert Check-in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/checkins",
+            "description": "appetite/sleepQuality: poor|fair|good|excellent. mood: sad|anxious|neutral|calm|content|happy.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"checkinDate\": \"2026-08-17\",\n  \"feelingScore\": 7,\n  \"medicationsTaken\": true,\n  \"appetite\": \"good\",\n  \"sleepQuality\": \"fair\",\n  \"mood\": \"content\",\n  \"notes\": \"Slept poorly but feeling ok\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Todos",
+      "description": "backend/src/modules/todos/todos.controller.ts",
+      "item": [
+        {
+          "name": "List Todos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/todos?profileId={{profileId}}&status=pending&priority=high&overdueOnly=false"
+          }
+        },
+        {
+          "name": "Get Overdue Count",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/todos/overdue-count?profileId={{profileId}}"
+          }
+        },
+        {
+          "name": "Create Todo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/todos",
+            "description": "priority: low|medium|high|urgent. status: pending|in_progress|completed|cancelled|done.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"title\": \"Refill prescription\",\n  \"description\": \"Call the pharmacy\",\n  \"priority\": \"high\",\n  \"status\": \"pending\",\n  \"assignedToEmail\": \"caregiver@example.com\",\n  \"assignedToName\": \"John Doe\",\n  \"dueDate\": \"2026-08-25\",\n  \"notifyOnComplete\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Todo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/todos/{{todoId}}"
+          }
+        },
+        {
+          "name": "Update Todo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/todos/{{todoId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Todo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/todos/{{todoId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bills",
+      "description": "backend/src/modules/bills/bills.controller.ts",
+      "item": [
+        {
+          "name": "List Bills",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/bills?profileId={{profileId}}"
+          }
+        },
+        {
+          "name": "Create Bill",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bills",
+            "description": "category: insurance|prescription|utility|medical|subscription|other. recurrence: weekly|monthly|quarterly|annually.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"name\": \"Hospital invoice\",\n  \"category\": \"medical\",\n  \"amount\": \"249.99\",\n  \"dueDate\": \"2026-09-01\",\n  \"isRecurring\": false,\n  \"notes\": \"Awaiting insurance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Bill",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/bills/{{billId}}"
+          }
+        },
+        {
+          "name": "Update Bill",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bills/{{billId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"199.99\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Bill Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/bills/{{billId}}/status",
+            "description": "status: due | paid | overdue.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"paid\",\n  \"paidDate\": \"2026-08-17\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upload Bill Receipt",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/bills/{{billId}}/receipt",
+            "description": "multipart/form-data, file field name is 'file'.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Bill",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/bills/{{billId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contacts",
+      "description": "backend/src/modules/contacts/contacts.controller.ts",
+      "item": [
+        {
+          "name": "List Contacts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/contacts?profileId={{profileId}}&category=medical"
+          }
+        },
+        {
+          "name": "Create Contact",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/contacts",
+            "description": "category: medical | care_circle | legal | general.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"category\": \"medical\",\n  \"firstName\": \"Alice\",\n  \"lastName\": \"Smith\",\n  \"organization\": \"City General\",\n  \"title\": \"Cardiologist\",\n  \"email\": \"alice.smith@example.com\",\n  \"phone\": \"+15551234567\",\n  \"phoneAlt\": \"+15557654321\",\n  \"address\": \"1 Main St\",\n  \"city\": \"New York\",\n  \"state\": \"NY\",\n  \"zip\": \"10001\",\n  \"notes\": \"Referral needed\",\n  \"isFavorite\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Contact",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/contacts/{{contactId}}"
+          }
+        },
+        {
+          "name": "Update Contact",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/contacts/{{contactId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+15550000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set Contact Favorite",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/contacts/{{contactId}}/favorite",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isFavorite\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Contact",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/contacts/{{contactId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Documents",
+      "description": "backend/src/modules/documents/documents.controller.ts",
+      "item": [
+        {
+          "name": "List Documents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/documents?profileId={{profileId}}"
+          }
+        },
+        {
+          "name": "Upload Document",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/documents/upload",
+            "description": "multipart/form-data. File field is 'file'; the rest are UploadDocumentDto text fields. category: general|insurance|prescription|legal|advanced-directive|dnr|healthcare-poa|polst-molst|medical-record|glasses-rx|other.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "profileId",
+                  "value": "{{profileId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "name",
+                  "value": "Insurance card",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "insurance",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Front and back scan",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Document Download URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/download-url"
+          }
+        },
+        {
+          "name": "Download Document",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/download?disposition=attachment"
+          }
+        },
+        {
+          "name": "Delete Document",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Care Feed",
+      "description": "backend/src/modules/care-feed/care-feed.controller.ts",
+      "item": [
+        {
+          "name": "Get Care Feed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/care-feed?profileId={{profileId}}"
+          }
+        },
+        {
+          "name": "Create Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/care-feed",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"content\": \"Mom had a good day today.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Note",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/care-feed/{{noteId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Updated note text.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Note",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/care-feed/{{noteId}}"
+          }
+        },
+        {
+          "name": "Toggle Note Pin",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/care-feed/{{noteId}}/pin"
+          }
+        },
+        {
+          "name": "Update Care Feed Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/care-feed/settings/{{profileId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wellWishesEnabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List Well Wishes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/care-feed/well-wishes?profileId={{profileId}}&status=pending"
+          }
+        },
+        {
+          "name": "Moderate Well Wish",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/care-feed/well-wishes/{{wellWishId}}",
+            "description": "action: approved | rejected.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Public Page (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/care-feed/public/page/{{publicSlug}}"
+          }
+        },
+        {
+          "name": "Submit Well Wish (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/care-feed/public/well-wishes",
+            "description": "'website' is a honeypot field — leave it empty. captchaToken is required when captcha is enabled.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"senderName\": \"Neighbour Bob\",\n  \"senderEmail\": \"bob@example.com\",\n  \"message\": \"Thinking of you!\",\n  \"website\": \"\",\n  \"captchaToken\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Circle",
+      "description": "backend/src/modules/circle/circle.controller.ts and circle-public.controller.ts",
+      "item": [
+        {
+          "name": "List Circle Members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/circle/{{profileId}}/members"
+          }
+        },
+        {
+          "name": "Invite Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/circle/invite",
+            "description": "role: admin | editor | caregiver | viewer. profileIds is optional for inviting to several profiles at once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"email\": \"caregiver@example.com\",\n  \"fullName\": \"Care Giver\",\n  \"role\": \"caregiver\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Member",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/circle/members/{{memberId}}",
+            "description": "status: pending | active | inactive.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"editor\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Resend Invite",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/circle/members/{{memberId}}/resend-invite"
+          }
+        },
+        {
+          "name": "Delete Member",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/circle/members/{{memberId}}"
+          }
+        },
+        {
+          "name": "Accept Invite",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/circle/accept-invite",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{inviteToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Preview Invite (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/circle/invites/{{inviteToken}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "QR / Emergency",
+      "description": "backend/src/modules/qr/qr.controller.ts",
+      "item": [
+        {
+          "name": "Get QR Visibility",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/qr/{{profileId}}/visibility"
+          }
+        },
+        {
+          "name": "Update QR Visibility",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/qr/{{profileId}}/visibility",
+            "description": "All fields optional booleans. Full list: showAge, showDateOfBirth, showBloodType, showMedicalConditions, showAllergies, showMedications, showMedicalDirectives, showPrescribingDoctors, showPharmacy, showEmergencyContactName, showEmergencyContactPhone, showPrimaryCareDoctor, showInsurance, showPinnedNotes, showPreferredHospital, showPreferredLanguage, showAdditionalEmergencyContacts.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"showAge\": true,\n  \"showBloodType\": true,\n  \"showAllergies\": true,\n  \"showMedications\": true,\n  \"showEmergencyContactName\": true,\n  \"showEmergencyContactPhone\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update QR Settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/qr/{{profileId}}/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preferredHospitalName\": \"City General\",\n  \"preferredHospitalLocation\": \"Manhattan, NY\",\n  \"language\": \"en\",\n  \"emergencyContacts\": [\n    { \"name\": \"John Doe\", \"phone\": \"+15551234567\", \"relationship\": \"son\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Regenerate QR Token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/qr/{{profileId}}/regenerate-token"
+          }
+        },
+        {
+          "name": "Get QR Card",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/qr/{{profileId}}/card"
+          }
+        },
+        {
+          "name": "Get Emergency Card (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/qr/emergency/{{emergencyToken}}"
+          }
+        },
+        {
+          "name": "Emergency Redirect (Public, no prefix)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/emergency/{{emergencyToken}}",
+            "description": "Raw Express route registered in main.ts. Returns a 307 redirect to the frontend /emergency/:token page — turn off automatic redirect following in Postman to inspect the Location header."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Preventive Care",
+      "description": "backend/src/modules/preventive-care/preventive-care.controller.ts",
+      "item": [
+        {
+          "name": "List For Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/preventive-care/{{profileId}}"
+          }
+        },
+        {
+          "name": "List Alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/preventive-care/{{profileId}}/alerts?windowDays=60"
+          }
+        },
+        {
+          "name": "Create Preventive Care",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/preventive-care",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"careType\": \"Mammogram\",\n  \"recommendedIntervalMonths\": 12,\n  \"lastCompletedDate\": \"2025-09-01\",\n  \"providerName\": \"City Imaging\",\n  \"providerPhone\": \"+15551112222\",\n  \"providerAddress\": \"2 Main St\",\n  \"notes\": \"Annual screening\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Preventive Care",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/preventive-care/{{preventiveCareId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recommendedIntervalMonths\": 24\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mark Complete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/preventive-care/{{preventiveCareId}}/complete",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"completedDate\": \"2026-08-17\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Snooze",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/preventive-care/{{preventiveCareId}}/snooze",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"snoozedUntil\": \"2026-10-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Preventive Care",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/preventive-care/{{preventiveCareId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health Catalog",
+      "description": "backend/src/modules/health-catalog/health-catalog.controller.ts",
+      "item": [
+        {
+          "name": "Search Medical Conditions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/health-catalog/medical-conditions/search",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"q\": \"diab\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create Medical Condition",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/health-catalog/medical-conditions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Type 2 Diabetes\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Search Allergies",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/health-catalog/allergies/search",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"q\": \"peni\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create Allergy",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/health-catalog/allergies",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Penicillin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Caregiver Guide",
+      "description": "backend/src/modules/caregiver-guide/caregiver-guide.controller.ts",
+      "item": [
+        {
+          "name": "Get Guide Content",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/caregiver-guide/content"
+          }
+        },
+        {
+          "name": "Get Guide Progress",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/caregiver-guide/progress"
+          }
+        },
+        {
+          "name": "Update Guide Progress",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/caregiver-guide/progress",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"completedItems\": [\"intro\", \"medications-101\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI",
+      "description": "backend/src/modules/ai/ai.controller.ts",
+      "item": [
+        {
+          "name": "Chat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/ai/chat",
+            "description": "history[].role must be 'user' or 'assistant'.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileId\": \"{{profileId}}\",\n  \"message\": \"What should I ask at the next cardiology visit?\",\n  \"history\": [\n    { \"role\": \"user\", \"content\": \"Hello\" },\n    { \"role\": \"assistant\", \"content\": \"Hi, how can I help?\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search",
+      "description": "backend/src/modules/search/search.controller.ts",
+      "item": [
+        {
+          "name": "Global Search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/search?q=lisinopril"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "description": "backend/src/modules/subscriptions/subscriptions.controller.ts",
+      "item": [
+        {
+          "name": "List Plans (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/subscriptions/plans"
+          }
+        },
+        {
+          "name": "Get My Subscription",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/subscriptions/me"
+          }
+        },
+        {
+          "name": "Update My Subscription",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/subscriptions/me",
+            "description": "plan: essential|solo|duo|family. billingPeriod: monthly|annual.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan\": \"duo\",\n  \"billingPeriod\": \"annual\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create Checkout Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/subscriptions/checkout-session",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan\": \"duo\",\n  \"billingPeriod\": \"annual\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cancel My Subscription",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/subscriptions/me/cancel"
+          }
+        },
+        {
+          "name": "Stripe Webhook (Public, no prefix)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "stripe-signature",
+                "value": "t=0,v1=replace-with-real-signature"
+              }
+            ],
+            "url": "{{baseUrl}}/subscriptions/webhook",
+            "description": "main.ts excludes this route from the /api/v1 global prefix, so there is no prefix here. Signature verification will reject hand-made requests — use the Stripe CLI for real testing.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_test\",\n  \"type\": \"checkout.session.completed\",\n  \"data\": { \"object\": {} }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "description": "backend/src/modules/admin/admin.controller.ts — requires an admin account (log in with portal: admin).",
+      "item": [
+        {
+          "name": "Get Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/stats"
+          }
+        },
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/users?search=&filter=&page=1&pageSize=20"
+          }
+        },
+        {
+          "name": "Get Audit Log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/audit?page=1&limit=50&filterEmail=&action=&resourceType=&userId=&profileId="
+          }
+        },
+        {
+          "name": "Get User Audit Log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/users/{{userId}}/audit"
+          }
+        },
+        {
+          "name": "Send Password Reset",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/users/{{userId}}/password-reset"
+          }
+        },
+        {
+          "name": "Force Sign Out",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/users/{{userId}}/force-sign-out"
+          }
+        },
+        {
+          "name": "Set User Plan",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/users/{{userId}}/plan",
+            "description": "plan: essential | solo | duo | family.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan\": \"family\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cancel User Deletion",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/users/{{userId}}/cancel-deletion"
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/users/{{userId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit Log",
+      "description": "backend/src/modules/audit/audit.controller.ts",
+      "item": [
+        {
+          "name": "List My Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/audit-log?limit=50&action=&resourceType="
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check (Public, no prefix)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Raw Express route registered in main.ts, bypasses the global prefix and rate limiting."
+          }
+        },
+        {
+          "name": "Health Controller (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/health",
+            "description": "backend/src/modules/health/health.controller.ts"
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Schedule windows are validated against the caller's local today, so a hardcoded",
+          "// date would start failing tomorrow. These variables are rebuilt on every request.",
+          "const pad = (n) => String(n).padStart(2, \"0\");",
+          "const offsetOf = (d) => {",
+          "  const mins = -d.getTimezoneOffset();",
+          "  const sign = mins < 0 ? \"-\" : \"+\";",
+          "  return sign + pad(Math.floor(Math.abs(mins) / 60)) + \":\" + pad(Math.abs(mins) % 60);",
+          "};",
+          "const localDate = (d) => d.getFullYear() + \"-\" + pad(d.getMonth() + 1) + \"-\" + pad(d.getDate());",
+          "",
+          "const now = new Date();",
+          "const end = new Date(now.getTime() + 20 * 86400000);",
+          "",
+          "// Start of today: generates this morning's slots too, which show as missed.",
+          "pm.collectionVariables.set(\"scheduleStartAt\", localDate(now) + \"T00:00:00\" + offsetOf(now));",
+          "// Swap for this if you only want slots from now onward:",
+          "// pm.collectionVariables.set(\"scheduleStartAt\", now.toISOString());",
+          "pm.collectionVariables.set(\"scheduleEndAt\", localDate(end) + \"T23:59:00\" + offsetOf(end));"
+        ]
+      }
+    }
+  ]
+}

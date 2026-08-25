@@ -58,6 +58,22 @@ export class MedicationEntity {
   @Column({ name: 'attachment_size', type: 'bigint', nullable: true })
   attachmentSize!: string | null;
 
+  /**
+   * The first instant a dose may be scheduled for. Null means this medication has no
+   * schedule and generates nothing. A timestamp rather than a date so the client can
+   * state whether a medication added this evening backfills the morning's slots.
+   */
+  @Column({ name: 'start_at', type: 'timestamptz', nullable: true })
+  startAt!: Date | null;
+
+  /**
+   * The last instant a dose may be scheduled for. Null means no schedule. Not the same
+   * as `isActive` — a medication can be active with an expired schedule, which is the
+   * *schedule ended* state the dashboard surfaces.
+   */
+  @Column({ name: 'end_at', type: 'timestamptz', nullable: true })
+  endAt!: Date | null;
+
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive!: boolean;
 

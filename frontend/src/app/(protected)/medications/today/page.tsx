@@ -12,7 +12,7 @@ import {
   weekDatesContaining,
 } from '@/lib/medication-adherence';
 import { medicationRoutes, profileRoutes } from '@/lib/routes';
-import { useGetDoseHistoryQuery, useGetMedicationsQuery } from '@/store/api/medicationsApi';
+import { useGetMedicationsQuery, useListProfileDosesQuery } from '@/store/api/medicationsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
@@ -40,16 +40,27 @@ export default function MedicationsTodayPage() {
   const today = new Date();
   const todayYmd = formatLocalYmd(today);
   const week = weekDatesContaining(today);
-  const streakStart = addDaysYmd(todayYmd, -120);
-  const { data: history, isLoading: isHistoryLoading } = useGetDoseHistoryQuery(
-    resolvedProfileId ? { profileId: resolvedProfileId, startDate: streakStart, endDate: todayYmd } : { profileId: '', startDate: streakStart, endDate: todayYmd },
+  // The endpoint now caps a range at 62 days, where this page used to ask for 120. The
+  // streak it computes is therefore bounded by the window fetched — a pre-existing fault
+  // in this page, now with a smaller bound. Both are superseded by the planned
+  // server-computed adherence summary.
+  const streakStart = addDaysYmd(todayYmd, -61);
+  const { data: history, isLoading: isHistoryLoading } = useListProfileDosesQuery(
+    { profileId: resolvedProfileId ?? '', start: streakStart, end: todayYmd, limit: 50 },
     { skip: !authInitialized || !isAuthenticated || !resolvedProfileId },
   );
   const doses = history?.doses ?? [];
   const medicationIds = medications.map((medication) => medication.id);
   const allTakenToday =
     medicationIds.length > 0 &&
-    medicationIds.every((id) => doses.find((dose) => dose.medicationId === id && dose.scheduledDate === todayYmd)?.taken === true);
+    medicationIds.every((id) =>
+      doses.some(
+        (dose) =>
+          dose.medicationId === id &&
+          dose.takenAt !== null &&
+          formatLocalYmd(new Date(dose.scheduledAt ?? dose.takenAt)) === todayYmd,
+      ),
+    );
   const streak = adherenceStreakEndingOn(todayYmd, todayYmd, medicationIds, doses);
   const message = motivationalForStreak(streak, allTakenToday);
 

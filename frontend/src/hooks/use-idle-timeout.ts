@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const DEFAULT_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
-const DEFAULT_WARNING_MS = 3 * 60 * 1000;
+const DEFAULT_IDLE_TIMEOUT_MS =
+  Number(process.env.NEXT_PUBLIC_IDLE_TIMEOUT_MS) || 15 * 60 * 1000;
+const DEFAULT_WARNING_MS =
+  Number(process.env.NEXT_PUBLIC_IDLE_WARNING_MS) || 3 * 60 * 1000;
 const ACTIVITY_STORAGE_KEY = 'wellunacare:last-activity-at';
 const ACTIVITY_WRITE_THROTTLE_MS = 5_000;
 
