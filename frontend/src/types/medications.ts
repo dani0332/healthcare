@@ -8,6 +8,8 @@ export type Medication = {
   prescribingDoctor: string | null;
   pharmacy: string | null;
   refillDate: string | null;
+  startDate: string | null;
+  endDate: string | null;
   refillsRemaining: number | null;
   prescriptionNumber: string | null;
   uses: string | null;
@@ -36,6 +38,8 @@ export type MedicationCreateInput = {
   prescribingDoctor?: string;
   pharmacy?: string;
   refillDate?: string;
+  startDate?: string;
+  endDate?: string;
   refillsRemaining?: number | null;
   prescriptionNumber?: string;
   uses?: string;

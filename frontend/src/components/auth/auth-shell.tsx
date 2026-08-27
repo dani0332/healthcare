@@ -96,7 +96,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
   const content = copy[variant];
 
   return (
-    <main className={clsx('min-h-screen bg-[#f3eee8] font-[family-name:var(--font-dm-sans),ui-sans-serif,system-ui,sans-serif] text-[#1a2e22]')}>
+    <main className={clsx('min-h-screen bg-[#f3eee8] font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1a2e22]')}>
       <div className="mx-auto grid min-h-screen max-w-none lg:grid-cols-[55fr_45fr]">
         <section className="relative hidden overflow-hidden border-r border-[#e8e0d8] bg-[#f3eee8] px-10 py-12 lg:block xl:px-14">
           <div className="pointer-events-none absolute -right-24 top-14 h-72 w-72 rounded-full bg-[#ece4db]" aria-hidden />

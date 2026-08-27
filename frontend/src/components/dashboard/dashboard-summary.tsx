@@ -28,13 +28,14 @@ import type { Appointment } from '@/types/appointments';
 import type { CareFeedNote } from '@/types/care-feed';
 import type { Medication } from '@/types/medications';
 import type { Vital } from '@/types/vitals';
+import { DashboardPhase3 } from './dashboard-cards';
 
 type Tone = 'green' | 'amber' | 'red' | 'slate' | 'blue' | 'purple';
 
 const toneClass: Record<Tone, string> = {
   green: 'bg-[#EBF4EE] text-[#3B6B4E]',
-  amber: 'bg-[#FDF3EC] text-[#B06A2A]',
-  red: 'bg-[#FCEBEB] text-[#A32D2D]',
+  amber: 'bg-[#FFF1E3] text-[#C47A3A]',
+  red: 'bg-[#FDECEC] text-[#D91C1C]',
   slate: 'bg-[#F3EEE8] text-[#5C6D5F]',
   blue: 'bg-[#EBF1FB] text-[#2563A0]',
   purple: 'bg-[#F0EEF8] text-[#4a3d7a]',
@@ -121,7 +122,7 @@ function isMultiDose(frequency: string | null | undefined) {
 function EmptyDashboard() {
   return (
     <section className="rounded-[1.75rem] border border-[#E8E0D8] bg-white p-8 text-center shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-      <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1A2E22]">Create your first care profile</h2>
+      <h2 className="font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-3xl text-[#1A2E22]">Create your first care profile</h2>
       <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#5C6D5F]">
         Add a profile to unlock medications, appointments, emergency details, care feed updates, vitals, and reminders.
       </p>
@@ -158,7 +159,7 @@ function GettingStartedChecklist({
   return (
     <section className="rounded-[1.75rem] border border-[#E8E0D8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-base font-semibold text-[#1A2E22]">Getting Started</h3>
+        <h3 className="font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-base font-semibold text-[#1A2E22]">Getting Started</h3>
         <p className="text-xs text-[#5C6D5F]">{completedCount} of {items.length} complete</p>
       </div>
       <div className="mt-4 h-1.5 rounded-full bg-[#E8E0D8]">
@@ -199,7 +200,7 @@ function EmptyNotes() {
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EBF4EE] text-[#315C42]">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M6 4h9l3 3v13H6V4Z" /><path d="M9 11h6M9 15h5" /></svg>
       </span>
-      <h4 className="mt-5 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg font-medium text-[#1A2E22]">No notes yet</h4>
+      <h4 className="mt-5 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-lg font-medium text-[#1A2E22]">No notes yet</h4>
       <p className="mt-3 max-w-sm text-sm leading-6 text-[#5C6D5F]">Post an update to keep the care circle informed. Notes refresh automatically every 30 seconds.</p>
     </div>
   );
@@ -342,12 +343,13 @@ export function DashboardSummary() {
     : null;
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+      <DashboardPhase3 name={firstName(caregiverName)} />
       <div className="overflow-hidden rounded-[1.75rem] border border-[#E8E0D8] bg-white shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <section className="flex items-end justify-between px-6 pb-5 pt-5 sm:px-8 sm:pt-7">
           <div>
             <p className="mb-[7px] text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">{dayDateLabel}</p>
-            <h2 className="whitespace-pre-line font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium leading-[1.15] tracking-[-0.03em] text-[#1A2E22] sm:text-4xl">
+            <h2 className="whitespace-pre-line font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-3xl font-medium leading-[1.15] tracking-[-0.03em] text-[#1A2E22] sm:text-4xl">
               {greetingPrefix},{'\n'}
               {firstName(caregiverName)}.
             </h2>

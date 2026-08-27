@@ -11,9 +11,9 @@ import { useCreateMedicationMutation, useLazyGetMedicationDetailsQuery, useUpdat
 import type { Medication } from '@/types/medications';
 
 const fieldClass =
-  'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
+  'w-full rounded-xl border border-[#DDE7E1] bg-white px-5 py-3.5 text-sm text-[#1a2e22] outline-none placeholder:text-[#789087] focus:border-[#0B8738] focus:ring-2 focus:ring-[#0B8738]/15';
 const readOnlyFieldClass =
-  'w-full rounded-lg border border-[#D7E5DA] bg-[#F6FAF7] px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none';
+  'w-full rounded-xl border border-[#D7E5DA] bg-[#F6FAF7] px-5 py-3.5 text-sm text-[#1a2e22] outline-none';
 const unavailableMedicationDetailsPlaceholder = 'No information available. Please consult a physician.';
 
 type MedicationFormMode = 'create' | 'edit';
@@ -25,6 +25,8 @@ type MedicationEditorState = {
   prescribingDoctor: string;
   pharmacy: string;
   refillDate: string;
+  startDate: string;
+  endDate: string;
   refillsRemaining: string;
   prescriptionNumber: string;
   uses: string;
@@ -49,6 +51,8 @@ function buildInitialState(medication?: Medication): MedicationEditorState {
     prescribingDoctor: medication?.prescribingDoctor ?? '',
     pharmacy: medication?.pharmacy ?? '',
     refillDate: medication?.refillDate ?? '',
+    startDate: medication?.startDate ?? '',
+    endDate: medication?.endDate ?? '',
     refillsRemaining: medication?.refillsRemaining != null ? String(medication.refillsRemaining) : '',
     prescriptionNumber: medication?.prescriptionNumber ?? '',
     uses: stripMedicationSectionNumber(medication?.uses),
@@ -212,6 +216,8 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
       prescribingDoctor: state.prescribingDoctor.trim() || undefined,
       pharmacy: state.pharmacy.trim() || undefined,
       refillDate: state.refillDate.trim() || undefined,
+      startDate: state.startDate.trim() || undefined,
+      endDate: state.endDate.trim() || undefined,
       refillsRemaining,
       prescriptionNumber: state.prescriptionNumber.trim() || undefined,
       notes: state.notes.trim() || undefined,
@@ -308,6 +314,17 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           <p className="mt-1 text-xs text-[#5C6D5F]">How many refills are left on this prescription</p>
         </div>
 
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div>
+            <label className={labelClass} htmlFor="med-start-date">Start date</label>
+            <input id="med-start-date" type="date" value={state.startDate} onChange={(event) => setField('startDate', event.target.value)} className={fieldClass} />
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="med-end-date">End date</label>
+            <input id="med-end-date" type="date" value={state.endDate} onChange={(event) => setField('endDate', event.target.value)} className={fieldClass} />
+          </div>
+        </div>
+
         <div>
           <label className={labelClass} htmlFor="med-prescription-number">Rx # (Prescription #)</label>
           <input
@@ -392,6 +409,33 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-start-date">
+              Start date
+            </label>
+            <input
+              id="med-start-date"
+              type="date"
+              value={state.startDate}
+              onChange={(event) => setField('startDate', event.target.value)}
+              className={fieldClass}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-end-date">
+              End date
+            </label>
+            <input
+              id="med-end-date"
+              type="date"
+              value={state.endDate}
+              onChange={(event) => setField('endDate', event.target.value)}
+              className={fieldClass}
+            />
           </div>
         </div>
       </section>

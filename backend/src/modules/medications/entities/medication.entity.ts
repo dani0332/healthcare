@@ -31,6 +31,12 @@ export class MedicationEntity {
   @Column({ name: 'refill_date', type: 'date', nullable: true })
   refillDate!: string | null;
 
+  @Column({ name: 'start_date', type: 'date', nullable: true })
+  startDate!: string | null;
+
+  @Column({ name: 'end_date', type: 'date', nullable: true })
+  endDate!: string | null;
+
   @Column({ name: 'refills_remaining', type: 'integer', nullable: true })
   refillsRemaining!: number | null;
 
