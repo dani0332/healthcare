@@ -23,6 +23,7 @@ import { MedicationDoseEntity } from './entities/medication-dose.entity';
 import { MedicationEntity } from './entities/medication.entity';
 import { MEDICATION_FREQUENCIES, resolveFrequency } from '../medication-schedule/medication-frequency.catalog';
 import { mapDoseEntity } from './medication-doses.mapper';
+import { parseZonedTimestamp } from './parse-zoned-timestamp';
 import { mapMedicationEntity } from './medications.mapper';
 import { resolveScheduleWindow } from './schedule-window';
 
@@ -43,7 +44,7 @@ const MAX_DOSE_PAGE_SIZE = 50;
  * yesterday and this morning; short enough that three-week-old misses do not crowd out
  * what is actually next under a small `count`.
  */
-const MISSED_DOSE_LOOKBACK_MS = 48 * 60 * 60 * 1000;
+const MISSED_DOSE_LOOKBACK_MS = 24 * 60 * 60 * 1000;
 
 /** A profile-wide range spans every medication at once, so it is capped harder than one medication's. */
 const MAX_DOSE_LIST_RANGE_DAYS = 62;
@@ -401,7 +402,10 @@ export class MedicationsService {
       needsReview: dto.needsReview ?? false,
     });
 
-    const window = resolveScheduleWindow(dto, { startAt: null, endAt: null }, medication.frequency);
+    // A bare (offsetless) startAt/endAt is interpreted in the caller's own zone, same as
+    // upcoming-doses — falling back to UTC when they haven't set `users.timezone`.
+    const callerZone = await this.medicationScheduleService.resolveUserTimezone(ownerId);
+    const window = resolveScheduleWindow(dto, { startAt: null, endAt: null }, medication.frequency, callerZone);
     medication.startAt = window.startAt;
     medication.endAt = window.endAt;
 
@@ -499,7 +503,9 @@ export class MedicationsService {
       endAt: originalEndAt,
     };
 
-    const window = resolveScheduleWindow(dto, { startAt: medication.startAt, endAt: medication.endAt }, medication.frequency);
+    // Same bare-timestamp handling as create: resolved against the caller's own zone.
+    const callerZone = await this.medicationScheduleService.resolveUserTimezone(ownerId);
+    const window = resolveScheduleWindow(dto, { startAt: medication.startAt, endAt: medication.endAt }, medication.frequency, callerZone);
     medication.startAt = window.startAt;
     medication.endAt = window.endAt;
 
@@ -883,6 +889,10 @@ export class MedicationsService {
 
     const includeMissed = query.includeMissed ?? true;
 
+    // A bare (offsetless) `from`/`until` is interpreted as wall-clock time in the caller's
+    // own zone — not the profile's — falling back to UTC when they haven't set one.
+    const callerZone = await this.medicationScheduleService.resolveUserTimezone(ownerId);
+
     // The lower bound is *always* applied. Applying it only when missed doses were excluded
     // left the default path unbounded below — and with `ORDER BY scheduled_at ASC LIMIT n`,
     // asking for 6 upcoming doses returned the 6 oldest unactioned doses in the medication's
@@ -890,7 +900,7 @@ export class MedicationsService {
     //
     // `includeMissed` decides *where* the bound sits, not whether there is one.
     const from = query.from
-      ? new Date(query.from)
+      ? parseZonedTimestamp(query.from, callerZone, 'from')
       : new Date(Date.now() - (includeMissed ? MISSED_DOSE_LOOKBACK_MS : 0));
 
     const builder = this.medicationDoseRepository
@@ -909,7 +919,7 @@ export class MedicationsService {
     builder.andWhere('dose.scheduledAt >= :from', { from });
 
     if (query.until) {
-      builder.andWhere('dose.scheduledAt <= :until', { until: new Date(query.until) });
+      builder.andWhere('dose.scheduledAt <= :until', { until: parseZonedTimestamp(query.until, callerZone, 'until') });
     }
 
     const doses = await builder

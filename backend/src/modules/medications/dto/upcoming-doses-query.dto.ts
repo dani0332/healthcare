@@ -29,13 +29,18 @@ export class UpcomingDosesQueryDto {
   @Max(100)
   count?: number;
 
-  /** Lower bound on `scheduledAt`. Defaults to now. ISO-8601 with an offset. */
+  /**
+   * Lower bound on `scheduledAt`. Defaults to now. ISO-8601, with or without an offset —
+   * offset-bearing values (`+05:00`, `Z`) are used as-is; a bare value (`2026-08-22T00:00:00`
+   * or just `2026-08-22`) is interpreted as wall-clock time in the caller's own
+   * `users.timezone`, falling back to UTC when unset. See `parseZonedTimestamp`.
+   */
   @ApiPropertyOptional({ example: '2026-08-22T00:00:00+05:00' })
   @IsOptional()
   @IsISO8601({ strict: true })
   from?: string;
 
-  /** Upper bound, for "rest of today" style views. */
+  /** Upper bound, for "rest of today" style views. Same offset/bare-value handling as `from`. */
   @ApiPropertyOptional({ example: '2026-08-22T23:59:00+05:00' })
   @IsOptional()
   @IsISO8601({ strict: true })
