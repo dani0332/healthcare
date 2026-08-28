@@ -1,9 +1,12 @@
 import { BadRequestException } from '@nestjs/common';
 import dayjs from 'dayjs';
+import timezonePlugin from 'dayjs/plugin/timezone';
 import utcPlugin from 'dayjs/plugin/utc';
 import { resolveFrequency } from '../medication-schedule/medication-frequency.catalog';
+import { parseZonedTimestamp } from './parse-zoned-timestamp';
 
 dayjs.extend(utcPlugin);
+dayjs.extend(timezonePlugin);
 
 export type ScheduleWindow = {
   startAt: Date | null;
@@ -24,6 +27,10 @@ type ScheduleWindowInput = {
  * placing the rule there would make it correct on create and wrong on update. Field shape
  * (`@IsISO8601`) stays in the DTO; the relationships live here.
  *
+ * `zone` is the caller's own timezone (`users.timezone`, UTC fallback) — see
+ * `parseZonedTimestamp`. It resolves any offsetless `startAt`/`endAt` and anchors the
+ * "not before today" check below; an offset-bearing value ignores it.
+ *
  * Returns the window to store, or `{ null, null }` for a medication with no schedule —
  * which is legal and is what every imported and legacy row looks like.
  */
@@ -31,9 +38,10 @@ export function resolveScheduleWindow(
   input: ScheduleWindowInput,
   current: ScheduleWindow,
   frequency: string | null,
+  zone: string,
 ): ScheduleWindow {
-  const startAt = input.startAt !== undefined ? parseInstant(input.startAt, 'startAt') : current.startAt;
-  const endAt = input.endAt !== undefined ? parseInstant(input.endAt, 'endAt') : current.endAt;
+  const startAt = input.startAt !== undefined ? parseZonedTimestamp(input.startAt, zone, 'startAt') : current.startAt;
+  const endAt = input.endAt !== undefined ? parseZonedTimestamp(input.endAt, zone, 'endAt') : current.endAt;
 
   if (startAt === null && endAt === null) {
     return { startAt: null, endAt: null };
@@ -55,10 +63,9 @@ export function resolveScheduleWindow(
   }
 
   if (input.startAt !== undefined) {
-    // "Not in the past" is measured against the *caller's* local day, read from the offset
-    // in their own payload. Measuring against UTC would reject a legitimate 9am start for
-    // anyone far enough east, and accept a backdated one for anyone far enough west.
-    const startOfCallerToday = dayjs().utcOffset(offsetMinutesOf(input.startAt)).startOf('day');
+    // "Not in the past" is measured against the start of today in the caller's own zone —
+    // the same zone `startAt` was resolved against above, whether or not they sent an offset.
+    const startOfCallerToday = dayjs().tz(zone).startOf('day');
     if (dayjs(startAt).isBefore(startOfCallerToday)) {
       throw new BadRequestException('A schedule cannot start before today.');
     }
@@ -76,33 +83,4 @@ export function resolveScheduleWindow(
   }
 
   return { startAt, endAt };
-}
-
-function parseInstant(raw: string, field: string): Date {
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) {
-    throw new BadRequestException(`${field} must be a valid ISO-8601 timestamp.`);
-  }
-
-  return parsed;
-}
-
-/**
- * The UTC offset the caller stated, in minutes. A bare date or a timestamp with no offset
- * would silently mean "UTC" — which is the assumption this whole change exists to remove —
- * so it is rejected rather than defaulted.
- */
-function offsetMinutesOf(raw: string): number {
-  if (/(Z|z)$/.test(raw)) {
-    return 0;
-  }
-
-  const match = /([+-])(\d{2}):?(\d{2})$/.exec(raw);
-  if (!match) {
-    throw new BadRequestException('Send the schedule start with a timezone offset, for example 2026-08-21T00:00:00+05:00.');
-  }
-
-  const [, sign, hours, minutes] = match;
-  const magnitude = Number(hours) * 60 + Number(minutes);
-  return sign === '-' ? -magnitude : magnitude;
 }

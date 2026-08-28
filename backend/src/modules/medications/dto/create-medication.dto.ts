@@ -30,9 +30,10 @@ export class CreateMedicationDto {
   frequency?: string;
 
   /**
-   * When the schedule begins. ISO-8601 **with an offset** — `2026-08-21T00:00:00+05:00`.
-   * A bare date is rejected: the server will not invent a time-of-day, which is exactly
-   * the assumption that made the old `scheduled_date` column wrong.
+   * When the schedule begins. ISO-8601, with or without an offset — offset-bearing values
+   * (`2026-08-21T00:00:00+05:00`, `...Z`) are used as-is; a bare value (`2026-08-21T00:00:00`
+   * or just `2026-08-21`) is interpreted as wall-clock time in the caller's own
+   * `users.timezone`, falling back to UTC when unset. See `parseZonedTimestamp`.
    *
    * What you send decides whether today's earlier slots exist. Start-of-day backfills
    * them as missed; the current moment generates only what remains.
@@ -42,7 +43,10 @@ export class CreateMedicationDto {
   @IsISO8601({ strict: true })
   startAt?: string;
 
-  /** When the schedule ends. Must be after `startAt` and within the frequency's `maxScheduleDays`. */
+  /**
+   * When the schedule ends. Must be after `startAt` and within the frequency's
+   * `maxScheduleDays`. Same offset/bare-value handling as `startAt`.
+   */
   @ApiPropertyOptional({ example: '2026-09-20T23:59:59+05:00' })
   @IsOptional()
   @IsISO8601({ strict: true })
