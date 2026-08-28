@@ -392,8 +392,6 @@ export class MedicationsService {
       prescribingDoctor: normalizeText(dto.prescribingDoctor),
       pharmacy: normalizeText(dto.pharmacy),
       refillDate: normalizeText(dto.refillDate),
-      startDate: normalizeText(dto.startDate),
-      endDate: normalizeText(dto.endDate),
       refillsRemaining: dto.refillsRemaining ?? null,
       prescriptionNumber: normalizeText(dto.prescriptionNumber),
       uses: normalizeText(dto.uses),
@@ -470,14 +468,6 @@ export class MedicationsService {
 
     if (dto.refillDate !== undefined) {
       medication.refillDate = normalizeText(dto.refillDate);
-    }
-
-    if (dto.startDate !== undefined) {
-      medication.startDate = normalizeText(dto.startDate);
-    }
-
-    if (dto.endDate !== undefined) {
-      medication.endDate = normalizeText(dto.endDate);
     }
 
     if (dto.refillsRemaining !== undefined) {
