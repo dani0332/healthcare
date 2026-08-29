@@ -38,8 +38,8 @@ export type MedicationCreateInput = {
   prescribingDoctor?: string;
   pharmacy?: string;
   refillDate?: string;
-  startDate?: string;
-  endDate?: string;
+  startAt?: string;
+  endAt?: string;
   refillsRemaining?: number | null;
   prescriptionNumber?: string;
   uses?: string;

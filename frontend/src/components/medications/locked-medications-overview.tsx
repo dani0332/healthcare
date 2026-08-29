@@ -109,8 +109,8 @@ export function LockedMedicationsOverview({ medications, profileId, canEdit }: L
                   <td className="px-4 py-4 text-sm">{medication.dosage || '—'}</td>
                   <td className="px-4 py-4"><div>{medication.frequency || 'Not scheduled'}</div><div className="mt-1 text-xs text-[#789087]">{medication.frequency ? 'As prescribed' : '—'}</div></td>
                   <td className="px-4 py-4 text-sm">—</td>
-                  <td className="px-4 py-4 text-sm">{formatDate(medication.startDate ?? medication.createdAt)}</td>
-                  <td className="px-4 py-4 text-sm">{formatDate(medication.endDate)}</td>
+                  <td className="px-4 py-4 text-sm">{formatDate(medication.startDate ?? medication.startAt ?? medication.createdAt)}</td>
+                  <td className="px-4 py-4 text-sm">{formatDate(medication.endDate ?? medication.endAt)}</td>
                   <td className="px-4 py-4"><span className={`inline-flex min-w-[90px] justify-center rounded-md px-3 py-2 text-xs font-medium ${medication.isActive ? 'bg-[#EAF6EE] text-[#07843A]' : 'bg-[#F3F4F3] text-[#68756D]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
                   <td className="px-4 py-4"><Link href={`${medicationRoutes.detail(medication.id)}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''}`} className="text-xl leading-none text-[#1A2E22] hover:text-[#0B8738]" aria-label={`Open ${medication.name}`}>⋮</Link></td>
                 </tr>

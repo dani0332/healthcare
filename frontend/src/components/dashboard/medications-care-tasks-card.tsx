@@ -1,7 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { DashboardTask, MedicationStatus, TaskStatus } from './dashboard-card-types';
+import { useGetUpcomingDosesQuery } from '@/store/api/medicationsApi';
+import { useGetTodosQuery } from '@/store/api/todosApi';
 
 const statuses: TaskStatus[] = ['Pending', 'Missed', 'Completed', 'Skipped'];
 const tone: Record<TaskStatus, string> = {
@@ -14,18 +17,28 @@ const medicationTone: Record<MedicationStatus, string> = {
   Due: 'bg-[#EAF6EE] text-[#21844A]',
   Missed: 'bg-[#FDECEF] text-[#D91C1C]',
 };
-const markTakenButtonTone: Record<string, string> = {
-  metformin: 'bg-[#16803B] text-white shadow-[0_2px_5px_rgba(22,128,59,0.2)] hover:bg-[#116A31] hover:shadow-[0_4px_8px_rgba(22,128,59,0.24)]',
-  'vitamin-d': 'border border-[#16803B] bg-white text-[#16803B] hover:bg-[#F0F9F3]',
-  amlodipine: 'bg-[#EAF6EE] text-[#16803B] hover:bg-[#DDF1E4]',
-  insulin: 'bg-[#1F3028] text-white shadow-[0_2px_5px_rgba(31,48,40,0.2)] hover:bg-[#15231D] hover:shadow-[0_4px_8px_rgba(31,48,40,0.24)]',
-};
+const markTakenButtonClass = 'border border-[#16803B] bg-[#16803B] text-white shadow-[0_2px_5px_rgba(22,128,59,0.2)] hover:bg-white hover:text-[#16803B] hover:shadow-[0_4px_8px_rgba(22,128,59,0.24)]';
 
-export function MedicationsCareTasksCard({ initialTasks }: { initialTasks: DashboardTask[] }) {
+export function MedicationsCareTasksCard({ initialTasks, profileId }: { initialTasks: DashboardTask[]; profileId: string }) {
   const cardRef = useRef<HTMLElement>(null);
+  const router = useRouter();
   const [tasks, setTasks] = useState(initialTasks);
   const [openStatusId, setOpenStatusId] = useState<string | null>(null);
   const [openActionsId, setOpenActionsId] = useState<string | null>(null);
+  const { data: upcomingData, isLoading: dosesLoading } = useGetUpcomingDosesQuery({ profileId, count: 20, includeMissed: true }, { skip: !profileId });
+  const { data: todos = [], isLoading: todosLoading } = useGetTodosQuery({ profileId }, { skip: !profileId });
+
+  const displayTasks = useMemo<DashboardTask[]>(() => {
+    const localByName = new Map(initialTasks.map((task) => [task.title.toLowerCase(), task]));
+    const doses = (upcomingData?.doses ?? []).map((dose) => {
+      const local = localByName.get((dose.medicationName ?? '').toLowerCase());
+      const status: TaskStatus = dose.takenAt ? 'Completed' : dose.skipped ? 'Skipped' : dose.isMissed ? 'Missed' : 'Pending';
+      return { id: dose.id, medicationId: dose.medicationId, time: dose.scheduledAt ? new Date(dose.scheduledAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Time unavailable (local)', title: dose.medicationName ?? 'Medication (API)', detail: local?.detail ? `${local.detail} (local)` : 'Dose details unavailable (API)', icon: local?.icon ?? 'medication-green.svg', status, medicationStatus: (status === 'Missed' ? 'Missed' : 'Due') as MedicationStatus };
+    });
+    const careTasks = todos.map((todo) => ({ id: todo.id, time: todo.dueDate ? new Date(`${todo.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Time unavailable (local)', title: `${todo.title} (API)`, detail: todo.description ?? 'Task details unavailable (API)', icon: 'status-check.svg', status: todo.status === 'completed' ? 'Completed' : todo.status === 'cancelled' ? 'Skipped' : 'Pending' } as DashboardTask));
+    return [...doses, ...careTasks];
+  }, [initialTasks, todos, upcomingData]);
+  const tasksToRender = displayTasks.length ? displayTasks : initialTasks.map((task) => ({ ...task, title: `${task.title} (local)`, detail: `${task.detail || 'Details unavailable'} (local)` }));
 
   useEffect(() => {
     if (openStatusId === null && openActionsId === null) return;
@@ -44,6 +57,12 @@ export function MedicationsCareTasksCard({ initialTasks }: { initialTasks: Dashb
     setOpenStatusId(null);
   }
 
+  function openMedication(task: DashboardTask) {
+    if (!task.medicationId) return;
+    const query = profileId ? `?profileId=${encodeURIComponent(profileId)}` : '';
+    router.push(`/medications/${encodeURIComponent(task.medicationId)}${query}`);
+  }
+
   function isMedication(task: DashboardTask) {
     return task.medicationStatus !== undefined;
   }
@@ -52,10 +71,11 @@ export function MedicationsCareTasksCard({ initialTasks }: { initialTasks: Dashb
     <article ref={cardRef} className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-6">
       <div className="flex items-center justify-between gap-4">
         <h2 className="flex items-center gap-2 text-base font-semibold"><img src="/images/dashboard/status-check.svg" alt="" className="h-6 w-6" />Today&apos;s Medications &amp; Care Tasks</h2>
-        <span className="text-sm font-semibold text-[#16803B]">{tasks.filter((task) => task.status === 'Completed').length} of {tasks.length} Completed</span>
+        <span className="text-sm font-semibold text-[#16803B]">{tasksToRender.filter((task) => task.status === 'Completed').length} of {tasksToRender.length} Completed</span>
       </div>
       <div className="mt-5 space-y-2">
-        {tasks.map((task) => (
+        {(dosesLoading || todosLoading) && !displayTasks.length ? <p className="py-4 text-sm text-[#5C6D5F]">Loading today&apos;s medications and care tasks...</p> : null}
+        {tasksToRender.map((task) => (
           <div key={task.id} className="flex min-h-[64px] items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2">
             <span className="w-14 shrink-0 text-center text-sm font-semibold leading-[1.3] text-[#16803B]">{task.time}</span>
             <span className="h-9 border-l border-[#E5E7EB]" />
@@ -64,7 +84,7 @@ export function MedicationsCareTasksCard({ initialTasks }: { initialTasks: Dashb
             {isMedication(task) ? (
               <div className="flex shrink-0 items-center gap-2">
                 <span className={`inline-flex h-8 items-center rounded-md px-2.5 text-[11px] font-semibold ${medicationTone[task.medicationStatus!]}`}>{task.medicationStatus}</span>
-                <button type="button" className={`h-8 rounded-md px-2.5 text-[11px] font-semibold transition hover:-translate-y-px ${markTakenButtonTone[task.id] ?? markTakenButtonTone.metformin}`}>Mark as taken</button>
+                <button type="button" onClick={() => openMedication(task)} className={`h-8 rounded-md px-2.5 text-[11px] font-semibold transition hover:-translate-y-px ${markTakenButtonClass}`}>Mark as taken</button>
               </div>
             ) : (
               <div className="relative shrink-0">

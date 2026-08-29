@@ -43,7 +43,22 @@ type Props = {
   medication?: Medication;
 };
 
+function localDateToIsoWithOffset(value: string, endOfDay = false) {
+  if (!value) return undefined;
+
+  const local = new Date(`${value}T${endOfDay ? '23:59:59' : '00:00:00'}`);
+  if (Number.isNaN(local.getTime())) return undefined;
+
+  const offsetMinutes = -local.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const absoluteMinutes = Math.abs(offsetMinutes);
+  const hours = String(Math.floor(absoluteMinutes / 60)).padStart(2, '0');
+  const minutes = String(absoluteMinutes % 60).padStart(2, '0');
+  return `${value}T${endOfDay ? '23:59:59' : '00:00:00'}${sign}${hours}:${minutes}`;
+}
+
 function buildInitialState(medication?: Medication): MedicationEditorState {
+  const dateFromSchedule = (value: string | null | undefined) => value ? value.slice(0, 10) : '';
   return {
     name: medication?.name ?? '',
     dosage: medication?.dosage ?? '',
@@ -51,8 +66,8 @@ function buildInitialState(medication?: Medication): MedicationEditorState {
     prescribingDoctor: medication?.prescribingDoctor ?? '',
     pharmacy: medication?.pharmacy ?? '',
     refillDate: medication?.refillDate ?? '',
-    startDate: medication?.startDate ?? '',
-    endDate: medication?.endDate ?? '',
+    startDate: medication?.startDate ?? dateFromSchedule(medication?.startAt),
+    endDate: medication?.endDate ?? dateFromSchedule(medication?.endAt),
     refillsRemaining: medication?.refillsRemaining != null ? String(medication.refillsRemaining) : '',
     prescriptionNumber: medication?.prescriptionNumber ?? '',
     uses: stripMedicationSectionNumber(medication?.uses),
@@ -208,6 +223,18 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
       return;
     }
 
+    const startDate = state.startDate.trim();
+    const endDate = state.endDate.trim();
+    if (!startDate || !endDate) {
+      toast.error('Start date and end date are required.');
+      return;
+    }
+
+    if (endDate <= startDate) {
+      toast.error('End date must be after the start date.');
+      return;
+    }
+
     const payload = {
       profileId,
       name: trimmedName,
@@ -216,8 +243,8 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
       prescribingDoctor: state.prescribingDoctor.trim() || undefined,
       pharmacy: state.pharmacy.trim() || undefined,
       refillDate: state.refillDate.trim() || undefined,
-      startDate: state.startDate.trim() || undefined,
-      endDate: state.endDate.trim() || undefined,
+      startAt: localDateToIsoWithOffset(startDate),
+      endAt: localDateToIsoWithOffset(endDate, true),
       refillsRemaining,
       prescriptionNumber: state.prescriptionNumber.trim() || undefined,
       notes: state.notes.trim() || undefined,
@@ -316,12 +343,12 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
 
         <div className="grid gap-6 sm:grid-cols-2">
           <div>
-            <label className={labelClass} htmlFor="med-start-date">Start date</label>
-            <input id="med-start-date" type="date" value={state.startDate} onChange={(event) => setField('startDate', event.target.value)} className={fieldClass} />
+          <label className={labelClass} htmlFor="med-start-date">Start date <span className="text-[#b85a2c]">*</span></label>
+          <input id="med-start-date" type="date" required value={state.startDate} onChange={(event) => setField('startDate', event.target.value)} className={fieldClass} />
           </div>
           <div>
-            <label className={labelClass} htmlFor="med-end-date">End date</label>
-            <input id="med-end-date" type="date" value={state.endDate} onChange={(event) => setField('endDate', event.target.value)} className={fieldClass} />
+          <label className={labelClass} htmlFor="med-end-date">End date <span className="text-[#b85a2c]">*</span></label>
+          <input id="med-end-date" type="date" required value={state.endDate} onChange={(event) => setField('endDate', event.target.value)} className={fieldClass} />
           </div>
         </div>
 
@@ -415,24 +442,26 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-start-date">
-              Start date
+              Start date <span className="text-[#b85a2c]">*</span>
             </label>
-            <input
-              id="med-start-date"
-              type="date"
-              value={state.startDate}
+              <input
+                id="med-start-date"
+                type="date"
+                required
+                value={state.startDate}
               onChange={(event) => setField('startDate', event.target.value)}
               className={fieldClass}
             />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-end-date">
-              End date
+              End date <span className="text-[#b85a2c]">*</span>
             </label>
-            <input
-              id="med-end-date"
-              type="date"
-              value={state.endDate}
+              <input
+                id="med-end-date"
+                type="date"
+                required
+                value={state.endDate}
               onChange={(event) => setField('endDate', event.target.value)}
               className={fieldClass}
             />

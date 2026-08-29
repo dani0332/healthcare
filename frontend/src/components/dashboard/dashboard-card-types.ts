@@ -3,6 +3,7 @@ export type MedicationStatus = 'Due' | 'Missed';
 
 export type DashboardTask = {
   id: string;
+  medicationId?: string;
   time: string;
   title: string;
   detail: string;
