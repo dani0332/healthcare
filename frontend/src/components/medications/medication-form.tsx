@@ -43,18 +43,10 @@ type Props = {
   medication?: Medication;
 };
 
-function localDateToIsoWithOffset(value: string, endOfDay = false) {
+function localDateToDateTime(value: string, endOfDay = false) {
   if (!value) return undefined;
 
-  const local = new Date(`${value}T${endOfDay ? '23:59:59' : '00:00:00'}`);
-  if (Number.isNaN(local.getTime())) return undefined;
-
-  const offsetMinutes = -local.getTimezoneOffset();
-  const sign = offsetMinutes >= 0 ? '+' : '-';
-  const absoluteMinutes = Math.abs(offsetMinutes);
-  const hours = String(Math.floor(absoluteMinutes / 60)).padStart(2, '0');
-  const minutes = String(absoluteMinutes % 60).padStart(2, '0');
-  return `${value}T${endOfDay ? '23:59:59' : '00:00:00'}${sign}${hours}:${minutes}`;
+  return `${value}T${endOfDay ? '23:59:59' : '00:00:00'}`;
 }
 
 function buildInitialState(medication?: Medication): MedicationEditorState {
@@ -243,8 +235,8 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
       prescribingDoctor: state.prescribingDoctor.trim() || undefined,
       pharmacy: state.pharmacy.trim() || undefined,
       refillDate: state.refillDate.trim() || undefined,
-      startAt: localDateToIsoWithOffset(startDate),
-      endAt: localDateToIsoWithOffset(endDate, true),
+      startAt: localDateToDateTime(startDate),
+      endAt: localDateToDateTime(endDate, true),
       refillsRemaining,
       prescriptionNumber: state.prescriptionNumber.trim() || undefined,
       notes: state.notes.trim() || undefined,
