@@ -24,6 +24,7 @@ import type {
 
 export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: AuthFormProps) {
   const isSignup = mode === 'signup';
+  const isLogin = mode === 'login';
   const isAdmin = mode === 'admin';
   const router = useRouter();
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -203,16 +204,16 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
       : { href: authRoutes.userSignup, label: 'Create one free' };
 
   return (
-    <div className="w-full max-w-md">
+    <div data-auth-signup={isSignup ? 'true' : undefined} className={clsx('w-full', isLogin || isSignup ? 'max-w-[672px]' : 'max-w-md', isSignup && '[&_input]:h-[60px] [&_input]:rounded-[8px] [&_input]:border-[#E6EDEB] [&_input]:text-[16px] [&_input]:placeholder:text-[#778E88] [&_label]:text-[14px]')}>
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
-      <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">{title}</h2>
-      <p className="mt-2 text-sm text-[#5C6D5F]">
+      <h2 className={clsx('font-semibold text-[#1E2E28]', (isLogin || isSignup) ? 'text-[36px] tracking-[-0.72px]' : 'font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em]')}>{isLogin ? <>{'Sign in to '}<span className="text-[#108135]">Welluna</span></> : isSignup ? <>Save Your <span className="text-[#108135]">Care Plan</span></> : title}</h2>
+      {!isSignup ? <p className="mt-2 text-sm text-[#5C6D5F]">
         {subtitle}{' '}
         <Link href={subtitleLink.href} className="font-medium text-[#315C42] underline underline-offset-2">
           {subtitleLink.label}
         </Link>
-      </p>
+      </p> : null}
 
       {formNotice ? (
         <div className={clsx('mt-6 rounded-2xl border px-4 py-3 text-sm leading-6', isAdmin ? 'border-[#f2d9ae] bg-[#fff8ec] text-[#8b5e18]' : 'border-[#f2d3cb] bg-[#fdf4f2] text-[#7a3d32]')}>
@@ -220,7 +221,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
         </div>
       ) : null}
 
-      <form ref={formRef} className="mt-6 space-y-4" onSubmit={onSubmit} onKeyDown={handleFormKeyDown} noValidate>
+      <form ref={formRef} className={clsx(isSignup ? 'mt-10 space-y-6' : 'mt-6 space-y-4')} onSubmit={onSubmit} onKeyDown={handleFormKeyDown} noValidate>
         {isSignup ? (
           <div className="grid gap-4 sm:grid-cols-2">
             <InputField
@@ -266,6 +267,10 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
 
         {!isSignup ? (
           <div className="flex items-center justify-between pt-1">
+            <div className="flex items-center gap-2 text-[14px] font-medium text-[#1E2E28]">
+              <input id="remember-me" type="checkbox" className="h-3 w-3 accent-[#108135]" />
+              <label htmlFor="remember-me">Remember me</label>
+            </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
               <Link
                 href={forgotPasswordHref}
@@ -280,7 +285,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
         <button
           type="submit"
           disabled={formState.isSubmitting}
-          className="mt-1 h-12 w-full rounded-full bg-[#3B6B4E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+          className={clsx('mt-1 w-full rounded-[8px] bg-[#108135] px-4 text-[18px] font-semibold text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75', isSignup ? 'h-[54px]' : 'h-12')}
         >
           {formState.isSubmitting
             ? 'Please wait...'

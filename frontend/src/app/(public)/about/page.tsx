@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { LandingNav } from '@/components/landing/landing-nav';
+import { LandingFooter } from '@/components/landing/landing-footer';
 
 export const metadata: Metadata = {
   title: 'About Welluna',
@@ -8,18 +9,21 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-[#F3EEE8]">
+    <div className="flex min-h-screen flex-col bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
       <LandingNav />
-      <main className="mx-auto max-w-3xl px-5 py-14 sm:px-6 lg:px-8">
-        <article className="rounded-[1.5rem] border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-10">
-          <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#315C42]">Welluna</p>
-          <h1 className="mt-3 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium tracking-[-0.03em] text-[#1A2E22]">
-            About Welluna
-          </h1>
-
-          <div className="mt-8 space-y-6 text-base leading-7 text-[#3f5145]">
+      <main className="flex-1">
+        <section className="bg-white px-4 pb-4 pt-12 sm:px-5 sm:pb-6 sm:pt-16 lg:px-6">
+          <div className="mx-auto w-full max-w-[1280px]">
+            <p className="text-[14px] font-semibold uppercase tracking-[0.56px] text-[#108135]">Our story</p>
+            <h1 className="mt-3 max-w-3xl text-[36px] font-semibold leading-[1.05] tracking-[-1px] text-[#1E2E28] sm:text-[48px]">About Welluna</h1>
+            <p className="mt-6 max-w-2xl text-[18px] leading-[1.55] text-[#5C6D5F] sm:text-[20px]">Care coordination should feel clear, calm, and shared—not like another full-time job.</p>
+          </div>
+        </section>
+        <section className="bg-white px-4 pb-12 pt-0 sm:px-5 sm:pb-16 lg:px-6">
+        <article className="mx-auto w-full max-w-[1280px]">
+          <div className="mt-8 space-y-8 text-[16px] leading-[1.75] text-[#5C6D5F]">
             <section className="space-y-4">
-              <h2 className="text-xl font-bold text-[#1A2E22]">We built this because we needed it - and it didn't exist.</h2>
+              <h2 className="text-[28px] font-semibold leading-[1.2] tracking-[-0.6px] text-[#1E2E28]">We built this because we needed it—and it didn&apos;t exist.</h2>
               <p>
                 Before Welluna was an app, it was a spreadsheet, a shoebox of pharmacy printouts, and a phone that never
                 seemed to stop buzzing at the worst possible hour.
@@ -49,7 +53,7 @@ export default function AboutPage() {
             </section>
 
             <section className="space-y-4">
-              <h2 className="text-xl font-bold text-[#1A2E22]">We're still building it - with you.</h2>
+              <h2 className="text-[28px] font-semibold leading-[1.2] tracking-[-0.6px] text-[#1E2E28]">We&apos;re still building it—with you.</h2>
               <p>
                 Welluna isn't finished, and we don't think it ever really will be. Caregiving looks different for every
                 family, and the tool that helps should keep learning from the people using it. Every feature we've shipped
@@ -63,7 +67,9 @@ export default function AboutPage() {
             </section>
           </div>
         </article>
+        </section>
       </main>
+      <LandingFooter />
     </div>
   );
 }
