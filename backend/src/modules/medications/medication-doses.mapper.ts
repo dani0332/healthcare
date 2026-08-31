@@ -13,7 +13,7 @@ dayjs.extend(timezonePlugin);
  * re-fetching the relation just to satisfy a type.
  */
 type DoseWithMedication = Omit<MedicationDoseEntity, 'medication'> & {
-  medication?: { name?: string | null } | null;
+  medication?: { name?: string | null; frequency?: string | null; dosage?: string | null } | null;
 };
 
 /**
@@ -55,6 +55,9 @@ export function mapDoseEntity(dose: DoseWithMedication, zone: string, now: Date 
     id: dose.id,
     medicationId: dose.medicationId,
     medicationName: dose.medication?.name ?? null,
+    /** The medication's frequency and dosage text, passed through verbatim for display. */
+    medicationFrequency: dose.medication?.frequency ?? null,
+    medicationDosage: dose.medication?.dosage ?? null,
     profileId: dose.profileId,
 
     /** Null marks an ad-hoc dose — an extra dose, an `As needed` dose, or a legacy row. */

@@ -375,7 +375,27 @@ export class MedicationsService {
       profileId: medication.profileId,
     });
 
-    return mapMedicationEntity(medication, this.storageService);
+    const zone = await this.medicationScheduleService.resolveOwnerTimezone(medication);
+    const doseRows = await this.medicationDoseRepository
+      .createQueryBuilder('dose')
+      .leftJoin('dose.medication', 'medication')
+      .addSelect(['medication.name', 'medication.frequency', 'medication.dosage'])
+      .where('dose.medicationId = :medicationId', { medicationId: medication.id })
+      // From the start of yesterday in the owner's zone, onwards.
+      .andWhere(
+        `${DOSE_DAY_EXPRESSION} >= (CAST((now() AT TIME ZONE :zone) AS date) - INTERVAL '1 day') AT TIME ZONE :zone`,
+        { zone },
+      )
+      .orderBy('dose.scheduled_at', 'DESC')
+      .addOrderBy('dose.id', 'DESC')
+      .take(10)
+      .getMany();
+
+    const now = new Date();
+    return {
+      ...mapMedicationEntity(medication, this.storageService),
+      doses: doseRows.map((dose) => mapDoseEntity(dose, zone, now)),
+    };
   }
 
   async createMedication(ownerId: string, dto: CreateMedicationDto, context: MedicationAuditContext) {
@@ -792,7 +812,7 @@ export class MedicationsService {
     const rows = await this.medicationDoseRepository
       .createQueryBuilder('dose')
       .leftJoin('dose.medication', 'medication')
-      .addSelect(['medication.name'])
+      .addSelect(['medication.name', 'medication.frequency', 'medication.dosage'])
       .where('dose.medicationId = :medicationId', { medicationId: medication.id })
       // The COALESCE is load-bearing: filtering on `scheduled_at` alone drops every legacy
       // and ad-hoc row, and the endpoint silently appears to have lost history.
@@ -836,7 +856,7 @@ export class MedicationsService {
     const rows = await this.medicationDoseRepository
       .createQueryBuilder('dose')
       .innerJoin('dose.medication', 'medication')
-      .addSelect(['medication.name'])
+      .addSelect(['medication.name', 'medication.frequency', 'medication.dosage'])
       .where('dose.profileId = :profileId', { profileId: profile.id })
       .andWhere('medication.deletedAt IS NULL')
       .andWhere('medication.isActive = true')
@@ -906,7 +926,7 @@ export class MedicationsService {
     const builder = this.medicationDoseRepository
       .createQueryBuilder('dose')
       .innerJoin('dose.medication', 'medication')
-      .addSelect(['medication.name'])
+      .addSelect(['medication.name', 'medication.frequency', 'medication.dosage'])
       .innerJoin('medication.profile', 'profile')
       .where(accessibleProfile ? 'dose.profileId = :profileId' : 'profile.ownerId = :ownerId', accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId })
       .andWhere('medication.deletedAt IS NULL')
@@ -1290,7 +1310,10 @@ export class MedicationsService {
   /** Writes return the same dose shape the reads do, in the owner's timezone. */
   private async mapWrittenDose(dose: MedicationDoseEntity, medication: MedicationEntity) {
     const zone = await this.medicationScheduleService.resolveOwnerTimezone(medication);
-    return mapDoseEntity({ ...dose, medication: { name: medication.name } }, zone);
+    return mapDoseEntity(
+      { ...dose, medication: { name: medication.name, frequency: medication.frequency, dosage: medication.dosage } },
+      zone,
+    );
   }
 
   /**
