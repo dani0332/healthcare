@@ -24,6 +24,17 @@ type MedicationDeleteResponse = {
   message?: string;
 };
 
+export type MedicationFrequency = {
+  key: string;
+  label: string;
+  times: string[];
+  intervalUnit: 'day' | 'week' | 'month' | null;
+  intervalCount: number | null;
+  maxScheduleDays: number | null;
+  schedulable: boolean;
+  aliases: string[];
+};
+
 export const medicationsApi = createApi({
   reducerPath: 'medicationsApi',
   baseQuery: axiosBaseQuery(),
@@ -49,6 +60,13 @@ export const medicationsApi = createApi({
         method: 'GET',
       }),
       providesTags: (_result, _error, medicationId) => [{ type: 'Medications', id: medicationId }],
+    }),
+    getMedicationFrequencies: builder.query<{ frequencies: MedicationFrequency[] }, void>({
+      query: () => ({
+        url: '/medications/frequencies',
+        method: 'GET',
+      }),
+      keepUnusedDataFor: 3600,
     }),
     createMedication: builder.mutation<Medication, MedicationCreateInput>({
       query: (body) => ({
@@ -238,6 +256,7 @@ export const {
   useListProfileDosesQuery,
   useLazyGetMedicationDetailsQuery,
   useGetMedicationQuery,
+  useGetMedicationFrequenciesQuery,
   useGetMedicationsQuery,
   useGetTodayDoseCountQuery,
   useGetDosesQuery,

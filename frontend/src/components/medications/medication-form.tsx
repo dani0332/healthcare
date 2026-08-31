@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { getMedicationErrorMessage, medicationFrequencyOptions, stripMedicationSectionNumber } from '@/lib/medications';
+import { getMedicationErrorMessage, stripMedicationSectionNumber } from '@/lib/medications';
 import { medicationRoutes } from '@/lib/routes';
 import { MedicationNameCombobox } from '@/components/medications/medication-name-combobox';
-import { useCreateMedicationMutation, useLazyGetMedicationDetailsQuery, useUpdateMedicationMutation } from '@/store/api/medicationsApi';
+import { useCreateMedicationMutation, useGetMedicationFrequenciesQuery, useLazyGetMedicationDetailsQuery, useUpdateMedicationMutation } from '@/store/api/medicationsApi';
 import type { Medication } from '@/types/medications';
 
 const fieldClass =
@@ -84,6 +84,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
   const [createMedication, createState] = useCreateMedicationMutation();
   const [updateMedication, updateState] = useUpdateMedicationMutation();
   const [getMedicationDetails, medicationDetailsState] = useLazyGetMedicationDetailsQuery();
+  const { data: frequencyData } = useGetMedicationFrequenciesQuery();
   const [state, setState] = useState<MedicationEditorState>(() => buildInitialState(medication));
   const [unavailableDetails, setUnavailableDetails] = useState({ uses: false, sideEffects: false });
   const lastDetailsLookupRef = useRef('');
@@ -93,6 +94,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
   const initialSnapshot = useMemo(() => JSON.stringify(buildInitialState(medication)), [medication]);
   const currentSnapshot = useMemo(() => JSON.stringify(state), [state]);
   const hasUnsavedChanges = mode === 'edit' ? initialSnapshot !== currentSnapshot : false;
+  const frequencyOptions = frequencyData?.frequencies ?? [];
 
   useEffect(() => {
     if (mode !== 'edit' || !hasUnsavedChanges || busy) {
@@ -306,7 +308,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
             <label className={labelClass} htmlFor="med-frequency">Frequency</label>
             <select id="med-frequency" value={state.frequency} onChange={(event) => setField('frequency', event.target.value)} className={fieldClass}>
               <option value="">Select frequency...</option>
-              {medicationFrequencyOptions.map((option) => <option key={option} value={option}>{option}</option>)}
+              {frequencyOptions.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
             </select>
           </div>
         </div>
@@ -422,9 +424,9 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
               className={fieldClass}
             >
               <option value="">Select frequency…</option>
-              {medicationFrequencyOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
+              {frequencyOptions.map((option) => (
+                <option key={option.key} value={option.key}>
+                  {option.label}
                 </option>
               ))}
             </select>
