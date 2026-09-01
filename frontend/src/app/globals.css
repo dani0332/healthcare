@@ -1,5 +1,29 @@
 @import "tailwindcss";
 
+.welluna-card-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #8bb99a #f3f8f4;
+}
+
+.welluna-card-scrollbar::-webkit-scrollbar {
+  width: 7px;
+}
+
+.welluna-card-scrollbar::-webkit-scrollbar-track {
+  background: #f3f8f4;
+  border-radius: 9999px;
+}
+
+.welluna-card-scrollbar::-webkit-scrollbar-thumb {
+  background: #8bb99a;
+  border: 1px solid #f3f8f4;
+  border-radius: 9999px;
+}
+
+.welluna-card-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #5f9b73;
+}
+
 @font-face {
   font-family: "Inter";
   src: url("/fonts/inter/Inter-Light.woff2") format("woff2");

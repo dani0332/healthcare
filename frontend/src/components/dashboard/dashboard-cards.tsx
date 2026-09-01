@@ -16,10 +16,10 @@ export function DashboardPhase3({ name, profileId }: { name: string; profileId: 
         </p>
       </header>
       <section className="grid gap-6 lg:grid-cols-10">
-        <CurrentStatusCard name={name} data={dashboardMockData.currentStatus} />
+        <CurrentStatusCard name={name} profileId={profileId} data={dashboardMockData.currentStatus} />
         <LastVitalsCard data={dashboardMockData.lastVitals} />
         <AppointmentsCard appointments={dashboardMockData.appointments} />
-        <MedicationsCareTasksCard initialTasks={dashboardMockData.tasks} profileId={profileId} />
+        <MedicationsCareTasksCard profileId={profileId} />
       </section>
     </div>
   );

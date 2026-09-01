@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import type { DashboardTask, MedicationStatus, TaskStatus } from './dashboard-card-types';
-import { useGetUpcomingDosesQuery } from '@/store/api/medicationsApi';
+import { todoRoutes } from '@/lib/routes';
+import { useGetMedicationsQuery, useGetUpcomingDosesQuery } from '@/store/api/medicationsApi';
 import { useGetTodosQuery } from '@/store/api/todosApi';
 
 const statuses: TaskStatus[] = ['Pending', 'Missed', 'Completed', 'Skipped'];
@@ -19,26 +21,37 @@ const medicationTone: Record<MedicationStatus, string> = {
 };
 const markTakenButtonClass = 'border border-[#16803B] bg-[#16803B] text-white shadow-[0_2px_5px_rgba(22,128,59,0.2)] hover:bg-white hover:text-[#16803B] hover:shadow-[0_4px_8px_rgba(22,128,59,0.24)]';
 
-export function MedicationsCareTasksCard({ initialTasks, profileId }: { initialTasks: DashboardTask[]; profileId: string }) {
+function getTodayDate() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
   const cardRef = useRef<HTMLElement>(null);
   const router = useRouter();
-  const [tasks, setTasks] = useState(initialTasks);
+  const [tasks, setTasks] = useState<DashboardTask[]>([]);
   const [openStatusId, setOpenStatusId] = useState<string | null>(null);
   const [openActionsId, setOpenActionsId] = useState<string | null>(null);
+  const [actionsMenuPosition, setActionsMenuPosition] = useState({ top: 0, left: 0 });
   const { data: upcomingData, isLoading: dosesLoading } = useGetUpcomingDosesQuery({ profileId, count: 20, includeMissed: true }, { skip: !profileId });
+  const { data: medications = [], isLoading: medicationsLoading } = useGetMedicationsQuery({ profileId, isActive: true }, { skip: !profileId });
   const { data: todos = [], isLoading: todosLoading } = useGetTodosQuery({ profileId }, { skip: !profileId });
 
   const displayTasks = useMemo<DashboardTask[]>(() => {
-    const localByName = new Map(initialTasks.map((task) => [task.title.toLowerCase(), task]));
-    const doses = (upcomingData?.doses ?? []).map((dose) => {
-      const local = localByName.get((dose.medicationName ?? '').toLowerCase());
+    const today = getTodayDate();
+    const medicationById = new Map(medications.map((medication) => [medication.id, medication]));
+    const doses = (upcomingData?.doses ?? []).filter((dose) => dose.scheduledAt?.slice(0, 10) === today).map((dose) => {
+      const medication = medicationById.get(dose.medicationId);
       const status: TaskStatus = dose.takenAt ? 'Completed' : dose.skipped ? 'Skipped' : dose.isMissed ? 'Missed' : 'Pending';
-      return { id: dose.id, medicationId: dose.medicationId, time: dose.scheduledAt ? new Date(dose.scheduledAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Time unavailable (local)', title: dose.medicationName ?? 'Medication (API)', detail: local?.detail ? `${local.detail} (local)` : 'Dose details unavailable (API)', icon: local?.icon ?? 'medication-green.svg', status, medicationStatus: (status === 'Missed' ? 'Missed' : 'Due') as MedicationStatus };
+      return { id: dose.id, medicationId: dose.medicationId, time: dose.scheduledAt ? new Date(dose.scheduledAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Time unavailable', title: dose.medicationName ?? medication?.name ?? 'Medication', detail: medication?.notes ?? dose.notes ?? 'Dose details unavailable', icon: 'medication-green.svg', status, medicationStatus: (status === 'Missed' ? 'Missed' : 'Due') as MedicationStatus };
     });
-    const careTasks = todos.map((todo) => ({ id: todo.id, time: todo.dueDate ? new Date(`${todo.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Time unavailable (local)', title: `${todo.title} (API)`, detail: todo.description ?? 'Task details unavailable (API)', icon: 'status-check.svg', status: todo.status === 'completed' ? 'Completed' : todo.status === 'cancelled' ? 'Skipped' : 'Pending' } as DashboardTask));
+    const careTasks = todos.filter((todo) => todo.dueDate === today).map((todo) => ({ id: todo.id, time: todo.dueDate ? new Date(`${todo.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Time unavailable', title: todo.title, detail: todo.description ?? 'Task details unavailable', icon: 'status-check.svg', status: todo.status === 'completed' ? 'Completed' : todo.status === 'cancelled' ? 'Skipped' : 'Pending' } as DashboardTask));
     return [...doses, ...careTasks];
-  }, [initialTasks, todos, upcomingData]);
-  const tasksToRender = displayTasks.length ? displayTasks : initialTasks.map((task) => ({ ...task, title: `${task.title} (local)`, detail: `${task.detail || 'Details unavailable'} (local)` }));
+  }, [medications, todos, upcomingData]);
+  const tasksToRender = displayTasks;
 
   useEffect(() => {
     if (openStatusId === null && openActionsId === null) return;
@@ -57,6 +70,25 @@ export function MedicationsCareTasksCard({ initialTasks, profileId }: { initialT
     setOpenStatusId(null);
   }
 
+  function toggleActions(id: string, button: HTMLButtonElement) {
+    if (openActionsId === id) {
+      setOpenActionsId(null);
+      return;
+    }
+
+    const rect = button.getBoundingClientRect();
+    const menuWidth = 112;
+    const menuHeight = 76;
+    const gap = 4;
+    const left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, rect.right - menuWidth));
+    const top = rect.bottom + menuHeight + gap <= window.innerHeight - 8
+      ? rect.bottom + gap
+      : Math.max(8, rect.top - menuHeight - gap);
+    setActionsMenuPosition({ top, left });
+    setOpenStatusId(null);
+    setOpenActionsId(id);
+  }
+
   function openMedication(task: DashboardTask) {
     if (!task.medicationId) return;
     const query = profileId ? `?profileId=${encodeURIComponent(profileId)}` : '';
@@ -73,8 +105,8 @@ export function MedicationsCareTasksCard({ initialTasks, profileId }: { initialT
         <h2 className="flex items-center gap-2 text-base font-semibold"><img src="/images/dashboard/status-check.svg" alt="" className="h-6 w-6" />Today&apos;s Medications &amp; Care Tasks</h2>
         <span className="text-sm font-semibold text-[#16803B]">{tasksToRender.filter((task) => task.status === 'Completed').length} of {tasksToRender.length} Completed</span>
       </div>
-      <div className="mt-5 space-y-2">
-        {(dosesLoading || todosLoading) && !displayTasks.length ? <p className="py-4 text-sm text-[#5C6D5F]">Loading today&apos;s medications and care tasks...</p> : null}
+      <div className="welluna-card-scrollbar mt-5 max-h-[352px] space-y-2 overflow-y-auto pr-1">
+        {(dosesLoading || medicationsLoading || todosLoading) && !displayTasks.length ? <p className="py-4 text-sm text-[#5C6D5F]">Loading today&apos;s medications and care tasks...</p> : null}
         {tasksToRender.map((task) => (
           <div key={task.id} className="flex min-h-[64px] items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2">
             <span className="w-14 shrink-0 text-center text-sm font-semibold leading-[1.3] text-[#16803B]">{task.time}</span>
@@ -96,8 +128,8 @@ export function MedicationsCareTasksCard({ initialTasks, profileId }: { initialT
             )}
             {!isMedication(task) ? (
               <div className="relative shrink-0">
-                <button type="button" aria-label={`More actions for ${task.title}`} aria-expanded={openActionsId === task.id} onClick={() => { setOpenStatusId(null); setOpenActionsId(openActionsId === task.id ? null : task.id); }} className="px-1 text-lg leading-none">•••</button>
-                {openActionsId === task.id ? <div className="absolute right-0 top-full z-20 mt-1 w-28 rounded border border-[#E5E7EB] bg-white p-1 shadow-lg"><button type="button" className="block w-full rounded px-3 py-2 text-left text-xs hover:bg-[#F8FAFC]">Edit</button><button type="button" className="block w-full rounded px-3 py-2 text-left text-xs text-[#D91C1C] hover:bg-[#FDECEC]">Delete</button></div> : null}
+                <button type="button" aria-label={`More actions for ${task.title}`} aria-expanded={openActionsId === task.id} onClick={(event) => toggleActions(task.id, event.currentTarget)} className="px-1 text-lg leading-none">•••</button>
+                {openActionsId === task.id && typeof document !== 'undefined' ? createPortal(<div className="fixed z-50 w-28 rounded border border-[#E5E7EB] bg-white p-1 shadow-[0_8px_20px_rgba(0,0,0,0.12)]" style={actionsMenuPosition}><button type="button" onClick={() => { setOpenActionsId(null); router.push(todoRoutes.edit(task.id)); }} className="block w-full rounded px-3 py-2 text-left text-xs hover:bg-[#F8FAFC]">Edit</button><button type="button" className="block w-full rounded px-3 py-2 text-left text-xs text-[#D91C1C] hover:bg-[#FDECEC]">Delete</button></div>, document.body) : null}
               </div>
             ) : null}
           </div>

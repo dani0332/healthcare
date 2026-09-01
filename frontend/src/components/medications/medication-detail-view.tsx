@@ -168,10 +168,10 @@ export function MedicationDetailView({ medication }: Props) {
         </article>
 
         <div className="space-y-6">
-          <MedicationRefillPanel medication={medication} />
           {medication.isActive ? (
             <MedicationDoseTracker medicationId={medication.id} medicationName={medication.name} frequency={medication.frequency} />
           ) : null}
+          <MedicationRefillPanel medication={medication} />
 
           {activeMedications.length >= 2 ? (
             <MedicationInteractionChecker medications={activeMedications} onlyForMedicationId={medication.id} />

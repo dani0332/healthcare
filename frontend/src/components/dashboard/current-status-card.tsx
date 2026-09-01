@@ -1,5 +1,9 @@
+import { useMemo } from 'react';
+import { useGetUpcomingDosesQuery } from '@/store/api/medicationsApi';
+
 type Props = {
   name: string;
+  profileId: string;
   data: {
     summary: string;
     detail: string;
@@ -8,7 +12,17 @@ type Props = {
   };
 };
 
-export function CurrentStatusCard({ name, data }: Props) {
+export function CurrentStatusCard({ name, profileId, data }: Props) {
+  const { data: upcomingData } = useGetUpcomingDosesQuery(
+    { profileId, count: 20, includeMissed: true },
+    { skip: !profileId },
+  );
+  const dueMedicationCount = useMemo(() => {
+    const today = new Date();
+    const todayDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    return (upcomingData?.doses ?? []).filter((dose) => dose.scheduledAt?.slice(0, 10) === todayDate && !dose.isMissed).length;
+  }, [upcomingData]);
+
   return (
     <article className="rounded-2xl border border-[#DDEBE2] bg-[#F7FCF9] p-6 lg:col-span-5">
       <h2 className="flex items-center gap-2 text-[22px] font-semibold leading-none tracking-[-0.01em] text-[#24352D]">
@@ -49,7 +63,7 @@ export function CurrentStatusCard({ name, data }: Props) {
               className="h-7 w-7"
             />
             <span>
-              {data.medicationCount} Medications
+              {dueMedicationCount} Medications
               <br />
               Due today
             </span>
