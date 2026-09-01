@@ -823,8 +823,12 @@ export class MedicationsService {
       // alone is a non-deterministic order — and offset paging over one repeats or drops
       // rows at the page boundary.
       .addOrderBy('dose.id', 'ASC')
-      .skip(offset)
-      .take(limit + 1)
+      // `offset`/`limit`, not `skip`/`take`: with a join those switch TypeORM to its
+      // distinct-ids path, which re-parses every ORDER BY term as `alias.property` and chokes
+      // on the COALESCE above. Safe here — the join is many-to-one, so there are no duplicate
+      // rows for a distinct pass to collapse.
+      .offset(offset)
+      .limit(limit + 1)
       .getMany();
 
     await this.logAudit(context, {
@@ -865,8 +869,12 @@ export class MedicationsService {
       // Newest first, so "show more" appends older rows.
       .orderBy(DOSE_DAY_EXPRESSION, 'DESC')
       .addOrderBy('dose.id', 'DESC')
-      .skip(offset)
-      .take(limit + 1)
+      // `offset`/`limit`, not `skip`/`take`: with a join those switch TypeORM to its
+      // distinct-ids path, which re-parses every ORDER BY term as `alias.property` and chokes
+      // on the COALESCE above. Safe here — the join is many-to-one, so there are no duplicate
+      // rows for a distinct pass to collapse.
+      .offset(offset)
+      .limit(limit + 1)
       .getMany();
 
     await this.logAudit(context, {
