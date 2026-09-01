@@ -128,6 +128,18 @@
     {
       "key": "medicationDoseId",
       "value": ""
+    },
+    {
+      "key": "defaultScheduleStartAt",
+      "value": ""
+    },
+    {
+      "key": "defaultScheduleEndAt",
+      "value": ""
+    },
+    {
+      "key": "now",
+      "value": ""
     }
   ],
   "item": [
@@ -276,7 +288,18 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const setVar = (key, value) => {\r\n    if (pm.environment.name) { pm.environment.set(key, value); }\r\n    else { pm.collectionVariables.set(key, value); }\r\n};\r\n\r\nlet body = {};\r\ntry { body = pm.response.json(); } catch (e) { body = {}; }\r\n\r\nconst scope  = body.data && typeof body.data === 'object' ? body.data : body;\r\nconst tokens = scope.tokens && typeof scope.tokens === 'object' ? scope.tokens : scope;\r\nconst access  = tokens.accessToken || tokens.access_token || tokens.token || tokens.jwt;\r\nconst refresh = tokens.refreshToken || tokens.refresh_token;\r\n\r\nif (pm.response.code >= 200 && pm.response.code < 300 && access) {\r\n    setVar('accessToken', access);\r\n    if (refresh) setVar('refreshToken', refresh);\r\n    console.log('accessToken refreshed');\r\n\r\n    const retry = pm.collectionVariables.get('__retryRequest');\r\n    if (retry) {\r\n        pm.collectionVariables.unset('__retryRequest');\r\n        pm.execution.setNextRequest(retry);   // back to the request that 401'd (Runner/Newman)\r\n    }\r\n} else {\r\n    pm.collectionVariables.unset('__retryRequest');\r\n    console.log('refresh failed (' + pm.response.code + '): ' + (scope.message || 'no token') + ' - run Login again');\r\n}\r\n"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Forgot Password (Public)",
@@ -3071,7 +3094,6 @@
     {
       "listen": "prerequest",
       "script": {
-        "type": "text/javascript",
         "exec": [
           "// Schedule windows are validated against the caller's local today, so a hardcoded",
           "// date would start failing tomorrow. These variables are rebuilt on every request.",
@@ -3087,11 +3109,34 @@
           "const end = new Date(now.getTime() + 20 * 86400000);",
           "",
           "// Start of today: generates this morning's slots too, which show as missed.",
-          "pm.collectionVariables.set(\"scheduleStartAt\", localDate(now) + \"T00:00:00\" + offsetOf(now));",
+          "pm.collectionVariables.set(\"defaultScheduleStartAt\", localDate(now) + \"T00:00:00\" + offsetOf(now));",
           "// Swap for this if you only want slots from now onward:",
           "// pm.collectionVariables.set(\"scheduleStartAt\", now.toISOString());",
-          "pm.collectionVariables.set(\"scheduleEndAt\", localDate(end) + \"T23:59:00\" + offsetOf(end));"
-        ]
+          "pm.collectionVariables.set(\"defaultScheduleEndAt\", localDate(end) + \"T23:59:00\" + offsetOf(end));",
+          "",
+          "",
+          "// Fixed reference instant, exposed as {{now}} for payloads",
+          "const nowFixed = new Date(\"2026-08-27T00:00:00\");",
+          "pm.collectionVariables.set(\"now\", localDate(nowFixed) + \"T00:00:00\" + offsetOf(nowFixed));",
+          ""
+        ],
+        "type": "text/javascript"
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "// Auto-refresh on 401 (Collection Runner / Newman only for the auto-retry;\r",
+          "// on a manual Send it just logs, then run \"Refresh Session (Public)\" once yourself)\r",
+          "if (pm.response.code === 401 && !pm.request.url.toString().includes('/auth/')) {\r",
+          "    pm.collectionVariables.set('__retryRequest', pm.info.requestName);\r",
+          "    console.log('401 on \"' + pm.info.requestName + '\" -> triggering Refresh Session (Public)');\r",
+          "    pm.execution.setNextRequest('Refresh Session (Public)');\r",
+          "}\r",
+          ""
+        ],
+        "type": "text/javascript"
       }
     }
   ]
