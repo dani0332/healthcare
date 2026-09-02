@@ -103,6 +103,7 @@ export type MedicationDose = {
   id: string;
   medicationId: string;
   medicationName: string | null;
+  medicationDosage?: string | null;
   profileId: string;
   /**
    * ISO-8601 **with the profile owner's offset** — `2026-08-24T21:00:00+05:00`. Null marks
