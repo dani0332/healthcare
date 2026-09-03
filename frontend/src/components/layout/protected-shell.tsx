@@ -37,6 +37,7 @@ import { SessionTimeoutController } from './session-timeout-controller';
 import { BrandLogo } from './brand-logo';
 import { HeaderSearchToggle, SearchBar } from '@/components/search/search-bar';
 import { HeaderProfileDropdown } from './header-profile-dropdown';
+import { HeaderAccountDropdown } from './header-account-dropdown';
 
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
@@ -55,6 +56,7 @@ const navItems: NavItem[] = [
   { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads', section: 'Settings' },
   { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Settings' },
   { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses', section: 'Settings' },
+  { href: authRoutes.settings, label: 'Settings', hint: 'Account, notifications, and preferences', section: 'Settings' },
 ];
 
 export function ProtectedShell({ children, hideNavigation = false }: ProtectedShellProps) {
@@ -238,7 +240,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
             <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[188px]" />
           </div>
 
-          <div className="mt-6 pb-6">
+          <div className="mt-4 pb-6">
             <SidebarNav
               items={user?.isAdmin
                 ? [...navItems, { href: '/admin/dashboard', label: 'Admin', hint: 'Administration dashboard', section: 'Settings' }]
@@ -269,6 +271,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
             ) : (
               <div className="grid grid-cols-[auto_1fr_auto] items-center gap-4">
                 <div className="flex min-w-0 items-center gap-2">
+                  <div className="hidden w-[190px] shrink-0 lg:block"><HeaderProfileDropdown /></div>
                   <div className="hidden w-[min(528px,42vw)] lg:block"><SearchBar /></div>
                   {!hideNavigation ? (
                     <button
@@ -299,6 +302,8 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
 
                 <div className="flex items-center justify-end gap-2 lg:hidden">
                   <HeaderSearchToggle />
+                  <HeaderProfileDropdown />
+                  <HeaderAccountDropdown onSignOut={handleSignOut} />
                   <Link
                     href={qrRoutes.list}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#3B6B4E]/45 bg-[#EBF4EE] text-[#315C42] transition hover:bg-[#DDEFE4]"
@@ -348,7 +353,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                     <span className="absolute -right-1 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#16803B] px-1 text-[11px] font-bold leading-none text-white">3</span>
                   </button>
                   
-                  <HeaderProfileDropdown onSignOut={handleSignOut} />
+                  <HeaderAccountDropdown onSignOut={handleSignOut} />
                   
                 </div>
               </div>

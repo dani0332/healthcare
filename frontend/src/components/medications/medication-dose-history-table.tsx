@@ -35,7 +35,7 @@ export function MedicationDoseHistoryTable({ profileId }: Props) {
         <p className="mt-1 text-sm text-[#789087]">Recent medication doses and their recorded status.</p>
       </div>
       {isLoading ? <p className="px-6 py-8 text-sm text-[#5C6D5F]">Loading dose history...</p> : isError ? <p className="px-6 py-8 text-sm text-[#9B4336]">We could not load dose history right now.</p> : (
-        <div className="overflow-x-auto">
+        <div className="welluna-card-scrollbar max-h-[990px] overflow-auto">
           <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
             <thead className="bg-[#F5F8F6] text-[13px] uppercase tracking-[0.02em] text-[#1A2E22]">
               <tr>

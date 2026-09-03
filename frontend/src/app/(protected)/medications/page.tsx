@@ -1,6 +1,7 @@
 'use client';
 
 import { LockedMedicationsOverview } from '@/components/medications/locked-medications-overview';
+import { MedicationsTable } from '@/components/medications/medications-table';
 import { MedicationDoseHistoryTable } from '@/components/medications/medication-dose-history-table';
 import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -28,6 +29,12 @@ export default function MedicationsPage() {
         <>
           <LockedMedicationsOverview medications={medications ?? []} profileId={profileId} canEdit={canEdit} />
           <MedicationDoseHistoryTable profileId={profileId} />
+          <MedicationsTable
+            medications={medications ?? []}
+            profileId={profileId}
+            zipCode={profile?.zipCode?.trim() || null}
+            canEdit={canEdit}
+          />
         </>
       ) : null}
 

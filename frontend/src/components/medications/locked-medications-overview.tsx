@@ -98,7 +98,7 @@ export function LockedMedicationsOverview({ medications, profileId, canEdit }: L
       </div>
 
       <div className="mt-6 overflow-hidden rounded-xl border border-[#DDE7E1] bg-white">
-        <div className="overflow-x-auto">
+        <div className="welluna-card-scrollbar max-h-[990px] overflow-auto">
           <table className="w-full min-w-[1080px] border-collapse text-left">
             <thead className="bg-[#F5F8F6] text-[13px] uppercase tracking-[0.02em] text-[#1A2E22]">
               <tr>
