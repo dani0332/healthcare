@@ -54,9 +54,10 @@ export class EmailService {
   }
 
   private getFromAddress() {
-    const candidate = this.hasRealSendgridKey()
-      ? this.env.sendgridFromEmail || WELLUNA_FROM_ADDRESS
-      : this.env.mailFrom || this.env.sendgridFromEmail || WELLUNA_FROM_ADDRESS;
+    // An explicitly configured sender always wins, so non-production environments can
+    // use their own verified SendGrid sender. Falls back to the branded address
+    // (what production runs with, since it configures no override).
+      const candidate = this.env.sendgridFromEmail || this.env.mailFrom || WELLUNA_FROM_ADDRESS;
 
     if (!candidate) {
       return null;

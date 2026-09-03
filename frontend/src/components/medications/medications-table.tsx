@@ -64,7 +64,7 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
+    <div className="mt-6 overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1100px] text-left text-sm">
           <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">

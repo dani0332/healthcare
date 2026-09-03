@@ -20,6 +20,7 @@
     "@reduxjs/toolkit": "latest",
     "axios": "^1.16.1",
     "clsx": "latest",
+    "dayjs": "^1.11.23",
     "next": "latest",
     "papaparse": "^5.5.3",
     "qrcode.react": "^4.2.0",

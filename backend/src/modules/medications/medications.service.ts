@@ -1,20 +1,31 @@
-import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
+import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { MedicationScheduleService } from '../medication-schedule/medication-schedule.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { S3StorageService } from '../storage/storage.service';
 import { BufferedUploadFile } from '../storage/types';
+import { CompleteDoseDto } from './dto/complete-dose.dto';
 import { CreateMedicationDto } from './dto/create-medication.dto';
+import { DoseListQueryDto } from './dto/dose-list-query.dto';
+import { DoseQueryDto } from './dto/dose-query.dto';
 import { ImportMedicationsDto } from './dto/import-medications.dto';
 import { ListMedicationsQueryDto } from './dto/list-medications-query.dto';
 import { RecordMedicationDoseDto } from './dto/record-medication-dose.dto';
+import { SkipDoseDto } from './dto/skip-dose.dto';
 import { TodayDoseQueryDto } from './dto/today-dose-query.dto';
+import { UpcomingDosesQueryDto } from './dto/upcoming-doses-query.dto';
 import { UpdateMedicationStatusDto } from './dto/update-medication-status.dto';
 import { UpdateMedicationDto } from './dto/update-medication.dto';
 import { MedicationDoseEntity } from './entities/medication-dose.entity';
 import { MedicationEntity } from './entities/medication.entity';
+import { MEDICATION_FREQUENCIES, resolveFrequency } from '../medication-schedule/medication-frequency.catalog';
+import { mapDoseEntity } from './medication-doses.mapper';
+import { parseZonedTimestamp } from './parse-zoned-timestamp';
 import { mapMedicationEntity } from './medications.mapper';
+import { resolveScheduleWindow } from './schedule-window';
 
 type MedicationAuditContext = {
   userId: string;
@@ -24,6 +35,22 @@ type MedicationAuditContext = {
 };
 
 const MAX_MEDICATION_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+const DEFAULT_UPCOMING_DOSE_COUNT = 10;
+const DEFAULT_DOSE_PAGE_SIZE = 50;
+const MAX_DOSE_PAGE_SIZE = 50;
+
+/**
+ * How far back `upcoming-doses` looks when `includeMissed` is on. Long enough to catch
+ * yesterday and this morning; short enough that three-week-old misses do not crowd out
+ * what is actually next under a small `count`.
+ */
+const MISSED_DOSE_LOOKBACK_MS = 24 * 60 * 60 * 1000;
+
+/** A profile-wide range spans every medication at once, so it is capped harder than one medication's. */
+const MAX_DOSE_LIST_RANGE_DAYS = 62;
+
+/** A year of doses is already an unusual request; beyond that it is a mistake or a scrape. */
+const MAX_DOSE_RANGE_DAYS = 366;
 
 function sanitizeAttachmentFilename(name: string) {
   const safe = name.replace(/[/\\]/g, '').replace(/[^\w.\-()+ ]/g, '_').trim();
@@ -140,6 +167,39 @@ function normalizeText(value: string | undefined | null) {
   return trimmed && trimmed.length > 0 ? trimmed : null;
 }
 
+/**
+ * Clients send a catalog `key` (`twice_daily`); we store the canonical `label`
+ * (`Twice daily`), so the column stays human-readable everywhere it is displayed.
+ * Labels are accepted too, which keeps existing rows and older clients working.
+ */
+function normalizeFrequency(value: string | undefined | null) {
+  const trimmed = normalizeText(value);
+  if (!trimmed) {
+    return null;
+  }
+
+  const frequency = resolveFrequency(trimmed);
+  if (!frequency) {
+    throw new BadRequestException('Please choose a frequency from the list.');
+  }
+
+  return frequency.label;
+}
+
+/**
+ * Import is deliberately more forgiving than create/update: a CSV carries whatever
+ * a pharmacy printed, and rejecting the row would lose the medication entirely.
+ * Canonicalise when we recognise the text, keep it verbatim when we do not.
+ */
+function normalizeImportedFrequency(value: string | undefined | null) {
+  const trimmed = normalizeText(value);
+  if (!trimmed) {
+    return null;
+  }
+
+  return resolveFrequency(trimmed)?.label ?? trimmed;
+}
+
 function normalizeImportField(value: string | undefined | null) {
   return value?.replace(/^[=+\-@\t\r]/, '').trim() ?? '';
 }
@@ -155,6 +215,80 @@ function resolveDoseDate(value?: string | null) {
 
 function resolveDoseDay(value?: string | null) {
   return resolveDoseDate(value).toISOString().slice(0, 10);
+}
+
+/**
+ * `scheduled_at` is nullable — a null marks an ad-hoc dose, and every pre-migration row
+ * is one. Filtering or ordering on it alone drops all of them, so any read spanning
+ * history goes through this expression instead.
+ */
+const DOSE_DAY_EXPRESSION = `COALESCE(dose.scheduled_at, dose.taken_at)`;
+
+/**
+ * Resolve the day or range a dose query asks for, in the **owner's** timezone.
+ *
+ * Defaulting to "today" has to happen in that zone too. Using the server's clock would put
+ * a caregiver in Karachi on the wrong day for five hours either side of midnight — the
+ * exact class of bug this feature exists to remove.
+ */
+function resolveDoseRange(query: DoseQueryDto, zone: string) {
+  if (query.date && (query.startDate || query.endDate)) {
+    throw new BadRequestException('Use either date, or startDate and endDate — not both.');
+  }
+
+  if (query.date) {
+    return { startDate: query.date, endDate: query.date };
+  }
+
+  if (query.startDate || query.endDate) {
+    if (!query.startDate || !query.endDate) {
+      throw new BadRequestException('A date range needs both startDate and endDate.');
+    }
+
+    if (query.startDate > query.endDate) {
+      throw new BadRequestException('startDate must not be after endDate.');
+    }
+
+    const spanDays = (Date.parse(`${query.endDate}T00:00:00Z`) - Date.parse(`${query.startDate}T00:00:00Z`)) / 86_400_000;
+    if (spanDays > MAX_DOSE_RANGE_DAYS) {
+      throw new BadRequestException(`A dose range can cover at most ${MAX_DOSE_RANGE_DAYS} days.`);
+    }
+
+    return { startDate: query.startDate, endDate: query.endDate };
+  }
+
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  return { startDate: today, endDate: today };
+}
+
+/** Page bounds shared by both paged reads. */
+function resolvePage(query: { limit?: number; offset?: number }) {
+  return {
+    limit: Math.min(query.limit ?? DEFAULT_DOSE_PAGE_SIZE, MAX_DOSE_PAGE_SIZE),
+    offset: query.offset ?? 0,
+  };
+}
+
+/**
+ * `start` and `end` are required here, unlike the per-medication endpoint's optional dates:
+ * this one spans every medication on a profile, and unbounded it is a full scan.
+ */
+function resolveDoseListRange(query: DoseListQueryDto) {
+  if (query.start > query.end) {
+    throw new BadRequestException('start must not be after end.');
+  }
+
+  const spanDays = (Date.parse(`${query.end}T00:00:00Z`) - Date.parse(`${query.start}T00:00:00Z`)) / 86_400_000;
+  if (spanDays > MAX_DOSE_LIST_RANGE_DAYS) {
+    throw new BadRequestException(`A dose range can cover at most ${MAX_DOSE_LIST_RANGE_DAYS} days.`);
+  }
+
+  return { start: query.start, end: query.end };
+}
+
+/** Comparable form of a nullable instant, so `Date` identity never stands in for equality. */
+function instantOf(value: Date | null) {
+  return value?.getTime() ?? null;
 }
 
 function extractInteractionText(result: { drug_interactions?: string[] | string } | undefined): string {
@@ -197,6 +331,7 @@ export class MedicationsService {
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
     private readonly storageService: S3StorageService,
+    private readonly medicationScheduleService: MedicationScheduleService,
   ) {}
 
   async listMedications(ownerId: string, query: ListMedicationsQueryDto, context: MedicationAuditContext) {
@@ -240,7 +375,27 @@ export class MedicationsService {
       profileId: medication.profileId,
     });
 
-    return mapMedicationEntity(medication, this.storageService);
+    const zone = await this.medicationScheduleService.resolveOwnerTimezone(medication);
+    const doseRows = await this.medicationDoseRepository
+      .createQueryBuilder('dose')
+      .leftJoin('dose.medication', 'medication')
+      .addSelect(['medication.name', 'medication.frequency', 'medication.dosage'])
+      .where('dose.medicationId = :medicationId', { medicationId: medication.id })
+      // From the start of yesterday in the owner's zone, onwards.
+      .andWhere(
+        `${DOSE_DAY_EXPRESSION} >= (CAST((now() AT TIME ZONE :zone) AS date) - INTERVAL '1 day') AT TIME ZONE :zone`,
+        { zone },
+      )
+      .orderBy('dose.scheduled_at', 'DESC')
+      .addOrderBy('dose.id', 'DESC')
+      .take(10)
+      .getMany();
+
+    const now = new Date();
+    return {
+      ...mapMedicationEntity(medication, this.storageService),
+      doses: doseRows.map((dose) => mapDoseEntity(dose, zone, now)),
+    };
   }
 
   async createMedication(ownerId: string, dto: CreateMedicationDto, context: MedicationAuditContext) {
@@ -254,12 +409,10 @@ export class MedicationsService {
       profileId: dto.profileId,
       name,
       dosage: normalizeText(dto.dosage),
-      frequency: normalizeText(dto.frequency),
+      frequency: normalizeFrequency(dto.frequency),
       prescribingDoctor: normalizeText(dto.prescribingDoctor),
       pharmacy: normalizeText(dto.pharmacy),
       refillDate: normalizeText(dto.refillDate),
-      startDate: normalizeText(dto.startDate),
-      endDate: normalizeText(dto.endDate),
       refillsRemaining: dto.refillsRemaining ?? null,
       prescriptionNumber: normalizeText(dto.prescriptionNumber),
       uses: normalizeText(dto.uses),
@@ -269,8 +422,17 @@ export class MedicationsService {
       needsReview: dto.needsReview ?? false,
     });
 
+    // A bare (offsetless) startAt/endAt is interpreted in the caller's own zone, same as
+    // upcoming-doses — falling back to UTC when they haven't set `users.timezone`.
+    const callerZone = await this.medicationScheduleService.resolveUserTimezone(ownerId);
+    const window = resolveScheduleWindow(dto, { startAt: null, endAt: null }, medication.frequency, callerZone);
+    medication.startAt = window.startAt;
+    medication.endAt = window.endAt;
+
     const saved = await this.medicationRepository.save(medication);
     const hydrated = await this.requireAccessibleMedication(ownerId, saved.id);
+
+    const dosesScheduled = await this.medicationScheduleService.generateSchedule(hydrated);
 
     await this.logAudit(context, {
       action: 'create_medication',
@@ -280,6 +442,7 @@ export class MedicationsService {
       metadata: {
         name: hydrated.name,
         isActive: hydrated.isActive,
+        dosesScheduled,
       },
     });
 
@@ -288,6 +451,10 @@ export class MedicationsService {
 
   async updateMedication(ownerId: string, medicationId: string, dto: UpdateMedicationDto, context: MedicationAuditContext) {
     const medication = await this.requireWritableMedication(ownerId, medicationId);
+    const originalFrequency = medication.frequency;
+    const originalIsActive = medication.isActive;
+    const originalStartAt = medication.startAt;
+    const originalEndAt = medication.endAt;
 
     if (dto.profileId && dto.profileId !== medication.profileId) {
       await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
@@ -312,7 +479,7 @@ export class MedicationsService {
     }
 
     if (dto.frequency !== undefined) {
-      medication.frequency = normalizeText(dto.frequency);
+      medication.frequency = normalizeFrequency(dto.frequency);
     }
 
     if (dto.prescribingDoctor !== undefined) {
@@ -325,14 +492,6 @@ export class MedicationsService {
 
     if (dto.refillDate !== undefined) {
       medication.refillDate = normalizeText(dto.refillDate);
-    }
-
-    if (dto.startDate !== undefined) {
-      medication.startDate = normalizeText(dto.startDate);
-    }
-
-    if (dto.endDate !== undefined) {
-      medication.endDate = normalizeText(dto.endDate);
     }
 
     if (dto.refillsRemaining !== undefined) {
@@ -355,8 +514,25 @@ export class MedicationsService {
       medication.needsReview = dto.needsReview;
     }
 
+    // Captured before the save, because deciding which schedule operation to run means
+    // comparing what changed — and after `save()` there is nothing left to compare against.
+    const previous = {
+      frequency: originalFrequency,
+      isActive: originalIsActive,
+      startAt: originalStartAt,
+      endAt: originalEndAt,
+    };
+
+    // Same bare-timestamp handling as create: resolved against the caller's own zone.
+    const callerZone = await this.medicationScheduleService.resolveUserTimezone(ownerId);
+    const window = resolveScheduleWindow(dto, { startAt: medication.startAt, endAt: medication.endAt }, medication.frequency, callerZone);
+    medication.startAt = window.startAt;
+    medication.endAt = window.endAt;
+
     const saved = await this.medicationRepository.save(medication);
     const hydrated = await this.requireAccessibleMedication(ownerId, saved.id);
+
+    const dosesScheduled = await this.applyScheduleChange(hydrated, previous);
 
     await this.logAudit(context, {
       action: 'update_medication',
@@ -467,7 +643,7 @@ export class MedicationsService {
           profileId: dto.profileId,
           name: item.name,
           dosage: normalizeText(item.dosage),
-          frequency: normalizeText(item.frequency),
+          frequency: normalizeImportedFrequency(item.frequency),
           prescribingDoctor: normalizeText(item.prescribingDoctor),
           pharmacy: normalizeText(item.pharmacy),
           refillDate: normalizeText(item.refillDate),
@@ -504,9 +680,19 @@ export class MedicationsService {
 
   async updateMedicationStatus(ownerId: string, medicationId: string, dto: UpdateMedicationStatusDto, context: MedicationAuditContext) {
     const medication = await this.requireWritableMedication(ownerId, medicationId);
+    const wasActive = medication.isActive;
     medication.isActive = dto.isActive;
     const saved = await this.medicationRepository.save(medication);
     const hydrated = await this.requireAccessibleMedication(ownerId, saved.id);
+
+    // Deactivating clears what has not happened yet; reactivating rebuilds it. Taken,
+    // skipped, and past doses are untouched either way — the history of a paused
+    // medication is still the history.
+    if (wasActive && !dto.isActive) {
+      await this.medicationScheduleService.clearFutureSchedule(hydrated.id, 'medication_deactivated');
+    } else if (!wasActive && dto.isActive) {
+      await this.medicationScheduleService.generateSchedule(hydrated, new Date());
+    }
 
     await this.logAudit(context, {
       action: dto.isActive ? 'activate_medication' : 'deactivate_medication',
@@ -521,8 +707,56 @@ export class MedicationsService {
     return mapMedicationEntity(hydrated);
   }
 
+  /**
+   * Picks the schedule operation an edit implies. The distinction that matters is whether
+   * the slot *times* moved or only the window's edges did:
+   *
+   * - times moved (frequency, start, or a reactivation) → destructive rebuild
+   * - end pushed out → append only, so ids on still-valid future rows are not churned
+   * - end pulled in → rebuild the future window, since rows now fall outside it
+   *
+   * Churning ids matters because the frontend holds `medicationDoseId` to action a slot;
+   * regenerating rows the caregiver is currently looking at invalidates them underneath.
+   */
+  private async applyScheduleChange(
+    medication: MedicationEntity,
+    previous: { frequency: string | null; isActive: boolean; startAt: Date | null; endAt: Date | null },
+  ): Promise<number> {
+    const timesMoved =
+      medication.frequency !== previous.frequency ||
+      instantOf(medication.startAt) !== instantOf(previous.startAt) ||
+      (medication.isActive && !previous.isActive);
+
+    if (!medication.isActive) {
+      if (previous.isActive) {
+        await this.medicationScheduleService.clearFutureSchedule(medication.id, 'medication_deactivated');
+      }
+      return 0;
+    }
+
+    if (timesMoved) {
+      return this.medicationScheduleService.regenerateSchedule(medication);
+    }
+
+    const endMoved = instantOf(medication.endAt) !== instantOf(previous.endAt);
+    if (!endMoved) {
+      return 0;
+    }
+
+    if (medication.endAt === null) {
+      return this.medicationScheduleService.clearFutureSchedule(medication.id, 'schedule_cleared');
+    }
+
+    if (previous.endAt !== null && medication.endAt.getTime() < previous.endAt.getTime()) {
+      await this.medicationScheduleService.clearFutureSchedule(medication.id, 'schedule_shortened');
+    }
+
+    return this.medicationScheduleService.extendSchedule(medication, medication.endAt);
+  }
+
   async deleteMedication(ownerId: string, medicationId: string, context: MedicationAuditContext) {
     const medication = await this.requireWritableMedication(ownerId, medicationId);
+    await this.medicationScheduleService.clearFutureSchedule(medication.id, 'medication_deleted');
     await this.medicationRepository.softDelete(medication.id);
 
     await this.logAudit(context, {
@@ -542,16 +776,18 @@ export class MedicationsService {
     const medication = await this.requireAccessibleMedication(ownerId, medicationId);
     const scheduledDate = resolveDoseDay(query.date);
 
-    const count = await this.medicationDoseRepository.count({
-      where: {
-        medicationId: medication.id,
-        scheduledDate,
-        taken: true,
-      },
-    });
+    const count = await this.medicationDoseRepository
+      .createQueryBuilder('dose')
+      .where('dose.medicationId = :medicationId', { medicationId: medication.id })
+      .andWhere('dose.takenAt IS NOT NULL')
+      .andWhere(`(${DOSE_DAY_EXPRESSION} AT TIME ZONE 'UTC')::date = :scheduledDate`, { scheduledDate })
+      .getCount();
 
     await this.logAudit(context, {
       action: 'view_today_dose_count',
+      // Deliberately left on UTC days. The endpoint is deprecated and its only purpose was
+      // feeding a client-side daily cap that no longer exists now doses are pre-scheduled;
+      // giving it timezone-correct boundaries would be work spent on something being removed.
       resourceType: 'dose',
       resourceId: medication.id,
       profileId: medication.profileId,
@@ -561,36 +797,185 @@ export class MedicationsService {
     return { count };
   }
 
-  async getTodayDoses(ownerId: string, medicationId: string, query: TodayDoseQueryDto, context: MedicationAuditContext) {
+  /**
+   * One medication's doses for a day or a range — **every state**, not just taken ones,
+   * which is what makes it usable as the slot picker for recording a dose.
+   *
+   * Renamed from `getTodayDoses`; it is no longer limited to today.
+   */
+  async getDoses(ownerId: string, medicationId: string, query: DoseQueryDto, context: MedicationAuditContext) {
     const medication = await this.requireAccessibleMedication(ownerId, medicationId);
-    const scheduledDate = resolveDoseDay(query.date);
+    const zone = await this.medicationScheduleService.resolveOwnerTimezone(medication);
+    const { startDate, endDate } = resolveDoseRange(query, zone);
+    const { limit, offset } = resolvePage(query);
 
-    const doses = await this.medicationDoseRepository.find({
-      where: {
-        medicationId: medication.id,
-        scheduledDate,
-        taken: true,
-      },
-      order: {
-        takenAt: 'ASC',
-      },
-    });
+    const rows = await this.medicationDoseRepository
+      .createQueryBuilder('dose')
+      .leftJoin('dose.medication', 'medication')
+      .addSelect(['medication.name', 'medication.frequency', 'medication.dosage'])
+      .where('dose.medicationId = :medicationId', { medicationId: medication.id })
+      // The COALESCE is load-bearing: filtering on `scheduled_at` alone drops every legacy
+      // and ad-hoc row, and the endpoint silently appears to have lost history.
+      .andWhere(`${DOSE_DAY_EXPRESSION} >= CAST(:startDate AS date) AT TIME ZONE :zone`, { startDate, zone })
+      .andWhere(`${DOSE_DAY_EXPRESSION} < (CAST(:endDate AS date) + INTERVAL '1 day') AT TIME ZONE :zone`, { endDate, zone })
+      .orderBy(DOSE_DAY_EXPRESSION, 'ASC')
+      // Two medications dosing at 09:00 produce identical timestamps, so the day expression
+      // alone is a non-deterministic order — and offset paging over one repeats or drops
+      // rows at the page boundary.
+      .addOrderBy('dose.id', 'ASC')
+      // `offset`/`limit`, not `skip`/`take`: with a join those switch TypeORM to its
+      // distinct-ids path, which re-parses every ORDER BY term as `alias.property` and chokes
+      // on the COALESCE above. Safe here — the join is many-to-one, so there are no duplicate
+      // rows for a distinct pass to collapse.
+      .offset(offset)
+      .limit(limit + 1)
+      .getMany();
 
     await this.logAudit(context, {
-      action: 'view_today_doses',
+      action: 'view_medication_doses',
       resourceType: 'dose',
       resourceId: medication.id,
       profileId: medication.profileId,
-      metadata: { count: doses.length, scheduledDate },
+      metadata: { count: Math.min(rows.length, limit), startDate, endDate, zone, offset },
     });
 
+    return this.buildDosePage(rows, limit, zone);
+  }
+
+  /**
+   * One profile's doses across every medication. Replaces `dose-history`.
+   *
+   * **Inactive medications are excluded here but not from `getDoses`.** This is a working
+   * list of current medications and discontinued ones crowd it; the per-medication view is
+   * a history the caregiver navigated to deliberately. The cost is that adherence computed
+   * from this endpoint omits discontinued medications, so a past month's number can shift
+   * when someone stops a drug today.
+   */
+  async listProfileDoses(ownerId: string, query: DoseListQueryDto, context: MedicationAuditContext) {
+    const profile = await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+    const zone = await this.medicationScheduleService.resolveProfileTimezone(profile.id);
+    const { start, end } = resolveDoseListRange(query);
+    const { limit, offset } = resolvePage(query);
+
+    const rows = await this.medicationDoseRepository
+      .createQueryBuilder('dose')
+      .innerJoin('dose.medication', 'medication')
+      .addSelect(['medication.name', 'medication.frequency', 'medication.dosage'])
+      .where('dose.profileId = :profileId', { profileId: profile.id })
+      .andWhere('medication.deletedAt IS NULL')
+      .andWhere('medication.isActive = true')
+      .andWhere(`${DOSE_DAY_EXPRESSION} >= CAST(:start AS date) AT TIME ZONE :zone`, { start, zone })
+      .andWhere(`${DOSE_DAY_EXPRESSION} < (CAST(:end AS date) + INTERVAL '1 day') AT TIME ZONE :zone`, { end, zone })
+      // Newest first, so "show more" appends older rows.
+      .orderBy(DOSE_DAY_EXPRESSION, 'DESC')
+      .addOrderBy('dose.id', 'DESC')
+      // `offset`/`limit`, not `skip`/`take`: with a join those switch TypeORM to its
+      // distinct-ids path, which re-parses every ORDER BY term as `alias.property` and chokes
+      // on the COALESCE above. Safe here — the join is many-to-one, so there are no duplicate
+      // rows for a distinct pass to collapse.
+      .offset(offset)
+      .limit(limit + 1)
+      .getMany();
+
+    await this.logAudit(context, {
+      action: 'view_profile_doses',
+      resourceType: 'dose',
+      profileId: profile.id,
+      metadata: { count: Math.min(rows.length, limit), start, end, zone, offset },
+    });
+
+    return this.buildDosePage(rows, limit, zone);
+  }
+
+  /**
+   * Trim the sentinel row and report whether it existed.
+   *
+   * Every paged read fetches `limit + 1` and returns `limit`. A total count would need a
+   * second `COUNT` on every page, and a "show more" button does not need one.
+   */
+  private buildDosePage(rows: MedicationDoseEntity[], limit: number, zone: string) {
+    const hasMore = rows.length > limit;
+    const now = new Date();
+
     return {
-      doses: doses.map((dose) => ({
-        id: dose.id,
-        takenAt: dose.takenAt?.toISOString() ?? null,
-        notes: dose.notes,
-      })),
+      doses: rows.slice(0, limit).map((dose) => mapDoseEntity(dose, zone, now)),
+      hasMore,
     };
+  }
+
+  /**
+   * The next N doses for the selected profile, across its medications.
+   *
+   * Access follows `listMedications` exactly ([:441]): an explicit `profileId` is checked
+   * with `requireAccessibleProfileEntity`, and omitting it falls back to every profile the
+   * caller owns. That two-branch `where` is why no bulk profile-access primitive is needed.
+   */
+  async getUpcomingDoses(ownerId: string, query: UpcomingDosesQueryDto, context: MedicationAuditContext) {
+    const accessibleProfile = query.profileId
+      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      : null;
+
+    const includeMissed = query.includeMissed ?? true;
+
+    // A bare (offsetless) `from`/`until` is interpreted as wall-clock time in the caller's
+    // own zone — not the profile's — falling back to UTC when they haven't set one.
+    const callerZone = await this.medicationScheduleService.resolveUserTimezone(ownerId);
+
+    // The lower bound is *always* applied. Applying it only when missed doses were excluded
+    // left the default path unbounded below — and with `ORDER BY scheduled_at ASC LIMIT n`,
+    // asking for 6 upcoming doses returned the 6 oldest unactioned doses in the medication's
+    // history. The further behind a caregiver fell, the less the tile said about what was next.
+    //
+    // `includeMissed` decides *where* the bound sits, not whether there is one.
+    const from = query.from
+      ? parseZonedTimestamp(query.from, callerZone, 'from')
+      : new Date(Date.now() - (includeMissed ? MISSED_DOSE_LOOKBACK_MS : 0));
+
+    const builder = this.medicationDoseRepository
+      .createQueryBuilder('dose')
+      .innerJoin('dose.medication', 'medication')
+      .addSelect(['medication.name', 'medication.frequency', 'medication.dosage'])
+      .innerJoin('medication.profile', 'profile')
+      .where(accessibleProfile ? 'dose.profileId = :profileId' : 'profile.ownerId = :ownerId', accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId })
+      .andWhere('medication.deletedAt IS NULL')
+      .andWhere('medication.isActive = true')
+      // Unactioned only. An ad-hoc row has a null `scheduled_at` and is excluded for free.
+      .andWhere('dose.scheduledAt IS NOT NULL')
+      .andWhere('dose.takenAt IS NULL')
+      .andWhere('dose.skipped = false');
+
+    builder.andWhere('dose.scheduledAt >= :from', { from });
+
+    if (query.until) {
+      builder.andWhere('dose.scheduledAt <= :until', { until: parseZonedTimestamp(query.until, callerZone, 'until') });
+    }
+
+    const doses = await builder
+      .orderBy('dose.scheduledAt', 'ASC')
+      // Identical timestamps across medications make the sort non-deterministic without it.
+      .addOrderBy('dose.id', 'ASC')
+      .take(query.count ?? DEFAULT_UPCOMING_DOSE_COUNT)
+      .getMany();
+
+    // One zone per request: an explicit profile resolves its owner's, and the fallback
+    // branch returns only profiles this caller owns, so their own zone is the owner's.
+    const zone = accessibleProfile
+      ? await this.medicationScheduleService.resolveProfileTimezone(accessibleProfile.id)
+      : await this.medicationScheduleService.resolveUserTimezone(ownerId);
+
+    await this.logAudit(context, {
+      action: 'view_upcoming_doses',
+      resourceType: 'dose',
+      profileId: query.profileId ?? null,
+      metadata: { count: doses.length, includeMissed },
+    });
+
+    const now = new Date();
+    return { doses: doses.map((dose) => mapDoseEntity(dose, zone, now)) };
+  }
+
+  listFrequencies() {
+    return { frequencies: MEDICATION_FREQUENCIES };
   }
 
   async searchMedicationNames(rawQuery: string) {
@@ -680,45 +1065,6 @@ export class MedicationsService {
     return null;
   }
 
-  async getDoseHistory(ownerId: string, profileId: string, startDate: string, endDate: string, context: MedicationAuditContext) {
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, profileId);
-
-    const start = resolveDoseDay(startDate);
-    const end = resolveDoseDay(endDate);
-    if (start > end) {
-      throw new BadRequestException('Dose history date range is invalid.');
-    }
-
-    const rows = await this.medicationDoseRepository
-      .createQueryBuilder('dose')
-      .select(['dose.id', 'dose.medicationId', 'dose.profileId', 'dose.scheduledDate', 'dose.taken', 'dose.skipReason', 'dose.takenAt'])
-      .where('dose.profileId = :profileId', { profileId })
-      .andWhere('dose.scheduledDate >= :start', { start })
-      .andWhere('dose.scheduledDate <= :end', { end })
-      .orderBy('dose.scheduledDate', 'DESC')
-      .addOrderBy('dose.takenAt', 'ASC')
-      .getMany();
-
-    await this.logAudit(context, {
-      action: 'view_medication_dose_history',
-      resourceType: 'dose',
-      profileId,
-      metadata: { startDate: start, endDate: end, count: rows.length },
-    });
-
-    return {
-      doses: rows.map((dose) => ({
-        id: dose.id,
-        medicationId: dose.medicationId,
-        profileId: dose.profileId,
-        scheduledDate: dose.scheduledDate,
-        taken: dose.taken,
-        skipReason: dose.skipReason,
-        takenAt: dose.takenAt?.toISOString() ?? null,
-      })),
-    };
-  }
-
   async checkInteractions(
     ownerId: string,
     medications: Array<{ id?: string; name?: string }>,
@@ -783,15 +1129,173 @@ export class MedicationsService {
     return { interactions: warnings };
   }
 
+  /**
+   * Record a dose. Two branches, chosen by the caller rather than inferred:
+   *
+   * - `medicationDoseId` → **update** that slot, taken or skipped
+   * - `isAdhoc: true` → **insert** a row with `scheduled_at = NULL`
+   *
+   * Exactly one, enforced by the DTO. There is no timestamp matching and no nearest-slot
+   * guessing: if the caller does not say which dose they mean, the server does not choose
+   * for them.
+   */
   async recordDose(ownerId: string, medicationId: string, dto: RecordMedicationDoseDto, context: MedicationAuditContext) {
     const medication = await this.requireWritableMedication(ownerId, medicationId);
+
+    if (dto.isAdhoc) {
+      return this.insertAdhocDose(medication, dto, context);
+    }
+
+    return dto.skipped
+      ? this.skipDose(ownerId, medicationId, dto.medicationDoseId!, { skipReason: dto.skipReason }, context, medication)
+      : this.completeDose(
+          ownerId,
+          medicationId,
+          dto.medicationDoseId!,
+          { takenAt: dto.takenAt, notes: dto.notes },
+          context,
+          medication,
+        );
+  }
+
+  /**
+   * Mark a scheduled dose taken.
+   *
+   * `medication` is passed in when the caller has already authorized — `recordDose` routes
+   * here after its own `requireWritableMedication`, and re-running it would be a second
+   * round trip for the same answer.
+   */
+  async completeDose(
+    ownerId: string,
+    medicationId: string,
+    doseId: string,
+    dto: CompleteDoseDto,
+    context: MedicationAuditContext,
+    authorized?: MedicationEntity,
+  ) {
+    const medication = authorized ?? (await this.requireWritableMedication(ownerId, medicationId));
     const takenAt = resolveDoseDate(dto.takenAt);
 
+    const claimed = await this.claimUnactionedSlot(doseId, medication, {
+      takenAt,
+      taken: true,
+      notes: normalizeText(dto.notes),
+      loggedById: context.userId,
+    });
+
+    await this.logAudit(context, {
+      action: 'complete_dose',
+      resourceType: 'dose',
+      resourceId: claimed.id,
+      profileId: medication.profileId,
+      metadata: { medicationId: medication.id, takenAt: takenAt.toISOString() },
+    });
+
+    return this.mapWrittenDose(claimed, medication);
+  }
+
+  /**
+   * Decline a scheduled dose, with a reason.
+   *
+   * `taken_at` stays null — a skipped dose was never taken, and conflating the two would
+   * make declining on doctor's orders read exactly like forgetting.
+   */
+  async skipDose(
+    ownerId: string,
+    medicationId: string,
+    doseId: string,
+    dto: SkipDoseDto,
+    context: MedicationAuditContext,
+    authorized?: MedicationEntity,
+  ) {
+    const medication = authorized ?? (await this.requireWritableMedication(ownerId, medicationId));
+
+    const claimed = await this.claimUnactionedSlot(doseId, medication, {
+      skipped: true,
+      skipReason: normalizeText(dto.skipReason),
+      taken: false,
+      takenAt: null,
+      loggedById: context.userId,
+    });
+
+    await this.logAudit(context, {
+      action: 'skip_dose',
+      resourceType: 'dose',
+      resourceId: claimed.id,
+      profileId: medication.profileId,
+      metadata: { medicationId: medication.id, skipReason: claimed.skipReason },
+    });
+
+    return this.mapWrittenDose(claimed, medication);
+  }
+
+  /**
+   * Claim an unactioned slot with a conditional `UPDATE`.
+   *
+   * The guard lives in the `WHERE`, not in a preceding `SELECT`: two caregivers on one
+   * profile can action the same slot in the same moment, and a read-then-write lets the
+   * second silently overwrite the first. Zero affected rows means someone else got there —
+   * a **409**, not a 404, because the row exists and only its state moved. A 404 would send
+   * the client hunting for a dose sitting right in front of them.
+   *
+   * Same claim pattern as [appointment-reminder.service.ts:148-162].
+   */
+  private async claimUnactionedSlot(doseId: string, medication: MedicationEntity, changes: QueryDeepPartialEntity<MedicationDoseEntity>) {
+    const result = await this.medicationDoseRepository
+      .createQueryBuilder()
+      .update(MedicationDoseEntity)
+      .set(changes)
+      .where('id = :doseId', { doseId })
+      // Redundant after `requireWritableMedication`, but it keeps the claim atomic and a
+      // stale client cannot action another medication's slot through this path.
+      .andWhere('medication_id = :medicationId', { medicationId: medication.id })
+      .andWhere('scheduled_at IS NOT NULL') // a real slot, not an ad-hoc row
+      .andWhere('taken_at IS NULL') // not already taken
+      .andWhere('skipped = false') // not already skipped
+      .returning('*')
+      .execute();
+
+    const [row] = result.raw as MedicationDoseEntity[];
+    if (!row) {
+      await this.explainFailedDoseClaim(doseId, medication);
+    }
+
+    return row;
+  }
+
+  /**
+   * Work out *why* a claim matched nothing, so the caller gets a status they can act on.
+   *
+   * Runs only on the failure path, so the extra read costs nothing in the normal case.
+   */
+  private async explainFailedDoseClaim(doseId: string, medication: MedicationEntity): Promise<never> {
+    const dose = await this.medicationDoseRepository.findOne({ where: { id: doseId } });
+
+    if (!dose || dose.medicationId !== medication.id) {
+      throw new NotFoundException('Dose not found for this medication.');
+    }
+
+    if (dose.scheduledAt === null) {
+      throw new BadRequestException('That dose was logged without a schedule, so there is no slot to action.');
+    }
+
+    throw new ConflictException('That dose has already been recorded. Refresh to see its current state.');
+  }
+
+  /** Insert an unscheduled dose. `scheduled_at` stays null — that *is* the ad-hoc marker. */
+  private async insertAdhocDose(medication: MedicationEntity, dto: RecordMedicationDoseDto, context: MedicationAuditContext) {
+    // An ad-hoc dose only ever comes into existence already taken: there is no slot to
+    // decline, which the table also enforces with a CHECK constraint.
+    if (dto.skipped) {
+      throw new BadRequestException('An unscheduled dose cannot be skipped — there is no scheduled dose to decline.');
+    }
+
+    const takenAt = resolveDoseDate(dto.takenAt);
     const dose = await this.medicationDoseRepository.save(
       this.medicationDoseRepository.create({
         medicationId: medication.id,
         profileId: medication.profileId,
-        scheduledDate: takenAt.toISOString().slice(0, 10),
+        scheduledAt: null,
         taken: true,
         skipped: false,
         notes: normalizeText(dto.notes),
@@ -805,45 +1309,97 @@ export class MedicationsService {
       resourceType: 'dose',
       resourceId: dose.id,
       profileId: medication.profileId,
-      metadata: {
-        medicationId: medication.id,
-        takenAt: dose.takenAt?.toISOString() ?? null,
-      },
+      metadata: { medicationId: medication.id, takenAt: takenAt.toISOString(), isAdhoc: true },
     });
 
-    return {
-      doseId: dose.id,
-      takenAt: dose.takenAt?.toISOString() ?? null,
-    };
+    return this.mapWrittenDose(dose, medication);
   }
 
+  /** Writes return the same dose shape the reads do, in the owner's timezone. */
+  private async mapWrittenDose(dose: MedicationDoseEntity, medication: MedicationEntity) {
+    const zone = await this.medicationScheduleService.resolveOwnerTimezone(medication);
+    return mapDoseEntity(
+      { ...dose, medication: { name: medication.name, frequency: medication.frequency, dosage: medication.dosage } },
+      zone,
+    );
+  }
+
+  /**
+   * Undo a recorded dose. Branches on `scheduled_at`, and the branch matters:
+   *
+   * - **ad-hoc** (`scheduled_at IS NULL`) → delete the row. It only existed because someone
+   *   logged it, so undoing it means it never happened. Matches the old behaviour exactly.
+   * - **scheduled** → revert to pending. Never delete: the slot is part of the schedule, and
+   *   deleting it would silently remove a dose the caregiver still owes.
+   *
+   * The guard **inverts** here. Taking and skipping claim a row that is *not yet* actioned;
+   * undo claims one that *is*. Without that inversion two concurrent undos both report
+   * success, and undoing an already-pending dose quietly "works".
+   *
+   * This is the single easiest thing in the chunk to get wrong, because the wrong version
+   * passes every happy-path test.
+   */
   async undoDose(ownerId: string, medicationId: string, doseId: string, context: MedicationAuditContext) {
     const medication = await this.requireWritableMedication(ownerId, medicationId);
     const dose = await this.medicationDoseRepository.findOne({
-      where: {
-        id: doseId,
-        medicationId: medication.id,
-        profileId: medication.profileId,
-      },
+      where: { id: doseId, medicationId: medication.id, profileId: medication.profileId },
     });
 
     if (!dose) {
       throw new NotFoundException('Dose not found.');
     }
 
-    await this.medicationDoseRepository.delete(dose.id);
+    if (dose.scheduledAt === null) {
+      const removed = await this.medicationDoseRepository
+        .createQueryBuilder()
+        .delete()
+        .from(MedicationDoseEntity)
+        .where('id = :doseId', { doseId })
+        .andWhere('medication_id = :medicationId', { medicationId: medication.id })
+        .andWhere('scheduled_at IS NULL')
+        .execute();
+
+      if (!removed.affected) {
+        throw new ConflictException('That dose has already been removed.');
+      }
+
+      await this.logAudit(context, {
+        action: 'undo_dose',
+        resourceType: 'dose',
+        resourceId: doseId,
+        profileId: medication.profileId,
+        metadata: { medicationId: medication.id, isAdhoc: true, outcome: 'deleted' },
+      });
+
+      return { message: 'Dose removed successfully.' };
+    }
+
+    const reverted = await this.medicationDoseRepository
+      .createQueryBuilder()
+      .update(MedicationDoseEntity)
+      .set({ takenAt: null, taken: false, skipped: false, skipReason: null })
+      .where('id = :doseId', { doseId })
+      .andWhere('medication_id = :medicationId', { medicationId: medication.id })
+      .andWhere('scheduled_at IS NOT NULL')
+      // The inversion: the row must BE actioned for an undo to claim it.
+      .andWhere('(taken_at IS NOT NULL OR skipped = true)')
+      .returning('*')
+      .execute();
+
+    const [row] = reverted.raw as MedicationDoseEntity[];
+    if (!row) {
+      throw new ConflictException('That dose is already pending — nothing to undo.');
+    }
 
     await this.logAudit(context, {
       action: 'undo_dose',
       resourceType: 'dose',
-      resourceId: dose.id,
+      resourceId: row.id,
       profileId: medication.profileId,
-      metadata: {
-        medicationId: medication.id,
-      },
+      metadata: { medicationId: medication.id, isAdhoc: false, outcome: 'reverted_to_scheduled' },
     });
 
-    return { message: 'Dose removed successfully.' };
+    return this.mapWrittenDose(row, medication);
   }
 
   private async requireAccessibleMedication(ownerId: string, medicationId: string) {

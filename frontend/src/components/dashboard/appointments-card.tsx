@@ -33,7 +33,7 @@ function AppointmentRow({ item }: { item: DashboardAppointment }) {
 }
 export function AppointmentsCard({ appointments }: Props) {
   return (
-    <article className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-4">
+    <article className="flex h-full flex-col rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-4">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <img
@@ -54,12 +54,14 @@ export function AppointmentsCard({ appointments }: Props) {
       <div className="mt-4">
         <AppointmentRow item={appointments[1]} />
       </div>
-      <button
-        type="button"
-        className="mt-6 h-12 w-full rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
-      >
-        View All Appointment
-      </button>
+      <div className="mt-auto pt-6">
+        <button
+          type="button"
+          className="h-12 w-full rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
+        >
+          View All Appointment
+        </button>
+      </div>
     </article>
   );
 }

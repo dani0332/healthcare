@@ -56,6 +56,14 @@ export class UserEntity {
   @Column({ name: 'is_admin', type: 'boolean', default: false })
   isAdmin!: boolean;
 
+  /**
+   * IANA timezone name (`Asia/Karachi`), set by the user. Null falls back to UTC.
+   * The database stays UTC throughout — this is used only to compute which UTC instant
+   * a wall-clock slot refers to, and to place day boundaries on read.
+   */
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  timezone!: string | null;
+
   @Column({ name: 'last_login_at', type: 'timestamptz', nullable: true })
   lastLoginAt!: Date | null;
 
