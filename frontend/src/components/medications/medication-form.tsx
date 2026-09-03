@@ -95,6 +95,12 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
   const currentSnapshot = useMemo(() => JSON.stringify(state), [state]);
   const hasUnsavedChanges = mode === 'edit' ? initialSnapshot !== currentSnapshot : false;
   const frequencyOptions = frequencyData?.frequencies ?? [];
+  const selectedFrequencyKey = useMemo(
+    () => frequencyOptions.find(
+      (option) => option.key === state.frequency || option.label.toLowerCase() === state.frequency.trim().toLowerCase(),
+    )?.key ?? '',
+    [frequencyOptions, state.frequency],
+  );
 
   useEffect(() => {
     if (mode !== 'edit' || !hasUnsavedChanges || busy) {
@@ -419,7 +425,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
             </label>
             <select
               id="med-frequency"
-              value={state.frequency}
+              value={selectedFrequencyKey}
               onChange={(event) => setField('frequency', event.target.value)}
               className={fieldClass}
             >

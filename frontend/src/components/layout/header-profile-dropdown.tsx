@@ -143,7 +143,7 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
         aria-label="Select active profile"
         title="Select active profile"
         className={clsx(
-          'group relative flex h-12 w-full min-w-0 items-center justify-start gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] py-1 pl-2 pr-9 text-base font-semibold text-[#1A2E22] outline-none transition hover:border-[#D7E5DA] hover:bg-white focus:border-[#3B6B4E] focus:bg-white focus:ring-2 focus:ring-[#3B6B4E]/15 disabled:cursor-wait disabled:opacity-70',
+          'group relative flex h-12 w-full min-w-0 items-center justify-start gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] py-1 pl-2 pr-9 text-sm font-semibold text-[#1A2E22] outline-none transition hover:border-[#D7E5DA] hover:bg-white focus:border-[#3B6B4E] focus:bg-white focus:ring-2 focus:ring-[#3B6B4E]/15 disabled:cursor-wait disabled:opacity-70',
           isOpen ? 'bg-[#F8FAFC]' : '',
         )}
       >
