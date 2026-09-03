@@ -5,12 +5,13 @@ import { Turnstile } from '@marsidev/react-turnstile';
 import Link from 'next/link';
 import Image from 'next/image';
 import clsx from 'clsx';
+import { motion } from 'motion/react';
 import { LandingNav } from './landing-nav';
+import { LandingFooter } from './landing-footer';
 
 type LandingCard = {
   title: string;
   body: string;
-  tone: string;
   icon: string;
 };
 
@@ -18,32 +19,27 @@ const features: LandingCard[] = [
   {
     title: 'Medication Tracker',
     body: 'Track prescriptions, dosage schedules, and refill reminders in one secure place.',
-    tone: 'bg-[#FDF0E8] text-[#8b4a24]',
-    icon: 'M',
+    icon: '/images/feature-medication-tracker.svg',
   },
   {
     title: 'LunaTag™',
     body: 'A QR code any first responder can scan in seconds. No app, no login, no delay. Medications, allergies, blood type, and emergency contacts stay easy to find.',
-    tone: 'bg-[#EBF4EE] text-[#315C42]',
-    icon: 'QR',
+    icon: '/images/feature-lunatag.svg',
   },
   {
     title: 'Care Circle',
     body: 'Invite family, aides, and doctors with role-based access and visibility.',
-    tone: 'bg-[#EEF4FA] text-[#49718a]',
-    icon: 'C',
+    icon: '/images/feature-care-circle.svg',
   },
   {
     title: 'Appointments',
     body: 'Shared reminders for visits, follow-ups, and important care milestones.',
-    tone: 'bg-[#F4EEF8] text-[#7a5d99]',
-    icon: 'A',
+    icon: '/images/feature-appointments.svg',
   },
   {
     title: 'Document Vault',
     body: 'Keep insurance cards, prescriptions, and legal documents secure and accessible.',
-    tone: 'bg-[#FFF5E7] text-[#b2752b]',
-    icon: 'D',
+    icon: '/images/feature-document-vault.svg',
   },
 ];
 
@@ -98,14 +94,6 @@ function CheckIcon() {
   );
 }
 
-function FeatureIcon({ tone, label }: { tone: string; label: string }) {
-  return (
-    <div className={clsx('flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold', tone)} aria-hidden>
-      {label}
-    </div>
-  );
-}
-
 export function WellunaLanding({ fontClassName }: Props) {
   const [waitlistSubmitted, setWaitlistSubmitted] = useState(false);
   const [waitlistErrors, setWaitlistErrors] = useState<Record<string, string>>({});
@@ -134,44 +122,42 @@ export function WellunaLanding({ fontClassName }: Props) {
   }
 
   return (
-    <div className={`${fontClassName} min-h-screen bg-[#f3eee8] text-[#1A2E22]`}>
+    <div className={`${fontClassName} min-h-screen bg-white text-[#1E2E28]`}>
       <LandingNav />
 
       <main>
-        <section className="relative overflow-hidden bg-[#f3eee8] pb-16 pt-10 sm:pb-24 sm:pt-14">
-          <div className="pointer-events-none absolute -right-[28%] -top-[42%] h-[min(120vw,640px)] w-[min(120vw,640px)] rounded-full bg-[#e4efe7]" aria-hidden />
-
-          <div className="relative mx-auto grid max-w-6xl gap-12 px-5 sm:px-6 lg:grid-cols-5 lg:gap-10 lg:px-8">
-            <div className="flex flex-col justify-center lg:col-span-3">
-              <p className="mb-5 flex flex-wrap items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">
-                <span className="inline-flex h-2 w-2 rounded-full bg-[#3B6B4E] ring-4 ring-[#EBF4EE]" aria-hidden />
+        <motion.section initial="hidden" animate="visible" variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }} className="relative min-h-[700px] overflow-hidden bg-[#E1F0E4] pt-10 sm:pt-14 lg:pt-20">
+          <div className="relative mx-auto grid w-full max-w-[1280px] gap-12 px-4 sm:px-5 lg:grid-cols-12 lg:gap-12 lg:px-6">
+            <motion.div variants={{ hidden: { opacity: 0, x: -28 }, visible: { opacity: 1, x: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1], staggerChildren: 0.12 } } }} className="flex flex-col justify-center lg:col-span-5">
+              <p className="mb-5 hidden flex-wrap items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">
+                <span className="inline-flex h-2 w-2 rounded-full bg-[#108135] ring-4 ring-[#CDE5D3]" aria-hidden />
                 Trusted by caregiving families
               </p>
 
-              <h1 className="max-w-xl font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[40px] font-medium leading-[1.08] tracking-[-0.02em] text-[#1A2E22] lg:text-[64px]">
+              <motion.h1 variants={{ hidden: { opacity: 0, y: 18 }, visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] } } }} className="max-w-xl text-[40px] font-semibold leading-[1.1] tracking-[-1.4px] text-[#1E2E28] lg:text-[55px]">
                 Care, coordinated.
                 <br />
                 Family, connected.
-              </h1>
+              </motion.h1>
 
-              <p className="mt-6 max-w-lg text-[18px] leading-[1.75] text-[#5C6D5F] sm:text-[20px]">
+              <motion.p variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } } }} className="mt-6 max-w-lg text-[18px] leading-[1.4] text-[#1E2E28] sm:text-[20px]">
                 Welluna brings your whole family together to manage medications, appointments, and daily care
                 securely and beautifully.
-              </p>
+              </motion.p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <Link href="/signup" className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">
-                  Start for free
+              <motion.div variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <Link href="/signup" className="inline-flex items-center justify-center rounded-[8px] bg-[#108135] px-6 py-[18px] text-[18px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D]">
+                  Get Started Free
                 </Link>
-                <a href="#waitlist" className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">
+                <a href="#waitlist" className="inline-flex items-center justify-center rounded-[8px] border-[1.4px] border-[#1E2E28] bg-transparent px-6 py-[18px] text-[18px] font-semibold text-[#1E2E28] shadow-sm transition hover:-translate-y-0.5">
                   Join the Waitlist
                 </a>
-                <a href="#how-it-works" className="text-sm text-[#5C6D5F] underline underline-offset-2 transition hover:text-[#1A2E22]">
-                  See how it works
-                </a>
-              </div>
+              </motion.div>
+              <motion.a variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } } }} href="#how-it-works" className="mt-4 inline-block text-sm text-[#5C6D5F] underline underline-offset-2 transition hover:text-[#1A2E22]">
+                See How it Works
+              </motion.a>
 
-              <div className="mt-10 flex flex-wrap gap-3 sm:gap-4">
+              <div className="mt-10 hidden flex-wrap gap-3 sm:gap-4">
                 {['HIPAA-aligned', 'Free forever', 'No credit card'].map((label) => (
                   <span key={label} className="inline-flex items-center gap-2 rounded-full border border-[#e8e0d8] bg-white/80 px-3 py-1.5 text-sm text-[#5C6D5F] shadow-sm backdrop-blur-sm">
                     <CheckIcon />
@@ -179,66 +165,21 @@ export function WellunaLanding({ fontClassName }: Props) {
                   </span>
                 ))}
               </div>
-            </div>
+            </motion.div>
 
-            <div className="relative mx-auto w-full max-w-md lg:col-span-2 lg:mx-0 lg:max-w-none lg:pt-6">
-              <div className="relative rounded-2xl border border-[#e8e0d8] bg-white p-5 shadow-[0_24px_60px_-12px_rgba(26,46,34,0.12)] transition hover:-translate-y-0.5 sm:p-6">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#EBF4EE] text-sm font-semibold text-[#315C42]">
-                    EP
-                  </div>
-                  <div>
-                    <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg font-medium text-[#1A2E22]">
-                      Eleanor Patterson, 82
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {['Diabetes', 'Hypertension', 'Glaucoma'].map((t) => (
-                        <span key={t} className="rounded-full bg-[#FDF0E8] px-2.5 py-0.5 text-sm font-medium text-[#8b4a24]">
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-5 grid grid-cols-3 gap-2">
-                  {[
-                    ['5', 'Meds'],
-                    ['2', 'Appts'],
-                    ['3', 'Family'],
-                  ].map(([n, label]) => (
-                    <div key={label} className="rounded-xl border border-[#e8e0d8] bg-[#f3eee8] px-2 py-3 text-center">
-                      <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg font-semibold text-[#1A2E22]">
-                        {n}
-                      </p>
-                      <p className="text-sm text-[#5C6D5F]">{label}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <button type="button" className="mt-4 w-full rounded-xl bg-[#3B6B4E] py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]">
-                  LunaTag™
-                </button>
+            <motion.div variants={{ hidden: { opacity: 0, x: 28, scale: 0.97 }, visible: { opacity: 1, x: 0, scale: 1, transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } } }} className="relative mx-auto w-full lg:col-span-7 lg:mx-0">
+              <div className="relative ml-auto w-full max-w-[1086px] overflow-hidden rounded-tl-[24px] lg:mr-[-320px] lg:w-[calc(100%+320px)]">
+                <Image src="/images/Dashboard_temp.png" alt="Welluna care coordination dashboard" width={1086} height={923} priority className="block h-auto w-full" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[240px] bg-gradient-to-t from-[#E1F0E4] to-transparent" aria-hidden />
+                <div className="pointer-events-none absolute inset-y-0 right-0 w-[240px] bg-gradient-to-l from-[#E1F0E4] to-transparent" aria-hidden />
               </div>
-
-              <div className="absolute -bottom-2 left-0 z-10 max-w-[220px] rounded-xl border border-[#e8e0d8] bg-white p-3 shadow-lg sm:-left-4 sm:-bottom-4 sm:max-w-[240px] sm:p-4">
-                <div className="border-l-4 border-[#3B6B4E] pl-3">
-                  <p className="text-sm font-semibold uppercase tracking-wide text-[#315C42]">Medication reminder</p>
-                  <p className="mt-1 text-sm text-[#1A2E22]">Metformin 500mg - 8:00 AM</p>
-                </div>
-              </div>
-
-              <div className="absolute -right-1 top-2 z-10 max-w-[200px] rounded-xl border border-[#e8e0d8] bg-white p-3 shadow-md sm:-right-4 sm:top-0 sm:max-w-[220px]">
-                <p className="text-sm font-semibold text-[#1A2E22]">Margaret added a note</p>
-                <p className="mt-0.5 text-sm text-[#5C6D5F]">2 min ago</p>
-              </div>
-            </div>
+            </motion.div>
           </div>
-        </section>
+        </motion.section>
 
-        <section className="border-y border-[#e8e0d8] bg-white py-12 sm:py-14">
-          <div className="mx-auto max-w-6xl px-5 text-center sm:px-6">
-            <p className="text-[17px] leading-[1.75] text-[#5C6D5F]">Trusted by caregiving families across the country</p>
+        <motion.section initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.25 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }} className="border-y border-[#E6EDEB] bg-white py-12 sm:py-14">
+          <div className="mx-auto w-full max-w-[1280px] px-4 text-center sm:px-5 lg:px-6">
+            <motion.p variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="text-[17px] leading-[1.75] text-[#5C6D5F]">Trusted by caregiving families across the country</motion.p>
             <div className="mt-10 grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
               {[
                 { big: '53M+', sub: 'Caregivers in the US' },
@@ -247,199 +188,140 @@ export function WellunaLanding({ fontClassName }: Props) {
                 { big: 'Free', sub: 'For all families' },
                 { big: '5★', sub: 'From beta families' },
               ].map((item) => (
-                <div key={item.sub} className="text-center">
+                <motion.div key={item.sub} variants={{ hidden: { opacity: 0, y: 18, scale: 0.96 }, visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="text-center">
                   <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium tracking-[-0.02em] text-[#3B6B4E] sm:text-[32px] lg:text-[36px]">
                     {item.big}
                   </p>
                   <p className="mt-1 text-sm leading-[1.75] text-[#5C6D5F]">{item.sub}</p>
-                </div>
+                </motion.div>
               ))}
             </div>
           </div>
-        </section>
+        </motion.section>
 
-        <section id="features" className="scroll-mt-24 bg-[#f3eee8] py-16 sm:py-24">
-          <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">Everything you need</p>
-            <h2 className="mt-3 max-w-3xl font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] lg:text-[40px]">
-              One place for everything about their care
-            </h2>
-
-            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <motion.section id="features" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }} className="scroll-mt-24 bg-white py-16 sm:py-24">
+          <motion.div variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }} className="mx-auto w-full max-w-[1280px] px-4 sm:px-5 lg:px-6">
+            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+              <motion.div variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] } } }} className="min-w-0 lg:h-[208px]">
+                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#108135]">Everything You Need</p>
+                <h2 className="mt-3 max-w-[408px] text-[28px] font-semibold leading-[1.1] tracking-[-0.8px] text-[#1E2E28] lg:text-[40px]">
+                  <span className="block">One Place For</span>
+                  <span className="block">Everything About</span>
+                  <span className="block">Their Care</span>
+                </h2>
+              </motion.div>
               {features.map((feature) => (
-                <article key={feature.title} className="rounded-2xl border border-[#e8e0d8] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                  <FeatureIcon tone={feature.tone} label={feature.icon} />
-                  <h3 className="mt-4 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+                <motion.div key={feature.title} variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }}>
+                <article className="h-[290px] min-w-0 rounded-[8px] border border-[#E6EDEB] bg-white p-[30px] shadow-[0_12px_30px_rgba(30,46,40,0.04)] transition hover:-translate-y-0.5 hover:shadow-md">
+                  <Image src={feature.icon} alt="" width={60} height={60} className="h-[60px] w-[60px]" />
+                  <h3 className="mt-[30px] text-[18px] font-semibold leading-[30px] tracking-[-0.2px] text-[#1E2E28]">
                     {feature.title}
                   </h3>
-                  <p className="mt-3 text-[17px] leading-[1.75] text-[#5C6D5F]">{feature.body}</p>
+                  <p className="mt-[24px] text-[14px] leading-[1.4] text-[#5C6D5F]">{feature.body}</p>
                 </article>
+                </motion.div>
               ))}
             </div>
-          </div>
-        </section>
+          </motion.div>
+        </motion.section>
 
-        <section id="how-it-works" className="scroll-mt-24 bg-white py-16 sm:py-24">
-          <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">Simple to start</p>
-            <h2 className="mt-3 max-w-2xl font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] lg:text-[40px]">
-              Up and running in minutes
-            </h2>
+        <motion.section id="how-it-works" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }} className="scroll-mt-24 bg-[radial-gradient(circle_at_18%_58%,rgba(225,240,228,0.78)_0%,rgba(225,240,228,0.42)_22%,rgba(255,255,255,0)_55%),linear-gradient(90deg,#f7fbf8_0%,#ffffff_68%)] py-16 sm:py-24">
+          <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-5 lg:px-6">
+            <motion.p variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }} className="text-center text-[14px] font-normal uppercase tracking-[0.56px] text-[#108135]">Simple to start</motion.p>
+            <motion.h2 variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55 } } }} className="mt-3 text-center text-[40px] font-semibold leading-[1.1] tracking-[-0.8px] text-[#1E2E28]">Up And Running In Minutes</motion.h2>
 
-            <div className="mt-14 flex flex-col gap-12 md:mt-16 md:flex-row md:items-start">
-              {steps.map((step, index) => (
-                <div key={step.n} className="relative flex-1">
-                  <span className="pointer-events-none absolute -left-1 -top-8 select-none font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[120px] font-medium leading-none text-[#3B6B4E]/[0.12] sm:text-[140px]" aria-hidden>
-                    {step.n}
-                  </span>
-                  <div className="relative">
-                    <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl font-medium tracking-[-0.02em] text-[#1A2E22] sm:text-2xl">
-                      {step.title}
-                    </h3>
-                    <p className="mt-3 text-[17px] leading-[1.75] text-[#5C6D5F]">{step.desc}</p>
-                  </div>
-                  {index < steps.length - 1 ? (
-                    <div className="mt-8 hidden border-t-2 border-dashed border-[#3B6B4E] opacity-45 md:block" aria-hidden />
-                  ) : null}
-                </div>
-              ))}
+            <div className="relative mx-auto mt-16 grid min-h-[420px] grid-cols-1 items-center gap-8 lg:grid-cols-[1.6fr_0.5fr_1fr] lg:gap-6">
+              <motion.div variants={{ hidden: { opacity: 0, scale: 0.92 }, visible: { opacity: 1, scale: 1, transition: { delay: 0.85, duration: 0.8, ease: [0.22, 1, 0.36, 1] } } }} className="relative flex h-[360px] items-center justify-center">
+                <Image src="/images/how-it-works-care-profile.svg" alt="Care profile illustration" width={200} height={200} className="relative z-10 h-[200px] w-[200px]" />
+                <Image src="/images/how-it-works-connector-up.svg" alt="" width={414} height={205} className="pointer-events-none absolute left-[52%] top-[10%] hidden w-[59%] lg:block" />
+                <Image src="/images/how-it-works-connector-horizontal.svg" alt="" width={414} height={12} className="pointer-events-none absolute left-[52%] top-1/2 hidden w-[59%] lg:block" />
+                <Image src="/images/how-it-works-connector-down.svg" alt="" width={414} height={186} className="pointer-events-none absolute left-[52%] top-[39%] hidden w-[59%] lg:block" />
+              </motion.div>
+              <motion.div variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.14 } } }} className="relative z-10 flex h-[360px] flex-col justify-between py-1 text-center">
+                {steps.map((step) => <motion.span key={step.n} variants={{ hidden: { opacity: 0, scale: 0.8 }, visible: { opacity: 1, scale: 1, transition: { delay: 0.35, duration: 0.5 } } }} className="bg-gradient-to-b from-[rgba(16,129,53,0.08)] to-[rgba(16,129,53,0.02)] bg-clip-text text-[90px] font-bold leading-[0.8] tracking-[-5px] text-transparent" aria-hidden>{step.n}</motion.span>)}
+              </motion.div>
+              <motion.div variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.14 } } }} className="relative z-10 flex h-[360px] flex-col justify-between py-2">
+                <motion.div variants={{ hidden: { opacity: 0, x: 10 }, visible: { opacity: 1, x: 0, transition: { delay: 1.05, duration: 0.5 } } }} className="pointer-events-none absolute left-[calc(100%-80px)] top-[106px] hidden lg:block"><Image src="/images/how-it-works-arrow.svg" alt="" width={80} height={80} className="h-[52px] w-[52px]" /></motion.div>
+                <motion.div variants={{ hidden: { opacity: 0, x: 10 }, visible: { opacity: 1, x: 0, transition: { delay: 1.2, duration: 0.5 } } }} className="pointer-events-none absolute left-[calc(100%-80px)] top-[234px] hidden lg:block"><Image src="/images/how-it-works-arrow.svg" alt="" width={80} height={80} className="h-[52px] w-[52px]" /></motion.div>
+                {steps.map((step) => (
+                  <motion.div key={step.n} variants={{ hidden: { opacity: 0, x: 18 }, visible: { opacity: 1, x: 0, transition: { delay: 0.6, duration: 0.5 } } }} className="relative min-h-[92px]">
+                    <h3 className="text-[20px] font-medium leading-[1.2] tracking-[-0.4px] text-[#1E2E28]">{step.title}</h3>
+                    <p className="mt-3 max-w-[300px] text-[14px] leading-[1.4] text-[#1E2E28]">{step.desc}</p>
+                  </motion.div>
+                ))}
+              </motion.div>
             </div>
           </div>
-        </section>
+        </motion.section>
 
-        <section id="testimonials" className="scroll-mt-24 bg-[#EBF4EE] py-16 sm:py-24">
-          <div className="mx-auto max-w-6xl px-5 sm:px-6">
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">From caregiving families</p>
-            <h2 className="mt-3 max-w-2xl font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] lg:text-[40px]">
-              The difference it makes
-            </h2>
+        <motion.section id="testimonials" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }} className="scroll-mt-24 bg-[#E1F0E4] py-16 sm:py-24">
+          <motion.div variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }} className="mx-auto w-full max-w-[1280px] px-4 sm:px-5 lg:px-6">
+            <motion.p variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }} className="text-[14px] font-semibold uppercase tracking-[0.56px] text-[#108135]">From caregiving families</motion.p>
+            <motion.h2 variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0 } }} className="mt-3 text-[32px] font-semibold leading-[1.1] tracking-[-0.8px] text-[#1E2E28] lg:text-[40px]">The Difference it Makes</motion.h2>
 
             <div className="mt-12 grid gap-6 lg:grid-cols-3">
               {testimonials.map((testimonial) => (
-                <blockquote key={testimonial.initials} className="overflow-hidden rounded-2xl border border-[#e8e0d8] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-8">
-                  <p className="border-l-2 border-[#3B6B4E] pl-4 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg italic leading-[1.75] text-[#1A2E22]">
-                    {testimonial.quote}
-                  </p>
-                  <footer className="mt-6 flex items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3EEE8] text-sm font-bold text-[#5C6D5F]">
-                      {testimonial.initials}
-                    </div>
-                    <cite className="not-italic text-sm font-semibold text-[#1A2E22]">{testimonial.attribution}</cite>
+                <motion.blockquote key={testimonial.initials} variants={{ hidden: { opacity: 0, y: 18 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="relative flex min-h-[290px] flex-col rounded-[8px] border border-white/70 bg-white p-[30px] shadow-[0_12px_30px_rgba(30,46,40,0.04)] transition hover:-translate-y-0.5 hover:shadow-md">
+                  <p className="max-w-[430px] font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[16px] font-medium italic leading-[1.45] text-[#1E2E28]">{testimonial.quote}</p>
+                  <footer className="mt-auto flex items-center gap-3 pt-8">
+                    <div className={clsx(
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] text-[11px] font-semibold',
+                      testimonial.initials === 'SK' && 'bg-[#F8EBCB] text-[#D69C35]',
+                      testimonial.initials === 'TM' && 'bg-[#DCEFF7] text-[#4B9ABD]',
+                      testimonial.initials === 'MR' && 'bg-[#F8DDE9] text-[#D46D9B]',
+                    )}>{testimonial.initials}</div>
+                    <cite className="not-italic text-[12px] leading-[1.35] text-[#1E2E28]">{testimonial.attribution}</cite>
                   </footer>
-                </blockquote>
+                  <Image src="/images/Heading 1 → Care, coordinated._Family, connected.svg" alt="" width={106} height={80} className="pointer-events-none absolute bottom-[10px] right-[10px] h-[80px] w-[106px]" />
+                </motion.blockquote>
               ))}
             </div>
-          </div>
-        </section>
+          </motion.div>
+        </motion.section>
 
-        <section id="waitlist" className="scroll-mt-24 bg-[#ffffff] py-16 sm:py-24">
-          <div className="mx-auto max-w-3xl px-5 sm:px-6">
-            <div className="rounded-3xl border border-[#e8e0d8] bg-white p-6 shadow-[0_24px_60px_-12px_rgba(26,46,34,0.12)] sm:p-10">
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">Early access</p>
-              <h2 className="mt-3 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[30px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] sm:text-[40px]">Join the Welluna Waitlist</h2>
-              <p className="mt-4 max-w-2xl text-[17px] leading-[1.75] text-[#5C6D5F]">Be among the first to hear about our progress and get notified when early access becomes available.</p>
+        <motion.section id="waitlist" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }} className="scroll-mt-24 bg-[radial-gradient(circle_at_78%_50%,rgba(225,240,228,0.48),transparent_42%)] py-16 sm:py-24">
+          <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-5 lg:px-6">
+            <motion.div variants={{ hidden: { opacity: 0, y: 24 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } } }} className="rounded-[16px] border border-[#E6EDEB] bg-white p-6 shadow-[0_24px_60px_-12px_rgba(30,46,40,0.08)] sm:p-10 lg:p-[60px]">
+              <motion.p variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }} className="text-[12px] font-semibold uppercase tracking-[0.56px] text-[#108135]">Early access</motion.p>
+              <motion.h2 variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }} className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.8px] text-[#1E2E28] sm:text-[40px]">Join The <span className="text-[#108135]">Welluna</span> Waitlist</motion.h2>
+              <div className="mt-8 border-t border-[#E6EDEB] pt-8" />
               {waitlistSubmitted ? (
                 <p className="mt-8 rounded-2xl bg-[#EBF4EE] p-5 text-[17px] leading-[1.75] text-[#315C42]" role="status">Thanks for joining the Welluna waitlist! We&apos;ll keep you updated on our progress and let you know as soon as early access is available.</p>
               ) : (
-                <form data-waitlist-form="page" className="mt-8 space-y-5" noValidate onSubmit={handleWaitlistSubmit}>
+                <form data-waitlist-form="page" className="space-y-5" noValidate onSubmit={handleWaitlistSubmit}>
                   <div className="grid gap-5 sm:grid-cols-2">
                     {[['firstName', 'First Name'], ['lastName', 'Last Name']].map(([name, label]) => (
-                      <div key={name}><label htmlFor={name} className="text-sm font-semibold text-[#1A2E22]">{label}</label><input id={name} name={name} type="text" aria-invalid={Boolean(waitlistErrors[name])} aria-describedby={waitlistErrors[name] ? name + '-error' : undefined} className="mt-2 w-full rounded-xl border border-[#d8d0c8] bg-[#fdfbf9] px-4 py-3 text-[#1A2E22] outline-none transition focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20" />{waitlistErrors[name] ? <p id={name + '-error'} className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors[name]}</p> : null}</div>
+                      <div key={name}><label htmlFor={name} className="text-[11px] font-semibold text-[#1E2E28]">{label}</label><input id={name} name={name} type="text" aria-invalid={Boolean(waitlistErrors[name])} aria-describedby={waitlistErrors[name] ? name + '-error' : undefined} className="mt-2 h-12 w-full rounded-[4px] border border-[#E6EDEB] bg-white px-4 text-[13px] text-[#1E2E28] outline-none transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/20" />{waitlistErrors[name] ? <p id={name + '-error'} className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors[name]}</p> : null}</div>
                     ))}
                   </div>
-                  <div><label htmlFor="waitlist-email" className="text-sm font-semibold text-[#1A2E22]">Email Address</label><input id="waitlist-email" name="email" type="email" aria-invalid={Boolean(waitlistErrors.email)} aria-describedby={waitlistErrors.email ? 'email-error' : undefined} className="mt-2 w-full rounded-xl border border-[#d8d0c8] bg-[#fdfbf9] px-4 py-3 text-[#1A2E22] outline-none transition focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20" />{waitlistErrors.email ? <p id="email-error" className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors.email}</p> : null}</div>
+                  <div><label htmlFor="waitlist-email" className="text-[11px] font-semibold text-[#1E2E28]">Email Address</label><input id="waitlist-email" name="email" type="email" aria-invalid={Boolean(waitlistErrors.email)} aria-describedby={waitlistErrors.email ? 'email-error' : undefined} className="mt-2 h-12 w-full rounded-[4px] border border-[#E6EDEB] bg-white px-4 text-[13px] text-[#1E2E28] outline-none transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/20" />{waitlistErrors.email ? <p id="email-error" className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors.email}</p> : null}</div>
                   <div><label className="flex items-start gap-3 text-sm leading-6 text-[#5C6D5F]"><input name="consent" type="checkbox" className="mt-1 h-4 w-4 accent-[#3B6B4E]" aria-invalid={Boolean(waitlistErrors.consent)} /><span>I agree to receive product updates and announcements.</span></label>{waitlistErrors.consent ? <p className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors.consent}</p> : null}</div>
-                  {waitlistErrors.turnstile ? <p className="text-sm text-[#a33d32]">{waitlistErrors.turnstile}</p> : null}{waitlistErrors.form ? <p className="text-sm text-[#a33d32]">{waitlistErrors.form}</p> : null}<Turnstile siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""} onSuccess={setPageToken} onExpire={() => setPageToken(undefined)} onError={() => setPageToken(undefined)} /><button disabled={waitlistLoading} type="submit" className="inline-flex w-full items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42] sm:w-auto">{waitlistLoading ? "Joining..." : "Join the Waitlist"}</button>
+                  {waitlistErrors.turnstile ? <p className="text-sm text-[#a33d32]">{waitlistErrors.turnstile}</p> : null}{waitlistErrors.form ? <p className="text-sm text-[#a33d32]">{waitlistErrors.form}</p> : null}<Turnstile siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""} onSuccess={setPageToken} onExpire={() => setPageToken(undefined)} onError={() => setPageToken(undefined)} /><button disabled={waitlistLoading} type="submit" className="inline-flex w-full items-center justify-center rounded-[4px] bg-[#108135] px-8 py-3.5 text-[14px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] sm:w-auto">{waitlistLoading ? "Joining..." : "Join the Waitlist"}</button>
                 </form>
               )}
-            </div>
+            </motion.div>
           </div>
-        </section>
+        </motion.section>
 
-        <section className="bg-[#3B6B4E] py-16 sm:py-20">
-          <div className="mx-auto max-w-3xl px-5 text-center sm:px-6">
-            <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-white sm:text-[40px]">
+        <motion.section initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.25 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }} className="relative isolate overflow-hidden bg-[#108135] py-16 sm:py-20">
+          <Image src="/images/cta-background-mark.png" alt="" width={640} height={420} priority unoptimized className="pointer-events-none absolute left-1/2 top-1/2 z-10 w-[280px] -translate-x-1/2 -translate-y-1/2 opacity-30 sm:w-[420px]" />
+          <motion.div variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } } }} className="relative z-20 mx-auto w-full max-w-[1280px] px-4 text-center sm:px-5 lg:px-6">
+            <motion.h2 variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }} className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-white sm:text-[40px]">
               Your family deserves a better way to care.
-            </h2>
-            <p className="mt-5 text-[17px] leading-[1.75] text-white/80">
+            </motion.h2>
+            <motion.p variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }} className="mt-5 text-[17px] leading-[1.75] text-white/80">
               Free for families. Always. HIPAA-aligned. No credit card needed.
-            </p>
+            </motion.p>
+            <motion.div variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}>
             <Link href="/signup" className="mt-8 inline-flex items-center justify-center rounded-full bg-white px-10 py-4 text-base font-semibold text-[#315C42] shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
               Start for free today
             </Link>
-            <p className="mt-5 text-sm text-white/90">Join thousands of caregiving families</p>
-          </div>
-        </section>
+            </motion.div>
+            <motion.p variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }} className="mt-5 text-sm text-white/90">Join thousands of caregiving families</motion.p>
+          </motion.div>
+        </motion.section>
 
-        <footer className="border-t border-white/10 bg-[#1A2E22] py-14 text-white">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:gap-8 lg:px-8">
-            <div>
-              <Image
-                src="/footer.png"
-                alt="Welluna"
-                width={520}
-                height={120}
-                className="h-auto w-[178px] object-contain"
-              />
-              <p className="mt-3 max-w-xs text-sm leading-[1.75] text-white/90">
-                Care, coordinated. Family, connected.
-              </p>
-              <p className="mt-6 text-sm leading-6 text-white/90">© 2026 Welluna. All rights reserved.</p>
-            </div>
-
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-white/90">Product</p>
-              <ul className="mt-4 space-y-2 text-base">
-                {[
-                  ['Features', '#features'],
-                  ['How it works', '#how-it-works'],
-                  ['Pricing', '/pricing'],
-                  ['Security', '/security'],
-                ].map(([label, href]) => (
-                  <li key={label}>
-                    <a href={href} className="text-white/90 transition hover:text-white">
-                      {label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-white/90">Company</p>
-              <ul className="mt-4 space-y-2 text-base">
-                {[
-                  ['About', '/about'],
-                  ['Blog', '#cta'],
-                  ['Careers', '/careers'],
-                  ['Contact', 'mailto:contact@getwelluna.com'],
-                ].map(([label, href]) => (
-                  <li key={label}>
-                    <a href={href} className="text-white/90 transition hover:text-white">
-                      {label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-white/90">Legal</p>
-              <ul className="mt-4 space-y-2 text-base">
-                {[
-                  ['Privacy Policy', '/privacy'],
-                  ['Terms of Use', '/terms'],
-                ].map(([label, href]) => (
-                  <li key={label}>
-                    <a href={href} className="text-white/90 transition hover:text-white">
-                      {label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </footer>
+        <LandingFooter />
       </main>
     </div>
   );
