@@ -14,6 +14,10 @@ import {
 } from "@/store/api/medicationsApi";
 import { useGetTodosQuery } from "@/store/api/todosApi";
 
+import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+dayjs.extend(customParseFormat);
+
 const statuses: TaskStatus[] = ["Pending", "Missed", "Completed", "Skipped"];
 const tone: Record<TaskStatus, string> = {
   Pending: "bg-[#FDECEF] text-[#E34B63]",
@@ -59,61 +63,22 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
 
   const displayTasks = useMemo<DashboardTask[]>(() => {
     const today = getTodayDate();
-    const medicationById = new Map(
-      medications.map((medication) => [medication.id, medication]),
-    );
-    const doses = (upcomingData?.doses ?? [])
-      .filter((dose) => dose.scheduledAt?.slice(0, 10) === today)
-      .map((dose) => {
-        const medication = medicationById.get(dose.medicationId);
-        const status: TaskStatus = dose.takenAt
-          ? "Completed"
-          : dose.skipped
-            ? "Skipped"
-            : dose.isMissed
-              ? "Missed"
-              : "Pending";
-        return {
-          id: dose.id,
-          medicationId: dose.medicationId,
-          time: dose.scheduledAt
-            ? new Date(dose.scheduledAt).toLocaleTimeString(undefined, {
-                hour: "numeric",
-                minute: "2-digit",
-              })
-            : "Time unavailable",
-          title: dose.medicationName ?? medication?.name ?? "Medication",
-          detail: medication?.notes ?? dose.notes ?? "Dose details unavailable",
-          icon: "medication-green.svg",
-          status,
-          medicationStatus: (status === "Missed"
-            ? "Missed"
-            : "Due") as MedicationStatus,
-        };
-      });
-    const careTasks = todos
-      .filter((todo) => todo.dueDate === today)
-      .map(
-        (todo) =>
-          ({
-            id: todo.id,
-            time: todo.dueDate
-              ? new Date(`${todo.dueDate}T12:00:00`).toLocaleDateString(
-                  undefined,
-                  { month: "short", day: "numeric" },
-                )
-              : "Time unavailable",
-            title: todo.title,
-            detail: todo.description ?? "Task details unavailable",
-            icon: "status-check.svg",
-            status:
-              todo.status === "completed"
-                ? "Completed"
-                : todo.status === "cancelled"
-                  ? "Skipped"
-                  : "Pending",
-          }) as DashboardTask,
-      );
+    const medicationById = new Map(medications.map((medication) => [medication.id, medication]));
+    const doses = (upcomingData?.doses ?? []).filter((dose) => dose.scheduledAt?.slice(0, 10) === today).map((dose) => {
+      const medication = medicationById.get(dose.medicationId);
+      const status: TaskStatus = dose.takenAt ? 'Completed' : dose.skipped ? 'Skipped' : dose.isMissed ? 'Missed' : 'Pending';
+      return {
+        id: dose.id,
+        medicationId: dose.medicationId,
+        time: dose.scheduledAt ? dayjs(dose.scheduledAt, 'YYYY-MM-DDTHH:mm:ss').format('h:mm A') : 'Time unavailable',
+        title: dose.medicationName ?? medication?.name ?? 'Medication',
+        detail: medication?.notes ?? dose.notes ?? 'Dose details unavailable',
+        icon: 'medication-green.svg',
+        status,
+        medicationStatus: (status === 'Missed' ? 'Missed' : 'Due') as MedicationStatus
+      };
+    });
+    const careTasks = todos.filter((todo) => todo.dueDate === today).map((todo) => ({ id: todo.id, time: todo.dueDate ? new Date(`${todo.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Time unavailable', title: todo.title, detail: todo.description ?? 'Task details unavailable', icon: 'status-check.svg', status: todo.status === 'completed' ? 'Completed' : todo.status === 'cancelled' ? 'Skipped' : 'Pending' } as DashboardTask));
     return [...doses, ...careTasks];
   }, [medications, todos, upcomingData]);
   const tasksToRender = displayTasks;
