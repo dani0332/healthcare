@@ -4,6 +4,7 @@ import { AppToaster } from '@/components/ui/toaster';
 import { ReduxProvider } from '@/providers/redux-provider';
 import type { RootLayoutProps } from '@/types/layout';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { DM_Sans, Lora } from 'next/font/google';
 
 const lora = Lora({
@@ -34,7 +35,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: RootLayoutProps) {
+export default async function RootLayout({ children }: RootLayoutProps) {
+  await headers();
+
   return (
     <html lang="en" className={`${lora.variable} ${dmSans.variable} h-full scroll-smooth antialiased`}>
       <body>

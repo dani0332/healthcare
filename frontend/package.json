@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "latest",
+    "@marsidev/react-turnstile": "^1.5.5",
     "@reduxjs/toolkit": "latest",
     "axios": "^1.16.1",
     "clsx": "latest",
@@ -32,8 +33,6 @@
     "zod": "latest"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.12.1",
-    "@playwright/test": "^1.61.1",
     "@axe-core/playwright": "^4.11.0",
     "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4.3.0",

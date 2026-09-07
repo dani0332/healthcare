@@ -27,6 +27,9 @@ RUN adduser --system --uid 1001 nestjs
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
+# Needed so `npm run db:migrate` can be run inside the container (e.g. as a
+# one-off ECS task) rather than only from a developer machine
+COPY --from=builder /app/scripts ./scripts
 
 USER nestjs
 EXPOSE 3000
