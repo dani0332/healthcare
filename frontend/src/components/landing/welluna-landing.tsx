@@ -160,12 +160,12 @@ export function WellunaLanding({ fontClassName }: Props) {
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <Link href="/signup" className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">
-                  Start for free
-                </Link>
-                <a href="#waitlist" className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">
-                  Join the Waitlist
-                </a>
+                {/*<Link href="/signup" className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">*/}
+                {/*  Start for free*/}
+                {/*</Link>*/}
+                {/*<a href="#waitlist" className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">*/}
+                {/*  Join the Waitlist*/}
+                {/*</a>*/}
                 <a href="#how-it-works" className="text-sm text-[#5C6D5F] underline underline-offset-2 transition hover:text-[#1A2E22]">
                   See how it works
                 </a>
@@ -307,7 +307,7 @@ export function WellunaLanding({ fontClassName }: Props) {
           </div>
         </section>
 
-        <section id="testimonials" className="scroll-mt-24 bg-[#EBF4EE] py-16 sm:py-24">
+        <section id="testimonials" className="hidden scroll-mt-24 bg-[#EBF4EE] py-16 sm:py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">From caregiving families</p>
             <h2 className="mt-3 max-w-2xl font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1A2E22] lg:text-[40px]">
