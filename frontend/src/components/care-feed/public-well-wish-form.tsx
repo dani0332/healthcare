@@ -10,18 +10,6 @@ type Props = {
   profileId: string;
 };
 
-type TurnstileApi = {
-  render: (container: HTMLElement, options: Record<string, unknown>) => string;
-  reset: (widgetId: string) => void;
-  remove: (widgetId: string) => void;
-};
-
-declare global {
-  interface Window {
-    turnstile?: TurnstileApi;
-  }
-}
-
 export function PublicWellWishForm({ profileId }: Props) {
   const [submitWellWish, { isLoading }] = useSubmitWellWishMutation();
   const [senderName, setSenderName] = useState('');

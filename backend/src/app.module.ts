@@ -28,6 +28,7 @@ import { SubscriptionsModule } from './modules/subscriptions/subscriptions.modul
 import { TodosModule } from './modules/todos/todos.module';
 import { UsersModule } from './modules/users/users.module';
 import { VitalsModule } from './modules/vitals/vitals.module';
+import { WaitlistModule } from './modules/waitlist/waitlist.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { VitalsModule } from './modules/vitals/vitals.module';
     QrModule,
     TodosModule,
     VitalsModule,
+    WaitlistModule,
     CaregiverGuideModule,
     OnboardingModule,
     UsersModule,

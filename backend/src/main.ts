@@ -132,7 +132,7 @@ function createRateLimitMiddleware() {
       return;
     }
 
-    const isSensitivePath = /\/(auth|login|signup|verify|password|mfa)\b/i.test(path);
+    const isSensitivePath = /\/(auth|login|signup|verify|password|mfa|waitlist)\b/i.test(path);
     const rule = isSensitivePath ? sensitiveRule : globalRule;
     const now = Date.now();
     cleanupRateLimitBuckets(now, cleanupIntervalMs);
