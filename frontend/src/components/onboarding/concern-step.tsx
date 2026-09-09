@@ -37,6 +37,7 @@ export function ConcernStep() {
   return (
     <OnboardingCard
       step={1}
+      referenceStepper
       title="What feels easiest to lose track of?"
       description="We will use this to shape the first part of your setup and send you to the right next step."
       footer={
@@ -45,21 +46,21 @@ export function ConcernStep() {
             type="button"
             onClick={handleContinue}
             disabled={isSaving}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[54px] w-full items-center justify-center rounded-[8px] bg-[#108135] px-6 py-3 text-base font-semibold text-white transition hover:bg-[#087a2f] disabled:cursor-wait disabled:opacity-75"
           >
             {isSaving ? 'Saving...' : 'Continue'}
           </button>
           <button
             type="button"
             onClick={() => router.push(onboardingRoutes.mode)}
-            className="block w-full text-center text-sm text-[#5C6D5F] transition hover:text-[#1A2E22]"
+            className="block w-full text-center text-base text-[#1A2E22] transition hover:text-[#108135]"
           >
             Skip for now
           </button>
         </div>
       }
     >
-      <div className="space-y-3">
+      <div className="space-y-4">
         {onboardingPrimaryConcernOptions.map((option) => {
           const isSelected = selected === option.value;
           return (
@@ -67,16 +68,16 @@ export function ConcernStep() {
               key={option.value}
               type="button"
               onClick={() => setSelected(option.value)}
-              className={`w-full rounded-2xl border px-4 py-4 text-left transition-all ${
+              className={`w-full rounded-[10px] border px-6 py-5 text-left transition-all ${
                 isSelected
-                  ? 'border-[#3B6B4E] bg-[#EBF4EE] shadow-sm'
-                  : 'border-[#E8E0D8] bg-white hover:border-[#3B6B4E]/50 hover:shadow-sm'
+                  ? 'border-[#108135] bg-[#e4f2e7] shadow-sm'
+                  : 'border-[#dfe5e1] bg-white hover:border-[#108135]/50 hover:shadow-sm'
               }`}
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold text-[#1A2E22]">{option.label}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#5C6D5F]">{option.description}</p>
+                  <p className="text-base font-semibold text-[#1A2E22]">{option.label}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-[#718a7e]">{option.description}</p>
                 </div>
                 {isSelected ? (
                   <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#3B6B4E] text-xs text-white">

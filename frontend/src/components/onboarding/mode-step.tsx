@@ -48,14 +48,15 @@ export function ModeStep() {
 
   function cardClass(selected: boolean) {
     return [
-      'rounded-2xl border-2 p-4 text-left transition-all duration-200',
-      selected ? 'border-[#3B6B4E] bg-[#EBF4EE]' : 'border-[#E8E0D8] bg-white hover:border-[#d9cec3]',
+      'rounded-[10px] border p-5 text-left transition-all duration-200',
+      selected ? 'border-[#108135] bg-[#e4f2e7]' : 'border-[#dfe5e1] bg-white hover:border-[#108135]/50',
     ].join(' ');
   }
 
   return (
     <OnboardingCard
       step={2}
+      referenceStepper
       title="Who are you setting up Welluna for?"
       description="We will tailor the next steps based on whether you are tracking your own care or coordinating for someone else."
       footer={
@@ -64,7 +65,7 @@ export function ModeStep() {
             type="button"
             onClick={handleContinue}
             disabled={isSaving}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[54px] w-full items-center justify-center rounded-[8px] bg-[#108135] px-6 py-3 text-base font-semibold text-white transition hover:bg-[#087a2f] disabled:cursor-wait disabled:opacity-75"
           >
             {isSaving ? 'Saving...' : 'Continue'}
           </button>
@@ -78,13 +79,13 @@ export function ModeStep() {
         </div>
       }
     >
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <button type="button" className={cardClass(mode === 'self')} onClick={() => setMode('self')}>
           <div className="text-2xl" aria-hidden>
             🧘
           </div>
           <p className="mt-3 font-semibold text-[#1A2E22]">My health</p>
-          <p className="mt-1 text-xs leading-relaxed text-[#5C6D5F]">
+          <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">
             Track your own medications, appointments, and health information.
           </p>
         </button>
@@ -94,10 +95,20 @@ export function ModeStep() {
             🤝
           </div>
           <p className="mt-3 font-semibold text-[#1A2E22]">Someone I care for</p>
-          <p className="mt-1 text-xs leading-relaxed text-[#5C6D5F]">
+          <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">
             Coordinate care for a parent, spouse, or loved one with a shared source of truth.
           </p>
         </button>
+
+        <div className="rounded-[10px] border border-[#dfe5e1] bg-white p-5 text-left">
+          <div className="text-2xl" aria-hidden>
+            🫶
+          </div>
+          <p className="mt-3 font-semibold text-[#1A2E22]">Caregiver</p>
+          <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">
+            Track your own medications, appointments, and health information.
+          </p>
+        </div>
       </div>
 
       {error ? (

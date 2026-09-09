@@ -79,7 +79,7 @@ export function CompletionPanel() {
       type="button"
       onClick={handleComplete}
       disabled={completeMeta.isLoading}
-      className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+      className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#108135] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
     >
       {completeMeta.isLoading ? 'Saving...' : canComplete ? 'Go to dashboard' : 'Agree to continue'}
     </button>
@@ -88,30 +88,25 @@ export function CompletionPanel() {
   return (
     <OnboardingCard
       step={7}
+      referenceStepper
       title="You are ready to go"
       description={`Your onboarding is almost complete. ${formatConcernLabel(state.preferences?.primaryConcern)} will be easier to manage from here.`}
     >
       <div className="space-y-5">
-        <div className="mx-auto mb-2 h-16 w-16 rounded-full bg-[#EBF4EE] p-1">
-          <div className="flex h-full w-full items-center justify-center rounded-full border-2 border-[#3B6B4E] text-2xl text-[#2d5c3d]">
-            ✓
-          </div>
-        </div>
-
         <div className="space-y-3">
-          <div className="flex items-center justify-between rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3">
+          <div className="flex items-center justify-between rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-3">
             <span className="text-sm text-[#1A2E22]">Care profile created</span>
             {statusBadge(profileCreated || state.profileCount > 0)}
           </div>
-          <div className="flex items-center justify-between rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3">
+          <div className="flex items-center justify-between rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-3">
             <span className="text-sm text-[#1A2E22]">Medication added</span>
             {statusBadge(medicationCreated || state.medicationCount > 0)}
           </div>
-          <div className="flex items-center justify-between rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3">
+          <div className="flex items-center justify-between rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-3">
             <span className="text-sm text-[#1A2E22]">Circle member invited</span>
             {statusBadge(circleInvited)}
           </div>
-          <div className="flex items-center justify-between rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3">
+          <div className="flex items-center justify-between rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-3">
             <span className="text-sm text-[#1A2E22]">Email verified</span>
             {statusBadge(state.user.emailVerified)}
           </div>
@@ -120,7 +115,7 @@ export function CompletionPanel() {
         {!state.hasAcceptedCurrentTerms ? (
           <div className="space-y-3">
             <label
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-6 transition ${
+              className={`flex cursor-pointer items-start gap-3 rounded-[8px] border px-5 py-3 text-sm leading-6 transition ${
                 showTermsAcceptanceError
                   ? 'border-[#c45c4a] bg-[#fdf4f2] text-[#7a3d32] ring-2 ring-[#c45c4a]/15'
                   : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'
@@ -150,12 +145,12 @@ export function CompletionPanel() {
               </span>
             </label>
 
-            <section className="rounded-xl border border-[#d8cec3] bg-[#FDF8F4] text-sm leading-6 text-[#5C6D5F]" aria-label="Terms of Service review">
-              <div className="flex items-center justify-between border-b border-[#e8ded3] px-4 py-3">
+            <section className="rounded-[10px] border border-[#d8e4dc] bg-[#f2f8f3] text-sm leading-6 text-[#5C6D5F]" aria-label="Terms of Service review">
+              <div className="flex items-center justify-between border-b border-[#d8e4dc] px-5 py-4">
                 <p className="font-semibold text-[#1A2E22]">Terms of Service</p>
-                <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9a7b60]">Review</span>
+                <span className="text-xs font-semibold text-[#108135]">Review</span>
               </div>
-              <div className="space-y-4 px-4 py-4">
+              <div className="max-h-[620px] space-y-4 overflow-y-auto px-5 py-5">
                 <pre className="whitespace-pre-wrap font-sans text-sm leading-6 text-[#5C6D5F]">{TERMS_TEXT}</pre>
               </div>
             </section>
@@ -170,7 +165,7 @@ export function CompletionPanel() {
           <p className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">{error}</p>
         ) : null}
 
-        <div className="border-t border-[#E8E0D8] pt-5">
+        <div className="pt-2">
           {completeButton}
         </div>
       </div>

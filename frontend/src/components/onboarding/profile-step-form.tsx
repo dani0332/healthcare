@@ -66,7 +66,7 @@ export function ProfileStepForm() {
 
   useEffect(() => {
     const isSelfMode = selfModeParam || state?.preferences?.mode === 'self';
-    if (!isSelfMode || profileQuery.data || hydratedAccountNameRef.current) {
+    if (!isSelfMode || !state?.user || profileQuery.data || hydratedAccountNameRef.current) {
       return;
     }
 
@@ -75,7 +75,7 @@ export function ProfileStepForm() {
     setLastName(accountName.lastName);
     setRelationship('self');
     hydratedAccountNameRef.current = true;
-  }, [profileQuery.data, selfModeParam, state?.preferences?.mode, state?.user.fullName]);
+  }, [profileQuery.data, selfModeParam, state?.preferences?.mode, state?.user?.fullName]);
 
   if (isLoading || !state || (profileId && profileQuery.isLoading)) {
     return <OnboardingLoadingCard />;
@@ -142,6 +142,7 @@ export function ProfileStepForm() {
   return (
     <OnboardingCard
       step={isSelf ? 4 : 3}
+      referenceStepper
       title={isSelf ? 'Create your health profile' : "What is the name of the person you're caring for?"}
       description={isSelf
         ? 'Start with the basics so Welluna can anchor medications, reminders, and doctor information to the right person.'
@@ -152,14 +153,14 @@ export function ProfileStepForm() {
             type="button"
             onClick={handleContinue}
             disabled={pending}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[54px] w-full items-center justify-center rounded-[8px] bg-[#108135] px-6 py-3 text-base font-semibold text-white transition hover:bg-[#087a2f] disabled:cursor-wait disabled:opacity-75"
           >
             {pending ? 'Saving profile...' : 'Continue'}
           </button>
           <button
             type="button"
             onClick={() => router.push(isSelf ? onboardingRoutes.preview : onboardingRoutes.mode)}
-            className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
+            className="block w-full text-center text-base font-medium text-[#1A2E22] transition hover:text-[#108135]"
           >
             Back
           </button>
@@ -168,11 +169,11 @@ export function ProfileStepForm() {
     >
       <div className="space-y-4">
         {error ? (
-          <p className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">{error}</p>
+          <p className="rounded-[12px] border border-[#efb7ae] bg-[#fff4f2] px-4 py-3 text-sm text-[#8d3d34]">{error}</p>
         ) : null}
 
         {isSelf ? (
-          <div className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3 text-sm text-[#5C6D5F]">
+          <div className="rounded-[10px] border border-[#d8e4dc] bg-[#edf6f0] px-6 py-5 text-base text-[#1A2E22]">
             <p className="font-medium text-[#1A2E22]">Using your account name</p>
             <p className="mt-1">
               We will create your health profile for{' '}
@@ -185,7 +186,7 @@ export function ProfileStepForm() {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-first-name">
+              <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor="onboarding-first-name">
                 Their first name
               </label>
               <input
@@ -193,14 +194,14 @@ export function ProfileStepForm() {
                 type="text"
                 value={firstName}
                 onChange={(event) => setFirstName(event.target.value)}
-                className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
+                className="w-full rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
                 placeholder="Their first name"
                 autoComplete="off"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-last-name">
+              <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor="onboarding-last-name">
                 Their last name
               </label>
               <input
@@ -208,28 +209,33 @@ export function ProfileStepForm() {
                 type="text"
                 value={lastName}
                 onChange={(event) => setLastName(event.target.value)}
-                className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
+                className="w-full rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
                 placeholder="Their last name"
                 autoComplete="off"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-relationship">
+              <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor="onboarding-relationship">
                 Your relationship
               </label>
-              <select
-                id="onboarding-relationship"
-                value={relationship}
-                onChange={(event) => setRelationship(event.target.value as CareProfileRelationship)}
-                className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
-              >
+              <div className="relative">
+                <select
+                  id="onboarding-relationship"
+                  value={relationship}
+                  onChange={(event) => setRelationship(event.target.value as CareProfileRelationship)}
+                  className="w-full appearance-none rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 pr-12 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
+                >
                 {relationships.filter((item) => item !== 'self').map((item) => (
                   <option key={item} value={item}>
                     {item.charAt(0).toUpperCase() + item.slice(1)}
                   </option>
                 ))}
-              </select>
+                </select>
+                <svg className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1A2E22]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </div>
             </div>
           </div>
         )}
@@ -250,7 +256,7 @@ export function ProfileStepForm() {
           onChange={setAllergies}
         />
 
-        <p className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3 text-sm text-[#5C6D5F]">
+        <p className="rounded-[10px] border border-[#d8e4dc] bg-[#f2f8f3] px-6 py-5 text-sm text-[#1A2E22]">
           You can upload a photo and add fuller medical details from the profile screen after setup.
         </p>
       </div>
