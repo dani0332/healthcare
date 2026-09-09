@@ -33,6 +33,18 @@ type AppointmentReminderInput = {
   appointmentUrl: string;
 };
 
+type LunaTagAccessInput = {
+  to: string;
+  recipientName: string | null;
+  profileName: string;
+  /** Already formatted in the owner's timezone by the caller — this service does no zone maths. */
+  accessedAtLabel: string;
+  /** Coarse device description derived from the user-agent, e.g. "an iPhone". */
+  deviceLabel: string;
+  /** The public /emergency/<token> link. Deliberately not a link to an authenticated screen. */
+  emergencyUrl: string;
+};
+
 type ParsedSender = {
   email: string;
   name?: string;
@@ -299,6 +311,33 @@ export class EmailService {
       intro: `${input.appointmentTitle} for ${input.profileName} is scheduled for ${when}. ${details}`.trim(),
       actionText: 'View appointment',
       footerNote: 'This reminder was sent approximately 24 hours before the scheduled appointment.',
+    });
+  }
+
+  /**
+   * Tells the profile owner their public LunaTag link was opened.
+   *
+   * Two deliberate constraints. The only link in the email is the **public** emergency page, so
+   * the owner can see exactly what the person who opened it saw; there is no link to an
+   * authenticated screen, which keeps the email useless to a phisher who intercepts it. And the
+   * recovery instruction is plain text rather than a link, for the same reason.
+   *
+   * The wording says "opened", never "scanned" — a QR scan and a tapped link are the same HTTP
+   * request to us, and claiming to know which would be a lie to someone reading an alarming
+   * email about their parent.
+   */
+  async sendLunaTagAccessEmail(input: LunaTagAccessInput) {
+    await this.deliver({
+      to: input.to,
+      name: input.recipientName,
+      link: input.emergencyUrl,
+      subject: `${this.env.appName} - ${input.profileName}'s LunaTag was opened`,
+      heading: `${input.profileName}'s LunaTag was opened`,
+      // , using ${input.deviceLabel}.
+      intro: `Someone opened the emergency card for ${input.profileName} on ${input.accessedAtLabel}. This is the same page a first responder sees.`,
+      actionText: 'See what they saw',
+      footerNote:
+        'The page above reflects your current sharing settings, which may differ from what was visible at the time it was opened. If you do not recognise this, open Welluna and go to LunaTag to generate a new code — the old link will stop working.',
     });
   }
 }
