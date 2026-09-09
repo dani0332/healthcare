@@ -65,7 +65,7 @@ function normalizeEmergencyContacts(contacts: UpdateQrSettingsDto['emergencyCont
  */
 function resolveAccessNotificationCooldownMs() {
   const value = Number(process.env.QR_ACCESS_NOTIFICATION_COOLDOWN_MS);
-  return Number.isFinite(value) && value >= 0 ? value : 30 * 60_000;
+  return Number.isFinite(value) && value >= 0 ? value : 5 * 60_000;
 }
 
 function emergencyPathForToken(token: string) {
