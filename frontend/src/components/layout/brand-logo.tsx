@@ -20,10 +20,10 @@ export function BrandLogo({
   return (
     <Link href={href} aria-label={ariaLabel} className={clsx('inline-flex w-fit', className)}>
       <Image
-        src="/welluna-logo-primary.png"
+        src="/images/logo.svg"
         alt="Welluna"
-        width={514}
-        height={135}
+        width={183}
+        height={50}
         priority={priority}
         className={clsx('h-auto w-[168px] object-contain', imageClassName)}
       />
