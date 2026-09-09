@@ -90,6 +90,10 @@ export class QrVisibilityEntity {
   @Column({ name: 'public_page_bio', type: 'text', nullable: true })
   publicPageBio!: string | null;
 
+  /** When the owner was last emailed about this tag being opened. Null until the first email. */
+  @Column({ name: 'access_notified_at', type: 'timestamptz', nullable: true })
+  accessNotifiedAt!: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 
