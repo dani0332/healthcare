@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { LandingNav } from '@/components/landing/landing-nav';
+import { LandingFooter } from '@/components/landing/landing-footer';
 
 export const metadata: Metadata = {
   title: 'Security - Welluna',
@@ -43,37 +44,43 @@ const sections = [
 
 export default function SecurityPage() {
   return (
-    <div className="min-h-screen bg-[#F3EEE8]">
+    <div className="flex min-h-screen flex-col bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
       <LandingNav />
-      <main className="mx-auto max-w-4xl px-5 py-14 sm:px-6 lg:px-8">
-        <section className="rounded-[1.5rem] border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-10">
-          <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#315C42]">Security</p>
-          <h1 className="mt-3 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium tracking-[-0.03em] text-[#1A2E22]">
-            Your family&apos;s information, protected the way it should be.
-          </h1>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-[#5C6D5F]">
-            Caregiving means trusting a tool with some of the most personal information there is — medications,
-            diagnoses, appointments, financial details. We don&apos;t take that lightly. Here&apos;s exactly how we protect it.
-          </p>
-
-          <div className="mt-9 grid gap-4">
-            {sections.map((section) => (
-              <article key={section.title} className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-5">
-                <h2 className="text-lg font-bold text-[#1A2E22]">{section.title}</h2>
-                <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">{section.body}</p>
-              </article>
-            ))}
-          </div>
-
-          <div className="mt-8 rounded-xl border border-[#dbe7dd] bg-[#F4F8F5] p-5 text-sm leading-6 text-[#2d5c3d]">
-            To report a security concern, email{' '}
-            <a href="mailto:security@getwelluna.com" className="font-semibold underline underline-offset-4">
-              security@getwelluna.com
-            </a>
-            .
+      <main className="flex-1">
+        <section className="bg-white px-4 pb-4 pt-12 sm:px-5 sm:pb-6 sm:pt-16 lg:px-6">
+          <div className="mx-auto w-full max-w-[1280px]">
+            <p className="text-[14px] font-semibold uppercase tracking-[0.56px] text-[#108135]">Security</p>
+            <h1 className="mt-3 max-w-3xl text-[36px] font-semibold leading-[1.05] tracking-[-1px] text-[#1E2E28] sm:text-[48px]">
+              Your family&apos;s information, protected the way it should be.
+            </h1>
+            <p className="mt-6 max-w-2xl text-[18px] leading-[1.55] text-[#5C6D5F] sm:text-[20px]">
+              Caregiving means trusting a tool with some of the most personal information there is — medications,
+              diagnoses, appointments, financial details. We don&apos;t take that lightly. Here&apos;s exactly how we protect it.
+            </p>
           </div>
         </section>
+        <section className="bg-white px-4 pb-12 pt-0 sm:px-5 sm:pb-16 lg:px-6">
+          <article className="mx-auto w-full max-w-[1280px]">
+            <div className="mt-8 grid gap-4 lg:grid-cols-2">
+              {sections.map((section) => (
+                <article key={section.title} className="rounded-[14px] border border-[#E1F0E4] bg-[#F7FBF8] p-6">
+                  <h2 className="text-[22px] font-semibold leading-[1.2] tracking-[-0.4px] text-[#1E2E28]">{section.title}</h2>
+                  <p className="mt-3 text-[16px] leading-[1.55] text-[#5C6D5F]">{section.body}</p>
+                </article>
+              ))}
+            </div>
+
+            <div className="mt-8 rounded-[14px] border border-[#DCEBE0] bg-[#EBF4EE] p-6 text-[16px] leading-[1.55] text-[#2D5C3D]">
+              To report a security concern, email{' '}
+              <a href="mailto:security@getwelluna.com" className="font-semibold underline underline-offset-4">
+                security@getwelluna.com
+              </a>
+              .
+            </div>
+          </article>
+        </section>
       </main>
+      <LandingFooter />
     </div>
   );
 }

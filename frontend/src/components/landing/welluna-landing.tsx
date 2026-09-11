@@ -150,7 +150,7 @@ export function WellunaLanding({ fontClassName }: Props) {
 
             <motion.div variants={{ hidden: { opacity: 0, x: 28, scale: 0.97 }, visible: { opacity: 1, x: 0, scale: 1, transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } } }} className="relative mx-auto w-full lg:col-span-7 lg:mx-0">
               <div className="relative ml-auto w-full max-w-[1086px] overflow-hidden rounded-tl-[24px] lg:mr-[-320px] lg:w-[calc(100%+320px)]">
-                <Image src="/images/Dashboard_temp.png" alt="Welluna care coordination dashboard" width={1086} height={923} priority className="block h-auto w-full" />
+                <Image src="/images/Dashboard_temp.png?v=2" alt="Welluna care coordination dashboard" width={1086} height={923} priority className="block h-auto w-full" />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[240px] bg-gradient-to-t from-[#E1F0E4] to-transparent" aria-hidden />
                 <div className="pointer-events-none absolute inset-y-0 right-0 w-[240px] bg-gradient-to-l from-[#E1F0E4] to-transparent" aria-hidden />
               </div>
