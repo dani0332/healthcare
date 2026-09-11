@@ -75,6 +75,7 @@ export function CatalogTagEditor({ catalogType, label, placeholder, tags, onChan
           aria-autocomplete="list"
           value={draft}
           onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
           onBlur={() => window.setTimeout(() => setOpen(false), 120)}
           onChange={(event) => { setDraft(event.target.value); setOpen(true); }}
           onKeyDown={(event) => {

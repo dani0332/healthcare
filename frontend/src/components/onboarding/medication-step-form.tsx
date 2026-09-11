@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
+import { appendCompletedOnboardingStep, getOnboardingStepCount, onboardingRoutes } from '@/lib/onboarding';
 import { medicationRoutes } from '@/lib/routes';
 import { useCreateMedicationMutation } from '@/store/api/medicationsApi';
 import { MedicationNameCombobox } from '@/components/medications/medication-name-combobox';
@@ -53,20 +53,23 @@ export function MedicationStepForm() {
   }
 
   const pending = isSaving || createMedicationMeta.isLoading;
+  const isSelf = state.preferences?.mode === 'self';
 
   function finishFlow(medicationState: 'created' | 'skipped') {
-    const circleRoute = `${onboardingRoutes.circle}?profileId=${encodeURIComponent(profileId)}&profile=created&medication=${medicationState}`;
+    const nextRoute = isSelf
+      ? `${onboardingRoutes.done}?profileId=${encodeURIComponent(profileId)}&profile=created&medication=${medicationState}`
+      : `${onboardingRoutes.circle}?profileId=${encodeURIComponent(profileId)}&profile=created&medication=${medicationState}`;
 
     saveStateInBackground(
       {
-        currentStep: 'circle',
-        lastRoute: circleRoute,
+        currentStep: isSelf ? 'done' : 'circle',
+        lastRoute: nextRoute,
         completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'medication'),
       },
       'We could not save your onboarding progress right now.',
     );
 
-    router.push(circleRoute);
+    router.push(nextRoute);
   }
 
   async function handleContinue() {
@@ -119,7 +122,8 @@ export function MedicationStepForm() {
 
   return (
     <OnboardingCard
-      step={6}
+      step={4}
+      totalSteps={getOnboardingStepCount(state.preferences?.mode)}
       referenceStepper
       title="Add current medications"
       description="Start with what is active today. You can add more later, import from another source, or skip this step for now."
@@ -142,7 +146,7 @@ export function MedicationStepForm() {
           </button>
           <button
             type="button"
-            onClick={() => router.push(`${onboardingRoutes.healthInfo}?profileId=${encodeURIComponent(profileId)}`)}
+            onClick={() => router.push(`${onboardingRoutes.profile}?profileId=${encodeURIComponent(profileId)}${isSelf ? '&mode=self' : ''}`)}
             className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
           >
             Back

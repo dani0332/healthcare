@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
+import { appendCompletedOnboardingStep, getOnboardingStepCount, onboardingRoutes } from '@/lib/onboarding';
 import { useInviteCircleMemberMutation } from '@/store/api/circleApi';
 import type { CircleMemberRole } from '@/types/circle';
 import { OnboardingCard } from './onboarding-card';
@@ -61,6 +61,11 @@ export function CircleStepForm() {
     return <OnboardingLoadingCard title="Returning to profile setup..." />;
   }
 
+  if (state.preferences?.mode === 'self') {
+    router.replace(`${onboardingRoutes.done}?profileId=${encodeURIComponent(profileId)}&profile=created&medication=skipped`);
+    return <OnboardingLoadingCard title="Returning to your setup..." />;
+  }
+
   const pending = isSaving || inviteMeta.isLoading;
 
   function finishFlow(circleState: 'invited' | 'skipped') {
@@ -112,7 +117,8 @@ export function CircleStepForm() {
 
   return (
     <OnboardingCard
-      step={7}
+      step={5}
+      totalSteps={getOnboardingStepCount(state.preferences?.mode)}
       referenceStepper
       title="Invite your care circle"
       description="Bring one trusted person into the care plan now. They can create a Welluna account from the invitation link if needed."

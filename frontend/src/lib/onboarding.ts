@@ -1,6 +1,6 @@
 import type { AuthUser } from '@/types/auth';
 import type { OnboardingStepKey } from '@/types/onboarding';
-import type { OnboardingPrimaryConcern } from '@/types/user';
+import type { OnboardingPrimaryConcern, UserMode } from '@/types/user';
 
 export const onboardingRoutes = {
   root: '/onboarding',
@@ -15,8 +15,8 @@ export const onboardingRoutes = {
 } as const;
 
 export const onboardingStepRouteMap: Record<OnboardingStepKey, string> = {
-  concern: onboardingRoutes.concern,
-  mode: onboardingRoutes.mode,
+  concern: onboardingRoutes.mode,
+  mode: onboardingRoutes.concern,
   preview: onboardingRoutes.preview,
   profile: onboardingRoutes.profile,
   'health-info': onboardingRoutes.healthInfo,
@@ -26,15 +26,17 @@ export const onboardingStepRouteMap: Record<OnboardingStepKey, string> = {
 };
 
 export const onboardingSteps: OnboardingStepKey[] = [
-  'concern',
   'mode',
-  'preview',
+  'concern',
   'profile',
-  'health-info',
   'medication',
   'circle',
   'done',
 ];
+
+export function getOnboardingStepCount(mode: UserMode | null | undefined) {
+  return mode === 'self' ? 4 : 5;
+}
 
 export const onboardingPrimaryConcernOptions: Array<{
   value: OnboardingPrimaryConcern;
@@ -74,10 +76,32 @@ export function isOnboardingComplete(user: AuthUser | null | undefined) {
 export function resolveOnboardingResumePath(user: AuthUser | null | undefined) {
   const lastRoute = user?.guideProgress?.lastRoute?.trim();
   if (lastRoute && lastRoute.startsWith('/onboarding')) {
+    if (lastRoute.startsWith(onboardingRoutes.preview)) {
+      return `${onboardingRoutes.profile}${user?.preferences?.mode === 'self' ? '?mode=self' : ''}`;
+    }
+
+    if (lastRoute.startsWith(onboardingRoutes.healthInfo)) {
+      const profileId = user?.guideProgress?.activeProfileId;
+      return profileId
+        ? `${onboardingRoutes.medication}?profileId=${encodeURIComponent(profileId)}&profile=created`
+        : onboardingRoutes.profile;
+    }
+
     return lastRoute;
   }
 
   const currentStep = user?.guideProgress?.currentStep as OnboardingStepKey | undefined;
+  if (currentStep === 'preview') {
+    return `${onboardingRoutes.profile}${user?.preferences?.mode === 'self' ? '?mode=self' : ''}`;
+  }
+
+  if (currentStep === 'health-info') {
+    const profileId = user?.guideProgress?.activeProfileId;
+    return profileId
+      ? `${onboardingRoutes.medication}?profileId=${encodeURIComponent(profileId)}&profile=created`
+      : onboardingRoutes.profile;
+  }
+
   if (currentStep && currentStep in onboardingStepRouteMap) {
     return onboardingStepRouteMap[currentStep];
   }

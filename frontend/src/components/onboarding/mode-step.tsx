@@ -2,20 +2,26 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
+import { appendCompletedOnboardingStep, getOnboardingStepCount, onboardingRoutes } from '@/lib/onboarding';
 import { OnboardingCard } from './onboarding-card';
 import { OnboardingLoadingCard } from './onboarding-loading-card';
 import { useOnboardingStep } from './use-onboarding-step';
 import type { UserMode } from '@/types/user';
 
+type ModeCard = 'self' | 'someone';
+
 export function ModeStep() {
   const router = useRouter();
-  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('mode', onboardingRoutes.mode);
+  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('mode', onboardingRoutes.concern);
   const [mode, setMode] = useState<UserMode | null>(state?.preferences?.mode ?? null);
+  const [selectedCard, setSelectedCard] = useState<ModeCard>(state?.preferences?.mode === 'caregiver' ? 'someone' : 'self');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (state?.preferences?.mode) setMode(state.preferences.mode);
+    if (state?.preferences?.mode) {
+      setMode(state.preferences.mode);
+      setSelectedCard(state.preferences.mode === 'caregiver' ? 'someone' : 'self');
+    }
   }, [state?.preferences?.mode]);
 
   if (isLoading || !state) {
@@ -29,21 +35,22 @@ export function ModeStep() {
     }
 
     setError(null);
-    const nextRoute = mode === 'caregiver' ? onboardingRoutes.profile : onboardingRoutes.preview;
-    const nextStep = mode === 'caregiver' ? 'profile' : 'preview';
     const modeChanged = state.preferences?.mode !== mode;
+    const completedSteps = modeChanged
+      ? (state.guideProgress?.completedSteps ?? []).filter((completedStep) => completedStep === 'mode' || completedStep === 'concern')
+      : appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'mode');
 
     saveStateInBackground(
       {
         mode,
-        currentStep: nextStep,
-        lastRoute: nextRoute,
+        currentStep: 'concern',
+        lastRoute: onboardingRoutes.mode,
         ...(modeChanged ? { activeProfileId: null } : {}),
-        completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'mode'),
+        completedSteps,
       },
       'We could not save your setup mode right now.',
     );
-    router.push(nextRoute);
+    router.push(onboardingRoutes.mode);
   }
 
   function cardClass(selected: boolean) {
@@ -55,12 +62,13 @@ export function ModeStep() {
 
   return (
     <OnboardingCard
-      step={2}
+      step={1}
+      totalSteps={getOnboardingStepCount(mode)}
       referenceStepper
       title="Who are you setting up Welluna for?"
       description="We will tailor the next steps based on whether you are tracking your own care or coordinating for someone else."
       footer={
-        <div className="space-y-3">
+        <div>
           <button
             type="button"
             onClick={handleContinue}
@@ -69,18 +77,11 @@ export function ModeStep() {
           >
             {isSaving ? 'Saving...' : 'Continue'}
           </button>
-          <button
-            type="button"
-            onClick={() => router.push(onboardingRoutes.concern)}
-            className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
-          >
-            Back
-          </button>
         </div>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <button type="button" className={cardClass(mode === 'self')} onClick={() => setMode('self')}>
+      <div className="grid gap-4 sm:grid-cols-2 lg:mx-auto lg:max-w-[760px]">
+        <button type="button" className={cardClass(selectedCard === 'self')} onClick={() => { setMode('self'); setSelectedCard('self'); }}>
           <div className="text-2xl" aria-hidden>
             🧘
           </div>
@@ -90,7 +91,7 @@ export function ModeStep() {
           </p>
         </button>
 
-        <button type="button" className={cardClass(mode === 'caregiver')} onClick={() => setMode('caregiver')}>
+        <button type="button" className={cardClass(selectedCard === 'someone')} onClick={() => { setMode('caregiver'); setSelectedCard('someone'); }}>
           <div className="text-2xl" aria-hidden>
             🤝
           </div>
@@ -100,15 +101,6 @@ export function ModeStep() {
           </p>
         </button>
 
-        <div className="rounded-[10px] border border-[#dfe5e1] bg-white p-5 text-left">
-          <div className="text-2xl" aria-hidden>
-            🫶
-          </div>
-          <p className="mt-3 font-semibold text-[#1A2E22]">Caregiver</p>
-          <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">
-            Track your own medications, appointments, and health information.
-          </p>
-        </div>
       </div>
 
       {error ? (

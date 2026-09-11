@@ -70,6 +70,12 @@ export function MedicationNameCombobox({ id, value, onChange, onSelected, disabl
           setOpen(true);
         }}
         onFocus={() => suggestions.length > 0 && value.trim() !== selectedValue && setOpen(true)}
+        onClick={() => {
+          if (value.trim() === selectedValue) {
+            setSelectedValue('');
+          }
+          setOpen(true);
+        }}
         onBlur={() => window.setTimeout(() => setOpen(false), 120)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {

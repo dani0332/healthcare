@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { appendCompletedOnboardingStep, onboardingPrimaryConcernOptions, onboardingRoutes } from '@/lib/onboarding';
+import { appendCompletedOnboardingStep, getOnboardingStepCount, onboardingPrimaryConcernOptions, onboardingRoutes } from '@/lib/onboarding';
 import { OnboardingCard } from './onboarding-card';
 import { OnboardingLoadingCard } from './onboarding-loading-card';
 import { useOnboardingStep } from './use-onboarding-step';
@@ -10,7 +10,7 @@ import type { OnboardingPrimaryConcern } from '@/types/user';
 
 export function ConcernStep() {
   const router = useRouter();
-  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('concern', onboardingRoutes.concern);
+  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('concern', onboardingRoutes.mode);
   const [selected, setSelected] = useState<OnboardingPrimaryConcern | null>(state?.preferences?.primaryConcern ?? null);
 
   useEffect(() => {
@@ -22,21 +22,25 @@ export function ConcernStep() {
   }
 
   async function handleContinue() {
+    const nextRoute = onboardingRoutes.profile;
+    const nextStep = 'profile';
+
     saveStateInBackground(
       {
         primaryConcern: selected ?? undefined,
-        currentStep: 'mode',
-        lastRoute: onboardingRoutes.mode,
+        currentStep: nextStep,
+        lastRoute: nextRoute,
         completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'concern'),
       },
       'We could not save your onboarding preference right now.',
     );
-    router.push(onboardingRoutes.mode);
+    router.push(nextRoute);
   }
 
   return (
     <OnboardingCard
-      step={1}
+      step={2}
+      totalSteps={getOnboardingStepCount(state.preferences?.mode)}
       referenceStepper
       title="What feels easiest to lose track of?"
       description="We will use this to shape the first part of your setup and send you to the right next step."
@@ -52,10 +56,17 @@ export function ConcernStep() {
           </button>
           <button
             type="button"
-            onClick={() => router.push(onboardingRoutes.mode)}
+            onClick={() => router.push(onboardingRoutes.profile)}
             className="block w-full text-center text-base text-[#1A2E22] transition hover:text-[#108135]"
           >
             Skip for now
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push(onboardingRoutes.concern)}
+            className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
+          >
+            Back
           </button>
         </div>
       }

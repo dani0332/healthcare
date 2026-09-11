@@ -24,7 +24,7 @@ export function OnboardingCard({
   referenceStepper = false,
 }: OnboardingCardProps) {
   return (
-    <main className="min-h-screen bg-[#fbfbfa] px-4 py-8 sm:py-12">
+    <main className="h-screen overflow-y-auto [scrollbar-gutter:stable] bg-[#fbfbfa] px-4 py-8 sm:py-12">
       <div className={`mx-auto w-full ${referenceStepper ? 'max-w-[1360px]' : 'max-w-[640px]'}`}>
         <div className="mb-14 flex justify-start pl-0 sm:pl-2">
           <BrandLogo ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
@@ -41,16 +41,21 @@ export function OnboardingCard({
                   }}
                   aria-hidden
                 />
-                <div className="pointer-events-none absolute -right-8 top-6 bottom-6 flex flex-col justify-between" aria-hidden>
-                  <div className="absolute left-1/2 top-0 h-full -translate-x-1/2 border-l border-dashed border-[#dfe8e2]" />
-                  <div
-                    className="absolute left-1/2 top-0 -translate-x-1/2 border-l border-dashed border-[#108135]"
-                    style={{ height: `${((Math.max(step - 1, 0)) / Math.max(totalSteps - 1, 1)) * 100}%` }}
-                  />
+                <div
+                  className="pointer-events-none absolute -right-8 top-0 grid gap-9"
+                  style={{ gridTemplateRows: `repeat(${totalSteps}, 52px)` }}
+                  aria-hidden
+                >
+                  <div className="absolute left-1/2 top-[26px] bottom-[26px] -translate-x-1/2 border-l border-dashed border-[#dfe8e2]">
+                    <div
+                      className="absolute left-[-1px] top-0 border-l border-dashed border-[#108135]"
+                      style={{ height: `${((Math.max(step - 1, 0)) / Math.max(totalSteps - 1, 1)) * 100}%` }}
+                    />
+                  </div>
                   {Array.from({ length: totalSteps }, (_, index) => index + 1).map((segment) => (
                     <span
                       key={segment}
-                      className={`relative z-10 h-3 w-3 rounded-full border-2 ${
+                      className={`relative z-10 h-3 w-3 self-center justify-self-center rounded-full border-2 ${
                         segment < step
                           ? 'border-[#108135] bg-[#108135]'
                           : segment === step

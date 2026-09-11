@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { TERMS_TEXT } from '@/lib/legal/terms';
-import { formatConcernLabel, resolvePostOnboardingDestination } from '@/lib/onboarding';
+import { formatConcernLabel, getOnboardingStepCount, resolvePostOnboardingDestination } from '@/lib/onboarding';
 import { useCompleteOnboardingMutation } from '@/store/api/onboardingApi';
 import { useAppDispatch } from '@/store/hooks';
 import { authSlice } from '@/store/slices/authSlice';
@@ -41,6 +41,7 @@ export function CompletionPanel() {
   const medicationCreated = useMemo(() => searchParams.get('medication') === 'created', [searchParams]);
   const circleInvited = useMemo(() => searchParams.get('circle') === 'invited', [searchParams]);
   const profileId = useMemo(() => searchParams.get('profileId') ?? state?.latestProfile?.id ?? null, [searchParams, state?.latestProfile?.id]);
+  const isSelf = state?.preferences?.mode === 'self';
   const destination = useMemo(
     () => resolvePostOnboardingDestination(state?.preferences?.primaryConcern, profileId),
     [profileId, state?.preferences?.primaryConcern],
@@ -87,7 +88,8 @@ export function CompletionPanel() {
 
   return (
     <OnboardingCard
-      step={7}
+      step={isSelf ? 4 : 5}
+      totalSteps={getOnboardingStepCount(state.preferences?.mode)}
       referenceStepper
       title="You are ready to go"
       description={`Your onboarding is almost complete. ${formatConcernLabel(state.preferences?.primaryConcern)} will be easier to manage from here.`}
@@ -102,10 +104,12 @@ export function CompletionPanel() {
             <span className="text-sm text-[#1A2E22]">Medication added</span>
             {statusBadge(medicationCreated || state.medicationCount > 0)}
           </div>
-          <div className="flex items-center justify-between rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-3">
-            <span className="text-sm text-[#1A2E22]">Circle member invited</span>
-            {statusBadge(circleInvited)}
-          </div>
+          {!isSelf ? (
+            <div className="flex items-center justify-between rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-3">
+              <span className="text-sm text-[#1A2E22]">Circle member invited</span>
+              {statusBadge(circleInvited)}
+            </div>
+          ) : null}
           <div className="flex items-center justify-between rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-3">
             <span className="text-sm text-[#1A2E22]">Email verified</span>
             {statusBadge(state.user.emailVerified)}
