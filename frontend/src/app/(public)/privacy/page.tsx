@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LandingNav } from '@/components/landing/landing-nav';
+import { LandingFooter } from '@/components/landing/landing-footer';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy - Welluna',
@@ -53,25 +54,25 @@ const sections = [
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-[#F3EEE8] text-[#1A2E22]">
+    <div className="flex min-h-screen flex-col bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1A2E22]">
       <LandingNav />
-      <main className="px-4 py-10 sm:px-6 sm:py-14">
-        <div className="mx-auto max-w-4xl space-y-6">
-          <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-8">
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#315C42]">Welluna</p>
-            <h1 className="mt-3 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+      <main className="flex-1">
+        <div className="mx-auto w-full max-w-[1280px] px-4 py-12 sm:px-5 sm:py-16 lg:px-6">
+          <section className="border-b border-[#E6EDEB] pb-10 sm:pb-14">
+            <p className="text-[14px] font-semibold uppercase tracking-[0.56px] text-[#108135]">Legal</p>
+            <h1 className="mt-3 text-[36px] font-semibold leading-[1.05] tracking-[-1px] text-[#1E2E28] sm:text-[48px]">
               Privacy Policy
             </h1>
-            <p className="mt-3 text-base leading-7 text-[#5C6D5F]">Last updated: July 4, 2026</p>
-            <p className="mt-5 text-lg leading-8 text-[#5C6D5F]">
+            <p className="mt-4 text-[14px] leading-6 text-[#778E88]">Last updated: July 4, 2026</p>
+            <p className="mt-6 max-w-3xl text-[18px] leading-[1.6] text-[#5C6D5F]">
               Welluna helps families coordinate care. This policy explains how we collect, use, protect, and share information when you use our website and app.
             </p>
           </section>
 
           {sections.map((section) => (
-            <section key={section.title} className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-8">
-              <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1A2E22]">{section.title}</h2>
-              <div className="mt-4 space-y-3 text-base leading-7 text-[#5C6D5F]">
+            <section key={section.title} className="border-b border-[#E6EDEB] py-10 last:border-b-0 sm:py-12">
+              <h2 className="text-[26px] font-semibold leading-[1.2] tracking-[-0.5px] text-[#1E2E28]">{section.title}</h2>
+              <div className="mt-5 max-w-4xl space-y-4 text-[16px] leading-[1.75] text-[#5C6D5F]">
                 {section.body.map((paragraph) => (
                   <p key={paragraph}>{paragraph}</p>
                 ))}
@@ -79,16 +80,17 @@ export default function PrivacyPage() {
             </section>
           ))}
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href="/" className="inline-flex rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]">
+          <div className="flex flex-wrap items-center gap-3 pt-8">
+            <Link href="/" className="inline-flex rounded-[8px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0D6D2D]">
               Back to home
             </Link>
-            <Link href="/terms" className="inline-flex rounded-full border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]">
+            <Link href="/terms" className="inline-flex rounded-[8px] border border-[#E1F0E4] bg-white px-5 py-3 text-sm font-semibold text-[#108135] transition hover:bg-[#F7FBF8]">
               Terms of Service
             </Link>
           </div>
         </div>
       </main>
+      <LandingFooter />
     </div>
   );
 }

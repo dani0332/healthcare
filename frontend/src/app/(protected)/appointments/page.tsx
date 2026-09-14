@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import { AppointmentsOverview } from '@/components/appointments/appointments-overview';
 import { AppointmentsTable } from '@/components/appointments/appointments-table';
 import { PreventiveCareTab } from '@/components/preventive-care/preventive-care-tab';
 import { TodosTable } from '@/components/todos/todos-table';
@@ -99,10 +100,13 @@ export default function AppointmentsPage() {
   const allAppointments = useMemo(() => getFilteredAppointments(appointments, 'all'), [appointments]);
 
   return (
-    <main className="mx-auto w-full max-w-3xl pb-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
-      <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Your Appointments</h1>
-      <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Keep upcoming visits visible so everyone in the care circle can plan ahead.</p>
+    <main className="w-full pb-12">
+      <AppointmentsOverview />
+
+      <section className="mt-12 w-full pb-12">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
+        <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Your Appointments</h1>
+        <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Keep upcoming visits visible so everyone in the care circle can plan ahead.</p>
 
       {profilesError ? <p className="mt-6 rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">We could not load the active care profile. Please refresh and try again.</p> : null}
       {profilesLoading ? <p className="mt-6 rounded-xl bg-white px-4 py-3 text-sm text-[#5C6D5F]">Loading appointments...</p> : null}
@@ -172,6 +176,8 @@ export default function AppointmentsPage() {
           <p className="mt-9 text-center"><Link href="/dashboard" className="text-sm font-medium text-[#315C42] hover:underline">Back to dashboard</Link></p>
         </>
       ) : !profilesLoading && !profilesError ? <p className="mt-8 text-sm text-[#5C6D5F]">Preparing your care profile...</p> : null}
+
+      </section>
 
       {taskModalOpen && profileId ? <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4"><button type="button" aria-label="Close task form" onClick={() => setTaskModalOpen(false)} className="absolute inset-0 bg-black/30 backdrop-blur-sm" /><div className="relative max-h-[90vh] w-full max-w-[760px] overflow-y-auto bg-white p-9 shadow-2xl"><h2 className="mb-7 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">Add task</h2><TodoForm mode="create" profileId={profileId} onSaved={() => setTaskModalOpen(false)} /></div></div> : null}
     </main>

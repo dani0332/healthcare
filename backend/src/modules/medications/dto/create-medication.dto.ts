@@ -41,6 +41,16 @@ export class CreateMedicationDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Refill date must be in YYYY-MM-DD format.' })
   refillDate?: string;
 
+  @ApiPropertyOptional({ example: '2026-01-01' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Start date must be in YYYY-MM-DD format.' })
+  startDate?: string;
+
+  @ApiPropertyOptional({ example: '2026-12-31' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'End date must be in YYYY-MM-DD format.' })
+  endDate?: string;
+
   @ApiPropertyOptional({ example: 3 })
   @IsOptional()
   @IsInt()

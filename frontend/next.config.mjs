@@ -2,6 +2,14 @@
 const nextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  images: {
+    localPatterns: [
+      {
+        pathname: '/images/**',
+        search: '?v=2',
+      },
+    ],
+  },
   async headers() {
     return [
       {

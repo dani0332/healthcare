@@ -53,8 +53,8 @@ export function MobileNav({ items, open, onClose, onSignOut }: MobileNavProps) {
       />
 
       <div
-        className={`relative flex h-full w-[min(86vw,320px)] flex-col border-r border-[#E8E0D8] bg-white shadow-[20px_0_50px_rgba(26,46,34,0.18)] transition-transform duration-200 ${
-          open ? 'translate-x-0' : '-translate-x-full'
+        className={`relative flex h-full w-[min(86vw,320px)] flex-col border-r border-[#E8E0D8] bg-white transition-[transform,box-shadow] duration-200 ${
+          open ? 'translate-x-0 shadow-[20px_0_50px_rgba(26,46,34,0.18)]' : '-translate-x-full shadow-none'
         }`}
         role="dialog"
         aria-modal="true"

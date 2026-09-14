@@ -39,10 +39,12 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   await headers();
 
   return (
-    <html lang="en" className={`${lora.variable} ${dmSans.variable} h-full scroll-smooth antialiased`}>
+    <html lang="en" className="h-full scroll-smooth antialiased">
+      <head>
+      </head>
       <body>
         <ReduxProvider>
-          <div className="min-h-screen bg-[#f3eee8] font-[family-name:var(--font-dm-sans),ui-sans-serif,system-ui,sans-serif] text-[#1a2e22] antialiased [&_a]:cursor-pointer [&_button:not(:disabled)]:cursor-pointer">
+          <div className="min-h-screen bg-[#f3eee8] font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1a2e22] antialiased [&_a]:cursor-pointer [&_button:not(:disabled)]:cursor-pointer">
             {children}
           </div>
         </ReduxProvider>
