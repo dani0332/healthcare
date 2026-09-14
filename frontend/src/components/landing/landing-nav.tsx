@@ -83,12 +83,16 @@ export function LandingNav() {
           <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
             Pricing
           </Link>
-          <Link href="/login" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
-            Sign in
-          </Link>
-          <Link href="/signup" className="rounded-[8px] bg-[#108135] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0D6D2D]">
-            Get started free
-          </Link>
+          {/*<Link href="/login" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">*/}
+          {/*  Sign in*/}
+          {/*</Link>*/}
+          {/*<Link href="/signup" className="rounded-[8px] bg-[#108135] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0D6D2D]">*/}
+          {/*  Get started free*/}
+          {/*</Link>*/}
+
+          <a href="#waitlist" className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">
+            Join the Waitlist
+          </a>
         </nav>
 
         <div className="flex items-center gap-3 md:hidden">
