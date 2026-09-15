@@ -3,7 +3,7 @@ FROM --platform=$BUILDPLATFORM node:20-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+RUN npm install
 
 # --- Stage 2: Build ---
 FROM --platform=$BUILDPLATFORM node:20-alpine AS builder
@@ -32,7 +32,7 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/scripts ./scripts
 
 USER nestjs
-EXPOSE 3000
-ENV PORT=3000
+EXPOSE 4000
+ENV PORT=4000
 
 CMD ["node", "dist/src/main.js"]
