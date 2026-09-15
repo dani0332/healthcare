@@ -11,7 +11,7 @@ export function LandingFooter() {
     <footer className="border-t border-white/10 bg-[#1A2E22] py-14 text-white">
       <div className="mx-auto grid w-full max-w-[1280px] gap-10 px-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-4 lg:gap-8 lg:px-6">
         <div>
-          <Image src="/footer.png" alt="Welluna" width={520} height={120} className="h-auto w-[178px] object-contain" />
+          <Image src="/images/footer_logo.svg" alt="Welluna" width={184} height={50} className="h-auto w-[178px] object-contain" />
           <p className="mt-3 max-w-xs text-sm leading-[1.75] text-white/90">Care, coordinated. Family, connected.</p>
           <p className="mt-6 text-sm leading-6 text-white/90">© 2026 Welluna. All rights reserved.</p>
         </div>
