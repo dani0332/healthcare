@@ -64,8 +64,17 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("/fonts/nunito-sans/NunitoSans-Variable.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --font-inter: "Inter", "Segoe UI", Arial, sans-serif;
+  --font-nunito-sans: "Nunito Sans", var(--font-inter);
   --font-dm-sans: var(--font-inter);
   --font-lora: var(--font-inter);
 }
@@ -76,4 +85,8 @@ body {
 
 .font-display {
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-nunito-sans {
+  font-family: "Nunito Sans", var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }

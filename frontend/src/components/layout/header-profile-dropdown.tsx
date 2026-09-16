@@ -143,7 +143,7 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
         aria-label="Select active profile"
         title="Select active profile"
         className={clsx(
-          'group relative flex h-12 w-full min-w-0 items-center justify-start gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] py-1 pl-2 pr-9 text-sm font-semibold text-[#1A2E22] outline-none transition hover:border-[#D7E5DA] hover:bg-white focus:border-[#3B6B4E] focus:bg-white focus:ring-2 focus:ring-[#3B6B4E]/15 disabled:cursor-wait disabled:opacity-70',
+          'group relative flex h-12 w-full min-w-0 items-center justify-start gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] py-1 pl-2 pr-12 text-sm font-semibold text-[#1A2E22] outline-none transition hover:border-[#D7E5DA] hover:bg-white focus:border-[#3B6B4E] focus:bg-white focus:ring-2 focus:ring-[#3B6B4E]/15 disabled:cursor-wait disabled:opacity-70',
           isOpen ? 'bg-[#F8FAFC]' : '',
         )}
       >
@@ -158,7 +158,7 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
         <span className="block min-w-0 max-w-full truncate">{activeProfile?.label ?? 'Loading profiles...'}</span>
         <svg
           className={clsx(
-            'absolute right-2 h-4 w-4 text-[#1A2E22] transition',
+            'absolute right-4 h-4 w-4 text-[#1A2E22] transition',
             isOpen ? 'rotate-180' : '',
           )}
           viewBox="0 0 20 20"
@@ -187,7 +187,7 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
                     onClick={() => handleSelect(profile.id)}
                     className={clsx(
                       'flex w-full items-center justify-between gap-3 border-b border-[#D7E5DA] px-4 py-3 text-left transition last:border-b-0',
-                      selected ? 'bg-[#EBF4EE] text-[#1A2E22]' : 'bg-white text-[#5C6D5F] hover:bg-[#F8F4EF] hover:text-[#1A2E22]',
+                      selected ? 'bg-[#EBF4EE] text-[#1A2E22]' : 'bg-white text-[#5C6D5F] hover:bg-[#F7FBF8] hover:text-[#1A2E22]',
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-3">
@@ -213,7 +213,7 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
                 );
               })
             ) : (
-              <div className="rounded-xl bg-[#F8F4EF] px-3 py-3 text-sm text-[#5C6D5F]">Loading profiles...</div>
+              <div className="rounded-xl bg-[#F7FBF8] px-3 py-3 text-sm text-[#5C6D5F]">Loading profiles...</div>
             )}
           </div>
           <button

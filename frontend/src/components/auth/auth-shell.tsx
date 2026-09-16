@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import Image from 'next/image';
 import type { AuthShellProps } from '@/types/auth';
 import { BrandLogo } from '@/components/layout/brand-logo';
 
@@ -14,14 +15,6 @@ const copy = {
       'Keep the whole care circle aligned from day one.',
     ],
     badge: 'Healthcare-grade security',
-    tags: [
-      { label: 'Diabetes', className: 'bg-[#FDF0E8] text-[#8b4a24]' },
-      { label: 'Hypertension', className: 'bg-[#EBF4EE] text-[#2d5c3d]' },
-      { label: 'Glaucoma', className: 'bg-[#efe9f8] text-[#6e5f91]' },
-    ],
-    cardName: 'Eleanor Patterson',
-    cardInitials: 'EP',
-    cardFooter: '5 members in care circle',
   },
   login: {
     eyebrow: 'Welcome back',
@@ -126,27 +119,9 @@ export function AuthShell({ variant, children }: AuthShellProps) {
                 ))}
               </ul>
 
-              {variant === 'signup' ? (
-                <div className="mt-10 max-w-sm rounded-2xl border border-[#e8e0d8] bg-white p-4 shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#315C42]">
-                      {copy.signup.cardInitials}
-                    </div>
-                    <p className="font-medium text-[#1A2E22]">{copy.signup.cardName}</p>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {copy.signup.tags.map((tag) => (
-                      <span key={tag.label} className={clsx('rounded-full px-2 py-0.5 text-[11px]', tag.className)}>
-                        {tag.label}
-                      </span>
-                    ))}
-                  </div>
-                  <p className="mt-3 text-xs text-[#5C6D5F]">{copy.signup.cardFooter}</p>
-                </div>
-              ) : null}
             </div>
 
-            {isSplitAuth ? <div className="pointer-events-none absolute bottom-[134px] left-1/2 flex -translate-x-1/2 opacity-[0.05]" aria-hidden><span className="h-[300px] w-[300px] rounded-full border-[28px] border-[#3B6B4E]" /><span className="-ml-[90px] h-[300px] w-[300px] rounded-full border-[28px] border-[#3B6B4E]" /></div> : null}
+            {isSplitAuth ? <Image src="/images/cta-background-mark.png?v=2" alt="" width={394} height={362} className="pointer-events-none absolute bottom-[72px] left-1/2 w-[300px] -translate-x-1/2 opacity-[0.05] sm:w-[360px]" aria-hidden /> : null}
 
             <p className="mt-auto inline-flex w-fit items-center gap-2 rounded-full border border-[#3B6B4E]/30 bg-[#EBF4EE] px-3 py-1.5 text-xs font-medium text-[#315C42]">
               <span className="h-2 w-2 rounded-full bg-[#3B6B4E]" aria-hidden />

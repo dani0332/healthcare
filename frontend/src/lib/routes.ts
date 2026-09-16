@@ -11,7 +11,6 @@ export const authRoutes = {
   adminLogin: '/admin/login',
   adminSignup: '/admin/signup',
   dashboard: '/dashboard',
-  patients: '/patients',
   profiles: '/profiles',
   newProfile: '/profiles/new',
   appointments: '/appointments',

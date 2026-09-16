@@ -41,14 +41,13 @@ import { HeaderAccountDropdown } from './header-account-dropdown';
 
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
-  { href: authRoutes.patients, label: 'Patients', hint: 'People and health profiles' },
+  { href: profileRoutes.list, label: 'Caregiver Profiles', hint: 'People, health details, and photos' },
   { href: vitalRoutes.list, label: 'Health Vitals', hint: 'Trends, readings, and recent entries', section: 'Daily Care' },
   { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning', section: 'Daily Care' },
   { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes', section: 'Daily Care' },
   { href: circleRoutes.list, label: 'Care Circle', hint: 'Invites, shared access, and roles', section: 'Caregivers' },
   { href: todoRoutes.list, label: 'Care Tasks', hint: 'To-dos, ownership, and follow-up', section: 'Caregivers' },
   { href: checkinRoutes.list, label: 'Caregiver Check-in', hint: 'Mood, sleep, appetite, and medication notes', section: 'Caregivers' },
-  { href: profileRoutes.list, label: 'Caregiver Profiles', hint: 'People, health details, and photos', section: 'Caregivers' },
   { href: authRoutes.inviteCaregiver, label: 'Invite Caregiver', hint: 'Invite caregivers to your care circle', section: 'Caregivers' },
   { href: caregiverGuideRoutes.list, label: 'Caregiver Guide', hint: 'Caregiver checklist and resources', section: 'Caregivers' },
   { href: preventiveCareRoutes.list, label: 'Preventive Care', hint: 'Screenings and due reminders', section: 'Caregivers' },
@@ -207,7 +206,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }, [pathname]);
 
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
-  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list);
+  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname === appointmentRoutes.list || pathname === profileRoutes.list || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list);
 
   const handleSignOut = async () => {
     if (manualLogoutHandledRef.current) {

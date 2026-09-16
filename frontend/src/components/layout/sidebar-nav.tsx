@@ -13,7 +13,6 @@ type SidebarNavProps = {
 };
 
 const sidebarIconFileByLabel: Partial<Record<string, string>> = {
-  Patients: 'patients.svg',
   'Daily Care': 'daily-care.svg',
   'Health Vitals': 'health-vitals.svg',
   Medications: 'medications.svg',
@@ -187,7 +186,7 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
 
   return (
     <nav aria-label="Primary" className="w-full px-5">
-      <ul className="space-y-1">
+      <ul className="space-y-1 pb-4">
         {dashboardItem ? <li>{renderNavLink(dashboardItem)}</li> : null}
         {primaryItems.map((item) => (
           <li key={item.href}>{renderNavLink(item)}</li>
