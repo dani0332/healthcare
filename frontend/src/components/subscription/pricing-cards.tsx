@@ -12,11 +12,11 @@ export function PricingCards() {
   const [billing, setBilling] = useState<BillingPeriod>('annual');
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const { data } = useGetSubscriptionPlansQuery();
-  const plans = data && data.length > 0 ? data : FALLBACK_SUBSCRIPTION_PLANS;
+  const plans = (data && data.length > 0 ? data : FALLBACK_SUBSCRIPTION_PLANS).filter((plan) => plan.key !== 'essential');
 
   return (
-    <div className="mt-24 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
-      <div className="mb-10 flex items-center justify-center gap-3 text-[14px]">
+    <div className="mt-16 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] sm:mt-20">
+      <div className="mb-10 flex flex-wrap items-center justify-center gap-3 text-[14px] sm:mb-12">
         <span className={`font-medium ${billing === 'monthly' ? 'text-[#1A2E22]' : 'text-[#5C6D5F]'}`}>Monthly</span>
         <button
           type="button"
@@ -31,7 +31,7 @@ export function PricingCards() {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3 md:gap-6">
         {plans.map((plan) => {
           const price = getPlanPrice(plan, billing);
           const href = isAuthenticated
@@ -43,33 +43,31 @@ export function PricingCards() {
           return (
             <article
               key={plan.key}
-              className={`relative flex min-h-[650px] flex-col rounded-[8px] border p-6 transition hover:-translate-y-1 hover:shadow-[0_16px_35px_rgba(30,46,40,0.10)] sm:p-8 xl:min-h-[900px] xl:p-[39px] ${
-                plan.highlighted ? 'border-[#108135] bg-[#F7FBF8] ring-2 ring-[#108135]/20' : 'border-[#E6EDEB] bg-white'
+              className={`relative flex min-h-[680px] flex-col rounded-[14px] border bg-white p-6 shadow-[0_8px_26px_rgba(25,57,39,0.045)] transition hover:-translate-y-1 hover:shadow-[0_16px_35px_rgba(30,46,40,0.10)] sm:p-8 lg:min-h-[760px] lg:p-9 xl:min-h-[846px] ${
+                plan.highlighted ? 'border-[#108135]' : 'border-[#E1EAE4]'
               }`}
             >
-              {plan.badge ? (
-                <span className="absolute right-4 top-4 rounded-full bg-[#108135] px-3 py-1 text-xs font-bold text-white">{plan.badge}</span>
-              ) : null}
               <div className="flex-1">
-                <h2 className="text-[24px] font-medium tracking-[-0.6px] text-[#1E2E28] xl:text-[30px]">
+                <h2 className={`text-[24px] font-semibold tracking-[-0.6px] lg:text-[26px] ${plan.highlighted ? 'text-[#108135]' : 'text-[#1E2E28]'}`}>
                   {plan.name}
                 </h2>
-                <p className="mt-2 min-h-10 text-[14px] leading-[1.4] text-[#778E88] xl:text-[18px]">{plan.tagline}</p>
-                <div className="mt-14 flex items-baseline gap-1">
+                <p className="mt-2 min-h-10 text-[14px] leading-[1.4] text-[#778E88] lg:text-[15px]">{plan.tagline}</p>
+                <p className="mt-2 text-[14px] font-medium text-[#6B9C7A]">14 Days Free Trial</p>
+                <div className="mt-8 flex items-baseline gap-1">
                   {price === 0 ? (
-                    <span className="text-[30px] font-bold text-[#1E2E28] xl:text-[36px]">Free</span>
+                    <span className="text-[32px] font-bold text-[#1E2E28]">Free</span>
                   ) : (
                     <>
-                      <span className="text-[30px] font-bold text-[#1E2E28] xl:text-[36px]">${price}</span>
-                      <span className="text-[14px] text-[#1E2E28] xl:text-[18px]">/month</span>
+                      <span className={`text-[32px] font-bold ${plan.highlighted ? 'text-[#108135]' : 'text-[#1E2E28]'}`}>${price}</span>
+                      <span className="text-[14px] text-[#1E2E28]">/month</span>
                     </>
                   )}
                 </div>
                 {billing === 'annual' && plan.annual_total > 0 ? <p className="mt-1 text-[12px] text-[#1E2E28]">${plan.annual_total}/year</p> : null}
-                <ul className="mt-10 space-y-3 xl:space-y-4">
+                <ul className="mt-8 space-y-3.5">
                   {plan.features.map((feature) => (
-                    <li key={feature} className="flex gap-3 text-[14px] leading-[1.4] text-[#1E2E28] xl:text-[18px]">
-                      <span className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-[#108135]" />
+                    <li key={feature} className="flex gap-3 text-[14px] leading-[1.4] text-[#1E2E28]">
+                      <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#108135]" />
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -77,18 +75,18 @@ export function PricingCards() {
               </div>
               <Link
                 href={href}
-                className={`mt-8 inline-flex h-12 w-full items-center justify-center rounded-[4px] px-4 text-[16px] font-semibold transition xl:text-[18px] ${
-                  plan.highlighted ? 'bg-[#108135] text-white hover:bg-[#0D6D2D]' : 'border border-[#E6EDEB] text-[#1E2E28] hover:border-[#108135] hover:bg-[#F6FBF7]'
+                className={`mt-8 inline-flex h-12 w-full items-center justify-center rounded-[6px] px-4 text-[14px] font-semibold transition ${
+                  plan.highlighted ? 'bg-[#108135] text-white hover:bg-[#0D6D2D]' : 'border border-[#E1EAE4] text-[#1E2E28] hover:border-[#108135] hover:bg-[#F6FBF7]'
                 }`}
               >
-                {plan.key === 'essential' ? 'Start free' : 'Start free trial'}
+                {plan.key === 'essential' ? 'Start Free' : 'Start Free Trial'}
               </Link>
             </article>
           );
         })}
       </div>
 
-      <p className="mx-auto mt-8 max-w-3xl text-center text-sm leading-6 text-[#5C6D5F]">
+      <p className="mx-auto mt-7 max-w-3xl text-center text-[13px] leading-6 text-[#8AA198]">
         Add-ons are available on paid plans: extra profiles, storage packs, and one-time care report exports.
       </p>
     </div>

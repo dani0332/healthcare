@@ -42,6 +42,7 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       'Preventive care tracking',
       '2GB storage with PDF export',
       'Full LunaTag™',
+      'AI assistant, 50 messages per month',
     ],
   },
   {
@@ -62,6 +63,7 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       'Contacts management',
       '5GB shared storage',
       'LunaTag™ for both profiles',
+      'AI assistant, 100 messages per month',
     ],
   },
   {
@@ -81,6 +83,7 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       'Printable care reports',
       'Audit logs',
       '10GB shared storage',
+      'AI assistant, 200 messages per month',
       'Priority support and early access',
     ],
   },

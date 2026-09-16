@@ -4,10 +4,12 @@ import { FormEvent, useState } from 'react';
 import { Turnstile } from '@marsidev/react-turnstile';
 import Link from 'next/link';
 import Image from 'next/image';
-import clsx from 'clsx';
 import { motion } from 'motion/react';
 import { LandingNav } from './landing-nav';
 import { LandingFooter } from './landing-footer';
+import { FamiliarSection } from './familiar-section';
+import { CareModesSection } from './care-modes-section';
+import { SecuritySection } from './security-section';
 
 type LandingCard = {
   title: string;
@@ -58,27 +60,6 @@ const steps = [
     n: '03',
     title: 'Stay coordinated',
     desc: 'Share notes, track medications, and keep everyone on the same page.',
-  },
-];
-
-const testimonials = [
-  {
-    quote:
-      'For the first time, all three of us siblings are actually on the same page about Mom\'s care. No more missed appointment phone calls.',
-    attribution: 'Sarah K., caregiver',
-    initials: 'SK',
-  },
-  {
-    quote:
-      'When the paramedics arrived, they scanned the QR card and immediately knew Dad\'s medications and allergies.',
-    attribution: 'Thomas M., son and caregiver',
-    initials: 'TM',
-  },
-  {
-    quote:
-      'I was drowning in sticky notes and missed appointments. Now everything is just there and I feel calmer.',
-    attribution: 'Margaret R., family caregiver',
-    initials: 'MR',
   },
 ];
 
@@ -146,10 +127,10 @@ export function WellunaLanding({ fontClassName }: Props) {
               </motion.p>
 
               <motion.div variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <Link href="/signup" className="inline-flex items-center justify-center rounded-[8px] bg-[#108135] px-6 py-[18px] text-[18px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D]">
+                <Link href="/signup" className="inline-flex items-center justify-center rounded-[8px] bg-[#108135] px-6 py-[18px] text-[16px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D]">
                   Get Started Free
                 </Link>
-                <a href="#waitlist" className="inline-flex items-center justify-center rounded-[8px] border-[1.4px] border-[#1E2E28] bg-transparent px-6 py-[18px] text-[18px] font-semibold text-[#1E2E28] shadow-sm transition hover:-translate-y-0.5">
+                <a href="#waitlist" className="inline-flex items-center justify-center rounded-[8px] border-[1.4px] border-[#1E2E28] bg-transparent px-6 py-[18px] text-[16px] font-semibold text-[#1E2E28] shadow-sm transition hover:-translate-y-0.5">
                   Join the Waitlist
                 </a>
               </motion.div>
@@ -169,7 +150,7 @@ export function WellunaLanding({ fontClassName }: Props) {
 
             <motion.div variants={{ hidden: { opacity: 0, x: 28, scale: 0.97 }, visible: { opacity: 1, x: 0, scale: 1, transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } } }} className="relative mx-auto w-full lg:col-span-7 lg:mx-0">
               <div className="relative ml-auto w-full max-w-[1086px] overflow-hidden rounded-tl-[24px] lg:mr-[-320px] lg:w-[calc(100%+320px)]">
-                <Image src="/images/Dashboard_temp.png" alt="Welluna care coordination dashboard" width={1086} height={923} priority className="block h-auto w-full" />
+                <Image src="/images/Dashboard_temp.png?v=2" alt="Welluna care coordination dashboard" width={1086} height={923} priority className="block h-auto w-full" />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[240px] bg-gradient-to-t from-[#E1F0E4] to-transparent" aria-hidden />
                 <div className="pointer-events-none absolute inset-y-0 right-0 w-[240px] bg-gradient-to-l from-[#E1F0E4] to-transparent" aria-hidden />
               </div>
@@ -177,34 +158,14 @@ export function WellunaLanding({ fontClassName }: Props) {
           </div>
         </motion.section>
 
-        <motion.section initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.25 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }} className="border-y border-[#E6EDEB] bg-white py-12 sm:py-14">
-          <div className="mx-auto w-full max-w-[1280px] px-4 text-center sm:px-5 lg:px-6">
-            <motion.p variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="text-[17px] leading-[1.75] text-[#5C6D5F]">Trusted by caregiving families across the country</motion.p>
-            <div className="mt-10 grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
-              {[
-                { big: '53M+', sub: 'Caregivers in the US' },
-                { big: '1 in 5', sub: 'Adults provide eldercare' },
-                { big: 'HIPAA', sub: 'Aligned & encrypted' },
-                { big: 'Free', sub: 'For all families' },
-                { big: '5★', sub: 'From beta families' },
-              ].map((item) => (
-                <motion.div key={item.sub} variants={{ hidden: { opacity: 0, y: 18, scale: 0.96 }, visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="text-center">
-                  <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium tracking-[-0.02em] text-[#3B6B4E] sm:text-[32px] lg:text-[36px]">
-                    {item.big}
-                  </p>
-                  <p className="mt-1 text-sm leading-[1.75] text-[#5C6D5F]">{item.sub}</p>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </motion.section>
+        <FamiliarSection />
 
-        <motion.section id="features" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }} className="scroll-mt-24 bg-white py-16 sm:py-24">
+        <motion.section id="features" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }} className="scroll-mt-24 bg-[#E1F0E4] py-16 sm:py-24">
           <motion.div variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }} className="mx-auto w-full max-w-[1280px] px-4 sm:px-5 lg:px-6">
             <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
               <motion.div variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] } } }} className="min-w-0 lg:h-[208px]">
                 <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#108135]">Everything You Need</p>
-                <h2 className="mt-3 max-w-[408px] text-[28px] font-semibold leading-[1.1] tracking-[-0.8px] text-[#1E2E28] lg:text-[40px]">
+                <h2 className="mt-3 max-w-[408px] text-[28px] font-semibold leading-[1.4] tracking-[-0.8px] text-[#1E2E28] lg:text-[40px]">
                   <span className="block">One Place For</span>
                   <span className="block">Everything About</span>
                   <span className="block">Their Care</span>
@@ -212,12 +173,12 @@ export function WellunaLanding({ fontClassName }: Props) {
               </motion.div>
               {features.map((feature) => (
                 <motion.div key={feature.title} variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }}>
-                <article className="h-[290px] min-w-0 rounded-[8px] border border-[#E6EDEB] bg-white p-[30px] shadow-[0_12px_30px_rgba(30,46,40,0.04)] transition hover:-translate-y-0.5 hover:shadow-md">
-                  <Image src={feature.icon} alt="" width={60} height={60} className="h-[60px] w-[60px]" />
+                <article className="h-[265px] min-w-0 rounded-[20px] border border-[#E6EDEB] bg-white p-[30px] shadow-[0_12px_30px_rgba(30,46,40,0.04)] transition hover:-translate-y-0.5 hover:shadow-md">
+                  <Image src={feature.icon} alt="" width={50} height={50} className="h-[50px] w-[50px]" />
                   <h3 className="mt-[30px] text-[18px] font-semibold leading-[30px] tracking-[-0.2px] text-[#1E2E28]">
                     {feature.title}
                   </h3>
-                  <p className="mt-[24px] text-[14px] leading-[1.4] text-[#5C6D5F]">{feature.body}</p>
+                  <p className="mt-[10px] text-[14px] leading-[1.4] text-[#5C6D5F]">{feature.body}</p>
                 </article>
                 </motion.div>
               ))}
@@ -225,26 +186,31 @@ export function WellunaLanding({ fontClassName }: Props) {
           </motion.div>
         </motion.section>
 
-        <motion.section id="how-it-works" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }} className="scroll-mt-24 bg-[radial-gradient(circle_at_18%_58%,rgba(225,240,228,0.78)_0%,rgba(225,240,228,0.42)_22%,rgba(255,255,255,0)_55%),linear-gradient(90deg,#f7fbf8_0%,#ffffff_68%)] py-16 sm:py-24">
-          <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-5 lg:px-6">
+        <CareModesSection />
+
+        <motion.section id="how-it-works" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }} className="scroll-mt-24 bg-[radial-gradient(ellipse_75%_100%_at_0%_50%,rgba(225,240,228,0.48),rgba(255,255,255,0)_72%)] py-16 sm:py-24">
+          <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-5 lg:px-6">
             <motion.p variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }} className="text-center text-[14px] font-normal uppercase tracking-[0.56px] text-[#108135]">Simple to start</motion.p>
             <motion.h2 variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55 } } }} className="mt-3 text-center text-[40px] font-semibold leading-[1.1] tracking-[-0.8px] text-[#1E2E28]">Up And Running In Minutes</motion.h2>
 
             <div className="relative mx-auto mt-16 grid min-h-[420px] grid-cols-1 items-center gap-8 lg:grid-cols-[1.6fr_0.5fr_1fr] lg:gap-6">
-              <motion.div variants={{ hidden: { opacity: 0, scale: 0.92 }, visible: { opacity: 1, scale: 1, transition: { delay: 0.85, duration: 0.8, ease: [0.22, 1, 0.36, 1] } } }} className="relative flex h-[360px] items-center justify-center">
-                <Image src="/images/how-it-works-care-profile.svg" alt="Care profile illustration" width={200} height={200} className="relative z-10 h-[200px] w-[200px]" />
-                <Image src="/images/how-it-works-connector-up.svg" alt="" width={414} height={205} className="pointer-events-none absolute left-[52%] top-[10%] hidden w-[59%] lg:block" />
-                <Image src="/images/how-it-works-connector-horizontal.svg" alt="" width={414} height={12} className="pointer-events-none absolute left-[52%] top-1/2 hidden w-[59%] lg:block" />
-                <Image src="/images/how-it-works-connector-down.svg" alt="" width={414} height={186} className="pointer-events-none absolute left-[52%] top-[39%] hidden w-[59%] lg:block" />
+              <motion.div variants={{ hidden: {}, visible: {} }} className="relative flex h-[360px] items-center justify-center lg:justify-start lg:pl-[8%]">
+                <motion.div variants={{ hidden: { opacity: 0, x: -18, scale: 0.92 }, visible: { opacity: 1, x: 0, scale: 1, transition: { delay: 0.2, duration: 0.6, ease: [0.22, 1, 0.36, 1] } } }} className="relative z-10 h-[200px] w-[200px]">
+                  <Image src="/images/logo_icon.svg" alt="Care profile illustration" width={200} height={200} className="h-[200px] w-[200px]" />
+                </motion.div>
+                <motion.span variants={{ hidden: { opacity: 0, scale: 0.7 }, visible: { opacity: 1, scale: 1, transition: { delay: 0.7, duration: 0.2 } } }} aria-hidden className="pointer-events-none absolute left-[calc(8%+216px)] top-1/2 z-20 hidden h-3 w-3 -translate-y-1/2 rounded-full bg-[#DDEAE0] lg:block" />
+                <motion.div variants={{ hidden: { opacity: 0, clipPath: 'inset(0 100% 0 0)' }, visible: { opacity: 1, clipPath: 'inset(0 0% 0 0)', transition: { delay: 0.78, duration: 0.5, ease: [0.22, 1, 0.36, 1] } } }} className="pointer-events-none absolute left-[calc(8%+222px)] top-[calc(50%-150px)] hidden h-[152px] w-[calc(90%-198px)] lg:block"><Image src="/images/how-it-works-connector-up.svg" alt="" width={414} height={205} className="h-full w-full" /></motion.div>
+                <motion.div variants={{ hidden: { opacity: 0, clipPath: 'inset(0 100% 0 0)' }, visible: { opacity: 1, clipPath: 'inset(0 0% 0 0)', transition: { delay: 0.86, duration: 0.5, ease: [0.22, 1, 0.36, 1] } } }} className="pointer-events-none absolute left-[calc(8%+228px)] top-1/2 hidden h-[12px] w-[calc(92%-204px)] -translate-y-1/2 lg:block"><Image src="/images/how-it-works-connector-horizontal.svg" alt="" width={414} height={12} className="h-full w-full" /></motion.div>
+                <motion.div variants={{ hidden: { opacity: 0, clipPath: 'inset(0 100% 0 0)' }, visible: { opacity: 1, clipPath: 'inset(0 0% 0 0)', transition: { delay: 0.94, duration: 0.5, ease: [0.22, 1, 0.36, 1] } } }} className="pointer-events-none absolute left-[calc(8%+228px)] top-[calc(50%-1px)] hidden h-[152px] w-[calc(92%-204px)] lg:block"><Image src="/images/how-it-works-connector-down.svg" alt="" width={414} height={186} className="h-full w-full" /></motion.div>
               </motion.div>
-              <motion.div variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.14 } } }} className="relative z-10 flex h-[360px] flex-col justify-between py-1 text-center">
-                {steps.map((step) => <motion.span key={step.n} variants={{ hidden: { opacity: 0, scale: 0.8 }, visible: { opacity: 1, scale: 1, transition: { delay: 0.35, duration: 0.5 } } }} className="bg-gradient-to-b from-[rgba(16,129,53,0.08)] to-[rgba(16,129,53,0.02)] bg-clip-text text-[90px] font-bold leading-[0.8] tracking-[-5px] text-transparent" aria-hidden>{step.n}</motion.span>)}
+              <motion.div variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.14 } } }} className="relative z-10 flex h-[380px] flex-col justify-between py-1 text-center">
+                {steps.map((step, index) => <motion.span key={step.n} variants={{ hidden: { opacity: 0, scale: 0.8 }, visible: { opacity: 1, scale: 1, transition: { delay: 1.12 + index * 0.11, duration: 0.45 } } }} className="bg-gradient-to-b from-[rgba(16,129,53,0.08)] to-[rgba(16,129,53,0.02)] bg-clip-text text-[90px] font-bold leading-[0.8] tracking-[-5px] text-transparent" aria-hidden>{step.n}</motion.span>)}
               </motion.div>
-              <motion.div variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.14 } } }} className="relative z-10 flex h-[360px] flex-col justify-between py-2">
-                <motion.div variants={{ hidden: { opacity: 0, x: 10 }, visible: { opacity: 1, x: 0, transition: { delay: 1.05, duration: 0.5 } } }} className="pointer-events-none absolute left-[calc(100%-80px)] top-[106px] hidden lg:block"><Image src="/images/how-it-works-arrow.svg" alt="" width={80} height={80} className="h-[52px] w-[52px]" /></motion.div>
-                <motion.div variants={{ hidden: { opacity: 0, x: 10 }, visible: { opacity: 1, x: 0, transition: { delay: 1.2, duration: 0.5 } } }} className="pointer-events-none absolute left-[calc(100%-80px)] top-[234px] hidden lg:block"><Image src="/images/how-it-works-arrow.svg" alt="" width={80} height={80} className="h-[52px] w-[52px]" /></motion.div>
-                {steps.map((step) => (
-                  <motion.div key={step.n} variants={{ hidden: { opacity: 0, x: 18 }, visible: { opacity: 1, x: 0, transition: { delay: 0.6, duration: 0.5 } } }} className="relative min-h-[92px]">
+              <motion.div variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.14 } } }} className="relative z-10 flex h-[380px] flex-col justify-between py-2">
+                <motion.div variants={{ hidden: { opacity: 0, x: 10 }, visible: { opacity: 1, x: 0, transition: { delay: 1.5, duration: 0.4 } } }} className="pointer-events-none absolute left-[calc(100%-80px)] top-[106px] hidden lg:block"><Image src="/images/how-it-works-arrow.svg" alt="" width={80} height={80} className="h-[52px] w-[52px]" /></motion.div>
+                <motion.div variants={{ hidden: { opacity: 0, x: 10 }, visible: { opacity: 1, x: 0, transition: { delay: 1.65, duration: 0.4 } } }} className="pointer-events-none absolute left-[calc(100%-80px)] top-[234px] hidden lg:block"><Image src="/images/how-it-works-arrow.svg" alt="" width={80} height={80} className="h-[52px] w-[52px]" /></motion.div>
+                {steps.map((step, index) => (
+                  <motion.div key={step.n} variants={{ hidden: { opacity: 0, x: 18 }, visible: { opacity: 1, x: 0, transition: { delay: 1.5 + index * 0.12, duration: 0.45 } } }} className="relative min-h-[92px]">
                     <h3 className="text-[20px] font-medium leading-[1.2] tracking-[-0.4px] text-[#1E2E28]">{step.title}</h3>
                     <p className="mt-3 max-w-[300px] text-[14px] leading-[1.4] text-[#1E2E28]">{step.desc}</p>
                   </motion.div>
@@ -254,33 +220,9 @@ export function WellunaLanding({ fontClassName }: Props) {
           </div>
         </motion.section>
 
-        <motion.section id="testimonials" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }} className="scroll-mt-24 bg-[#E1F0E4] py-16 sm:py-24">
-          <motion.div variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.1 } } }} className="mx-auto w-full max-w-[1280px] px-4 sm:px-5 lg:px-6">
-            <motion.p variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }} className="text-[14px] font-semibold uppercase tracking-[0.56px] text-[#108135]">From caregiving families</motion.p>
-            <motion.h2 variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0 } }} className="mt-3 text-[32px] font-semibold leading-[1.1] tracking-[-0.8px] text-[#1E2E28] lg:text-[40px]">The Difference it Makes</motion.h2>
 
-            <div className="mt-12 grid gap-6 lg:grid-cols-3">
-              {testimonials.map((testimonial) => (
-                <motion.blockquote key={testimonial.initials} variants={{ hidden: { opacity: 0, y: 18 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="relative flex min-h-[290px] flex-col rounded-[8px] border border-white/70 bg-white p-[30px] shadow-[0_12px_30px_rgba(30,46,40,0.04)] transition hover:-translate-y-0.5 hover:shadow-md">
-                  <p className="max-w-[430px] font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[16px] font-medium italic leading-[1.45] text-[#1E2E28]">{testimonial.quote}</p>
-                  <footer className="mt-auto flex items-center gap-3 pt-8">
-                    <div className={clsx(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] text-[11px] font-semibold',
-                      testimonial.initials === 'SK' && 'bg-[#F8EBCB] text-[#D69C35]',
-                      testimonial.initials === 'TM' && 'bg-[#DCEFF7] text-[#4B9ABD]',
-                      testimonial.initials === 'MR' && 'bg-[#F8DDE9] text-[#D46D9B]',
-                    )}>{testimonial.initials}</div>
-                    <cite className="not-italic text-[12px] leading-[1.35] text-[#1E2E28]">{testimonial.attribution}</cite>
-                  </footer>
-                  <Image src="/images/Heading 1 → Care, coordinated._Family, connected.svg" alt="" width={106} height={80} className="pointer-events-none absolute bottom-[10px] right-[10px] h-[80px] w-[106px]" />
-                </motion.blockquote>
-              ))}
-            </div>
-          </motion.div>
-        </motion.section>
-
-        <motion.section id="waitlist" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }} className="scroll-mt-24 bg-[radial-gradient(circle_at_78%_50%,rgba(225,240,228,0.48),transparent_42%)] py-16 sm:py-24">
-          <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-5 lg:px-6">
+        <motion.section id="waitlist" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }} className="scroll-mt-24 bg-[#F7FBF8] py-16 sm:py-24">
+          <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-5 lg:px-6">
             <motion.div variants={{ hidden: { opacity: 0, y: 24 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } } }} className="rounded-[16px] border border-[#E6EDEB] bg-white p-6 shadow-[0_24px_60px_-12px_rgba(30,46,40,0.08)] sm:p-10 lg:p-[60px]">
               <motion.p variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }} className="text-[12px] font-semibold uppercase tracking-[0.56px] text-[#108135]">Early access</motion.p>
               <motion.h2 variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }} className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.8px] text-[#1E2E28] sm:text-[40px]">Join The <span className="text-[#108135]">Welluna</span> Waitlist</motion.h2>
@@ -303,23 +245,7 @@ export function WellunaLanding({ fontClassName }: Props) {
           </div>
         </motion.section>
 
-        <motion.section initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.25 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }} className="relative isolate overflow-hidden bg-[#108135] py-16 sm:py-20">
-          <Image src="/images/cta-background-mark.png" alt="" width={640} height={420} priority unoptimized className="pointer-events-none absolute left-1/2 top-1/2 z-10 w-[280px] -translate-x-1/2 -translate-y-1/2 opacity-30 sm:w-[420px]" />
-          <motion.div variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } } }} className="relative z-20 mx-auto w-full max-w-[1280px] px-4 text-center sm:px-5 lg:px-6">
-            <motion.h2 variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }} className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium leading-tight tracking-[-0.02em] text-white sm:text-[40px]">
-              Your family deserves a better way to care.
-            </motion.h2>
-            <motion.p variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }} className="mt-5 text-[17px] leading-[1.75] text-white/80">
-              Free for families. Always. HIPAA-aligned. No credit card needed.
-            </motion.p>
-            <motion.div variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}>
-            <Link href="/signup" className="mt-8 inline-flex items-center justify-center rounded-full bg-white px-10 py-4 text-base font-semibold text-[#315C42] shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
-              Start for free today
-            </Link>
-            </motion.div>
-            <motion.p variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }} className="mt-5 text-sm text-white/90">Join thousands of caregiving families</motion.p>
-          </motion.div>
-        </motion.section>
+        <SecuritySection />
 
         <LandingFooter />
       </main>
