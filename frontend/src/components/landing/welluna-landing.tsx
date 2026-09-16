@@ -127,9 +127,9 @@ export function WellunaLanding({ fontClassName }: Props) {
               </motion.p>
 
               <motion.div variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <Link href="/signup" className="inline-flex items-center justify-center rounded-[8px] bg-[#108135] px-6 py-[18px] text-[16px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D]">
+                {/* <Link href="/signup" className="inline-flex items-center justify-center rounded-[8px] bg-[#108135] px-6 py-[18px] text-[16px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D]">
                   Get Started Free
-                </Link>
+                </Link> */}
                 <a href="#waitlist" className="inline-flex items-center justify-center rounded-[8px] border-[1.4px] border-[#1E2E28] bg-transparent px-6 py-[18px] text-[16px] font-semibold text-[#1E2E28] shadow-sm transition hover:-translate-y-0.5">
                   Join the Waitlist
                 </a>
