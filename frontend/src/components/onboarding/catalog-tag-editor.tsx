@@ -65,7 +65,7 @@ export function CatalogTagEditor({ catalogType, label, placeholder, tags, onChan
 
   return (
     <div>
-      <label className="mb-1 block text-sm font-medium text-[#2d4a38]">{label}</label>
+      <label className="mb-2 block text-sm font-semibold text-[#1A2E22]">{label}</label>
       <div className="relative">
         <input
           type="search"
@@ -75,6 +75,7 @@ export function CatalogTagEditor({ catalogType, label, placeholder, tags, onChan
           aria-autocomplete="list"
           value={draft}
           onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
           onBlur={() => window.setTimeout(() => setOpen(false), 120)}
           onChange={(event) => { setDraft(event.target.value); setOpen(true); }}
           onKeyDown={(event) => {
@@ -85,7 +86,7 @@ export function CatalogTagEditor({ catalogType, label, placeholder, tags, onChan
               else if (canAdd) void addCustom();
             }
           }}
-          className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 pr-10 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
+          className="w-full rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 pr-10 text-sm text-[#1A2E22] outline-none ring-[#0b8f37]/20 focus:border-[#0b8f37] focus:ring-2"
           placeholder={placeholder}
         />
         <svg className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6D5F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>

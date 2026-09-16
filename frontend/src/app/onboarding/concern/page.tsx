@@ -1,5 +1,5 @@
-import { ConcernStep } from '@/components/onboarding/concern-step';
+import { ModeStep } from '@/components/onboarding/mode-step';
 
 export default function OnboardingConcernPage() {
-  return <ConcernStep />;
+  return <ModeStep />;
 }

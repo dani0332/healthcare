@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
+import { appendCompletedOnboardingStep, getOnboardingStepCount, onboardingRoutes } from '@/lib/onboarding';
 import { medicationRoutes } from '@/lib/routes';
 import { useCreateMedicationMutation } from '@/store/api/medicationsApi';
 import { MedicationNameCombobox } from '@/components/medications/medication-name-combobox';
@@ -16,12 +16,16 @@ type MedicationDraft = {
   name: string;
   dosage: string;
   frequency: string;
+  startDate: string;
+  endDate: string;
 };
 
 const emptyMedication: MedicationDraft = {
   name: '',
   dosage: '',
   frequency: '',
+  startDate: '',
+  endDate: '',
 };
 
 const frequencyOptions = ['', 'Once daily', 'Twice daily', 'Three times daily', 'Every 8 hours', 'As needed', 'Weekly'];
@@ -49,20 +53,23 @@ export function MedicationStepForm() {
   }
 
   const pending = isSaving || createMedicationMeta.isLoading;
+  const isSelf = state.preferences?.mode === 'self';
 
   function finishFlow(medicationState: 'created' | 'skipped') {
-    const circleRoute = `${onboardingRoutes.circle}?profileId=${encodeURIComponent(profileId)}&profile=created&medication=${medicationState}`;
+    const nextRoute = isSelf
+      ? `${onboardingRoutes.done}?profileId=${encodeURIComponent(profileId)}&profile=created&medication=${medicationState}`
+      : `${onboardingRoutes.circle}?profileId=${encodeURIComponent(profileId)}&profile=created&medication=${medicationState}`;
 
     saveStateInBackground(
       {
-        currentStep: 'circle',
-        lastRoute: circleRoute,
+        currentStep: isSelf ? 'done' : 'circle',
+        lastRoute: nextRoute,
         completedSteps: appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'medication'),
       },
       'We could not save your onboarding progress right now.',
     );
 
-    router.push(circleRoute);
+    router.push(nextRoute);
   }
 
   async function handleContinue() {
@@ -72,8 +79,27 @@ export function MedicationStepForm() {
         name: item.name.trim(),
         dosage: item.dosage.trim(),
         frequency: item.frequency.trim(),
+        startDate: item.startDate.trim(),
+        endDate: item.endDate.trim(),
       }))
       .filter((item) => item.name.length > 0);
+
+    if (rows.length === 0) {
+      setError('Please enter a medication name, or choose Skip for now.');
+      return;
+    }
+
+    const invalidRow = rows.find((row) => !row.frequency || !row.startDate || !row.endDate);
+    if (invalidRow) {
+      setError('Medication name, frequency, start date, and end date are required.');
+      return;
+    }
+
+    const invalidDateRange = rows.find((row) => row.endDate <= row.startDate);
+    if (invalidDateRange) {
+      setError('End date must be after the start date.');
+      return;
+    }
 
     try {
       for (const row of rows) {
@@ -82,6 +108,8 @@ export function MedicationStepForm() {
           name: row.name,
           dosage: row.dosage || undefined,
           frequency: row.frequency || undefined,
+          startAt: row.startDate ? `${row.startDate}T00:00:00` : undefined,
+          endAt: row.endDate ? `${row.endDate}T23:59:59` : undefined,
         }).unwrap();
       }
 
@@ -94,7 +122,9 @@ export function MedicationStepForm() {
 
   return (
     <OnboardingCard
-      step={6}
+      step={4}
+      totalSteps={getOnboardingStepCount(state.preferences?.mode)}
+      referenceStepper
       title="Add current medications"
       description="Start with what is active today. You can add more later, import from another source, or skip this step for now."
       footer={
@@ -103,20 +133,20 @@ export function MedicationStepForm() {
             type="button"
             onClick={handleContinue}
             disabled={pending}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[54px] w-full items-center justify-center rounded-[8px] bg-[#108135] px-6 py-3 text-base font-semibold text-white transition hover:bg-[#087a2f] disabled:cursor-wait disabled:opacity-75"
           >
             {pending ? 'Saving medications...' : 'Finish setup'}
           </button>
           <button
             type="button"
             onClick={() => finishFlow('skipped')}
-            className="block w-full text-center text-sm text-[#5C6D5F] transition hover:text-[#1A2E22]"
+            className="block w-full text-center text-base text-[#1A2E22] transition hover:text-[#108135]"
           >
             Skip for now
           </button>
           <button
             type="button"
-            onClick={() => router.push(`${onboardingRoutes.healthInfo}?profileId=${encodeURIComponent(profileId)}`)}
+            onClick={() => router.push(`${onboardingRoutes.profile}?profileId=${encodeURIComponent(profileId)}${isSelf ? '&mode=self' : ''}`)}
             className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
           >
             Back
@@ -130,7 +160,7 @@ export function MedicationStepForm() {
         ) : null}
 
         {medications.map((medication, index) => (
-          <article key={index} className="rounded-2xl border border-[#E8E0D8] bg-[#fcfaf7] p-4">
+          <article key={index} className="rounded-[10px] border border-[#dfe5e1] bg-white p-6">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-sm font-semibold text-[#1A2E22]">Medication {index + 1}</p>
               {medications.length > 1 ? (
@@ -146,8 +176,8 @@ export function MedicationStepForm() {
 
             <div className="space-y-3">
               <div>
-                <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor={`onboarding-med-name-${index}`}>
-                  Medication name
+                <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor={`onboarding-med-name-${index}`}>
+                  Medication Name
                 </label>
                 <MedicationNameCombobox
                   id={`onboarding-med-name-${index}`}
@@ -161,9 +191,9 @@ export function MedicationStepForm() {
                 />
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor={`onboarding-med-dose-${index}`}>
+                  <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor={`onboarding-med-dose-${index}`}>
                     Dosage
                   </label>
                   <input
@@ -175,13 +205,13 @@ export function MedicationStepForm() {
                       next[index] = { ...next[index], dosage: event.target.value };
                       setMedications(next);
                     }}
-                    className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
+                    className="w-full rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
                     placeholder="e.g. 500 mg"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor={`onboarding-med-frequency-${index}`}>
+                  <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor={`onboarding-med-frequency-${index}`}>
                     Frequency
                   </label>
                   <select
@@ -192,7 +222,7 @@ export function MedicationStepForm() {
                       next[index] = { ...next[index], frequency: event.target.value };
                       setMedications(next);
                     }}
-                    className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
+                    className="w-full rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
                   >
                     {frequencyOptions.map((option) => (
                       <option key={option || 'empty'} value={option}>
@@ -201,6 +231,27 @@ export function MedicationStepForm() {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                {(['startDate', 'endDate'] as const).map((field) => (
+                  <div key={field}>
+                    <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor={`onboarding-med-${field}-${index}`}>
+                      {field === 'startDate' ? 'Start Date' : 'End Date'}
+                    </label>
+                    <input
+                      id={`onboarding-med-${field}-${index}`}
+                      type="date"
+                      value={medication[field]}
+                      onChange={(event) => {
+                        const next = [...medications];
+                        next[index] = { ...next[index], [field]: event.target.value };
+                        setMedications(next);
+                      }}
+                      className="w-full rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           </article>
