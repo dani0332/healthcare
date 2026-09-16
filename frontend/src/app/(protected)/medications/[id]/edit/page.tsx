@@ -45,7 +45,7 @@ export default function EditMedicationPage() {
 
   return (
     <div className="w-full">
-      <div className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <div className="rounded-2xl border border-[#DCE8E0] bg-white p-5 shadow-sm sm:p-8">
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
           Edit medication
         </h1>
@@ -53,7 +53,7 @@ export default function EditMedicationPage() {
           Update the medication details, refill planning, and caregiver notes in one place.
         </p>
 
-        <div className="mt-6 rounded-[1.5rem] border border-[#efe7de] bg-[#fbf8f4] p-5">
+        <div className="mt-6 rounded-xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
           <MedicationForm
             mode="edit"
             profileId={medication.profileId}

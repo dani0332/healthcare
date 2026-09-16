@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { appointmentRoutes } from "@/lib/routes";
 import type { DashboardAppointment } from "./dashboard-card-types";
 type Props = { appointments: DashboardAppointment[] };
 function AppointmentRow({ item }: { item: DashboardAppointment }) {
@@ -43,9 +45,9 @@ export function AppointmentsCard({ appointments }: Props) {
           />
           Today&apos;s Appointments
         </h2>
-        <button type="button" className="text-sm font-semibold text-[#16803B]">
+        <Link href={appointmentRoutes.list} className="text-sm font-semibold text-[#16803B] hover:underline">
           View All
-        </button>
+        </Link>
       </div>
       <div className="mt-6">
         <AppointmentRow item={appointments[0]} />
@@ -55,12 +57,12 @@ export function AppointmentsCard({ appointments }: Props) {
         <AppointmentRow item={appointments[1]} />
       </div>
       <div className="mt-auto pt-6">
-        <button
-          type="button"
-          className="h-12 w-full rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
+        <Link
+          href={appointmentRoutes.list}
+          className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
         >
           View All Appointment
-        </button>
+        </Link>
       </div>
     </article>
   );

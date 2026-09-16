@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   },
   description: 'Care, coordinated. Family, connected.',
   icons: {
-    icon: '/icon.png',
+    icon: '/images/favicon.png',
     apple: '/apple-icon.png',
   },
 };

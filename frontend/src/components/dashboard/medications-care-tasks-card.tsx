@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -7,7 +8,7 @@ import type {
   MedicationStatus,
   TaskStatus,
 } from "./dashboard-card-types";
-import { todoRoutes } from "@/lib/routes";
+import { medicationRoutes, todoRoutes } from "@/lib/routes";
 import {
   useGetMedicationsQuery,
   useGetUpcomingDosesQuery,
@@ -73,12 +74,12 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
         time: dose.scheduledAt ? dayjs(dose.scheduledAt, 'YYYY-MM-DDTHH:mm:ss').format('h:mm A') : 'Time unavailable',
         title: dose.medicationName ?? medication?.name ?? 'Medication',
         detail: medication?.notes ?? dose.notes ?? 'Dose details unavailable',
-        icon: 'medication-green.svg',
+        icon: 'pills.svg',
         status,
         medicationStatus: (status === 'Missed' ? 'Missed' : 'Due') as MedicationStatus
       };
     });
-    const careTasks = todos.filter((todo) => todo.dueDate === today).map((todo) => ({ id: todo.id, time: todo.dueDate ? new Date(`${todo.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Time unavailable', title: todo.title, detail: todo.description ?? 'Task details unavailable', icon: 'status-check.svg', status: todo.status === 'completed' ? 'Completed' : todo.status === 'cancelled' ? 'Skipped' : 'Pending' } as DashboardTask));
+    const careTasks = todos.filter((todo) => todo.dueDate === today).map((todo) => ({ id: todo.id, time: todo.dueDate ? new Date(`${todo.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Time unavailable', title: todo.title, detail: todo.description ?? 'Task details unavailable', icon: 'careTaskIcon.svg', status: todo.status === 'completed' ? 'Completed' : todo.status === 'cancelled' ? 'Skipped' : 'Pending' } as DashboardTask));
     return [...doses, ...careTasks];
   }, [medications, todos, upcomingData]);
   const tasksToRender = displayTasks;
@@ -142,7 +143,7 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
   return (
     <article
       ref={cardRef}
-      className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-6"
+      className="flex h-full min-h-0 flex-col rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-6"
     >
       <div className="flex items-center justify-between gap-4">
         <h2 className="flex items-center gap-2 text-base font-semibold">
@@ -153,16 +154,24 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
           />
           Today&apos;s Medications &amp; Care Tasks
         </h2>
-        <span className="text-sm font-semibold text-[#16803B]">
-          {tasksToRender.filter((task) => task.status === "Completed").length}{" "}
-          of {tasksToRender.length} Completed
-        </span>
+        {tasksToRender.length > 0 ? (
+          <span className="text-sm font-semibold text-[#16803B]">
+            {tasksToRender.filter((task) => task.status === "Completed").length}{" "}
+            of {tasksToRender.length} Completed
+          </span>
+        ) : null}
       </div>
-      <div className="welluna-card-scrollbar mt-5 max-h-[352px] space-y-2 overflow-y-auto pr-1">
+      <div
+        className={`mt-5 min-h-0 flex-1 pr-1 ${tasksToRender.length > 0 ? "welluna-card-scrollbar max-h-[352px] space-y-2 overflow-y-auto" : "flex items-center justify-center"}`}
+      >
         {(dosesLoading || medicationsLoading || todosLoading) &&
         !displayTasks.length ? (
           <p className="py-4 text-sm text-[#5C6D5F]">
             Loading today&apos;s medications and care tasks...
+          </p>
+        ) : !tasksToRender.length ? (
+          <p className="py-8 text-center text-sm font-medium text-[#5C6D5F]">
+            No medications for today
           </p>
         ) : null}
         {tasksToRender.map((task) => (
@@ -287,12 +296,14 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
           </div>
         ))}
       </div>
-      <button
-        type="button"
-        className="mt-6 h-12 w-full rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
-      >
-        View All Medication &amp; Tasks
-      </button>
+      {tasksToRender.length > 0 ? (
+        <Link
+          href={medicationRoutes.list}
+          className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
+        >
+          View All Medication &amp; Tasks
+        </Link>
+      ) : null}
     </article>
   );
 }

@@ -30,11 +30,11 @@ export function SecuritySection() {
           ))}
         </div>
 
-        <motion.div variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }} className="mt-10">
+        {/* <motion.div variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }} className="mt-10">
           <Link href="/signup" className="inline-flex items-center justify-center rounded-[4px] bg-[#108135] px-8 py-3 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#0D6D2D]">
             Start for Free Today
           </Link>
-        </motion.div>
+        </motion.div> */}
       </div>
     </motion.section>
   );

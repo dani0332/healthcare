@@ -3,10 +3,22 @@
 import { motion } from 'motion/react';
 
 const conversations = [
-  'Did Mom take her blood pressure medication today?',
-  'Did Mom take her blood pressure medication today?',
-  'Did Mom take her blood pressure medication today?',
+  {
+    question: "Did Mom take her blood pressure medication today?",
+    answer:
+      "Asked for the third time this week, because nobody&apos;s actually sure.",
+  },
+  {
+    question:
+      "Wait, when is Dad's cardiologist appointment Tuesday or Thursday?",
+    answer: "Nobody wrote it down anywhere everyone can see.",
+  },
+  {
+    question: "Does the new aide even know about her allergies?",
+    answer: "Someone meant to tell her. Nobody's sure if they did.",
+  },
 ];
+
 
 export function FamiliarSection() {
   return (
@@ -23,10 +35,10 @@ export function FamiliarSection() {
           {conversations.map((conversation, index) => (
             <motion.article key={`${conversation}-${index}`} variants={{ hidden: { opacity: 0, x: -18 }, visible: { opacity: 1, x: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className={`rounded-[8px] border border-[#E6EDEB] bg-[#FBFCFB] p-5 sm:p-7 lg:w-[68%] ${index === 1 ? 'lg:ml-[16%]' : ''} ${index === 2 ? 'lg:ml-[32%]' : ''}`}>
               <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[20px] font-medium italic leading-[1.45] text-[#1E2E28]">
-                &quot;{conversation}&quot;
+                &quot;{conversation.question}&quot;
               </p>
               <p className="mt-5 border-t border-[#E6EDEB] pt-4 text-[12px] leading-[1.5] text-[#1E2E28]">
-                Asked for the third time this week, because nobody&apos;s actually sure.
+                &quot;{conversation.answer}&quot;
               </p>
             </motion.article>
           ))}
