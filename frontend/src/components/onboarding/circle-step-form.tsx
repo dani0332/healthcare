@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
+import { appendCompletedOnboardingStep, getOnboardingStepCount, onboardingRoutes } from '@/lib/onboarding';
 import { useInviteCircleMemberMutation } from '@/store/api/circleApi';
 import type { CircleMemberRole } from '@/types/circle';
 import { OnboardingCard } from './onboarding-card';
@@ -61,6 +61,11 @@ export function CircleStepForm() {
     return <OnboardingLoadingCard title="Returning to profile setup..." />;
   }
 
+  if (state.preferences?.mode === 'self') {
+    router.replace(`${onboardingRoutes.done}?profileId=${encodeURIComponent(profileId)}&profile=created&medication=skipped`);
+    return <OnboardingLoadingCard title="Returning to your setup..." />;
+  }
+
   const pending = isSaving || inviteMeta.isLoading;
 
   function finishFlow(circleState: 'invited' | 'skipped') {
@@ -112,7 +117,9 @@ export function CircleStepForm() {
 
   return (
     <OnboardingCard
-      step={7}
+      step={5}
+      totalSteps={getOnboardingStepCount(state.preferences?.mode)}
+      referenceStepper
       title="Invite your care circle"
       description="Bring one trusted person into the care plan now. They can create a Welluna account from the invitation link if needed."
       footer={
@@ -121,21 +128,21 @@ export function CircleStepForm() {
             type="button"
             onClick={handleInvite}
             disabled={pending}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[54px] w-full items-center justify-center rounded-[8px] bg-[#108135] px-6 py-3 text-base font-semibold text-white transition hover:bg-[#0c6d2c] disabled:cursor-wait disabled:opacity-75"
           >
             {pending ? 'Sending invite...' : 'Send invite'}
           </button>
           <button
             type="button"
             onClick={() => finishFlow('skipped')}
-            className="block w-full text-center text-sm text-[#5C6D5F] transition hover:text-[#1A2E22]"
+            className="block w-full text-center text-base text-[#1A2E22] transition hover:text-[#108135]"
           >
             Skip for now
           </button>
           <button
             type="button"
             onClick={() => router.push(`${onboardingRoutes.medication}?profileId=${encodeURIComponent(profileId)}`)}
-            className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
+            className="block w-full text-center text-base font-medium text-[#1A2E22] transition hover:text-[#108135]"
           >
             Back
           </button>
@@ -149,29 +156,29 @@ export function CircleStepForm() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-circle-first-name">
-              First name
+            <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor="onboarding-circle-first-name">
+              First Name
             </label>
             <input
               id="onboarding-circle-first-name"
               type="text"
               value={firstName}
               onChange={(event) => setFirstName(event.target.value)}
-              className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
+              className="w-full rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
               placeholder="e.g. Sam"
               autoComplete="given-name"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-circle-last-name">
-              Last name
+            <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor="onboarding-circle-last-name">
+              Last Name
             </label>
             <input
               id="onboarding-circle-last-name"
               type="text"
               value={lastName}
               onChange={(event) => setLastName(event.target.value)}
-              className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
+              className="w-full rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
               placeholder="e.g. Johnson"
               autoComplete="family-name"
             />
@@ -179,15 +186,15 @@ export function CircleStepForm() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-circle-email">
-            Invitee email
+          <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor="onboarding-circle-email">
+            Invitee Email
           </label>
           <input
             id="onboarding-circle-email"
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
+            className="w-full rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
             placeholder="caregiver@example.com"
           />
           <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
@@ -196,27 +203,32 @@ export function CircleStepForm() {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-circle-role">
-            Access role
+          <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor="onboarding-circle-role">
+            Access Role
           </label>
-          <select
-            id="onboarding-circle-role"
-            value={role}
-            onChange={(event) => setRole(event.target.value as CircleMemberRole)}
-            className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
-          >
-            {roleOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="onboarding-circle-role"
+              value={role}
+              onChange={(event) => setRole(event.target.value as CircleMemberRole)}
+              className="w-full appearance-none rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 pr-12 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
+            >
+              {roleOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <svg className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1A2E22]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </div>
           <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
             {roleOptions.find((option) => option.value === role)?.description}
           </p>
         </div>
 
-        <p className="rounded-xl border border-[#dbe7dd] bg-[#f4f8f5] px-4 py-3 text-xs leading-5 text-[#28503a]">
+          <p className="rounded-[10px] border border-[#d8e4dc] bg-[#edf6f0] px-6 py-5 text-sm leading-5 text-[#1A2E22]">
           Invite links expire after 48 hours. Access can be changed or removed from the care circle page at any time.
         </p>
       </div>

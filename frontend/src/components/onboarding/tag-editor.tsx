@@ -42,7 +42,7 @@ export function TagEditor({ label, placeholder, tags, onChange }: TagEditorProps
         <button
           type="button"
           onClick={commit}
-          className="rounded-xl bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42]"
+          className="rounded-xl bg-[#108135] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42]"
         >
           Add
         </button>
