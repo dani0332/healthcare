@@ -12,10 +12,6 @@ export const metadata: Metadata = {
 
 const faqs = [
   {
-    q: 'Is there really a free plan?',
-    a: 'Yes. Essential is free forever and covers one care profile, starter medication tracking, and a basic LunaTag™.',
-  },
-  {
     q: 'Can I switch plans anytime?',
     a: 'Yes. Upgrades take effect immediately. Downgrades and cancellations preserve access to existing data.',
   },
@@ -89,7 +85,7 @@ export default function PricingPage() {
         </section>
 
         <section className="relative z-10 bg-[#F0F7F2] py-20 sm:py-24 lg:py-[120px]">
-          <div className="mx-auto grid w-full max-w-[1280px] gap-4 px-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-4 lg:px-6">
+          <div className="mx-auto grid w-full max-w-[1280px] gap-4 px-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-3 lg:px-6">
             {faqs.map((faq) => (
               <article key={faq.q} className="min-h-[160px] rounded-[14px] border border-[#DCEBE0] bg-[#EAF3ED] p-6 shadow-[0_5px_18px_rgba(30,46,40,0.025)]">
                 <h2 className="text-[22px] font-medium leading-[1.25] tracking-[-0.36px] text-[#1E2E28]">{faq.q}</h2>
