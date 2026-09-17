@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { LandingNav } from '@/components/landing/landing-nav';
 import { LandingFooter } from '@/components/landing/landing-footer';
 import { TermsScrollReporter } from '@/components/legal/terms-scroll-reporter';
-import { TERMS_EFFECTIVE_DATE, TERMS_LAST_UPDATED, TERMS_TEXT } from '@/lib/legal/terms';
+import { TERMS_EFFECTIVE_DATE, TERMS_LAST_UPDATED } from '@/lib/legal/terms';
+import { TermsContent } from '@/components/legal/terms-content';
 
 export const metadata: Metadata = {
   title: 'Terms of Service - Welluna',
@@ -33,11 +34,7 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <section className="border-b border-[#E6EDEB] py-10 sm:py-12" aria-label="Terms of Service">
-            <pre className="max-w-4xl whitespace-pre-wrap break-words font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[16px] leading-[1.75] text-[#5C6D5F]">
-              {TERMS_TEXT}
-            </pre>
-          </section>
+          <TermsContent />
 
           <div className="flex flex-wrap items-center gap-3 pt-8">
             <Link href="/" className="inline-flex rounded-[8px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0D6D2D]">

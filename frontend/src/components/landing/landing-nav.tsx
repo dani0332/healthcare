@@ -62,9 +62,9 @@ export function LandingNav() {
       }`}
     >
       <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-4 px-4 py-4 sm:px-5 lg:px-6">
-        <BrandLogo className="shrink-0" ariaLabel="Welluna home" priority imageClassName="w-[168px]" />
+        <BrandLogo className="shrink-0" ariaLabel="Welluna home" priority imageClassName="w-[112px] sm:w-[140px] lg:w-[168px]" />
 
-        <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-4 md:flex lg:gap-7" aria-label="Primary">
           {onHome ? navLink('#features', 'Features') : (
             <Link href="/#features" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
               Features
@@ -90,17 +90,32 @@ export function LandingNav() {
           {/*  Get started free*/}
           {/*</Link>*/}
 
-          <a href="#waitlist" className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#315C42]">
+          <a
+            href={onHome ? '#waitlist' : '/#waitlist'}
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-[4px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] lg:px-8 lg:py-3.5 lg:text-base"
+            onClick={(event) => {
+              if (onHome) {
+                event.preventDefault();
+                scrollToHash('#waitlist');
+              }
+            }}
+          >
             Join the Waitlist
           </a>
         </nav>
 
-        <div className="flex items-center gap-3 md:hidden">
+        <div className="flex items-center gap-2 md:hidden">
           <Link
-            href="/signup"
-            className="rounded-[8px] bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0D6D2D]"
+            href={onHome ? '#waitlist' : '/#waitlist'}
+            className="whitespace-nowrap rounded-[8px] bg-[#108135] px-2.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#0D6D2D] sm:px-4 sm:py-2.5 sm:text-sm"
+            onClick={(event) => {
+              if (onHome) {
+                event.preventDefault();
+                scrollToHash('#waitlist');
+              }
+            }}
           >
-            Start free
+            Join the Waitlist
           </Link>
           <button
             type="button"
@@ -131,9 +146,9 @@ export function LandingNav() {
           <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
             Pricing
           </Link>
-          <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
+          {/* <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
             Sign in
-          </Link>
+          </Link> */}
         </div>
       </div>
     </header>

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { TERMS_TEXT } from '@/lib/legal/terms';
+import { TermsContent } from '@/components/legal/terms-content';
 import { formatConcernLabel, resolvePostOnboardingDestination } from '@/lib/onboarding';
 import { useCompleteOnboardingMutation } from '@/store/api/onboardingApi';
 import { useAppDispatch } from '@/store/hooks';
@@ -156,7 +156,7 @@ export function CompletionPanel() {
                 <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9a7b60]">Review</span>
               </div>
               <div className="space-y-4 px-4 py-4">
-                <pre className="whitespace-pre-wrap font-sans text-sm leading-6 text-[#5C6D5F]">{TERMS_TEXT}</pre>
+                <TermsContent compact />
               </div>
             </section>
           </div>
