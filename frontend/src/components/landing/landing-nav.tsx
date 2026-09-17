@@ -77,39 +77,20 @@ export function LandingNav() {
           <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
             Pricing
           </Link>
-          {/*<Link href="/login" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">*/}
-          {/*  Sign in*/}
-          {/*</Link>*/}
-          {/*<Link href="/signup" className="rounded-[8px] bg-[#108135] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0D6D2D]">*/}
-          {/*  Get started free*/}
-          {/*</Link>*/}
-
-          <a
-            href={onHome ? '#waitlist' : '/#waitlist'}
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-[4px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] lg:px-8 lg:py-3.5 lg:text-base"
-            onClick={(event) => {
-              if (onHome) {
-                event.preventDefault();
-                scrollToHash('#waitlist');
-              }
-            }}
-          >
-            Join the Waitlist
-          </a>
+          <Link href="/login" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
+            Sign in
+          </Link>
+          <Link href="/signup" className="whitespace-nowrap rounded-[8px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0D6D2D] lg:px-6">
+            Get started free
+          </Link>
         </nav>
 
         <div className="flex items-center gap-2 md:hidden">
           <Link
-            href={onHome ? '#waitlist' : '/#waitlist'}
+            href="/signup"
             className="whitespace-nowrap rounded-[8px] bg-[#108135] px-2.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#0D6D2D] sm:px-4 sm:py-2.5 sm:text-sm"
-            onClick={(event) => {
-              if (onHome) {
-                event.preventDefault();
-                scrollToHash('#waitlist');
-              }
-            }}
           >
-            Join the Waitlist
+            Start free
           </Link>
           <button
             type="button"
@@ -140,9 +121,9 @@ export function LandingNav() {
           <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
             Pricing
           </Link>
-          {/* <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
+          <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
             Sign in
-          </Link> */}
+          </Link>
         </div>
       </div>
     </header>
