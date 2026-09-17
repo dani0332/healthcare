@@ -23,7 +23,7 @@ const formatDate = (value: string | null) => {
 };
 
 function MedicationIcon() {
-  return <img src="/images/dashboard/medications.svg" alt="" className="h-8 w-8" aria-hidden />;
+  return <img src="/images/dashboard/pills.svg" alt="" className="h-8 w-8" aria-hidden />;
 }
 
 export function LockedMedicationsOverview({ medications, profileId, canEdit }: LockedMedicationsOverviewProps) {
