@@ -89,7 +89,9 @@ export function AuthShell({ variant, children }: AuthShellProps) {
   const content = copy[variant];
   const isLogin = variant === 'login';
   const isSignup = variant === 'signup';
-  const isSplitAuth = isLogin || isSignup;
+  const isForgot = variant === 'forgot';
+  const isVerify = variant === 'verify';
+  const isSplitAuth = isLogin || isSignup || isForgot || isVerify;
 
   return (
     <main className={clsx('min-h-screen bg-[#E1F0E4] font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1E2E28]')}>
@@ -99,7 +101,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
           <div className="relative z-10 flex h-full flex-col">
             <BrandLogo className="w-fit" ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
 
-            <div className={clsx('mt-20 max-w-xl', isLogin && 'mt-[102px] max-w-[672px]', isSignup && 'mt-[102px] max-w-[672px]')}>
+            <div className={clsx('mt-20 max-w-xl', isSplitAuth && 'mt-[102px] max-w-[672px]')}>
               <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#315C42]">{content.eyebrow}</p>
               <h1 className="text-5xl font-semibold leading-[1.08] tracking-[-1px] text-[#1E2E28]">
                 {content.title.map((line) => (
@@ -133,8 +135,10 @@ export function AuthShell({ variant, children }: AuthShellProps) {
         <section
           className={clsx(
             'flex min-h-screen justify-center bg-white px-6 py-10 sm:px-8',
-            isLogin && 'items-start bg-white px-6 pt-[290px] sm:px-8 lg:px-[144px] lg:pt-[290px]',
+            isLogin && 'items-start bg-white px-6 pt-10 sm:px-8 sm:pt-16 lg:px-[144px] lg:pt-[290px]',
             isSignup && 'items-start bg-white px-6 pt-[166px] sm:px-8 lg:px-[144px] lg:pt-[166px]',
+            isForgot && 'items-start bg-white px-6 pt-[166px] sm:px-8 lg:px-[144px] lg:pt-[290px]',
+            isVerify && 'items-start bg-white px-6 pt-10 sm:px-8 sm:pt-16 lg:px-[144px] lg:pt-[166px]',
             variant === 'mfa' ? 'items-start overflow-hidden lg:py-8' : 'items-center',
           )}
         >
