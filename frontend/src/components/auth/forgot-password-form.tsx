@@ -50,10 +50,10 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage, portal =
   });
 
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full max-w-[672px]">
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
-      <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+      <h2 className="text-[36px] font-semibold tracking-[-0.72px] text-[#1E2E28]">
         Forgot password
       </h2>
       <p className="mt-2 text-sm text-[#5C6D5F]">
@@ -74,7 +74,7 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage, portal =
         <button
           type="submit"
           disabled={isLoading || formState.isSubmitting}
-          className="mt-1 h-12 w-full rounded-full bg-[#3B6B4E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+          className="mt-1 h-12 w-full rounded-[8px] bg-[#108135] px-4 text-[18px] font-semibold text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75"
         >
           {isLoading || formState.isSubmitting ? 'Sending...' : 'Send reset link'}
         </button>

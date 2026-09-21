@@ -54,11 +54,27 @@ function SettingsIcon() {
   );
 }
 
+function ContactsIcon() {
+  const common = { width: 19, height: 19, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8 };
+  return (
+    <svg {...common} aria-hidden>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3.5 19c.6-3.1 2.4-4.7 5.5-4.7s4.9 1.6 5.5 4.7" strokeLinecap="round" />
+      <circle cx="17.5" cy="10" r="2.5" />
+      <path d="M15.5 15.2c2.7.3 4.2 1.6 5 3.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function NavIcon({ active, label, nested = false }: { active: boolean; label: string; nested?: boolean }) {
   const iconFile = sidebarIconFileByLabel[label];
 
   if (label === 'Settings') {
     return <SettingsIcon />;
+  }
+
+  if (label === 'Contacts') {
+    return <ContactsIcon />;
   }
 
   if (!iconFile) {
@@ -105,7 +121,7 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
         href={item.href}
         onClick={onNavigate}
         className={clsx(
-          'group flex w-full items-center gap-3 rounded-md border text-[14px] font-medium leading-none transition duration-200',
+          'group flex w-full items-center gap-3 rounded-md border text-[14px] font-medium leading-normal transition duration-200',
           nested ? 'px-3 py-[9px]' : 'px-3 py-[11px]',
           active
             ? 'border-transparent bg-[#EBF4EE] font-semibold text-[#0C8A3D] shadow-none'
@@ -138,7 +154,7 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
           type="button"
           onClick={() => setOpenSection((current) => (current === section ? null : section))}
           className={clsx(
-            'flex w-full items-center gap-3 rounded-md border px-3 py-[11px] text-left text-[14px] font-medium leading-none transition duration-200',
+            'flex w-full items-center gap-3 rounded-md border px-3 py-[11px] text-left text-[14px] font-medium leading-normal transition duration-200',
             hasActiveChild
               ? 'border-transparent bg-transparent text-[#0C8A3D] shadow-none'
               : 'border-transparent bg-transparent text-[#1E2E28] hover:bg-[#F4F8F5] hover:text-[#0C8A3D]',
@@ -171,7 +187,7 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
         <ul
           className={clsx(
             'ml-3 max-h-0 overflow-hidden bg-transparent transition-all duration-200',
-            expanded ? 'max-h-[520px]' : '',
+            expanded ? 'max-h-[2000px] overflow-visible' : '',
           )}
         >
           {sectionItems.map((item) => (

@@ -18,30 +18,10 @@ export default function ProfilesPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
-            <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22] sm:text-4xl">
-              Care Profiles
-            </h1>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-[#5c6d5f]">
-              Create and manage the people you care for. Each profile keeps the health information, contacts, and photo in one secure place.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href={profileRoutes.create}
-              className="rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
-            >
-              New profile
-            </Link>
-            <Link
-              href="/dashboard"
-              className="rounded-lg border border-[#DCE8E0] px-4 py-2.5 text-sm font-semibold text-[#5C6D5F] transition hover:border-[#8CBD99] hover:bg-[#F4F8F5]"
-            >
-              Back to dashboard
-            </Link>
+      <section className="">
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div>
+            <h1 id="locked-medications-title" className="text-[36px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Care Profiles</h1>
           </div>
         </div>
       </section>
