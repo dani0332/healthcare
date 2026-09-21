@@ -127,6 +127,10 @@ export function getEnvironment() {
     appName: process.env.APP_NAME ?? 'Welluna',
     sendgridApiKey: process.env.SENDGRID_API_KEY ?? '',
     sendgridFromEmail: process.env.SENDGRID_FROM_EMAIL ?? '',
+    // SendGrid Unsubscribe Group that owns the LunaTag access alert. When set, SendGrid renders the
+    // opt-out link, hosts the preference page and suppresses later sends to anyone who opted out, so
+    // this backend stores no preference of its own. Unset (0) means no unsubscribe link is offered.
+    sendgridLunaTagUnsubscribeGroupId: Number(process.env.SENDGRID_LUNATAG_UNSUBSCRIBE_GROUP_ID ?? 0) || 0,
     mailHost: process.env.MAIL_HOST ?? '',
     mailPort: Number(process.env.MAIL_PORT ?? 587),
     mailUser: process.env.MAIL_USER ?? '',
