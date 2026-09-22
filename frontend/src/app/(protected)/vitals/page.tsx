@@ -7,15 +7,17 @@ import { VitalEntryModal } from '@/components/vitals/vital-entry-modal';
 import { VitalReferenceRanges } from '@/components/vitals/vital-reference-ranges';
 import { VitalsTrendChart } from '@/components/vitals/vitals-trend-chart';
 import { VitalsReadingsTable } from '@/components/vitals/vitals-readings-table';
+import { VitalsLockedLayout } from '@/components/vitals/vitals-locked-layout';
 import { buildVitalStatCards, formatVitalDateTime, getVitalErrorMessage, getVitalTypeLabel, vitalTypeOptions } from '@/lib/vitals';
 import { useDeleteVitalMutation, useGetVitalsQuery } from '@/store/api/vitalsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
-import { useAppSelector } from '@/store/hooks';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
-import { selectActiveProfile, selectActiveProfileId } from '@/store/slices/profileSlice';
+import { selectActiveProfile, selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import type { Vital, VitalTrendDirection, VitalType } from '@/types/vitals';
 
 export default function VitalsPage() {
+  const dispatch = useAppDispatch();
   const authInitialized = useAppSelector(selectAuthInitialized);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const activeProfileId = useAppSelector(selectActiveProfileId);
@@ -166,7 +168,24 @@ export default function VitalsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-4xl space-y-6 pb-12 print:max-w-none print:space-y-0 print:p-0">
+    <main className="mx-auto w-full max-w-[1180px] space-y-6 pb-12 print:max-w-none print:space-y-0 print:p-0">
+      <div className="print:hidden">
+        <VitalsLockedLayout
+          activeProfileId={resolvedProfileId}
+          profiles={(profiles ?? []).map((profile) => ({ id: profile.id, label: profile.fullName }))}
+          vitals={printVitals}
+          selectedType={selectedType}
+          trendRange={trendRange}
+          onProfileChange={(profileId) => dispatch(setActiveProfileId(profileId))}
+          onTypeChange={setSelectedType}
+          onTrendRangeChange={setTrendRange}
+          onLogVital={openCreateModal}
+          onExport={handlePrintVitals}
+          onEdit={openEditModal}
+          onDelete={handleDelete}
+          isDeleting={deleteState.isLoading}
+        />
+      </div>
       <div className="space-y-6 print:hidden">
       <header>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -281,7 +300,9 @@ export default function VitalsPage() {
             </section>
           ) : vitals.length > 0 ? (
             <>
-              <VitalsReadingsTable type={selectedType} vitals={vitals} onEdit={openEditModal} onDelete={handleDelete} isDeleting={deleteState.isLoading} />
+              <div id="vitals-history">
+                <VitalsReadingsTable type={selectedType} vitals={vitals} onEdit={openEditModal} onDelete={handleDelete} isDeleting={deleteState.isLoading} />
+              </div>
 
               {(vitalsResponse?.total ?? 0) > 25 ? (
                 <nav className="flex flex-col gap-3 rounded-2xl border border-[#E8E0D8] bg-white px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between" aria-label="Reading history pages">
