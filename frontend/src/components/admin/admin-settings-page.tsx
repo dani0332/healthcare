@@ -12,6 +12,7 @@ import { useAppSelector } from '@/store/hooks';
 import { selectAdminSession } from '@/store/slices/adminAuthSlice';
 import type { PlatformSetting } from '@/types/platform-config';
 import { AdminShell } from './admin-shell';
+import { ADMIN_CARD_CLASS, ADMIN_CONTENT_CLASS, ADMIN_INPUT_CLASS, ADMIN_PRIMARY_BUTTON_CLASS, ADMIN_SECONDARY_BUTTON_CLASS } from './admin-ui';
 
 const MB = 1024 * 1024;
 
@@ -67,7 +68,7 @@ function SettingRow({ setting, canEdit }: { setting: PlatformSetting; canEdit: b
   };
 
   return (
-    <div className="rounded-xl border border-[#E8E0D8] bg-white p-4">
+    <div className={`${ADMIN_CARD_CLASS} p-4`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -98,14 +99,14 @@ function SettingRow({ setting, canEdit }: { setting: PlatformSetting; canEdit: b
           ) : null}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
           <input
             type="number"
             value={draft}
             disabled={!canEdit || busy}
             onChange={(event) => setDraft(event.target.value)}
             aria-label={setting.label}
-            className="w-28 rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20 disabled:opacity-60"
+            className={`${ADMIN_INPUT_CLASS} w-28`}
           />
           {displayed.suffix ? <span className="text-xs text-[#8A9A8D]">{displayed.suffix}</span> : null}
 
@@ -115,7 +116,7 @@ function SettingRow({ setting, canEdit }: { setting: PlatformSetting; canEdit: b
                 type="button"
                 disabled={!isDirty || busy}
                 onClick={() => void save()}
-                className="rounded-full bg-[#3B6B4E] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#315C42] disabled:opacity-40"
+                className={`${ADMIN_PRIMARY_BUTTON_CLASS} text-xs`}
               >
                 Save
               </button>
@@ -129,7 +130,7 @@ function SettingRow({ setting, canEdit }: { setting: PlatformSetting; canEdit: b
                       .then(() => toast.success('Reset to default.'))
                       .catch((error) => toast.error(getApiErrorMessage(error)));
                   }}
-                  className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-xs font-bold text-[#5C6D5F] transition hover:bg-[#F6FAF7] disabled:opacity-40"
+                  className={`${ADMIN_SECONDARY_BUTTON_CLASS} text-xs`}
                 >
                   Reset
                 </button>
@@ -152,7 +153,7 @@ export function AdminSettingsPageClient() {
   return (
     <AdminShell requiredPermission="settings.read">
       <main className="pb-16 pt-8">
-        <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
+        <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-6">
             <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
               Platform settings

@@ -12,6 +12,13 @@ import { useAppSelector } from '@/store/hooks';
 import { selectAdminSession } from '@/store/slices/adminAuthSlice';
 import type { FeatureFlag } from '@/types/platform-config';
 import { AdminShell } from './admin-shell';
+import {
+  ADMIN_CARD_CLASS,
+  ADMIN_CONTENT_CLASS,
+  ADMIN_DANGER_SOLID_BUTTON_CLASS,
+  ADMIN_PRIMARY_BUTTON_CLASS,
+  ADMIN_SECONDARY_BUTTON_CLASS,
+} from './admin-ui';
 
 /**
  * Turning a feature off is visible to every user immediately, so the confirmation states the
@@ -32,14 +39,14 @@ function DisableConfirm({ flag, onConfirm, onCancel }: { flag: FeatureFlag; onCo
           <button
             type="button"
             onClick={onConfirm}
-            className="flex-1 rounded-full bg-[#A32D2D] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#8a2626]"
+            className={`${ADMIN_DANGER_SOLID_BUTTON_CLASS} flex-1`}
           >
             Turn it off
           </button>
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 rounded-full border border-[#E8E0D8] bg-white px-4 py-2.5 text-sm font-medium text-[#5C6D5F]"
+            className={`${ADMIN_SECONDARY_BUTTON_CLASS} flex-1`}
           >
             Cancel
           </button>
@@ -64,8 +71,8 @@ function FlagRow({ flag, canEdit, onRequestDisable }: { flag: FeatureFlag; canEd
   };
 
   return (
-    <div className="rounded-xl border border-[#E8E0D8] bg-white p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className={`${ADMIN_CARD_CLASS} p-4`}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium text-[#1A2E22]">{flag.label}</p>
@@ -93,15 +100,15 @@ function FlagRow({ flag, canEdit, onRequestDisable }: { flag: FeatureFlag; canEd
         </div>
 
         {canEdit ? (
-          <div className="flex shrink-0 gap-2">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:shrink-0">
             <button
               type="button"
               disabled={busy}
               onClick={() => (flag.enabled ? onRequestDisable(flag) : void enable())}
-              className={`rounded-full px-4 py-2 text-xs font-bold transition disabled:opacity-40 ${
+              className={`inline-flex min-h-10 flex-1 items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none ${
                 flag.enabled
                   ? 'border border-[#A32D2D]/30 bg-[#FDF0F0] text-[#A32D2D] hover:bg-[#FEE2E2]'
-                  : 'bg-[#3B6B4E] text-white hover:bg-[#315C42]'
+                  : `${ADMIN_PRIMARY_BUTTON_CLASS}`
               }`}
             >
               {flag.enabled ? 'Turn off' : 'Turn on'}
@@ -116,7 +123,7 @@ function FlagRow({ flag, canEdit, onRequestDisable }: { flag: FeatureFlag; canEd
                     .then(() => toast.success('Reset to default.'))
                     .catch((error) => toast.error(getApiErrorMessage(error)));
                 }}
-                className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-xs font-bold text-[#5C6D5F] transition hover:bg-[#F6FAF7] disabled:opacity-40"
+                className={ADMIN_SECONDARY_BUTTON_CLASS}
               >
                 Reset
               </button>
@@ -154,7 +161,7 @@ export function AdminFeatureFlagsPageClient() {
   return (
     <AdminShell requiredPermission="feature_flags.read">
       <main className="pb-16 pt-8">
-        <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
+        <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-6">
             <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
               Feature flags

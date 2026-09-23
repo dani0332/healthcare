@@ -155,7 +155,7 @@ export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: Veri
         <button
           type="submit"
           disabled={isLoading || formState.isSubmitting}
-          className="mt-1 h-12 w-full rounded-[8px] bg-[#108135] px-4 text-[18px] font-semibold text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75"
+          className="mt-1 h-12 w-full rounded-[8px] bg-[#108135] px-4 text-[16px] font-medium text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75"
         >
           {isLoading || formState.isSubmitting ? 'Verifying...' : 'Verify email'}
         </button>
@@ -164,7 +164,7 @@ export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: Veri
       <div className="mt-5">
         <Link
           href={authRoutes.userLogin}
-          className="inline-flex h-12 w-full items-center justify-center rounded-[8px] border border-[#E6EDEB] bg-white px-5 py-2 text-[18px] font-semibold text-[#1E2E28] transition-colors hover:bg-[#F4F8F5]"
+          className="inline-flex h-12 w-full items-center justify-center rounded-[8px] border border-[#E6EDEB] bg-white px-5 py-2 text-[16px] font-medium text-[#1E2E28] transition-colors hover:bg-[#F4F8F5]"
         >
           Back to login
         </Link>

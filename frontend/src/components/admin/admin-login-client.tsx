@@ -17,11 +17,11 @@ import {
 type Step = 'credentials' | 'mfa' | 'enroll' | 'backup-codes' | 'password';
 
 const cardClass = 'w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-7 shadow-[0_18px_40px_rgba(26,46,34,0.08)]';
-const labelClass = 'mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-[#8A9A8D]';
+const labelClass = 'mb-2 block text-sm font-medium text-[#1E2E28]';
 const inputClass =
-  'w-full rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm text-[#1A2E22] outline-none transition focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20';
+  'h-12 w-full rounded-xl border border-[#d8d1c9] bg-white px-4 text-sm text-[#1A2E22] outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15';
 const primaryButtonClass =
-  'w-full rounded-full bg-[#3B6B4E] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60';
+  'h-12 w-full rounded-[8px] bg-[#108135] px-4 text-[16px] font-medium text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75';
 
 function Heading({ title, hint }: { title: string; hint: string }) {
   return (
@@ -256,7 +256,7 @@ export function AdminLoginClient({ nextPath }: { nextPath?: string }) {
               () => toast.error('Could not copy. Write them down instead.'),
             );
           }}
-          className="mb-3 w-full rounded-full border border-[#3B6B4E] bg-white px-5 py-2.5 text-sm font-bold text-[#315C42] transition hover:bg-[#EBF4EE]"
+          className="mb-3 h-12 w-full rounded-[8px] border border-[#E6EDEB] bg-white px-4 text-[16px] font-medium text-[#315C42] transition hover:bg-[#F6FAF7] focus:outline-none focus:ring-2 focus:ring-[#108135]/15"
         >
           Copy codes
         </button>

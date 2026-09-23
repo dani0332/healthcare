@@ -8,6 +8,14 @@ import { useAppSelector } from '@/store/hooks';
 import { selectAdminSession } from '@/store/slices/adminAuthSlice';
 import type { AdminPlan, PlanLimits } from '@/types/platform-content';
 import { AdminShell } from './admin-shell';
+import {
+  ADMIN_CARD_CLASS,
+  ADMIN_CONTENT_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_PRIMARY_BUTTON_CLASS,
+  ADMIN_SECONDARY_BUTTON_CLASS,
+  AdminChevron,
+} from './admin-ui';
 
 const MB = 1024 * 1024;
 
@@ -21,8 +29,7 @@ const LIMIT_FIELDS: { key: keyof PlanLimits; label: string; hint: string; unit?:
   { key: 'aiMonthlyMessages', label: 'AI messages / month', hint: '0 means the plan includes no AI at all.' },
 ];
 
-const inputClass =
-  'w-full rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20 disabled:opacity-60';
+const inputClass = ADMIN_INPUT_CLASS;
 
 /**
  * A limit field with an explicit "Unlimited" toggle.
@@ -110,7 +117,7 @@ function PlanCard({ plan, canEdit }: { plan: AdminPlan; canEdit: boolean }) {
   };
 
   return (
-    <article className="rounded-xl border border-[#E8E0D8] bg-white">
+    <article className={ADMIN_CARD_CLASS}>
       <button type="button" onClick={() => setOpen((value) => !value)} className="flex w-full items-start justify-between gap-3 p-4 text-left">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -127,7 +134,7 @@ function PlanCard({ plan, canEdit }: { plan: AdminPlan; canEdit: boolean }) {
             ${plan.monthlyPrice.toFixed(2)}/mo · ${plan.annualPrice.toFixed(2)}/mo billed annually
           </p>
         </div>
-        <span className={`text-xs text-[#8A9A8D] transition-transform ${open ? 'rotate-180' : ''}`}>v</span>
+        <AdminChevron expanded={open} />
       </button>
 
       {open ? (
@@ -229,7 +236,7 @@ function PlanCard({ plan, canEdit }: { plan: AdminPlan; canEdit: boolean }) {
                 type="button"
                 disabled={!isDirty || isLoading}
                 onClick={() => void save()}
-                className="rounded-full bg-[#3B6B4E] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#315C42] disabled:opacity-40"
+                className={`${ADMIN_PRIMARY_BUTTON_CLASS} text-xs`}
               >
                 {isLoading ? 'Saving...' : 'Save plan'}
               </button>
@@ -237,7 +244,7 @@ function PlanCard({ plan, canEdit }: { plan: AdminPlan; canEdit: boolean }) {
                 type="button"
                 disabled={!isDirty || isLoading}
                 onClick={() => setDraft(plan)}
-                className="rounded-full border border-[#E8E0D8] bg-white px-5 py-2 text-xs font-bold text-[#5C6D5F] disabled:opacity-40"
+                className={`${ADMIN_SECONDARY_BUTTON_CLASS} text-xs`}
               >
                 Discard changes
               </button>
@@ -257,7 +264,7 @@ export function AdminPlansPageClient() {
   return (
     <AdminShell requiredPermission="subscriptions.read">
       <main className="pb-16 pt-8">
-        <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
+        <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-6">
             <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
               Plans and limits

@@ -18,10 +18,18 @@ import { selectAdminSession } from '@/store/slices/adminAuthSlice';
 import type { AdminUserDetails } from '@/types/admin';
 import type { SubscriptionPlanKey } from '@/types/subscription';
 import { AdminShell } from './admin-shell';
+import {
+  ADMIN_CARD_CLASS,
+  ADMIN_WIDE_CONTENT_CLASS,
+  ADMIN_DANGER_SOLID_BUTTON_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_SECONDARY_BUTTON_CLASS,
+  AdminChevron,
+} from './admin-ui';
 import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
 
 const PLAN_LABELS: Record<string, string> = { essential: 'Essential', solo: 'Solo', duo: 'Duo', family: 'Family' };
-const PLAN_COLORS: Record<string, string> = { essential: '#5C6D5F', solo: '#1A5FA0', duo: '#3B6B4E', family: '#C47A3A' };
+const PLAN_COLORS: Record<string, string> = { essential: '#108135', solo: '#1A5FA0', duo: '#3B6B4E', family: '#C47A3A' };
 const PLAN_OPTIONS: ThemedSelectOption<SubscriptionPlanKey>[] = [
   { value: 'essential', label: 'Essential' },
   { value: 'solo', label: 'Solo' },
@@ -75,6 +83,7 @@ function PlanSelector({ user }: { user: AdminUserDetails }) {
           onChange={(newPlan) => void handleChange(newPlan)}
           className="min-h-[32px] min-w-[7.5rem] rounded-lg border-[#3B6B4E]/35 bg-white px-3 py-1 text-xs text-[#315C42] hover:bg-[#F6FAF7]"
           menuWidth={150}
+          chevronVariant="card"
         />
         {isLoading ? <span className="text-xs text-[#5C6D5F]">Saving...</span> : null}
       </div>
@@ -103,7 +112,7 @@ function UserRow({ user }: { user: AdminUserDetails }) {
   };
 
   return (
-    <article className={`rounded-2xl border bg-white shadow-sm transition-all ${user.deletionScheduled ? 'border-[#c45c4a]/40' : 'border-[#E8E0D8]'}`}>
+    <article className={`${ADMIN_CARD_CLASS} transition-colors ${user.deletionScheduled ? 'border-[#c45c4a]/40' : ''}`}>
       <div className="flex cursor-pointer items-start justify-between gap-3 p-4 text-left" onClick={() => setExpanded((value) => !value)}>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -124,17 +133,17 @@ function UserRow({ user }: { user: AdminUserDetails }) {
             <span>{user.totalDocuments} documents</span>
           </div>
         </div>
-        <span className={`text-xs text-[#8A9A8D] transition-transform ${expanded ? 'rotate-180' : ''}`}>v</span>
+        <AdminChevron expanded={expanded} />
       </div>
 
       {expanded ? (
-        <div className="border-t border-[#E8E0D8] p-4">
+          <div className="border-t border-[#E6EDEB] p-4 sm:p-5">
           <div className="mb-4 grid gap-2 sm:grid-cols-2">
-            <div className="rounded-lg border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2">
+            <div className="rounded-lg border border-[#E6EDEB] bg-[#F7FBF8] px-3 py-2">
               <p className="text-xs text-[#8A9A8D]">User ID</p>
               <p className="mt-1 break-all font-mono text-xs text-[#1A2E22]">{user.id}</p>
             </div>
-            <div className="rounded-lg border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2">
+            <div className="rounded-lg border border-[#E6EDEB] bg-[#F7FBF8] px-3 py-2">
               <p className="text-xs text-[#8A9A8D]">Last sign in</p>
               <p className="mt-1 text-xs text-[#1A2E22]">{formatDateTime(user.lastSignIn)}</p>
             </div>
@@ -153,7 +162,7 @@ function UserRow({ user }: { user: AdminUserDetails }) {
                   void run(() => resetPassword(user.id).unwrap(), 'Password reset email sent.');
                 }
               }}
-              className="rounded-full border border-[#3B6B4E] bg-white px-4 py-2 text-xs font-bold text-[#315C42] transition hover:bg-[#EBF4EE]"
+              className={`${ADMIN_SECONDARY_BUTTON_CLASS} text-xs`}
             >
               Send password reset
             </button>
@@ -164,7 +173,7 @@ function UserRow({ user }: { user: AdminUserDetails }) {
                   void run(() => forceSignOut(user.id).unwrap(), 'User signed out.');
                 }
               }}
-              className="rounded-full border border-[#E8B86D]/50 bg-white px-4 py-2 text-xs font-bold text-[#9b6a18] transition hover:bg-[#FEF7E8]"
+              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E8B86D]/50 bg-white px-4 py-2 text-xs font-medium text-[#9b6a18] transition hover:bg-[#FEF7E8] focus:outline-none focus:ring-2 focus:ring-[#E8B86D]/25"
             >
               Force sign out
             </button>
@@ -194,10 +203,10 @@ function UserRow({ user }: { user: AdminUserDetails }) {
                   <p className="text-sm font-medium text-[#A32D2D]">Permanently delete this account?</p>
                   <p className="text-xs text-[#5C6D5F]">This cannot be undone. All data associated with this user will be permanently removed.</p>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => void run(() => deleteUser(user.id).unwrap(), 'User deleted.')} className="flex-1 rounded-lg bg-[#A32D2D] px-3 py-2 text-sm font-bold text-white">
+                    <button type="button" onClick={() => void run(() => deleteUser(user.id).unwrap(), 'User deleted.')} className={`${ADMIN_DANGER_SOLID_BUTTON_CLASS} flex-1`}>
                       Yes, delete
                     </button>
-                    <button type="button" onClick={() => setConfirmDelete(false)} className="flex-1 rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm font-medium text-[#5C6D5F]">
+                    <button type="button" onClick={() => setConfirmDelete(false)} className={`${ADMIN_SECONDARY_BUTTON_CLASS} flex-1`}>
                       Cancel
                     </button>
                   </div>
@@ -210,7 +219,7 @@ function UserRow({ user }: { user: AdminUserDetails }) {
           {isFetching ? <p className="text-sm text-[#8A9A8D]">Loading audit log...</p> : null}
           <div className="max-h-64 space-y-1 overflow-y-auto">
             {(audit?.data ?? []).map((entry) => (
-              <div key={entry.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-xs">
+              <div key={entry.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#E6EDEB] bg-[#F7FBF8] px-3 py-2 text-xs">
                 <span className="font-semibold text-[#1A2E22]">{entry.action.replace(/_/g, ' ')}</span>
                 <span className="shrink-0 text-[#8A9A8D]">{new Date(entry.created_at).toLocaleString()}</span>
               </div>
@@ -232,20 +241,20 @@ export function AdminUsersPageClient({ initialFilter = '' }: { initialFilter?: s
   return (
     <AdminShell requiredPermission="users.read">
       <main className="pb-12 pt-6 sm:pb-16 sm:pt-8">
-        <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
+        <div className={ADMIN_WIDE_CONTENT_CLASS}>
           <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
             <div>
               <Link href="/admin/dashboard" className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#315C42] hover:text-[#1A2E22]">
                 Back to admin dashboard
               </Link>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c45c4a]">Admin</p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#315C42]">Admin</p>
               <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">User Management</h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">{data?.total ?? 0} total user{(data?.total ?? 0) !== 1 ? 's' : ''}</p>
             </div>
           </div>
 
           <div className="mb-5">
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or email..." className="w-full rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or email..." className={ADMIN_INPUT_CLASS} />
           </div>
 
           {filter === 'deletion' ? (
@@ -268,7 +277,7 @@ export function AdminUsersPageClient({ initialFilter = '' }: { initialFilter?: s
             </div>
           ) : null}
           {!isLoading && users.length === 0 ? (
-            <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center">
+            <div className={`${ADMIN_CARD_CLASS} px-6 py-12 text-center`}>
               <p className="text-[#5C6D5F]">{search ? 'No users match your search.' : 'No users found.'}</p>
             </div>
           ) : null}

@@ -285,7 +285,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
         <button
           type="submit"
           disabled={formState.isSubmitting}
-          className={clsx('mt-1 w-full rounded-[8px] bg-[#108135] px-4 text-[18px] font-semibold text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75', isSignup ? 'h-[54px]' : 'h-12')}
+          className={clsx('mt-1 w-full rounded-[8px] bg-[#108135] px-4 text-[16px] font-medium text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75', isSignup ? 'h-[54px]' : 'h-12')}
         >
           {formState.isSubmitting
             ? 'Please wait...'

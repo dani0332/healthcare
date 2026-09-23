@@ -7,6 +7,7 @@ import { useGetAdminStatsQuery } from '@/store/api/adminApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAdminSession } from '@/store/slices/adminAuthSlice';
 import { AdminShell } from './admin-shell';
+import { ADMIN_CARD_CLASS, ADMIN_WIDE_CONTENT_CLASS } from './admin-ui';
 
 export function AdminDashboard() {
   const admin = useAppSelector(selectAdminSession);
@@ -161,16 +162,16 @@ export function AdminDashboard() {
   return (
     <AdminShell requiredPermission="platform.dashboard.view">
       <main className="pb-12 pt-6 sm:pb-16 sm:pt-8">
-        <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <div className={ADMIN_WIDE_CONTENT_CLASS}>
           <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c45c4a]">Admin</p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#315C42]">Admin</p>
               <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
                 Admin Dashboard
               </h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">Manage users, accounts, and platform health.</p>
             </div>
-            <div className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-bold text-[#5C6D5F]">
+            <div className="rounded-lg border border-[#E6EDEB] bg-white px-3 py-2 text-sm font-medium text-[#315C42]">
               {admin?.permissions.length ?? 0} permissions granted
             </div>
           </div>
@@ -179,7 +180,7 @@ export function AdminDashboard() {
 
           <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {statCards.map((stat) => (
-              <div key={stat.label} className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
+              <div key={stat.label} className={`${ADMIN_CARD_CLASS} p-5`}>
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#8A9A8D]">{stat.label}</p>
                 <p className="mt-2 text-3xl font-semibold" style={{ color: stat.color }}>{isLoading ? '-' : stat.value.toLocaleString()}</p>
               </div>
@@ -188,7 +189,7 @@ export function AdminDashboard() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {visibleActions.map((action) => (
-              <Link key={action.title} href={action.href} className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm transition hover:-translate-y-px hover:shadow-md">
+              <Link key={action.title} href={action.href} className={`${ADMIN_CARD_CLASS} block p-5 transition-colors hover:border-[#B8D8C2] hover:bg-[#FCFEFC] focus:outline-none focus:ring-2 focus:ring-[#108135]/15 sm:p-6`}>
                 <div className="mb-3 flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: action.iconBg }}>
                     {renderIcon(action)}

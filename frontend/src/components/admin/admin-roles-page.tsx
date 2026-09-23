@@ -14,10 +14,18 @@ import { useAppSelector } from '@/store/hooks';
 import { selectAdminSession } from '@/store/slices/adminAuthSlice';
 import type { AdminPermissionGroup, AdminRole } from '@/types/admin-access';
 import { AdminShell } from './admin-shell';
+import {
+  ADMIN_CARD_CLASS,
+  ADMIN_CONTENT_CLASS,
+  ADMIN_DANGER_BUTTON_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_LABEL_CLASS,
+  ADMIN_PRIMARY_BUTTON_CLASS,
+  ADMIN_SECONDARY_BUTTON_CLASS,
+} from './admin-ui';
 
-const inputClass =
-  'w-full rounded-xl border border-[#E8E0D8] bg-white px-4 py-2.5 text-sm text-[#1A2E22] outline-none transition focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20';
-const labelClass = 'mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-[#8A9A8D]';
+const inputClass = ADMIN_INPUT_CLASS;
+const labelClass = ADMIN_LABEL_CLASS;
 
 /**
  * The permission picker. Grouped exactly as the server groups them, so the console and the
@@ -182,11 +190,11 @@ function RoleEditor({
         <button
           type="submit"
           disabled={locked || isSaving || !name.trim()}
-          className="rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#315C42] disabled:opacity-60"
+          className={ADMIN_PRIMARY_BUTTON_CLASS}
         >
           {isSaving ? 'Saving...' : role ? 'Save changes' : 'Create role'}
         </button>
-        <button type="button" onClick={onClose} className="rounded-full border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-medium text-[#5C6D5F]">
+        <button type="button" onClick={onClose} className={ADMIN_SECONDARY_BUTTON_CLASS}>
           Cancel
         </button>
       </div>
@@ -211,7 +219,7 @@ export function AdminRolesPageClient() {
   return (
     <AdminShell requiredPermission="roles.read">
       <main className="pb-16 pt-8">
-        <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
+        <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
@@ -225,7 +233,7 @@ export function AdminRolesPageClient() {
               <button
                 type="button"
                 onClick={() => setCreating(true)}
-                className="rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#315C42]"
+                className={ADMIN_PRIMARY_BUTTON_CLASS}
               >
                 New role
               </button>
@@ -255,7 +263,7 @@ export function AdminRolesPageClient() {
 
           <div className="space-y-3">
             {roles.map((role) => (
-              <article key={role.id} className="rounded-2xl border border-[#E8E0D8] bg-white p-4 shadow-sm">
+              <article key={role.id} className={`${ADMIN_CARD_CLASS} p-4`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -285,7 +293,7 @@ export function AdminRolesPageClient() {
                           setCreating(false);
                           setEditing(role);
                         }}
-                        className="rounded-full border border-[#3B6B4E] bg-white px-4 py-2 text-xs font-bold text-[#315C42] transition hover:bg-[#EBF4EE]"
+                        className={`${ADMIN_SECONDARY_BUTTON_CLASS} text-xs`}
                       >
                         {role.isEditable ? 'Edit' : 'View'}
                       </button>
@@ -301,7 +309,7 @@ export function AdminRolesPageClient() {
                               .catch((deleteError) => toast.error(getApiErrorMessage(deleteError)));
                           }
                         }}
-                        className="rounded-full border border-[#A32D2D]/30 bg-[#FDF0F0] px-4 py-2 text-xs font-bold text-[#A32D2D] transition hover:bg-[#FEE2E2]"
+                        className={`${ADMIN_DANGER_BUTTON_CLASS} text-xs`}
                       >
                         Delete
                       </button>

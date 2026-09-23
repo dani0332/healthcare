@@ -16,11 +16,25 @@ import { useAppSelector } from '@/store/hooks';
 import { selectAdminSession } from '@/store/slices/adminAuthSlice';
 import type { MedicationFrequencyRow, PreventiveRuleRow } from '@/types/platform-content';
 import { AdminShell } from './admin-shell';
+import { ADMIN_CARD_CLASS, ADMIN_CONTENT_CLASS, ADMIN_INPUT_CLASS, ADMIN_PRIMARY_BUTTON_CLASS, ADMIN_SECONDARY_BUTTON_CLASS } from './admin-ui';
+import { ThemedSelect, type ThemedSelectOption } from '../shared/themed-select';
 
-const inputClass =
-  'rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20 disabled:opacity-60';
+const inputClass = ADMIN_INPUT_CLASS;
 
 type Tab = 'frequencies' | 'rules' | 'guide';
+
+const intervalUnitOptions: ThemedSelectOption<'' | 'day' | 'week' | 'month'>[] = [
+  { value: '', label: '—' },
+  { value: 'day', label: 'day(s)' },
+  { value: 'week', label: 'week(s)' },
+  { value: 'month', label: 'month(s)' },
+];
+
+const sexOptions: ThemedSelectOption<'' | 'female' | 'male'>[] = [
+  { value: '', label: 'Everyone' },
+  { value: 'female', label: 'Female' },
+  { value: 'male', label: 'Male' },
+];
 
 function FrequencyRow({ row, canEdit }: { row: MedicationFrequencyRow; canEdit: boolean }) {
   const [upsert, { isLoading }] = useUpsertFrequencyMutation();
@@ -50,7 +64,7 @@ function FrequencyRow({ row, canEdit }: { row: MedicationFrequencyRow; canEdit: 
   };
 
   return (
-    <div className={`rounded-xl border p-4 ${row.isActive ? 'border-[#E8E0D8] bg-white' : 'border-[#E8E0D8] bg-[#FBFAF8] opacity-75'}`}>
+    <div className={`${ADMIN_CARD_CLASS} p-4 ${row.isActive ? '' : 'bg-[#FBFAF8] opacity-75'}`}>
       <div className="flex flex-wrap items-center gap-2">
         <code className="font-mono text-xs text-[#8A9A8D]">{row.key}</code>
         {!row.isActive ? <span className="rounded-full bg-[#F3EEE8] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Inactive</span> : null}
@@ -85,17 +99,17 @@ function FrequencyRow({ row, canEdit }: { row: MedicationFrequencyRow; canEdit: 
               onChange={(e) => setDraft({ ...draft, intervalCount: e.target.value ? Number(e.target.value) : null })}
               className={`${inputClass} w-20`}
             />
-            <select
+            <ThemedSelect
+              ariaLabel="Repeat every unit"
               value={draft.intervalUnit ?? ''}
+              options={intervalUnitOptions}
               disabled={!canEdit || !draft.schedulable}
-              onChange={(e) => setDraft({ ...draft, intervalUnit: (e.target.value || null) as MedicationFrequencyRow['intervalUnit'] })}
-              className={`${inputClass} flex-1`}
-            >
-              <option value="">—</option>
-              <option value="day">day(s)</option>
-              <option value="week">week(s)</option>
-              <option value="month">month(s)</option>
-            </select>
+              onChange={(value) => setDraft({ ...draft, intervalUnit: value || null })}
+              variant="field"
+              menuWidth={160}
+              className="flex-1 border-[#E6EDEB] bg-white text-[#1E2E28]"
+              chevronVariant="card"
+            />
           </div>
         </label>
         <label className="block">
@@ -129,7 +143,7 @@ function FrequencyRow({ row, canEdit }: { row: MedicationFrequencyRow; canEdit: 
             type="button"
             disabled={!isDirty || isLoading}
             onClick={() => void save()}
-            className="rounded-full bg-[#3B6B4E] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[#315C42] disabled:opacity-40"
+            className={`${ADMIN_PRIMARY_BUTTON_CLASS} text-xs`}
           >
             Save
           </button>
@@ -143,7 +157,7 @@ function FrequencyRow({ row, canEdit }: { row: MedicationFrequencyRow; canEdit: 
                   .then(() => toast.success('Deactivated.'))
                   .catch((error) => toast.error(getApiErrorMessage(error)));
               }}
-              className="rounded-full border border-[#E8E0D8] bg-white px-4 py-1.5 text-xs font-bold text-[#5C6D5F] transition hover:bg-[#F6FAF7]"
+              className={`${ADMIN_SECONDARY_BUTTON_CLASS} text-xs`}
             >
               Deactivate
             </button>
@@ -162,7 +176,7 @@ function RuleRow({ row, canEdit }: { row: PreventiveRuleRow; canEdit: boolean })
   const isDirty = JSON.stringify(draft) !== JSON.stringify(row);
 
   return (
-    <div className="rounded-xl border border-[#E8E0D8] bg-white p-4">
+    <div className={`${ADMIN_CARD_CLASS} p-4`}>
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-medium text-[#1A2E22]">{row.name}</p>
         <span className="rounded-full bg-[#F3EEE8] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">{row.source}</span>
@@ -207,16 +221,17 @@ function RuleRow({ row, canEdit }: { row: PreventiveRuleRow; canEdit: boolean })
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-bold uppercase tracking-[0.1em] text-[#8A9A8D]">Applies to</span>
-          <select
+          <ThemedSelect
+            ariaLabel="Applies to"
             value={draft.sex ?? ''}
+            options={sexOptions}
             disabled={!canEdit}
-            onChange={(e) => setDraft({ ...draft, sex: (e.target.value || null) as PreventiveRuleRow['sex'] })}
-            className={`${inputClass} w-full`}
-          >
-            <option value="">Everyone</option>
-            <option value="female">Female</option>
-            <option value="male">Male</option>
-          </select>
+            onChange={(value) => setDraft({ ...draft, sex: value || null })}
+            variant="field"
+            menuWidth={180}
+            className="border-[#E6EDEB] bg-white text-[#1E2E28]"
+            chevronVariant="card"
+          />
         </label>
       </div>
 
@@ -238,7 +253,7 @@ function RuleRow({ row, canEdit }: { row: PreventiveRuleRow; canEdit: boolean })
                 .then(() => toast.success('Rule updated.'))
                 .catch((error) => toast.error(getApiErrorMessage(error)));
             }}
-            className="rounded-full bg-[#3B6B4E] px-4 py-1.5 text-xs font-bold text-white transition hover:bg-[#315C42] disabled:opacity-40"
+            className={`${ADMIN_PRIMARY_BUTTON_CLASS} text-xs`}
           >
             Save
           </button>
@@ -251,7 +266,7 @@ function RuleRow({ row, canEdit }: { row: PreventiveRuleRow; canEdit: boolean })
                 .then(() => toast.success(row.isActive ? 'Rule disabled.' : 'Rule enabled.'))
                 .catch((error) => toast.error(getApiErrorMessage(error)));
             }}
-            className="rounded-full border border-[#E8E0D8] bg-white px-4 py-1.5 text-xs font-bold text-[#5C6D5F] transition hover:bg-[#F6FAF7]"
+            className={`${ADMIN_SECONDARY_BUTTON_CLASS} text-xs`}
           >
             {row.isActive ? 'Disable' : 'Enable'}
           </button>
@@ -321,7 +336,7 @@ function GuideEditor({ canEdit }: { canEdit: boolean }) {
                   .then(() => toast.success('Guide saved.'))
                   .catch((error) => toast.error(getApiErrorMessage(error)));
               }}
-              className="mt-2 rounded-full bg-[#3B6B4E] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#315C42] disabled:opacity-40"
+              className={`${ADMIN_PRIMARY_BUTTON_CLASS} mt-2 text-xs`}
             >
               Save {doc.key}
             </button>
@@ -352,7 +367,7 @@ export function AdminCatalogsPageClient() {
   return (
     <AdminShell requiredPermission="catalogs.read">
       <main className="pb-16 pt-8">
-        <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
+        <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-5">
             <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
               Catalogs
@@ -360,13 +375,13 @@ export function AdminCatalogsPageClient() {
             <p className="mt-1 text-sm text-[#5C6D5F]">Option lists and reference content that used to live in the code.</p>
           </div>
 
-          <div className="mb-5 flex flex-wrap gap-1 border-b border-[#E8E0D8]">
+          <div className="mb-5 flex min-w-0 flex-nowrap gap-1 overflow-x-auto border-b border-[#E8E0D8] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {tabs.map((item) => (
               <button
                 key={item.key}
                 type="button"
                 onClick={() => setTab(item.key)}
-                className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium transition ${
+                className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition ${
                   tab === item.key ? 'border-[#3B6B4E] text-[#315C42]' : 'border-transparent text-[#5C6D5F] hover:text-[#1A2E22]'
                 }`}
               >

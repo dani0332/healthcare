@@ -102,7 +102,7 @@ export function MfaSetupPanel({ initialMessage }: MfaSetupPanelProps) {
           type="button"
           onClick={handleSetup}
           disabled={isSettingUp || isVerifying}
-          className="h-12 w-full rounded-full bg-[#3B6B4E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+          className="h-12 w-full rounded-full bg-[#3B6B4E] px-4 text-[16px] font-medium text-white transition-colors hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
         >
           {isSettingUp ? 'Preparing MFA...' : 'Generate MFA setup'}
         </button>
@@ -153,7 +153,7 @@ export function MfaSetupPanel({ initialMessage }: MfaSetupPanelProps) {
         <button
           type="submit"
           disabled={isVerifying || !setupData}
-          className="h-12 w-full rounded-full border border-[#e6ddd3] bg-[#faf7f3] px-4 text-sm font-semibold text-[#1A2E22] transition hover:bg-[#f3ece3] disabled:cursor-not-allowed disabled:opacity-75"
+          className="h-12 w-full rounded-full border border-[#e6ddd3] bg-[#faf7f3] px-4 text-[16px] font-medium text-[#1A2E22] transition hover:bg-[#f3ece3] disabled:cursor-not-allowed disabled:opacity-75"
         >
           {isVerifying ? 'Verifying...' : 'Verify and enable MFA'}
         </button>

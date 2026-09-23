@@ -2,13 +2,16 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { adminRoutes } from '@/lib/routes';
 import { useAdminLogoutMutation, useAdminMeQuery } from '@/store/api/adminAuthApi';
 import { onAdminSessionExpired } from '@/store/api/admin-base-query';
 import { useAppSelector } from '@/store/hooks';
 import { selectAdminInitialized, selectAdminSession } from '@/store/slices/adminAuthSlice';
+import { ADMIN_WIDE_CONTENT_CLASS } from './admin-ui';
+
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 type NavItem = {
   label: string;
@@ -32,7 +35,7 @@ const NAV_ITEMS: NavItem[] = [
 
 function LoadingScreen({ message }: { message: string }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F3EEE8] px-6 text-[#1A2E22]">
+    <main className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1A2E22]">
       <div className="rounded-lg border border-[#E8E0D8] bg-white px-6 py-5 text-sm font-semibold text-[#5C6D5F] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         {message}
       </div>
@@ -50,6 +53,8 @@ function LoadingScreen({ message }: { message: string }) {
 export function AdminShell({ children, requiredPermission }: { children: React.ReactNode; requiredPermission?: string }) {
   const router = useRouter();
   const pathname = usePathname();
+  const activeNavRef = useRef<HTMLAnchorElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const admin = useAppSelector(selectAdminSession);
   const initialized = useAppSelector(selectAdminInitialized);
 
@@ -76,6 +81,34 @@ export function AdminShell({ children, requiredPermission }: { children: React.R
     }
   }, [admin, isResolving, pathname, requiredPermission, router]);
 
+  useIsomorphicLayoutEffect(() => {
+    if (!admin) return;
+
+    const pendingScrollLeft = window.sessionStorage.getItem('admin-nav-scroll-left');
+    if (pendingScrollLeft !== null) {
+      window.sessionStorage.removeItem('admin-nav-scroll-left');
+      navRef.current?.scrollTo({ left: Number(pendingScrollLeft), behavior: 'auto' });
+      return;
+    }
+
+    const nav = navRef.current;
+    const activeTab = activeNavRef.current;
+    if (!nav || !activeTab) return;
+
+    const navRect = nav.getBoundingClientRect();
+    const activeRect = activeTab.getBoundingClientRect();
+    const isVisible = activeRect.left >= navRect.left && activeRect.right <= navRect.right;
+    if (isVisible) return;
+
+    const targetLeft = nav.scrollLeft + activeRect.left - navRect.left - (nav.clientWidth - activeRect.width) / 2;
+    const maxScrollLeft = nav.scrollWidth - nav.clientWidth;
+
+    nav.scrollTo({
+      left: Math.max(0, Math.min(targetLeft, maxScrollLeft)),
+      behavior: 'smooth',
+    });
+  }, [admin]);
+
   if (isResolving) {
     return <LoadingScreen message="Loading admin console..." />;
   }
@@ -91,22 +124,22 @@ export function AdminShell({ children, requiredPermission }: { children: React.R
   const visibleNav = NAV_ITEMS.filter((item) => item.anyOf.some((permission) => admin.permissions.includes(permission)));
 
   return (
-    <div className="min-h-screen bg-[#F3EEE8]">
+    <div className="min-h-screen bg-white text-[#1E2E28]">
       <header className="border-b border-[#E8E0D8] bg-white">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className={`${ADMIN_WIDE_CONTENT_CLASS} flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4`}>
           <div className="flex items-center gap-3">
-            <Link href={adminRoutes.dashboard} className="text-xs font-bold uppercase tracking-[0.2em] text-[#c45c4a]">
+            <Link href={adminRoutes.dashboard} className="text-xs font-bold uppercase tracking-[0.2em] text-[#315C42]">
               Welluna Admin
             </Link>
             {admin.isSuperAdmin ? (
-              <span className="rounded-full bg-[#EBF1FB] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#1A5FA0]">
+              <span className="rounded-full border border-[#D7E9DE] bg-[#F3F9F5] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#315C42]">
                 Super Admin
               </span>
             ) : null}
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="text-right">
+          <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
+            <div className="text-left sm:text-right">
               <p className="text-sm font-medium text-[#1A2E22]">{admin.fullName}</p>
               <p className="text-xs text-[#8A9A8D]">{admin.roles.map((role) => role.name).join(', ') || 'No role'}</p>
             </div>
@@ -119,23 +152,32 @@ export function AdminShell({ children, requiredPermission }: { children: React.R
                   .catch(() => undefined)
                   .finally(() => router.replace(adminRoutes.login));
               }}
-              className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-xs font-bold text-[#5C6D5F] transition hover:bg-[#F6FAF7] disabled:opacity-60"
+              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E6EDEB] bg-white px-4 py-2 text-sm font-medium text-[#315C42] transition-colors hover:bg-[#F6FAF7] focus:outline-none focus:ring-2 focus:ring-[#108135]/15 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {logoutState.isLoading ? 'Signing out...' : 'Sign out'}
             </button>
           </div>
         </div>
 
-        <nav className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-          <ul className="flex flex-wrap gap-1 pb-2">
+        <nav
+          ref={navRef}
+          aria-label="Admin navigation"
+          className={`${ADMIN_WIDE_CONTENT_CLASS} overflow-x-auto pb-2 mt-5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
+        >
+          <ul className="flex min-w-max flex-nowrap gap-1.5">
             {visibleNav.map((item) => {
               const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    ref={isActive ? activeNavRef : undefined}
+                    onClick={() => {
+                      const nav = navRef.current;
+                      if (nav && item.href !== pathname) window.sessionStorage.setItem('admin-nav-scroll-left', String(nav.scrollLeft));
+                    }}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`inline-block rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                    className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
                       isActive ? 'bg-[#EBF4EE] text-[#315C42]' : 'text-[#5C6D5F] hover:bg-[#F6FAF7]'
                     }`}
                   >

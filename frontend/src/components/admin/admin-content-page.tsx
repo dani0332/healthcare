@@ -13,6 +13,7 @@ import { useAppSelector } from '@/store/hooks';
 import { selectAdminSession } from '@/store/slices/adminAuthSlice';
 import type { ContentBlock } from '@/types/platform-content';
 import { AdminShell } from './admin-shell';
+import { ADMIN_CARD_CLASS, ADMIN_CONTENT_CLASS, ADMIN_PRIMARY_BUTTON_CLASS, ADMIN_SECONDARY_BUTTON_CLASS, AdminChevron } from './admin-ui';
 
 function BlockEditor({ block, canWrite, canPublish }: { block: ContentBlock; canWrite: boolean; canPublish: boolean }) {
   const [saveDraft, saveState] = useSaveContentDraftMutation();
@@ -41,7 +42,7 @@ function BlockEditor({ block, canWrite, canPublish }: { block: ContentBlock; can
   };
 
   return (
-    <article className="rounded-xl border border-[#E8E0D8] bg-white">
+    <article className={ADMIN_CARD_CLASS}>
       <button type="button" onClick={() => setOpen((value) => !value)} className="flex w-full items-start justify-between gap-3 p-4 text-left">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -66,7 +67,7 @@ function BlockEditor({ block, canWrite, canPublish }: { block: ContentBlock; can
             {block.updatedByEmail ? ` · last edited by ${block.updatedByEmail}` : ''}
           </p>
         </div>
-        <span className={`text-xs text-[#8A9A8D] transition-transform ${open ? 'rotate-180' : ''}`}>v</span>
+        <AdminChevron expanded={open} />
       </button>
 
       {open ? (
@@ -96,7 +97,7 @@ function BlockEditor({ block, canWrite, canPublish }: { block: ContentBlock; can
                 type="button"
                 disabled={!isDirty || busy}
                 onClick={() => void run(() => saveDraft({ slug: block.slug, draftBody: draft }).unwrap(), 'Draft saved.')}
-                className="rounded-full border border-[#3B6B4E] bg-white px-5 py-2 text-xs font-bold text-[#315C42] transition hover:bg-[#EBF4EE] disabled:opacity-40"
+                className={`${ADMIN_SECONDARY_BUTTON_CLASS} text-xs`}
               >
                 Save draft
               </button>
@@ -117,7 +118,7 @@ function BlockEditor({ block, canWrite, canPublish }: { block: ContentBlock; can
                       await run(() => publish(block.slug).unwrap(), 'Published.');
                     })();
                   }}
-                  className="rounded-full bg-[#3B6B4E] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#315C42] disabled:opacity-40"
+                  className={`${ADMIN_PRIMARY_BUTTON_CLASS} text-xs`}
                 >
                   Publish
                 </button>
@@ -130,7 +131,7 @@ function BlockEditor({ block, canWrite, canPublish }: { block: ContentBlock; can
                       if (!window.confirm('Revert to the copy built into the app?')) return;
                       void run(() => unpublish(block.slug).unwrap(), 'Reverted to built-in copy.');
                     }}
-                    className="rounded-full border border-[#E8E0D8] bg-white px-5 py-2 text-xs font-bold text-[#5C6D5F] transition hover:bg-[#F6FAF7] disabled:opacity-40"
+                    className={`${ADMIN_SECONDARY_BUTTON_CLASS} text-xs`}
                   >
                     Revert to built-in
                   </button>
@@ -154,7 +155,7 @@ export function AdminContentPageClient() {
   return (
     <AdminShell requiredPermission="content.read">
       <main className="pb-16 pt-8">
-        <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
+        <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-6">
             <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
               Content

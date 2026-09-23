@@ -18,11 +18,20 @@ import { useAppSelector } from '@/store/hooks';
 import { selectAdminSession } from '@/store/slices/adminAuthSlice';
 import type { AdminAccount } from '@/types/admin-access';
 import { AdminShell } from './admin-shell';
+import {
+  ADMIN_CARD_CLASS,
+  ADMIN_CONTENT_CLASS,
+  ADMIN_DANGER_SOLID_BUTTON_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_LABEL_CLASS,
+  ADMIN_PRIMARY_BUTTON_CLASS,
+  ADMIN_SECONDARY_BUTTON_CLASS,
+  AdminChevron,
+} from './admin-ui';
 
-const inputClass =
-  'w-full rounded-xl border border-[#E8E0D8] bg-white px-4 py-2.5 text-sm text-[#1A2E22] outline-none transition focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20';
-const labelClass = 'mb-1.5 block text-xs font-bold uppercase tracking-[0.12em] text-[#8A9A8D]';
-const chipClass = 'rounded-full px-2.5 py-0.5 text-xs font-bold';
+const inputClass = ADMIN_INPUT_CLASS;
+const labelClass = ADMIN_LABEL_CLASS;
+const chipClass = 'rounded-full px-2.5 py-0.5 text-xs font-medium';
 
 function formatDateTime(iso: string | null) {
   if (!iso) return 'Never';
@@ -53,14 +62,14 @@ function OneTimeSecret({ title, secret, onDismiss }: { title: string; secret: st
                 () => toast.error('Could not copy.'),
               );
             }}
-            className="flex-1 rounded-full border border-[#3B6B4E] bg-white px-4 py-2.5 text-sm font-bold text-[#315C42] transition hover:bg-[#EBF4EE]"
+            className={`${ADMIN_SECONDARY_BUTTON_CLASS} flex-1`}
           >
             Copy
           </button>
           <button
             type="button"
             onClick={onDismiss}
-            className="flex-1 rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#315C42]"
+            className={`${ADMIN_PRIMARY_BUTTON_CLASS} flex-1`}
           >
             Done
           </button>
@@ -105,7 +114,7 @@ function CreateAdminForm({ onCreated }: { onCreated: (secret: string) => void })
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#315C42]"
+        className={ADMIN_PRIMARY_BUTTON_CLASS}
       >
         New admin
       </button>
@@ -166,11 +175,11 @@ function CreateAdminForm({ onCreated }: { onCreated: (secret: string) => void })
         <button
           type="submit"
           disabled={isLoading || !email || !fullName || roleIds.length === 0}
-          className="rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#315C42] disabled:opacity-60"
+          className={ADMIN_PRIMARY_BUTTON_CLASS}
         >
           {isLoading ? 'Creating...' : 'Create admin'}
         </button>
-        <button type="button" onClick={reset} className="rounded-full border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-medium text-[#5C6D5F]">
+        <button type="button" onClick={reset} className={ADMIN_SECONDARY_BUTTON_CLASS}>
           Cancel
         </button>
       </div>
@@ -219,7 +228,7 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
   };
 
   return (
-    <article className={`rounded-2xl border bg-white shadow-sm transition ${account.isActive ? 'border-[#E8E0D8]' : 'border-[#c45c4a]/40'}`}>
+    <article className={`${ADMIN_CARD_CLASS} transition-colors ${account.isActive ? '' : 'border-[#c45c4a]/40'}`}>
       <button type="button" onClick={() => setExpanded((value) => !value)} className="flex w-full items-start justify-between gap-3 p-4 text-left">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -238,7 +247,7 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
             <span>Last sign-in {formatDateTime(account.lastLoginAt)}</span>
           </div>
         </div>
-        <span className={`text-xs text-[#8A9A8D] transition-transform ${expanded ? 'rotate-180' : ''}`}>v</span>
+        <AdminChevron expanded={expanded} />
       </button>
 
       {expanded ? (
@@ -270,7 +279,7 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
                 disabled={isSelf}
                 title={isSelf ? 'You cannot disable your own account.' : undefined}
                 onClick={() => void run(() => updateAdmin({ id: account.id, isActive: !account.isActive }).unwrap(), account.isActive ? 'Admin disabled.' : 'Admin enabled.')}
-                className="rounded-full border border-[#3B6B4E] bg-white px-4 py-2 text-xs font-bold text-[#315C42] transition hover:bg-[#EBF4EE] disabled:cursor-not-allowed disabled:opacity-50"
+                className={`${ADMIN_SECONDARY_BUTTON_CLASS} text-xs disabled:cursor-not-allowed`}
               >
                 {account.isActive ? 'Disable account' : 'Enable account'}
               </button>
@@ -288,7 +297,7 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
                         .catch((error) => toast.error(getApiErrorMessage(error)));
                     }
                   }}
-                  className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-xs font-bold text-[#5C6D5F] transition hover:bg-[#F6FAF7]"
+                  className={`${ADMIN_SECONDARY_BUTTON_CLASS} text-xs`}
                 >
                   Reset password
                 </button>
@@ -299,14 +308,14 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
                       void run(() => resetMfa(account.id).unwrap(), 'Two-factor reset.');
                     }
                   }}
-                  className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-xs font-bold text-[#5C6D5F] transition hover:bg-[#F6FAF7]"
+                  className={`${ADMIN_SECONDARY_BUTTON_CLASS} text-xs`}
                 >
                   Reset 2FA
                 </button>
                 <button
                   type="button"
                   onClick={() => void run(() => forceSignOut(account.id).unwrap(), 'Sessions ended.')}
-                  className="rounded-full border border-[#E8B86D]/50 bg-white px-4 py-2 text-xs font-bold text-[#9b6a18] transition hover:bg-[#FEF7E8]"
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E8B86D]/50 bg-white px-4 py-2 text-xs font-medium text-[#9b6a18] transition hover:bg-[#FEF7E8] focus:outline-none focus:ring-2 focus:ring-[#E8B86D]/25"
                 >
                   Force sign out
                 </button>
@@ -314,7 +323,7 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
                   <button
                     type="button"
                     onClick={() => void run(() => unlock(account.id).unwrap(), 'Account unlocked.')}
-                    className="rounded-full border border-[#E8B86D]/50 bg-white px-4 py-2 text-xs font-bold text-[#9b6a18] transition hover:bg-[#FEF7E8]"
+                    className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E8B86D]/50 bg-white px-4 py-2 text-xs font-medium text-[#9b6a18] transition hover:bg-[#FEF7E8] focus:outline-none focus:ring-2 focus:ring-[#E8B86D]/25"
                   >
                     Unlock
                   </button>
@@ -343,14 +352,14 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
                     <button
                       type="button"
                       onClick={() => void run(() => deleteAdmin(account.id).unwrap(), 'Admin deleted.')}
-                      className="flex-1 rounded-lg bg-[#A32D2D] px-3 py-2 text-sm font-bold text-white"
+                      className={`${ADMIN_DANGER_SOLID_BUTTON_CLASS} flex-1`}
                     >
                       Yes, delete
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(false)}
-                      className="flex-1 rounded-lg border border-[#E8E0D8] bg-white px-3 py-2 text-sm font-medium text-[#5C6D5F]"
+                      className={`${ADMIN_SECONDARY_BUTTON_CLASS} flex-1`}
                     >
                       Cancel
                     </button>
@@ -376,7 +385,7 @@ export function AdminAccountsPageClient() {
   return (
     <AdminShell requiredPermission="admins.read">
       <main className="pb-16 pt-8">
-        <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
+        <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
@@ -411,7 +420,7 @@ export function AdminAccountsPageClient() {
           </div>
 
           {!isLoading && admins.length === 0 ? (
-            <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center">
+            <div className={`${ADMIN_CARD_CLASS} px-6 py-12 text-center`}>
               <p className="text-[#5C6D5F]">{search ? 'No admins match your search.' : 'No admin accounts yet.'}</p>
             </div>
           ) : null}
