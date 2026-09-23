@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module';
+import { AdminAuthModule } from '../admin-auth/admin-auth.module';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { DocumentEntity } from '../documents/entities/document.entity';
 import { MedicationEntity } from '../medications/entities/medication.entity';
@@ -11,7 +12,7 @@ import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
 
 @Module({
-  imports: [AuthModule, TypeOrmModule.forFeature([AuditLogEntity, CareProfileEntity, DocumentEntity, MedicationEntity, SubscriptionEntity, UserEntity])],
+  imports: [AuthModule, AdminAuthModule, TypeOrmModule.forFeature([AuditLogEntity, CareProfileEntity, DocumentEntity, MedicationEntity, SubscriptionEntity, UserEntity])],
   controllers: [AdminController],
   providers: [AdminService],
 })

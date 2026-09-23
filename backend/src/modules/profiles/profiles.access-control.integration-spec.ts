@@ -5,6 +5,7 @@ import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { DocumentEntity } from '../documents/entities/document.entity';
 import { CareProfileEntity } from './entities/care-profile.entity';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PreventiveCareService } from '../preventive-care/preventive-care.service';
 import { CircleMemberRole, CircleMemberStatus } from '../shared/enums/domain.enums';
 import { S3StorageService } from '../storage/storage.service';
@@ -63,6 +64,8 @@ describe('ProfilesService access control integration', () => {
         { provide: S3StorageService, useValue: storageService },
         { provide: UsersService, useValue: { requireById: jest.fn() } },
         { provide: PreventiveCareService, useValue: { seedForProfile: jest.fn() } },
+        // These tests are about access control, not plan limits; let every create through.
+        { provide: EntitlementsService, useValue: { assertCanCreateProfile: jest.fn() } },
       ],
     }).compile();
 

@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { MedicationScheduleService } from '../medication-schedule/medication-schedule.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { S3StorageService } from '../storage/storage.service';
@@ -21,7 +22,7 @@ import { UpdateMedicationStatusDto } from './dto/update-medication-status.dto';
 import { UpdateMedicationDto } from './dto/update-medication.dto';
 import { MedicationDoseEntity } from './entities/medication-dose.entity';
 import { MedicationEntity } from './entities/medication.entity';
-import { MEDICATION_FREQUENCIES, resolveFrequency } from '../medication-schedule/medication-frequency.catalog';
+import { getActiveFrequencies, MEDICATION_FREQUENCIES, resolveFrequency } from '../medication-schedule/medication-frequency.catalog';
 import { mapDoseEntity } from './medication-doses.mapper';
 import { parseZonedTimestamp } from './parse-zoned-timestamp';
 import { mapMedicationEntity } from './medications.mapper';
@@ -332,6 +333,7 @@ export class MedicationsService {
     private readonly profilesService: ProfilesService,
     private readonly storageService: S3StorageService,
     private readonly medicationScheduleService: MedicationScheduleService,
+    private readonly entitlementsService: EntitlementsService,
   ) {}
 
   async listMedications(ownerId: string, query: ListMedicationsQueryDto, context: MedicationAuditContext) {
@@ -400,6 +402,8 @@ export class MedicationsService {
 
   async createMedication(ownerId: string, dto: CreateMedicationDto, context: MedicationAuditContext) {
     await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+    await this.entitlementsService.assertCanAddMedication(dto.profileId);
+
     const name = dto.name.trim();
     if (!name) {
       throw new BadRequestException('Please enter a medication name.');
@@ -975,7 +979,8 @@ export class MedicationsService {
   }
 
   listFrequencies() {
-    return { frequencies: MEDICATION_FREQUENCIES };
+    // The live catalog, so an admin edit shows up in the picker immediately.
+    return { frequencies: getActiveFrequencies() };
   }
 
   async searchMedicationNames(rawQuery: string) {

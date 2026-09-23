@@ -1,18 +1,7 @@
-import { AuthForm } from '@/components/auth/auth-form';
-import { AuthShell } from '@/components/auth/auth-shell';
-import { readSearchParam } from '@/lib/query';
-import { normalizeAuthReturnValue } from '@/lib/routes';
-import type { AuthPageProps } from '@/types/auth';
+import { redirect } from 'next/navigation';
+import { adminRoutes } from '@/lib/routes';
 
-export default async function AdminLoginPage({ searchParams }: AuthPageProps) {
-  const params = await searchParams;
-  const email = readSearchParam(params.email);
-  const message = readSearchParam(params.message);
-  const nextPath = normalizeAuthReturnValue(readSearchParam(params.returnTo) ?? readSearchParam(params.next));
-
-  return (
-    <AuthShell variant="admin">
-      <AuthForm mode="admin" initialEmail={email} initialMessage={message} nextPath={nextPath} />
-    </AuthShell>
-  );
+/** Kept so existing bookmarks and emailed links still land on the console. */
+export default function LegacyAdminLoginPage() {
+  redirect(adminRoutes.login);
 }

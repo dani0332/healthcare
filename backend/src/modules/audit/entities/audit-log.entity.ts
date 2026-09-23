@@ -14,6 +14,14 @@ export class AuditLogEntity {
   @JoinColumn({ name: 'user_id' })
   user!: UserEntity | null;
 
+  /**
+   * Set instead of `userId` when the actor is a console admin. Admins live in `admin_users`,
+   * so they cannot be referenced by `user_id` — without this column an admin action would be
+   * indistinguishable from an anonymous one.
+   */
+  @Column({ name: 'admin_user_id', type: 'uuid', nullable: true })
+  adminUserId!: string | null;
+
   @Column({ name: 'user_email', type: 'varchar', length: 255, nullable: true })
   userEmail!: string | null;
 

@@ -5,6 +5,7 @@ import { createHmac } from 'node:crypto';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { UserEntity } from '../users/entities/user.entity';
 import { SubscriptionEntity } from './entities/subscription.entity';
+import { SubscriptionPlanEntity } from './entities/subscription-plan.entity';
 import { SubscriptionsService } from './subscriptions.service';
 
 function repositoryMock() {
@@ -37,6 +38,7 @@ describe('SubscriptionsService webhooks', () => {
       providers: [
         SubscriptionsService,
         { provide: getRepositoryToken(SubscriptionEntity), useValue: repositoryMock() },
+        { provide: getRepositoryToken(SubscriptionPlanEntity), useValue: { ...repositoryMock(), find: jest.fn().mockResolvedValue([]) } },
         { provide: getRepositoryToken(UserEntity), useValue: repositoryMock() },
         { provide: getRepositoryToken(AuditLogEntity), useValue: repositoryMock() },
       ],

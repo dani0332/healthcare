@@ -10,9 +10,10 @@ import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.en
 import { DocumentEntity } from '../documents/entities/document.entity';
 import { SymptomJournalEntryEntity } from '../symptoms/entities/symptom-journal-entry.entity';
 import { PreventiveCareModule } from '../preventive-care/preventive-care.module';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
 
 @Module({
-  imports: [
+  imports: [EntitlementsModule, 
     TypeOrmModule.forFeature([
       CareProfileEntity,
       CareCircleMemberEntity,

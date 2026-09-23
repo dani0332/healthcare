@@ -14,10 +14,10 @@ import {
   useSetAdminUserPlanMutation,
 } from '@/store/api/adminApi';
 import { useAppSelector } from '@/store/hooks';
-import { selectAuthUser } from '@/store/slices/authSlice';
+import { selectAdminSession } from '@/store/slices/adminAuthSlice';
 import type { AdminUserDetails } from '@/types/admin';
 import type { SubscriptionPlanKey } from '@/types/subscription';
-import { AdminGate } from './admin-dashboard';
+import { AdminShell } from './admin-shell';
 import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
 
 const PLAN_LABELS: Record<string, string> = { essential: 'Essential', solo: 'Solo', duo: 'Duo', family: 'Family' };
@@ -83,7 +83,8 @@ function PlanSelector({ user }: { user: AdminUserDetails }) {
 }
 
 function UserRow({ user }: { user: AdminUserDetails }) {
-  const currentUser = useAppSelector(selectAuthUser);
+  const admin = useAppSelector(selectAdminSession);
+  const canDelete = Boolean(admin?.permissions.includes('users.delete'));
   const [expanded, setExpanded] = useState(false);
   const [resetPassword] = useSendAdminPasswordResetMutation();
   const [forceSignOut] = useForceAdminSignOutMutation();
@@ -178,7 +179,7 @@ function UserRow({ user }: { user: AdminUserDetails }) {
             </div>
           ) : null}
 
-          {user.id !== currentUser?.id ? (
+          {canDelete ? (
             <div className="mb-4 border-t border-[#E8E0D8] pt-3">
               {!confirmDelete ? (
                 <button
@@ -229,8 +230,8 @@ export function AdminUsersPageClient({ initialFilter = '' }: { initialFilter?: s
   const users = data?.users ?? [];
 
   return (
-    <AdminGate>
-      <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+    <AdminShell requiredPermission="users.read">
+      <main className="pb-12 pt-6 sm:pb-16 sm:pt-8">
         <div className="mx-auto w-full max-w-4xl px-4 sm:px-6">
           <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -273,6 +274,6 @@ export function AdminUsersPageClient({ initialFilter = '' }: { initialFilter?: s
           ) : null}
         </div>
       </main>
-    </AdminGate>
+    </AdminShell>
   );
 }

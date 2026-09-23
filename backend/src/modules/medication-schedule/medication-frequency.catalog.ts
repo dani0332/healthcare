@@ -218,11 +218,46 @@ export const MEDICATION_FREQUENCIES: readonly MedicationFrequency[] = [
   },
 ];
 
-const FREQUENCY_LOOKUP = new Map<string, MedicationFrequency>();
-for (const frequency of MEDICATION_FREQUENCIES) {
-  for (const term of [frequency.key, frequency.label, ...frequency.aliases]) {
-    FREQUENCY_LOOKUP.set(term.toLowerCase().trim(), frequency);
+let FREQUENCY_LOOKUP = new Map<string, MedicationFrequency>();
+let ACTIVE_FREQUENCIES: readonly MedicationFrequency[] = MEDICATION_FREQUENCIES;
+
+function buildLookup(frequencies: readonly MedicationFrequency[]) {
+  const lookup = new Map<string, MedicationFrequency>();
+
+  for (const frequency of frequencies) {
+    for (const term of [frequency.key, frequency.label, ...frequency.aliases]) {
+      lookup.set(term.toLowerCase().trim(), frequency);
+    }
   }
+
+  return lookup;
+}
+
+FREQUENCY_LOOKUP = buildLookup(MEDICATION_FREQUENCIES);
+
+/**
+ * Swaps in the admin-managed catalog loaded from `medication_frequencies`.
+ *
+ * `resolveFrequency` is called from pure scheduling code and from `schedule-window.ts`,
+ * both synchronous and both heavily tested. Making them async to await a database read
+ * would ripple through the whole dose generator for no benefit, so the catalog is pushed
+ * in from `CatalogsService` at boot and after every admin write instead of pulled on
+ * demand. An empty or failed load leaves the built-in list in place.
+ */
+export function setActiveFrequencyCatalog(frequencies: readonly MedicationFrequency[] | null | undefined) {
+  if (!frequencies || frequencies.length === 0) {
+    ACTIVE_FREQUENCIES = MEDICATION_FREQUENCIES;
+    FREQUENCY_LOOKUP = buildLookup(MEDICATION_FREQUENCIES);
+    return;
+  }
+
+  ACTIVE_FREQUENCIES = frequencies;
+  FREQUENCY_LOOKUP = buildLookup(frequencies);
+}
+
+/** The catalog currently in force — the admin-managed list when one is loaded. */
+export function getActiveFrequencies(): readonly MedicationFrequency[] {
+  return ACTIVE_FREQUENCIES;
 }
 
 /**

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { LandingNav } from '@/components/landing/landing-nav';
 import { PricingCards } from '@/components/subscription/pricing-cards';
+import { ManagedContent } from '@/components/shared/managed-content';
 import { LandingFooter } from '@/components/landing/landing-footer';
 
 export const metadata: Metadata = {
@@ -35,7 +36,7 @@ const comparison = [
   ['Audit logs', 'No', 'No', 'Yes'],
 ];
 
-export default function PricingPage() {
+export default async function PricingPage() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-white">
       <LandingNav />
@@ -50,6 +51,9 @@ export default function PricingPage() {
             Start free. Upgrade when care gets more complex. No contracts, no ads, and no surprises.
           </p>
           <PricingCards />
+          <div className="mx-auto mt-10 w-full max-w-3xl">
+            <ManagedContent slug="marketing.pricing_note" fallback={null} />
+          </div>
           </div>
         </section>
 

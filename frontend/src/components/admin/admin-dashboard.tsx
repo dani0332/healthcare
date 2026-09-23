@@ -1,48 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { authRoutes } from '@/lib/routes';
+import { adminRoutes } from '@/lib/routes';
 import { useGetAdminStatsQuery } from '@/store/api/adminApi';
-import { useMeQuery } from '@/store/api/authApi';
 import { useAppSelector } from '@/store/hooks';
-import { selectAuthInitialized, selectAuthUser, selectIsAuthenticated } from '@/store/slices/authSlice';
-
-function AdminGate({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  const authInitialized = useAppSelector(selectAuthInitialized);
-  const isAuthenticated = useAppSelector(selectIsAuthenticated);
-  const user = useAppSelector(selectAuthUser);
-  const shouldHydrateSession = !authInitialized || !isAuthenticated;
-  const { isLoading, isFetching } = useMeQuery(undefined, { skip: !shouldHydrateSession });
-  const isResolvingSession = !authInitialized || (!isAuthenticated && (isLoading || isFetching));
-
-  useEffect(() => {
-    if (isResolvingSession) return;
-    if (!isAuthenticated || !user) {
-      router.replace(authRoutes.adminLogin);
-      return;
-    }
-    if (!user.isAdmin) router.replace(authRoutes.dashboard);
-  }, [isAuthenticated, isResolvingSession, router, user]);
-
-  if (isResolvingSession || !user || !user.isAdmin) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f3eee8] px-6 text-[#1a2e22]">
-        <div className="rounded-lg border border-[#e8e0d8] bg-white px-6 py-5 text-sm font-semibold text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          Loading admin dashboard...
-        </div>
-      </main>
-    );
-  }
-
-  return <>{children}</>;
-}
+import { selectAdminSession } from '@/store/slices/adminAuthSlice';
+import { AdminShell } from './admin-shell';
 
 export function AdminDashboard() {
-  const { data: stats, error, isLoading } = useGetAdminStatsQuery();
+  const admin = useAppSelector(selectAdminSession);
+  const canSeeStats = Boolean(admin?.permissions.includes('platform.dashboard.view'));
+  const { data: stats, error, isLoading } = useGetAdminStatsQuery(undefined, { skip: !canSeeStats });
 
   const statCards = [
     { label: 'Total users', value: stats?.totalUsers ?? 0, color: '#3B6B4E' },
@@ -52,40 +21,102 @@ export function AdminDashboard() {
     { label: 'Pending deletions', value: stats?.pendingDeletions ?? 0, color: (stats?.pendingDeletions ?? 0) > 0 ? '#c45c4a' : '#3B6B4E' },
   ];
 
+  // Each tile declares the permission that makes its destination usable, so an admin is
+  // never shown a card that would 403 the moment they click it.
   const quickActions = [
     {
       title: 'User Management',
       body: 'Search users, reset passwords, force sign out, view account details and audit logs.',
-      href: '/admin/dashboard/users',
+      href: adminRoutes.users,
+      permission: 'users.read',
       iconBg: '#EBF4EE',
       iconStroke: '#315C42',
       icon: 'users',
     },
     {
+      title: 'Admin Accounts',
+      body: 'Create admins, assign roles, disable access, reset credentials and two-factor.',
+      href: adminRoutes.admins,
+      permission: 'admins.read',
+      iconBg: '#EBF1FB',
+      iconStroke: '#1A5FA0',
+      icon: 'users',
+    },
+    {
+      title: 'Roles and Permissions',
+      body: 'Define what each kind of admin can reach. Build roles from the permission catalog.',
+      href: adminRoutes.roles,
+      permission: 'roles.read',
+      iconBg: '#F3EEE8',
+      iconStroke: '#5C6D5F',
+      icon: 'grid',
+    },
+    {
       title: 'Pending Deletions',
       body: `Review accounts scheduled for deletion. ${(stats?.pendingDeletions ?? 0) > 0 ? `${stats?.pendingDeletions ?? 0} pending.` : 'None pending.'}`,
-      href: '/admin/dashboard/users?filter=deletion',
+      href: `${adminRoutes.users}?filter=deletion`,
+      permission: 'users.read',
       iconBg: '#fdf4f2',
       iconStroke: '#c45c4a',
       icon: 'trash',
     },
     {
-      title: 'Platform Audit Log',
-      body: 'View all actions across all users. Filter by user, action type, or date. Full event history with metadata.',
-      href: '/admin/dashboard/audit',
+      title: 'Platform Settings',
+      body: 'Limits and thresholds that used to need a code change: upload sizes, note lengths, search depth, AI limits.',
+      href: adminRoutes.settings,
+      permission: 'settings.read',
+      iconBg: '#F3EEE8',
+      iconStroke: '#5C6D5F',
+      icon: 'grid',
+    },
+    {
+      title: 'Feature Flags',
+      body: 'Turn platform capabilities on or off without a deploy, including plan-limit enforcement.',
+      href: adminRoutes.featureFlags,
+      permission: 'feature_flags.read',
+      iconBg: '#EBF4EE',
+      iconStroke: '#315C42',
+      icon: 'grid',
+    },
+    {
+      title: 'Plans and Limits',
+      body: 'Prices, plan copy, and the limits actually enforced on profiles, circle members, medications, and storage.',
+      href: adminRoutes.plans,
+      permission: 'subscriptions.read',
+      iconBg: '#FEF7E8',
+      iconStroke: '#9b6a18',
+      icon: 'grid',
+    },
+    {
+      title: 'Content',
+      body: 'Marketing and legal copy with drafts and publishing, including the HIPAA and BAA pages.',
+      href: adminRoutes.content,
+      permission: 'content.read',
       iconBg: '#EBF1FB',
       iconStroke: '#1A5FA0',
       icon: 'audit',
     },
     {
-      title: 'Back to App',
-      body: 'Return to the main Welluna dashboard.',
-      href: '/dashboard',
+      title: 'Catalogs',
+      body: 'Medication frequencies, preventive care rules, and the caregiver guide.',
+      href: adminRoutes.catalogs,
+      permission: 'catalogs.read',
       iconBg: '#EBF4EE',
       iconStroke: '#315C42',
       icon: 'grid',
     },
+    {
+      title: 'Platform Audit Log',
+      body: 'View all actions across all users and admins. Filter by actor, action type, or date.',
+      href: adminRoutes.audit,
+      permission: 'audit.read',
+      iconBg: '#EBF1FB',
+      iconStroke: '#1A5FA0',
+      icon: 'audit',
+    },
   ] as const;
+
+  const visibleActions = quickActions.filter((action) => admin?.permissions.includes(action.permission));
 
   function renderIcon(action: (typeof quickActions)[number]) {
     if (action.icon === 'users') {
@@ -128,8 +159,8 @@ export function AdminDashboard() {
   }
 
   return (
-    <AdminGate>
-      <main className="min-h-screen bg-[#F3EEE8] pb-12 pt-6 sm:pb-16 sm:pt-8">
+    <AdminShell requiredPermission="platform.dashboard.view">
+      <main className="pb-12 pt-6 sm:pb-16 sm:pt-8">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
           <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -139,8 +170,8 @@ export function AdminDashboard() {
               </h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">Manage users, accounts, and platform health.</p>
             </div>
-            <div className="rounded-full border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-1.5 text-xs font-bold text-[#9b4336]">
-              Admin access only
+            <div className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-bold text-[#5C6D5F]">
+              {admin?.permissions.length ?? 0} permissions granted
             </div>
           </div>
 
@@ -156,7 +187,7 @@ export function AdminDashboard() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {quickActions.map((action) => (
+            {visibleActions.map((action) => (
               <Link key={action.title} href={action.href} className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm transition hover:-translate-y-px hover:shadow-md">
                 <div className="mb-3 flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: action.iconBg }}>
@@ -170,8 +201,6 @@ export function AdminDashboard() {
           </div>
         </div>
       </main>
-    </AdminGate>
+    </AdminShell>
   );
 }
-
-export { AdminGate };

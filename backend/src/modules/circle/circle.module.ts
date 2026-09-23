@@ -11,9 +11,10 @@ import { CircleController } from './circle.controller';
 import { CirclePublicController } from './circle-public.controller';
 import { CircleService } from './circle.service';
 import { CareCircleMemberEntity } from './entities/care-circle-member.entity';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
 
 @Module({
-  imports: [
+  imports: [EntitlementsModule, 
     TypeOrmModule.forFeature([CareCircleMemberEntity, AuditLogEntity, CareProfileEntity, UserEntity]),
     AuthModule,
     ProfilesModule,

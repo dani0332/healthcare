@@ -6,6 +6,7 @@ import { getEnvironment } from '../../config/environment';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { AuthSessionUser } from '../auth/auth.types';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
+import { PlatformSettingsService } from '../platform-config/platform-settings.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { QrVisibilityEntity } from '../qr/entities/qr-visibility.entity';
@@ -38,9 +39,11 @@ type FeedAccess = {
   canEdit: boolean;
 };
 
-const MAX_NOTE_LENGTH = 1000;
-const MAX_NOTE_DEPTH = 6;
-const MAX_WELL_WISH_LENGTH = 500;
+// Defaults now live in the platform settings registry; these keys are read per request so
+// an admin change takes effect without a deploy.
+const NOTE_LENGTH_KEY = 'care_feed.note.max_length';
+const NOTE_DEPTH_KEY = 'care_feed.note.max_depth';
+const WELL_WISH_LENGTH_KEY = 'care_feed.well_wish.max_length';
 
 function normalizeText(value: string | undefined | null) {
   return value?.trim() ?? '';
@@ -83,6 +86,7 @@ export class CareFeedService {
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
+    private readonly settingsService: PlatformSettingsService,
     private readonly websocketGateway: CareFeedWebSocketGateway,
   ) {}
 
@@ -139,8 +143,9 @@ export class CareFeedService {
       throw new BadRequestException('Please write something before posting.');
     }
 
-    if (content.length > MAX_NOTE_LENGTH) {
-      throw new BadRequestException(`Notes can be at most ${MAX_NOTE_LENGTH} characters.`);
+    const maxNoteLength = await this.settingsService.getNumber(NOTE_LENGTH_KEY);
+    if (content.length > maxNoteLength) {
+      throw new BadRequestException(`Notes can be at most ${maxNoteLength} characters.`);
     }
 
     let depth = 0;
@@ -152,7 +157,8 @@ export class CareFeedService {
         throw new NotFoundException('Parent post not found.');
       }
 
-      if (parent.depth >= MAX_NOTE_DEPTH) {
+      const maxDepth = await this.settingsService.getNumber(NOTE_DEPTH_KEY);
+      if (parent.depth >= maxDepth) {
         throw new BadRequestException('Maximum reply depth reached.');
       }
 
@@ -209,8 +215,9 @@ export class CareFeedService {
       throw new BadRequestException('Note content cannot be empty.');
     }
 
-    if (content.length > MAX_NOTE_LENGTH) {
-      throw new BadRequestException(`Notes can be at most ${MAX_NOTE_LENGTH} characters.`);
+    const maxNoteLength = await this.settingsService.getNumber(NOTE_LENGTH_KEY);
+    if (content.length > maxNoteLength) {
+      throw new BadRequestException(`Notes can be at most ${maxNoteLength} characters.`);
     }
 
     note.content = content;
@@ -398,8 +405,9 @@ export class CareFeedService {
       throw new BadRequestException('Message is required.');
     }
 
-    if (message.length > MAX_WELL_WISH_LENGTH) {
-      throw new BadRequestException(`Message must be ${MAX_WELL_WISH_LENGTH} characters or fewer.`);
+    const maxWellWishLength = await this.settingsService.getNumber(WELL_WISH_LENGTH_KEY);
+    if (message.length > maxWellWishLength) {
+      throw new BadRequestException(`Message must be ${maxWellWishLength} characters or fewer.`);
     }
 
     const profile = await this.profilesService.requireOwnedProfileEntity(await this.resolveProfileOwnerId(dto.profileId), dto.profileId);
