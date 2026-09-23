@@ -14,7 +14,7 @@ export default function ProfilesPage() {
     skip: !authInitialized || !isAuthenticated,
   });
   const profileCount = profiles?.length ?? 0;
-  const profileGridClassName = profileCount > 1 ? 'grid gap-4 md:grid-cols-2 2xl:grid-cols-3' : 'grid gap-4';
+  const profileGridClassName = 'grid gap-4 md:grid-cols-2 2xl:grid-cols-3';
 
   return (
     <div className="space-y-6">

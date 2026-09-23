@@ -12,7 +12,7 @@ type ModeCard = 'self' | 'someone';
 
 export function ModeStep() {
   const router = useRouter();
-  const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('mode', onboardingRoutes.concern);
+  const { state, isLoading, isSaving, saveState } = useOnboardingStep('mode', onboardingRoutes.concern);
   const [mode, setMode] = useState<UserMode | null>(state?.preferences?.mode ?? null);
   const [selectedCard, setSelectedCard] = useState<ModeCard>(state?.preferences?.mode === 'caregiver' ? 'someone' : 'self');
   const [error, setError] = useState<string | null>(null);
@@ -40,17 +40,18 @@ export function ModeStep() {
       ? (state.guideProgress?.completedSteps ?? []).filter((completedStep) => completedStep === 'mode' || completedStep === 'concern')
       : appendCompletedOnboardingStep(state.guideProgress?.completedSteps, 'mode');
 
-    saveStateInBackground(
-      {
+    try {
+      await saveState({
         mode,
         currentStep: 'concern',
         lastRoute: onboardingRoutes.mode,
         ...(modeChanged ? { activeProfileId: null } : {}),
         completedSteps,
-      },
-      'We could not save your setup mode right now.',
-    );
-    router.push(onboardingRoutes.mode);
+      });
+      router.push(onboardingRoutes.mode);
+    } catch {
+      setError('We could not save your setup mode right now. Please try again.');
+    }
   }
 
   function cardClass(selected: boolean) {

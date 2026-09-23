@@ -91,7 +91,7 @@ export function ThemedSelect<TValue extends string>({
       id={menuId}
       role="listbox"
       aria-label={ariaLabel}
-      className={`fixed z-[100] max-h-60 overflow-y-auto border border-[#d8e5dc] bg-white py-1.5 shadow-[0_18px_35px_rgba(26,46,34,0.16)] ${variant === 'field' ? 'rounded-lg' : 'rounded-2xl'}`}
+      className={`fixed z-[100] max-h-60 overflow-y-auto border border-[#d8e5dc] bg-white shadow-[0_18px_35px_rgba(26,46,34,0.16)] ${variant === 'field' ? 'rounded-xl' : 'rounded-2xl'}`}
       style={{ top: position.top, left: position.left, width: position.width }}
     >
       {options.map((option) => {
@@ -108,7 +108,7 @@ export function ThemedSelect<TValue extends string>({
             }}
             className={[
               'flex w-full items-center justify-between text-left text-sm transition',
-              variant === 'field' ? 'rounded-lg px-3 py-2' : 'px-4 py-2.5 font-semibold',
+              variant === 'field' ? 'px-3 py-2.5 first:rounded-t-[0.7rem] last:rounded-b-[0.7rem]' : 'px-4 py-2.5 font-semibold',
               isSelected ? 'bg-[#EBF4EE] font-semibold text-[#1f5138]' : 'text-[#315C42] hover:bg-[#F6FAF7]',
             ].join(' ')}
           >
@@ -136,10 +136,11 @@ export function ThemedSelect<TValue extends string>({
         aria-controls={open ? menuId : undefined}
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openMenu())}
-        className={[
-          variant === 'field'
-            ? 'flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm leading-6 shadow-none transition focus:outline-none focus:ring-2 focus:ring-[#108135]/15 disabled:cursor-not-allowed disabled:opacity-60'
+            className={[
+              variant === 'field'
+            ? 'flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm leading-6 shadow-none transition focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
             : 'inline-flex min-h-[38px] min-w-[9rem] items-center justify-between gap-3 rounded-full border px-4 py-1.5 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/30 disabled:cursor-not-allowed disabled:opacity-60',
+          variant === 'field' && open ? 'border-[#315C42] ring-4 ring-[#DCEDE2]' : variant === 'field' ? 'focus:ring-2 focus:ring-[#108135]/15' : '',
           className ?? (variant === 'field' ? 'border-[#DCE8E0] bg-white text-[#1A2E22] hover:border-[#108135]' : 'border-[#3B6B4E]/35 bg-white text-[#315C42] hover:bg-[#F6FAF7]'),
         ].join(' ')}
       >
@@ -149,7 +150,7 @@ export function ThemedSelect<TValue extends string>({
         <span
           aria-hidden="true"
           className={[
-            'h-2.5 w-2.5 border-b-2 border-r-2 border-current transition-transform',
+            'h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-current transition-transform',
             open ? 'rotate-[225deg]' : 'rotate-45',
           ].join(' ')}
         />
