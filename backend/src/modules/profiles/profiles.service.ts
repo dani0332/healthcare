@@ -20,6 +20,7 @@ import {
   CircleMemberRole,
   CircleMemberStatus,
 } from '../shared/enums/domain.enums';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { S3StorageService } from '../storage/storage.service';
 import { CareProfileEntity } from './entities/care-profile.entity';
 import { CreateCareProfileDto } from './dto/create-care-profile.dto';
@@ -85,6 +86,7 @@ export class ProfilesService {
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly photoStorage: S3StorageService,
+    private readonly entitlementsService: EntitlementsService,
     private readonly usersService: UsersService,
     @Inject(forwardRef(() => PreventiveCareService))
     private readonly preventiveCareService: PreventiveCareService,
@@ -184,6 +186,8 @@ export class ProfilesService {
     dto: CreateCareProfileDto,
     context: ProfileAuditContext,
   ): Promise<CareProfileResponse> {
+    await this.entitlementsService.assertCanCreateProfile(ownerId);
+
     const fullName = dto.fullName.trim();
     const isSelf = Boolean(dto.isSelf);
     const relationship = isSelf

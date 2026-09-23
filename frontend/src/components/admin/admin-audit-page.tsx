@@ -7,7 +7,7 @@ import { getApiErrorMessage } from '@/lib/api-client';
 import { buildInternalUrl } from '@/lib/routes';
 import { useGetAdminAuditQuery } from '@/store/api/adminApi';
 import type { AdminAuditLogEntry } from '@/types/admin';
-import { AdminGate } from './admin-dashboard';
+import { AdminShell } from './admin-shell';
 
 const PAGE_SIZE = 50;
 
@@ -75,7 +75,7 @@ export function AdminAuditPageClient() {
   }
 
   return (
-    <AdminGate>
+    <AdminShell requiredPermission="audit.read">
       <main className="min-h-screen bg-[#F3EEE8] px-4 py-8">
         <div className="mx-auto max-w-5xl space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -134,6 +134,6 @@ export function AdminAuditPageClient() {
           </div> : null}
         </div>
       </main>
-    </AdminGate>
+    </AdminShell>
   );
 }

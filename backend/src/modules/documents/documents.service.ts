@@ -7,6 +7,8 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { EntitlementsService } from '../entitlements/entitlements.service';
+import { PlatformSettingsService } from '../platform-config/platform-settings.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { DocumentCategory } from '../shared/enums/domain.enums';
 import { S3StorageService } from '../storage/storage.service';
@@ -16,7 +18,7 @@ import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
 import { DocumentEntity } from './entities/document.entity';
 
-const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+const DOCUMENT_MAX_BYTES_KEY = 'uploads.document.max_bytes';
 const ALLOWED_SIGNATURES: Record<string, number[][]> = {
   'application/pdf': [[0x25, 0x50, 0x44, 0x46]],
   'image/jpeg': [[0xff, 0xd8, 0xff]],
@@ -68,6 +70,8 @@ export class DocumentsService {
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly storageService: S3StorageService,
     private readonly profilesService: ProfilesService,
+    private readonly entitlementsService: EntitlementsService,
+    private readonly settingsService: PlatformSettingsService,
   ) {}
 
   async listDocuments(
@@ -108,7 +112,10 @@ export class DocumentsService {
     }
 
     const profile = await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
-    this.validateDocumentFile(file);
+    // Checked before the upload reaches storage, so a file that would breach the allowance
+    // never lands in S3 and then has to be cleaned up.
+    await this.entitlementsService.assertWithinStorageAllowance(dto.profileId, file.size);
+    await this.validateDocumentFile(file);
 
     if (!this.storageService.isConfigured()) {
       throw new ServiceUnavailableException('Document storage is not configured.');
@@ -249,13 +256,16 @@ export class DocumentsService {
     return document;
   }
 
-  private validateDocumentFile(file: BufferedUploadFile) {
+  private async validateDocumentFile(file: BufferedUploadFile) {
     if (file.size <= 0) {
       throw new BadRequestException('This file appears to be empty.');
     }
 
-    if (file.size > MAX_DOCUMENT_BYTES) {
-      throw new BadRequestException('This file is too large. Maximum size is 10 MB.');
+    const maxBytes = await this.settingsService.getNumber(DOCUMENT_MAX_BYTES_KEY);
+    if (file.size > maxBytes) {
+      // Message derived from the configured value rather than hardcoded, so it cannot drift
+      // out of step with what is actually enforced.
+      throw new BadRequestException(`This file is too large. Maximum size is ${Math.round(maxBytes / (1024 * 1024))} MB.`);
     }
 
     const signatures = ALLOWED_SIGNATURES[file.mimetype];

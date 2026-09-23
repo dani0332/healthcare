@@ -1,6 +1,6 @@
 
 import { createApi } from '@reduxjs/toolkit/query/react';
-import { axiosBaseQuery } from './axios-base-query';
+import { adminBaseQuery } from './admin-base-query';
 import type {
   AdminAuditResponse,
   AdminMessageResponse,
@@ -12,7 +12,7 @@ import type { SubscriptionPlanKey } from '@/types/subscription';
 
 export const adminApi = createApi({
   reducerPath: 'adminApi',
-  baseQuery: axiosBaseQuery(),
+  baseQuery: adminBaseQuery(),
   tagTypes: ['AdminStats', 'AdminUsers', 'AdminAudit'],
   endpoints: (builder) => ({
     getAdminStats: builder.query<AdminStats, void>({

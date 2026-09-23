@@ -4,6 +4,7 @@ import { UserPlan } from '../users/entities/user.enums';
 import { BillingPeriod } from './dto/update-subscription.dto';
 import { SubscriptionEntity } from './entities/subscription.entity';
 import { getSubscriptionPlanDefinition, SUBSCRIPTION_PLANS } from './subscription-plans';
+import { SubscriptionPlanEntity } from './entities/subscription-plan.entity';
 
 export type SubscriptionPlanResponse = {
   key: string;
@@ -66,6 +67,21 @@ export function mapSubscriptionPlan(plan: (typeof SUBSCRIPTION_PLANS)[number]): 
     highlighted: plan.highlighted,
     badge: plan.badge,
     features: plan.features,
+  };
+}
+
+export function mapSubscriptionPlanEntity(plan: SubscriptionPlanEntity): SubscriptionPlanResponse {
+  return {
+    key: plan.key,
+    // numeric columns come back from pg as strings; the API contract is a number.
+    monthly_price: Number(plan.monthlyPrice),
+    annual_price: Number(plan.annualPrice),
+    annual_total: Number(plan.annualTotal),
+    name: plan.name,
+    tagline: plan.tagline,
+    highlighted: plan.highlighted,
+    badge: plan.badge,
+    features: plan.features ?? [],
   };
 }
 

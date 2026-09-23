@@ -1,6 +1,10 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { appointmentsApi } from './api/appointmentsApi';
 import { adminApi } from './api/adminApi';
+import { adminAccessApi } from './api/adminAccessApi';
+import { adminAuthApi } from './api/adminAuthApi';
+import { platformConfigApi } from './api/platformConfigApi';
+import { platformContentApi } from './api/platformContentApi';
 import { aiApi } from './api/aiApi';
 import { auditApi } from './api/auditApi';
 import { authApi } from './api/authApi';
@@ -23,15 +27,21 @@ import { searchApi } from './api/searchApi';
 import { todosApi } from './api/todosApi';
 import { usersApi } from './api/usersApi';
 import { vitalsApi } from './api/vitalsApi';
+import { adminAuthSlice } from './slices/adminAuthSlice';
 import { authSlice } from './slices/authSlice';
 import { profileSlice } from './slices/profileSlice';
 
 export const store = configureStore({
   reducer: {
     auth: authSlice.reducer,
+    adminAuth: adminAuthSlice.reducer,
     profile: profileSlice.reducer,
     [appointmentsApi.reducerPath]: appointmentsApi.reducer,
     [adminApi.reducerPath]: adminApi.reducer,
+    [adminAuthApi.reducerPath]: adminAuthApi.reducer,
+    [adminAccessApi.reducerPath]: adminAccessApi.reducer,
+    [platformConfigApi.reducerPath]: platformConfigApi.reducer,
+    [platformContentApi.reducerPath]: platformContentApi.reducer,
     [aiApi.reducerPath]: aiApi.reducer,
     [auditApi.reducerPath]: auditApi.reducer,
     [authApi.reducerPath]: authApi.reducer,
@@ -61,6 +71,10 @@ export const store = configureStore({
     }).concat(
       appointmentsApi.middleware,
       adminApi.middleware,
+      adminAuthApi.middleware,
+      adminAccessApi.middleware,
+      platformConfigApi.middleware,
+      platformContentApi.middleware,
       aiApi.middleware,
       auditApi.middleware,
       authApi.middleware,

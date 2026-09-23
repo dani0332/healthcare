@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import { LandingNav } from '@/components/landing/landing-nav';
 import { LandingFooter } from '@/components/landing/landing-footer';
+import { ManagedContent } from '@/components/shared/managed-content';
 
 export const metadata: Metadata = {
   title: 'About Welluna',
   description: 'Why Welluna exists.',
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
   return (
     <div className="flex min-h-screen flex-col bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
       <LandingNav />
@@ -21,6 +22,10 @@ export default function AboutPage() {
         </section>
         <section className="bg-white px-4 pb-12 pt-0 sm:px-5 sm:pb-16 lg:px-6">
         <article className="mx-auto w-full max-w-[1280px]">
+          <ManagedContent
+            slug="marketing.about"
+            fallback={
+              <>
           <div className="mt-8 space-y-8 text-[16px] leading-[1.75] text-[#5C6D5F]">
             <section className="space-y-4">
               <h2 className="text-[28px] font-semibold leading-[1.2] tracking-[-0.6px] text-[#1E2E28]">We built this because we needed it—and it didn&apos;t exist.</h2>
@@ -66,6 +71,9 @@ export default function AboutPage() {
               </p>
             </section>
           </div>
+              </>
+            }
+          />
         </article>
         </section>
       </main>

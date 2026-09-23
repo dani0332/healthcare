@@ -9,8 +9,9 @@ import { UserEntity } from '../users/entities/user.entity';
 import { UserPlan } from '../users/entities/user.enums';
 import { CreateCheckoutSessionDto } from './dto/create-checkout-session.dto';
 import { SubscriptionEntity } from './entities/subscription.entity';
+import { SubscriptionPlanEntity } from './entities/subscription-plan.entity';
 import { BillingPeriod, UpdateSubscriptionDto } from './dto/update-subscription.dto';
-import { mapSubscriptionEntity, mapSubscriptionPlans } from './subscriptions.mapper';
+import { mapSubscriptionEntity, mapSubscriptionPlans, mapSubscriptionPlanEntity } from './subscriptions.mapper';
 
 type SubscriptionAuditContext = {
   userId: string;
@@ -50,14 +51,27 @@ export class SubscriptionsService {
   constructor(
     @InjectRepository(SubscriptionEntity)
     private readonly subscriptionRepository: Repository<SubscriptionEntity>,
+    @InjectRepository(SubscriptionPlanEntity)
+    private readonly planRepository: Repository<SubscriptionPlanEntity>,
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
   ) {}
 
-  getPlans() {
-    return mapSubscriptionPlans();
+  /**
+   * Plans come from the database now, so pricing and copy are editable from the admin console
+   * without a deploy. `subscription-plans.ts` remains only as the fallback for an environment
+   * whose plan table has not been seeded yet.
+   */
+  async getPlans() {
+    const rows = await this.planRepository.find({ where: { isPublic: true }, order: { sortOrder: 'ASC' } });
+
+    if (rows.length === 0) {
+      return mapSubscriptionPlans();
+    }
+
+    return rows.map((row) => mapSubscriptionPlanEntity(row));
   }
 
   async createEmbeddedCheckoutSession(userId: string, userEmail: string, dto: CreateCheckoutSessionDto, context: SubscriptionAuditContext) {

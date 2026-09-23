@@ -6,9 +6,11 @@ import { StorageModule } from '../storage/storage.module';
 import { DocumentsController } from './documents.controller';
 import { DocumentsService } from './documents.service';
 import { DocumentEntity } from './entities/document.entity';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
+import { PlatformConfigModule } from '../platform-config/platform-config.module';
 
 @Module({
-  imports: [
+  imports: [PlatformConfigModule, EntitlementsModule, 
     TypeOrmModule.forFeature([DocumentEntity, AuditLogEntity]),
     ProfilesModule,
     StorageModule,

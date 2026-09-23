@@ -32,6 +32,9 @@ import { AuditModule } from '../audit/audit.module';
     LocalAuthGuard,
     JwtAuthGuard,
   ],
-  exports: [AuthService, AuthSessionService, JwtAuthGuard],
+  // PasswordService, MfaService, and AuthTokenStoreService are exported for the admin auth
+  // module: admin identity is separate, but the hashing, TOTP, and session-store mechanics
+  // should have exactly one implementation.
+  exports: [AuthService, AuthSessionService, JwtAuthGuard, PasswordService, MfaService, AuthTokenStoreService],
 })
 export class AuthModule {}

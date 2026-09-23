@@ -18,6 +18,58 @@ type VitalLike = {
 
 export type VitalClassificationTone = 'green' | 'amber' | 'red' | 'blue' | 'purple' | 'slate';
 
+/**
+ * The numeric cut-offs behind every classification.
+ *
+ * Extracted so they can be edited from the admin console under `settings.clinical`. The
+ * defaults are the ACC/AHA blood-pressure categories and ADA glucose ranges this file has
+ * always used; `setActiveVitalThresholds` swaps in the configured values.
+ */
+export type VitalThresholds = {
+  bpCrisisSystolic: number;
+  bpCrisisDiastolic: number;
+  bpStage2Systolic: number;
+  bpStage2Diastolic: number;
+  bpStage1Systolic: number;
+  bpStage1Diastolic: number;
+  bpElevatedSystolic: number;
+  glucoseLowMgDl: number;
+  glucoseFastingNormalMaxMgDl: number;
+  glucoseFastingPreMaxMgDl: number;
+  glucoseRandomNormalMaxMgDl: number;
+  glucoseRandomPreMaxMgDl: number;
+};
+
+export const DEFAULT_VITAL_THRESHOLDS: VitalThresholds = {
+  bpCrisisSystolic: 180,
+  bpCrisisDiastolic: 120,
+  bpStage2Systolic: 140,
+  bpStage2Diastolic: 90,
+  bpStage1Systolic: 130,
+  bpStage1Diastolic: 80,
+  bpElevatedSystolic: 120,
+  glucoseLowMgDl: 70,
+  glucoseFastingNormalMaxMgDl: 100,
+  glucoseFastingPreMaxMgDl: 126,
+  glucoseRandomNormalMaxMgDl: 140,
+  glucoseRandomPreMaxMgDl: 200,
+};
+
+let ACTIVE_THRESHOLDS: VitalThresholds = { ...DEFAULT_VITAL_THRESHOLDS };
+
+/**
+ * Swaps in admin-configured thresholds. Pushed from `VitalThresholdsService` rather than
+ * pulled, so `classifyVital` stays synchronous for its callers and its tests. A partial or
+ * failed load leaves the clinical defaults in place — the one direction it is safe to fail.
+ */
+export function setActiveVitalThresholds(thresholds: Partial<VitalThresholds> | null | undefined) {
+  ACTIVE_THRESHOLDS = { ...DEFAULT_VITAL_THRESHOLDS, ...(thresholds ?? {}) };
+}
+
+export function getActiveVitalThresholds(): VitalThresholds {
+  return ACTIVE_THRESHOLDS;
+}
+
 export type VitalClassification = {
   bucket: string;
   label: string;
@@ -50,19 +102,20 @@ export function classifyVital(vital: VitalLike): VitalClassification | null {
         return null;
       }
 
-      if (systolic > 180 || diastolic > 120) {
+      const t = ACTIVE_THRESHOLDS;
+      if (systolic > t.bpCrisisSystolic || diastolic > t.bpCrisisDiastolic) {
         return { bucket: 'crisis', label: 'Crisis', tone: 'purple' };
       }
       if (isExpectedReading(vital.notes)) {
         return { bucket: 'expected', label: 'Within expected range', tone: 'green' };
       }
-      if (systolic >= 140 || diastolic >= 90) {
+      if (systolic >= t.bpStage2Systolic || diastolic >= t.bpStage2Diastolic) {
         return { bucket: 'stage2', label: 'High (Stage 2)', tone: 'red' };
       }
-      if (systolic >= 130 || diastolic >= 80) {
+      if (systolic >= t.bpStage1Systolic || diastolic >= t.bpStage1Diastolic) {
         return { bucket: 'stage1', label: 'High (Stage 1)', tone: 'amber' };
       }
-      if (systolic >= 120) {
+      if (systolic >= t.bpElevatedSystolic) {
         return { bucket: 'elevated', label: 'Elevated', tone: 'amber' };
       }
       return { bucket: 'normal', label: 'Normal', tone: 'green' };
@@ -80,18 +133,19 @@ export function classifyVital(vital: VitalLike): VitalClassification | null {
         return { bucket: 'expected', label: 'Within expected range', tone: 'green' };
       }
 
-      if (mgDl < 70) {
+      const g = ACTIVE_THRESHOLDS;
+      if (mgDl < g.glucoseLowMgDl) {
         return { bucket: 'low', label: 'Low', tone: 'blue' };
       }
 
       if (fasting) {
-        if (mgDl < 100) return { bucket: 'normal', label: 'Normal (fasting)', tone: 'green' };
-        if (mgDl < 126) return { bucket: 'pre', label: 'Prediabetes range', tone: 'amber' };
+        if (mgDl < g.glucoseFastingNormalMaxMgDl) return { bucket: 'normal', label: 'Normal (fasting)', tone: 'green' };
+        if (mgDl < g.glucoseFastingPreMaxMgDl) return { bucket: 'pre', label: 'Prediabetes range', tone: 'amber' };
         return { bucket: 'high', label: 'High (fasting)', tone: 'red' };
       }
 
-      if (mgDl < 140) return { bucket: 'normal', label: 'Normal', tone: 'green' };
-      if (mgDl < 200) return { bucket: 'pre', label: 'Elevated', tone: 'amber' };
+      if (mgDl < g.glucoseRandomNormalMaxMgDl) return { bucket: 'normal', label: 'Normal', tone: 'green' };
+      if (mgDl < g.glucoseRandomPreMaxMgDl) return { bucket: 'pre', label: 'Elevated', tone: 'amber' };
       return { bucket: 'high', label: 'High', tone: 'red' };
     }
     case VitalType.OXYGEN: {

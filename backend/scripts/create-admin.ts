@@ -1,9 +1,13 @@
 import { NestFactory } from '@nestjs/core';
 import { emitKeypressEvents, createInterface } from 'node:readline';
 import { stdin as input, stdout as output } from 'node:process';
+import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { PasswordService } from '../src/modules/auth/services/password.service';
-import { UsersService } from '../src/modules/users/users.service';
+import { SUPER_ADMIN_ROLE_SLUG } from '../src/modules/admin-access/admin-permissions';
+import { AdminRoleEntity } from '../src/modules/admin-access/entities/admin-role.entity';
+import { AdminUserRoleEntity } from '../src/modules/admin-access/entities/admin-user-role.entity';
+import { AdminUserEntity } from '../src/modules/admin-access/entities/admin-user.entity';
 
 type CliArgs = {
   email: string;
@@ -218,48 +222,56 @@ async function main() {
   });
 
   try {
-    const usersService = app.get(UsersService);
     const passwordService = app.get(PasswordService);
-    const hashedPassword = await passwordService.hash(password);
+    const dataSource = app.get(DataSource);
+    const adminRepository = dataSource.getRepository(AdminUserEntity);
+    const roleRepository = dataSource.getRepository(AdminRoleEntity);
+    const assignmentRepository = dataSource.getRepository(AdminUserRoleEntity);
 
-    const existing = await usersService.findByEmail(email, { includeSensitive: true });
-
-    if (existing) {
-      if (fullName) {
-        await usersService.updateMe(existing.id, { fullName });
-      }
-
-      await usersService.updatePassword(existing.id, hashedPassword);
-      await usersService.setAdminStatus(existing.id, true);
-      await usersService.updateEmailVerification(existing.id);
-
-      const updated = await usersService.requireById(existing.id);
-
-      console.log(`Admin account updated successfully.`);
-      console.log(`User ID: ${updated.id}`);
-      console.log(`Email: ${updated.email}`);
-      console.log(`Full name: ${updated.fullName ?? ''}`);
-      console.log(`Admin: ${updated.isAdmin ? 'yes' : 'no'}`);
-      console.log(`Email verified: ${updated.emailVerified ? 'yes' : 'no'}`);
+    const superAdminRole = await roleRepository.findOne({ where: { slug: SUPER_ADMIN_ROLE_SLUG } });
+    if (!superAdminRole) {
+      console.error(
+        'The Super Admin role is missing. Run the database migrations first: npm run db:migrate',
+      );
+      process.exitCode = 1;
       return;
     }
 
-    const created = await usersService.createUser({
-      email,
-      passwordHash: hashedPassword,
-      fullName,
-      isAdmin: true,
+    const hashedPassword = await passwordService.hash(password);
+    const existing = await adminRepository.findOne({ where: { email }, withDeleted: true });
+
+    const admin = existing ?? adminRepository.create({ email });
+    admin.fullName = fullName || admin.fullName || deriveFullName(email);
+    admin.passwordHash = hashedPassword;
+    admin.isActive = true;
+    admin.deletedAt = null;
+    admin.failedLoginAttempts = 0;
+    admin.lockedUntil = null;
+    // The password was typed on a command line and is likely in shell history. Force a
+    // rotation at first sign-in rather than letting it become the standing credential.
+    admin.mustChangePassword = true;
+    admin.credentialsUpdatedAt = new Date();
+
+    const saved = await adminRepository.save(admin);
+
+    const alreadySuperAdmin = await assignmentRepository.findOne({
+      where: { adminUserId: saved.id, roleId: superAdminRole.id },
     });
 
-    await usersService.updateEmailVerification(created.id);
-    const updated = await usersService.requireById(created.id);
+    if (!alreadySuperAdmin) {
+      await assignmentRepository.save(
+        assignmentRepository.create({ adminUserId: saved.id, roleId: superAdminRole.id }),
+      );
+    }
 
-    console.log(`Admin account created successfully.`);
-    console.log(`User ID: ${updated.id}`);
-    console.log(`Email: ${updated.email}`);
-    console.log(`Full name: ${updated.fullName ?? ''}`);
-    console.log(`Admin: ${updated.isAdmin ? 'yes' : 'no'}`);
-    console.log(`Email verified: ${updated.emailVerified ? 'yes' : 'no'}`);
+    console.log(existing ? 'Super Admin updated.' : 'Super Admin created.');
+    console.log(`Admin ID: ${saved.id}`);
+    console.log(`Email: ${saved.email}`);
+    console.log(`Full name: ${saved.fullName}`);
+    console.log('Role: Super Admin');
+    console.log('');
+    console.log('Sign in at /admin. You will be asked to set a new password, and to enrol');
+    console.log('in two-factor authentication unless ADMIN_MFA_REQUIRED=false.');
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     console.error(`Failed to create admin account: ${message}`);
