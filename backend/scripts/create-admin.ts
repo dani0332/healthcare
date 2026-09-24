@@ -173,10 +173,15 @@ function printUsage() {
     'Usage:',
     '  npm run admin:create -- --email admin@example.com --password "StrongPass123!" [--full-name "Admin Name"]',
     '',
+    'Creates a Super Admin in the admin_users table. This is the manual alternative to the',
+    'BOOTSTRAP_ADMIN_* environment variables, which create the first admin automatically.',
+    '',
     'Notes:',
     '  - Password must be at least 12 characters.',
-    '  - Existing users will be promoted to admin and their password will be updated.',
-    '  - New users are created as verified admin accounts.',
+    '  - An existing admin with this email has their password reset and Super Admin re-granted.',
+    '  - The account must change its password on first sign-in.',
+    '  - Admin accounts are separate from end users; this never touches the users table.',
+    '  - Run the database migrations first, or the Super Admin role will be missing.',
   ].join('\n'));
 }
 

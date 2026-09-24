@@ -156,7 +156,12 @@ function createDatabaseCoreOptions(config: ConfigLike): DatabaseCoreOptions {
     database: databaseUrl ? undefined : config.get<string>('DATABASE_NAME') ?? env.databaseName,
     synchronize: false,
     logging: loggingEnabled,
-    migrationsRun: true,
+    // Defaults to true so existing environments are unaffected. Set
+    // DATABASE_RUN_MIGRATIONS=false on the ECS app tasks when the deploy pipeline runs
+    // migrations as a separate one-off task: otherwise every starting task races the others
+    // to apply the same migration, and a bad one takes the whole service down task by task
+    // instead of failing a single gate before anything is replaced.
+    migrationsRun: (config.get<string>('DATABASE_RUN_MIGRATIONS') ?? 'true').toLowerCase() !== 'false',
     migrations: resolveMigrationPatterns(),
     entities: [resolveGlobPattern('src/**/*.entity.ts', 'dist/**/*.entity.js')],
     subscribers: [resolveGlobPattern('src/**/*.subscriber.ts', 'dist/**/*.subscriber.js')],
