@@ -19,6 +19,7 @@ type Props<TValue extends string> = {
   menuWidth?: number;
   placeholder?: string;
   variant?: 'toolbar' | 'field';
+  chevronVariant?: 'css' | 'card';
 };
 
 export function ThemedSelect<TValue extends string>({
@@ -32,6 +33,7 @@ export function ThemedSelect<TValue extends string>({
   menuWidth = 180,
   placeholder = 'Select',
   variant = 'toolbar',
+  chevronVariant = 'css',
 }: Props<TValue>) {
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -147,13 +149,24 @@ export function ThemedSelect<TValue extends string>({
         <span className={selectedOption ? undefined : variant === 'field' ? 'text-[#789087]' : undefined}>
           {selectedOption?.label ?? placeholder}
         </span>
-        <span
-          aria-hidden="true"
-          className={[
-            'h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-current transition-transform',
-            open ? 'rotate-[225deg]' : 'rotate-45',
-          ].join(' ')}
-        />
+        {chevronVariant === 'card' ? (
+          <svg
+            aria-hidden="true"
+            className={`h-4 w-4 shrink-0 text-[#315C42] transition-transform ${open ? 'rotate-180' : ''}`}
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+            <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        ) : (
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 border-b-[1.5px] border-r-[1.5px] border-current transition-transform"
+            style={{ transform: open ? 'rotate(225deg)' : 'rotate(45deg)' }}
+          />
+        )}
       </button>
       {typeof document !== 'undefined' && menu ? createPortal(menu, document.body) : null}
     </>

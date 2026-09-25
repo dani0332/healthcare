@@ -8,9 +8,11 @@ import { MedicationDoseEntity } from './entities/medication-dose.entity';
 import { MedicationEntity } from './entities/medication.entity';
 import { MedicationsController } from './medications.controller';
 import { MedicationsService } from './medications.service';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
+import { PlatformConfigModule } from '../platform-config/platform-config.module';
 
 @Module({
-  imports: [
+  imports: [PlatformConfigModule, EntitlementsModule, 
     TypeOrmModule.forFeature([MedicationEntity, MedicationDoseEntity, AuditLogEntity]),
     ProfilesModule,
     StorageModule,

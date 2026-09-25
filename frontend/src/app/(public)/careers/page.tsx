@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import { LandingNav } from '@/components/landing/landing-nav';
 import { LandingFooter } from '@/components/landing/landing-footer';
+import { ManagedContent } from '@/components/shared/managed-content';
 
 export const metadata: Metadata = {
   title: 'Careers at Welluna',
   description: 'Careers at Welluna.',
 };
 
-export default function CareersPage() {
+export default async function CareersPage() {
   return (
     <div className="flex min-h-screen flex-col bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
       <LandingNav />
@@ -21,6 +22,10 @@ export default function CareersPage() {
         </section>
         <section className="bg-white px-4 pb-12 pt-0 sm:px-5 sm:pb-16 lg:px-6">
         <article className="mx-auto w-full max-w-[1280px]">
+          <ManagedContent
+            slug="marketing.careers"
+            fallback={
+              <>
           <h2 className="text-[28px] font-semibold leading-[1.2] tracking-[-0.6px] text-[#1E2E28]">No open roles right now</h2>
 
           <div className="mt-6 space-y-6 text-[16px] leading-[1.75] text-[#5C6D5F]">
@@ -38,6 +43,9 @@ export default function CareersPage() {
             </p>
             <p>We'll keep your information on file and reach out if something opens up that feels like the right match.</p>
           </div>
+              </>
+            }
+          />
         </article>
         </section>
       </main>

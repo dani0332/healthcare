@@ -120,7 +120,7 @@ export function VerifyLoginMfaPanel({ initialMessage, nextPath }: VerifyLoginMfa
         <button
           type="submit"
           disabled={isLoading || formState.isSubmitting}
-          className="mt-1 h-12 w-full rounded-[8px] bg-[#108135] px-4 text-[18px] font-semibold text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75"
+          className="mt-1 h-12 w-full rounded-[8px] bg-[#108135] px-4 text-[16px] font-medium text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75"
         >
           {isLoading || formState.isSubmitting ? 'Verifying...' : isAdminReturn ? 'Continue to admin' : 'Continue to email verification'}
         </button>
@@ -129,13 +129,13 @@ export function VerifyLoginMfaPanel({ initialMessage, nextPath }: VerifyLoginMfa
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
         <Link
           href={isAdminReturn ? authRoutes.adminLogin : authRoutes.userLogin}
-          className="inline-flex h-12 flex-1 items-center justify-center whitespace-nowrap rounded-[8px] bg-[#108135] px-3 py-2 text-[18px] font-semibold text-white transition-colors hover:bg-[#0D6D2D]"
+          className="inline-flex h-12 flex-1 items-center justify-center whitespace-nowrap rounded-[8px] bg-[#108135] px-3 py-2 text-[16px] font-medium text-white transition-colors hover:bg-[#0D6D2D]"
         >
           Back to login
         </Link>
         <Link
           href={authRoutes.userForgotPassword}
-          className="inline-flex h-12 flex-1 items-center justify-center whitespace-nowrap rounded-[8px] border border-[#E6EDEB] px-3 py-2 text-[18px] font-semibold text-[#1E2E28] transition hover:bg-[#F4F8F5]"
+          className="inline-flex h-12 flex-1 items-center justify-center whitespace-nowrap rounded-[8px] border border-[#E6EDEB] px-3 py-2 text-[16px] font-medium text-[#1E2E28] transition hover:bg-[#F4F8F5]"
         >
           Forgot password?
         </Link>

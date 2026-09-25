@@ -13,9 +13,10 @@ import { CareFeedService } from './care-feed.service';
 import { CareFeedWebSocketGateway } from './care-feed-websocket.gateway';
 import { CareFeedWebSocketService } from './care-feed-websocket.service';
 import { CareFeedNoteEntity } from './entities/care-feed-note.entity';
+import { PlatformConfigModule } from '../platform-config/platform-config.module';
 
 @Module({
-  imports: [
+  imports: [PlatformConfigModule, 
     TypeOrmModule.forFeature([
       CareFeedNoteEntity,
       CareCircleMemberEntity,

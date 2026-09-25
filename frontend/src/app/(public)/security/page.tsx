@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { LandingNav } from '@/components/landing/landing-nav';
 import { LandingFooter } from '@/components/landing/landing-footer';
+import { ManagedContent } from '@/components/shared/managed-content';
 
 export const metadata: Metadata = {
   title: 'Security - Welluna',
@@ -42,7 +43,7 @@ const sections = [
   },
 ];
 
-export default function SecurityPage() {
+export default async function SecurityPage() {
   return (
     <div className="flex min-h-screen flex-col bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
       <LandingNav />
@@ -61,6 +62,10 @@ export default function SecurityPage() {
         </section>
         <section className="bg-white px-4 pb-12 pt-0 sm:px-5 sm:pb-16 lg:px-6">
           <article className="mx-auto w-full max-w-[1280px]">
+          <ManagedContent
+            slug="marketing.security"
+            fallback={
+              <>
             <div className="mt-8 grid gap-4 lg:grid-cols-2">
               {sections.map((section) => (
                 <article key={section.title} className="rounded-[14px] border border-[#E1F0E4] bg-[#F7FBF8] p-6">
@@ -77,7 +82,10 @@ export default function SecurityPage() {
               </a>
               .
             </div>
-          </article>
+                </>
+            }
+          />
+        </article>
         </section>
       </main>
       <LandingFooter />

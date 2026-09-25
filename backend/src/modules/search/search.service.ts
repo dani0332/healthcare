@@ -13,6 +13,7 @@ import { PreventiveCareEntity } from '../preventive-care/entities/preventive-car
 import { SymptomJournalEntryEntity } from '../symptoms/entities/symptom-journal-entry.entity';
 import { TodoEntity } from '../todos/entities/todo.entity';
 import { VitalEntity } from '../vitals/entities/vital.entity';
+import { PlatformSettingsService } from '../platform-config/platform-settings.service';
 import { CircleMemberStatus } from '../shared/enums/domain.enums';
 import { SEARCH_TYPE_ORDER, SearchResult, SearchResponse, SearchResultType } from './search.types';
 
@@ -23,7 +24,7 @@ type SearchAuditContext = {
   userAgent: string | null | undefined;
 };
 
-const RESULT_LIMIT = 50;
+const RESULT_LIMIT_KEY = 'search.result_limit';
 const ACCESSIBLE_PROFILE_FILTER = `(
   profile.ownerId = :userId
   OR profile.id IN (
@@ -99,9 +100,13 @@ export class SearchService {
     private readonly vitalRepository: Repository<VitalEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
+    private readonly settingsService: PlatformSettingsService,
   ) {}
 
   async globalSearch(userId: string, query: string, context: SearchAuditContext): Promise<SearchResponse> {
+    // Read once per search and reused across all eleven sub-queries, so one admin change
+    // cannot make different sections of a single result set disagree.
+    const resultLimit = await this.settingsService.getNumber(RESULT_LIMIT_KEY);
     const trimmed = normalizeQuery(query);
     const term = `%${trimmed.replace(/[%_]/g, '\\$&')}%`;
     const accessParams = { userId, activeCircleStatus: CircleMemberStatus.ACTIVE };
@@ -117,7 +122,7 @@ export class SearchService {
           { term },
         )
         .orderBy('medication.updatedAt', 'DESC')
-        .limit(RESULT_LIMIT)
+        .limit(resultLimit)
         .getMany(),
       this.appointmentRepository
         .createQueryBuilder('appointment')
@@ -126,7 +131,7 @@ export class SearchService {
         .andWhere('appointment.deletedAt IS NULL')
         .andWhere('(appointment.title ILIKE :term OR appointment.doctorName ILIKE :term OR appointment.specialty ILIKE :term OR appointment.location ILIKE :term OR appointment.notes ILIKE :term)', { term })
         .orderBy('appointment.updatedAt', 'DESC')
-        .limit(RESULT_LIMIT)
+        .limit(resultLimit)
         .getMany(),
       this.documentRepository
         .createQueryBuilder('document')
@@ -135,7 +140,7 @@ export class SearchService {
         .andWhere('document.deletedAt IS NULL')
         .andWhere('(document.name ILIKE :term OR document.description ILIKE :term OR document.originalFilename ILIKE :term)', { term })
         .orderBy('document.updatedAt', 'DESC')
-        .limit(RESULT_LIMIT)
+        .limit(resultLimit)
         .getMany(),
       this.billRepository
         .createQueryBuilder('bill')
@@ -144,7 +149,7 @@ export class SearchService {
         .andWhere('bill.deletedAt IS NULL')
         .andWhere('(bill.name ILIKE :term OR bill.notes ILIKE :term OR bill.receiptFilename ILIKE :term OR CAST(bill.category AS text) ILIKE :term OR CAST(bill.status AS text) ILIKE :term)', { term })
         .orderBy('bill.updatedAt', 'DESC')
-        .limit(RESULT_LIMIT)
+        .limit(resultLimit)
         .getMany(),
       this.preventiveCareRepository
         .createQueryBuilder('preventiveCare')
@@ -152,7 +157,7 @@ export class SearchService {
         .where(ACCESSIBLE_PROFILE_FILTER, accessParams)
         .andWhere('(preventiveCare.careType ILIKE :term OR preventiveCare.providerName ILIKE :term OR preventiveCare.providerPhone ILIKE :term OR preventiveCare.providerAddress ILIKE :term OR preventiveCare.notes ILIKE :term)', { term })
         .orderBy('preventiveCare.updatedAt', 'DESC')
-        .limit(RESULT_LIMIT)
+        .limit(resultLimit)
         .getMany(),
       this.contactRepository
         .createQueryBuilder('contact')
@@ -165,7 +170,7 @@ export class SearchService {
           { term },
         )
         .orderBy('contact.updatedAt', 'DESC')
-        .limit(RESULT_LIMIT)
+        .limit(resultLimit)
         .getMany(),
       this.checkinRepository
         .createQueryBuilder('checkin')
@@ -176,7 +181,7 @@ export class SearchService {
           { term },
         )
         .orderBy('checkin.checkinDate', 'DESC')
-        .limit(RESULT_LIMIT)
+        .limit(resultLimit)
         .getMany(),
       this.careFeedRepository
         .createQueryBuilder('note')
@@ -185,7 +190,7 @@ export class SearchService {
         .andWhere('note.isDeleted = false')
         .andWhere('(note.content ILIKE :term OR note.authorName ILIKE :term)', { term })
         .orderBy('note.updatedAt', 'DESC')
-        .limit(RESULT_LIMIT)
+        .limit(resultLimit)
         .getMany(),
       this.todoRepository
         .createQueryBuilder('todo')
@@ -197,7 +202,7 @@ export class SearchService {
           { term },
         )
         .orderBy('todo.updatedAt', 'DESC')
-        .limit(RESULT_LIMIT)
+        .limit(resultLimit)
         .getMany(),
       this.symptomRepository
         .createQueryBuilder('symptom')
@@ -206,7 +211,7 @@ export class SearchService {
         .andWhere('symptom.deletedAt IS NULL')
         .andWhere('(symptom.symptom ILIKE :term OR symptom.duration ILIKE :term OR symptom.notes ILIKE :term OR symptom.loggedByName ILIKE :term)', { term })
         .orderBy('symptom.createdAt', 'DESC')
-        .limit(RESULT_LIMIT)
+        .limit(resultLimit)
         .getMany(),
       this.vitalRepository
         .createQueryBuilder('vital')
@@ -215,7 +220,7 @@ export class SearchService {
         .andWhere('vital.deletedAt IS NULL')
         .andWhere('(CAST(vital.vitalType AS text) ILIKE :term OR vital.notes ILIKE :term OR vital.loggedByName ILIKE :term)', { term })
         .orderBy('vital.updatedAt', 'DESC')
-        .limit(RESULT_LIMIT)
+        .limit(resultLimit)
         .getMany(),
     ]);
 
@@ -365,7 +370,7 @@ export class SearchService {
       ),
     ]
       .sort((a, b) => b.rank - a.rank || b.updated_at.localeCompare(a.updated_at))
-      .slice(0, RESULT_LIMIT);
+      .slice(0, resultLimit);
 
     const grouped = SEARCH_TYPE_ORDER.reduce<Record<string, SearchResult[]>>((acc, type) => {
       const typeResults = results.filter((result) => result.result_type === type);

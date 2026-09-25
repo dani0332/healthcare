@@ -47,6 +47,7 @@ function buildService(options: { returning?: unknown[]; affected?: number; exist
     {} as never,
     {} as never,
     { resolveOwnerTimezone: async () => 'Asia/Karachi' } as never,
+    { assertCanAddMedication: async () => undefined } as never,
   );
 
   // Authorization is exercised elsewhere; these tests are about the claim clauses.

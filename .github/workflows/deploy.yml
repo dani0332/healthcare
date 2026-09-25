@@ -1,0 +1,338 @@
+name: Deploy (reusable)
+
+# Shared implementation for both environments. deploy-staging.yml and deploy-production.yml
+# call this with a different `environment`; everything environment-specific comes from that
+# GitHub Environment's variables, so this file never names a cluster, service or repository.
+#
+# Order matters and is deliberate:
+#   verify → build both images → migrate → deploy backend → deploy frontend
+#
+# Migrations run as a one-off ECS task against the newly registered revision and must exit 0
+# before any service is touched. A failed migration leaves the current version serving.
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: Name of the GitHub Environment holding this deployment's variables.
+        required: true
+        type: string
+
+permissions:
+  # Required for the OIDC token exchanged for the AWS role. No long-lived keys are stored.
+  id-token: write
+  contents: read
+
+concurrency:
+  # One deploy per environment at a time. Not cancel-in-progress: aborting midway through a
+  # migration or a rolling service update leaves things in a worse state than finishing.
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify
+    uses: ./.github/workflows/ci.yml
+
+  preflight:
+    name: Preflight — configuration
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Check required variables are set
+        # Fails in seconds with a list of what is missing, rather than twenty minutes later
+        # with a built image pointing at nothing.
+        env:
+          REQUIRED: >-
+            AWS_REGION AWS_ACCOUNT_ID AWS_ROLE_ARN ECS_CLUSTER
+            ECR_BACKEND_REPOSITORY ECR_FRONTEND_REPOSITORY
+            ECS_BACKEND_SERVICE ECS_FRONTEND_SERVICE
+            ECS_BACKEND_TASK_FAMILY ECS_FRONTEND_TASK_FAMILY
+            BACKEND_CONTAINER_NAME FRONTEND_CONTAINER_NAME
+            MIGRATION_SUBNETS MIGRATION_SECURITY_GROUPS
+            NEXT_PUBLIC_API_URL NEXT_PUBLIC_APP_URL
+          VALUES: ${{ toJSON(vars) }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for key in $REQUIRED; do
+            value=$(echo "$VALUES" | jq -r --arg k "$key" '.[$k] // ""')
+            [ -n "$value" ] || missing+=("$key")
+          done
+
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing variables on the '${{ inputs.environment }}' environment: ${missing[*]}"
+            echo "Set them under Settings → Environments → ${{ inputs.environment }} → Variables."
+            exit 1
+          fi
+          echo "All required variables are present."
+
+  build:
+    name: Build ${{ matrix.service }}
+    needs: [verify, preflight]
+    # Native ARM64 runner. The ECS tasks are ARM64, and building natively avoids both QEMU
+    # emulation and the architecture mismatch that $BUILDPLATFORM pinning used to introduce.
+    runs-on: ubuntu-24.04-arm
+    environment: ${{ inputs.environment }}
+    strategy:
+      fail-fast: true
+      matrix:
+        service: [backend, frontend]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gha-build-${{ inputs.environment }}-${{ matrix.service }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Resolve image reference
+        id: image
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.service }}" = "backend" ]; then
+            repo="${{ vars.ECR_BACKEND_REPOSITORY }}"
+          else
+            repo="${{ vars.ECR_FRONTEND_REPOSITORY }}"
+          fi
+          registry="${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com"
+          echo "uri=${registry}/${repo}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          platforms: linux/arm64
+          push: true
+          # provenance off: the multi-arch index it produces is not what ECS expects from a
+          # single-platform image, and it is what the manual runbook disables too.
+          provenance: false
+          tags: |
+            ${{ steps.image.outputs.uri }}:${{ github.sha }}
+            ${{ steps.image.outputs.uri }}:${{ inputs.environment }}
+          cache-from: type=gha,scope=${{ inputs.environment }}-${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.environment }}-${{ matrix.service }}
+          # Ignored by the backend build; the frontend inlines these into the client bundle.
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL }}
+            NEXT_PUBLIC_SOCKET_URL=${{ vars.NEXT_PUBLIC_SOCKET_URL }}
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+            NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+            NEXT_PUBLIC_IDLE_TIMEOUT_MS=${{ vars.NEXT_PUBLIC_IDLE_TIMEOUT_MS }}
+            NEXT_PUBLIC_IDLE_WARNING_MS=${{ vars.NEXT_PUBLIC_IDLE_WARNING_MS }}
+
+      - name: Confirm the pushed image is arm64
+        # A wrong-architecture image is accepted by ECR and only fails when the task tries to
+        # start, which surfaces as an unexplained crash loop. Catch it at push time instead.
+        #
+        # `--raw` returns the manifest, which carries no architecture for a single-platform
+        # image -- that lives in the config blob. The Image template exposes it directly.
+        run: |
+          set -euo pipefail
+          ref="${{ steps.image.outputs.uri }}:${{ github.sha }}"
+          platform=$(docker buildx imagetools inspect "$ref" --format '{{.Image.Platform}}')
+          echo "platform: $platform"
+          case "$platform" in
+            *arm64*) echo "Architecture confirmed." ;;
+            *) echo "::error::Expected linux/arm64, got '$platform'. The ECS task would fail to start."; exit 1 ;;
+          esac
+
+  migrate:
+    name: Run database migrations
+    needs: build
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    outputs:
+      backend_task_definition: ${{ steps.register.outputs.arn }}
+
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gha-migrate-${{ inputs.environment }}
+
+      - name: Register backend task definition revision
+        id: register
+        # Registering does not affect the running service — it only creates a revision. The
+        # migration then runs against that exact revision, so what migrates and what serves
+        # are guaranteed to be the same image.
+        env:
+          FAMILY: ${{ vars.ECS_BACKEND_TASK_FAMILY }}
+          CONTAINER: ${{ vars.BACKEND_CONTAINER_NAME }}
+          IMAGE: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ vars.ECR_BACKEND_REPOSITORY }}:${{ github.sha }}
+        run: |
+          set -euo pipefail
+          aws ecs describe-task-definition --task-definition "$FAMILY" \
+            --query taskDefinition > current.json
+
+          if ! jq -e --arg n "$CONTAINER" '.containerDefinitions[] | select(.name == $n)' current.json > /dev/null; then
+            echo "::error::No container named '$CONTAINER' in task family '$FAMILY'."
+            jq -r '.containerDefinitions[].name' current.json
+            exit 1
+          fi
+
+          jq --arg img "$IMAGE" --arg n "$CONTAINER" '
+            .containerDefinitions |= map(if .name == $n then .image = $img else . end)
+            | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
+                  .compatibilities, .registeredAt, .registeredBy, .deregisteredAt)
+          ' current.json > next.json
+
+          arn=$(aws ecs register-task-definition --cli-input-json file://next.json \
+            --query 'taskDefinition.taskDefinitionArn' --output text)
+          echo "arn=$arn" >> "$GITHUB_OUTPUT"
+          echo "Registered $arn"
+
+      - name: Run migrations as a one-off task
+        env:
+          CLUSTER: ${{ vars.ECS_CLUSTER }}
+          CONTAINER: ${{ vars.BACKEND_CONTAINER_NAME }}
+          TASK_DEF: ${{ steps.register.outputs.arn }}
+          SUBNETS: ${{ vars.MIGRATION_SUBNETS }}
+          SECURITY_GROUPS: ${{ vars.MIGRATION_SECURITY_GROUPS }}
+          ASSIGN_PUBLIC_IP: ${{ vars.MIGRATION_ASSIGN_PUBLIC_IP || 'DISABLED' }}
+        run: |
+          set -euo pipefail
+
+          overrides=$(jq -nc --arg n "$CONTAINER" '{
+            containerOverrides: [{
+              name: $n,
+              command: ["node", "scripts/run-aws-migrations.js"],
+              environment: [{ name: "DATABASE_RUN_MIGRATIONS", value: "false" }]
+            }]
+          }')
+
+          task_arn=$(aws ecs run-task \
+            --cluster "$CLUSTER" \
+            --task-definition "$TASK_DEF" \
+            --launch-type FARGATE \
+            --started-by "gha-migrate-${GITHUB_SHA::7}" \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SECURITY_GROUPS],assignPublicIp=$ASSIGN_PUBLIC_IP}" \
+            --overrides "$overrides" \
+            --query 'tasks[0].taskArn' --output text)
+
+          if [ -z "$task_arn" ] || [ "$task_arn" = "None" ]; then
+            echo "::error::ECS did not start the migration task."
+            exit 1
+          fi
+          echo "Migration task: $task_arn"
+
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task_arn"
+
+          exit_code=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task_arn" \
+            --query "tasks[0].containers[?name=='$CONTAINER'].exitCode | [0]" --output text)
+          reason=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task_arn" \
+            --query 'tasks[0].stoppedReason' --output text)
+
+          echo "exit code: $exit_code"
+          echo "stopped reason: $reason"
+
+          if [ "$exit_code" != "0" ]; then
+            echo "::error::Migrations failed (exit $exit_code: $reason). Nothing was deployed; the current version is still serving. Check the task's CloudWatch logs."
+            exit 1
+          fi
+          echo "Migrations applied."
+
+  deploy-backend:
+    name: Deploy backend
+    needs: migrate
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gha-deploy-backend-${{ inputs.environment }}
+
+      - name: Update service
+        # Reuses the revision the migration already ran against, so there is no window in
+        # which a different image reaches the cluster.
+        env:
+          CLUSTER: ${{ vars.ECS_CLUSTER }}
+          SERVICE: ${{ vars.ECS_BACKEND_SERVICE }}
+          TASK_DEF: ${{ needs.migrate.outputs.backend_task_definition }}
+        run: |
+          set -euo pipefail
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" \
+            --task-definition "$TASK_DEF" --query 'service.serviceName' --output text
+
+          echo "Waiting for the service to stabilise..."
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+          echo "Backend deployed: $TASK_DEF"
+
+  deploy-frontend:
+    name: Deploy frontend
+    # After the backend, so the API is already serving the contract the new UI expects.
+    needs: deploy-backend
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gha-deploy-frontend-${{ inputs.environment }}
+
+      - name: Register task definition revision and update service
+        env:
+          CLUSTER: ${{ vars.ECS_CLUSTER }}
+          SERVICE: ${{ vars.ECS_FRONTEND_SERVICE }}
+          FAMILY: ${{ vars.ECS_FRONTEND_TASK_FAMILY }}
+          CONTAINER: ${{ vars.FRONTEND_CONTAINER_NAME }}
+          IMAGE: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION }}.amazonaws.com/${{ vars.ECR_FRONTEND_REPOSITORY }}:${{ github.sha }}
+        run: |
+          set -euo pipefail
+          aws ecs describe-task-definition --task-definition "$FAMILY" \
+            --query taskDefinition > current.json
+
+          if ! jq -e --arg n "$CONTAINER" '.containerDefinitions[] | select(.name == $n)' current.json > /dev/null; then
+            echo "::error::No container named '$CONTAINER' in task family '$FAMILY'."
+            jq -r '.containerDefinitions[].name' current.json
+            exit 1
+          fi
+
+          jq --arg img "$IMAGE" --arg n "$CONTAINER" '
+            .containerDefinitions |= map(if .name == $n then .image = $img else . end)
+            | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
+                  .compatibilities, .registeredAt, .registeredBy, .deregisteredAt)
+          ' current.json > next.json
+
+          arn=$(aws ecs register-task-definition --cli-input-json file://next.json \
+            --query 'taskDefinition.taskDefinitionArn' --output text)
+
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" \
+            --task-definition "$arn" --query 'service.serviceName' --output text
+
+          echo "Waiting for the service to stabilise..."
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+          echo "Frontend deployed: $arn"
+
+  summary:
+    name: Summary
+    needs: [deploy-backend, deploy-frontend]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write run summary
+        run: |
+          {
+            echo "## ${{ inputs.environment }} deployment"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Commit | \`${GITHUB_SHA::7}\` |"
+            echo "| Image tag | \`${{ github.sha }}\` |"
+            echo "| Backend | ${{ needs.deploy-backend.result }} |"
+            echo "| Frontend | ${{ needs.deploy-frontend.result }} |"
+          } >> "$GITHUB_STEP_SUMMARY"

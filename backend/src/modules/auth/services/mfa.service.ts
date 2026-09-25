@@ -53,7 +53,11 @@ export class MfaService {
     return codes.map((code) => this.passwordService.hashToken(code));
   }
 
-  consumeBackupCode(user: UserEntity, code: string) {
+  /**
+   * Structurally typed rather than bound to `UserEntity` so admin accounts, which live in
+   * their own table, can reuse the same backup-code handling.
+   */
+  consumeBackupCode(user: Pick<UserEntity, 'mfaBackupCodesHash'>, code: string) {
     const hashes = user.mfaBackupCodesHash ?? [];
     const hashedCode = this.passwordService.hashToken(code);
     const matchIndex = hashes.findIndex((hash) => hash === hashedCode);

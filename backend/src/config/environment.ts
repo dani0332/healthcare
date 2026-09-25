@@ -119,6 +119,17 @@ export function getEnvironment() {
     jwtCookieDomain: process.env.JWT_COOKIE_DOMAIN ?? '',
     cookieSecure: parseBoolean(process.env.COOKIE_SECURE, process.env.NODE_ENV === 'production'),
     cookieSameSite: (process.env.COOKIE_SAMESITE ?? 'strict').toLowerCase(),
+    // First-run bootstrap. Used only when no admin account exists yet; see
+    // AdminBootstrapService. Never a standing credential — the created account is forced to
+    // change its password before it can reach anything.
+    bootstrapAdminEmail: process.env.BOOTSTRAP_ADMIN_EMAIL?.trim() ?? '',
+    bootstrapAdminPassword: process.env.BOOTSTRAP_ADMIN_PASSWORD ?? '',
+    bootstrapAdminName: process.env.BOOTSTRAP_ADMIN_NAME?.trim() ?? '',
+    // Admin sessions are shorter-lived than end-user sessions and carry their own audience.
+    adminJwtAccessExpiry: process.env.ADMIN_JWT_ACCESS_EXPIRY ?? '15m',
+    adminJwtRefreshExpiry: process.env.ADMIN_JWT_REFRESH_EXPIRY ?? '12h',
+    // Admins must enrol in TOTP before they can use the console. Disable only for local dev.
+    adminMfaRequired: parseBoolean(process.env.ADMIN_MFA_REQUIRED, true),
     appTermsVersion: process.env.APP_TERMS_VERSION ?? '2026-05-20',
     authReturnTokensInResponse: parseBoolean(process.env.AUTH_RETURN_TOKENS_IN_RESPONSE, false),
     authDebugTokens: parseBoolean(process.env.AUTH_DEBUG_TOKENS, false),

@@ -58,6 +58,8 @@ function createService(circleRepositoryOverrides: Record<string, jest.Mock> = {}
     {} as never,
     usersService as never,
     { revokeAllUserSessions: jest.fn() } as never,
+    // Plan limits are covered in entitlements.service.spec.ts; never block here.
+    { assertCanAddCircleMember: jest.fn() } as never,
   );
 
   return { service, circleRepository, auditLogRepository, usersService };

@@ -14,9 +14,10 @@ import { TodoEntity } from '../todos/entities/todo.entity';
 import { VitalEntity } from '../vitals/entities/vital.entity';
 import { SearchController } from './search.controller';
 import { SearchService } from './search.service';
+import { PlatformConfigModule } from '../platform-config/platform-config.module';
 
 @Module({
-  imports: [
+  imports: [PlatformConfigModule, 
     TypeOrmModule.forFeature([
       AuditLogEntity,
       AppointmentEntity,
