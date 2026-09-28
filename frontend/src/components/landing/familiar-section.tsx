@@ -6,7 +6,7 @@ const conversations = [
   {
     question: "Did Mom take her blood pressure medication today?",
     answer:
-      "Asked for the third time this week, because nobody&apos;s actually sure.",
+      "Asked for the third time this week, because nobody's actually sure.",
   },
   {
     question:
