@@ -21,7 +21,7 @@ export default function ProfilesPage() {
       <section className="">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
-            <h1 id="locked-medications-title" className="text-[36px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Care Profiles</h1>
+            <h1 id="locked-medications-title" className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Care Profiles</h1>
           </div>
         </div>
       </section>

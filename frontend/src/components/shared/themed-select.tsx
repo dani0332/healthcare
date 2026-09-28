@@ -1,6 +1,7 @@
 'use client';
 
 import { createPortal } from 'react-dom';
+import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 
 export type ThemedSelectOption<TValue extends string> = {
@@ -18,6 +19,9 @@ type Props<TValue extends string> = {
   className?: string;
   menuWidth?: number;
   placeholder?: string;
+  selectedLabel?: string;
+  selectedContent?: ReactNode;
+  renderOption?: (option: ThemedSelectOption<TValue>, selected: boolean) => ReactNode;
   variant?: 'toolbar' | 'field';
   chevronVariant?: 'css' | 'card';
 };
@@ -32,6 +36,9 @@ export function ThemedSelect<TValue extends string>({
   className,
   menuWidth = 180,
   placeholder = 'Select',
+  selectedLabel,
+  selectedContent,
+  renderOption,
   variant = 'toolbar',
   chevronVariant = 'css',
 }: Props<TValue>) {
@@ -74,16 +81,22 @@ export function ThemedSelect<TValue extends string>({
       }
     };
     const close = () => setOpen(false);
+    const closeOnScroll = (event: Event) => {
+      const target = event.target as Node | null;
+      if (!target || !menuRef.current?.contains(target)) {
+        setOpen(false);
+      }
+    };
 
     document.addEventListener('mousedown', closeOnOutsideClick);
     document.addEventListener('keydown', closeOnEscape);
     window.addEventListener('resize', close);
-    window.addEventListener('scroll', close, true);
+    window.addEventListener('scroll', closeOnScroll, true);
     return () => {
       document.removeEventListener('mousedown', closeOnOutsideClick);
       document.removeEventListener('keydown', closeOnEscape);
       window.removeEventListener('resize', close);
-      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('scroll', closeOnScroll, true);
     };
   }, [open]);
 
@@ -114,7 +127,7 @@ export function ThemedSelect<TValue extends string>({
               isSelected ? 'bg-[#EBF4EE] font-semibold text-[#1f5138]' : 'text-[#315C42] hover:bg-[#F6FAF7]',
             ].join(' ')}
           >
-            {option.label}
+            {renderOption ? renderOption(option, isSelected) : option.label}
             {variant === 'field' && isSelected ? (
               <svg className="h-4 w-4 shrink-0 text-[#315C42]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
@@ -138,8 +151,8 @@ export function ThemedSelect<TValue extends string>({
         aria-controls={open ? menuId : undefined}
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openMenu())}
-            className={[
-              variant === 'field'
+        className={[
+          variant === 'field'
             ? 'flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm leading-6 shadow-none transition focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
             : 'inline-flex min-h-[38px] min-w-[9rem] items-center justify-between gap-3 rounded-full border px-4 py-1.5 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/30 disabled:cursor-not-allowed disabled:opacity-60',
           variant === 'field' && open ? 'border-[#315C42] ring-4 ring-[#DCEDE2]' : variant === 'field' ? 'focus:ring-2 focus:ring-[#108135]/15' : '',
@@ -147,7 +160,7 @@ export function ThemedSelect<TValue extends string>({
         ].join(' ')}
       >
         <span className={selectedOption ? undefined : variant === 'field' ? 'text-[#789087]' : undefined}>
-          {selectedOption?.label ?? placeholder}
+          {selectedOption ? selectedContent ?? selectedLabel ?? selectedOption.label : placeholder}
         </span>
         {chevronVariant === 'card' ? (
           <svg

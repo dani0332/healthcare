@@ -1,11 +1,18 @@
 'use client';
+import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { lockedDocumentCategories, lockedDocuments, type LockedDocumentCategory, type LockedDocumentStatus } from './locked-documents-data';
 import { DocumentCategoryBadge } from './document-category-badge';
 import { DocumentStatusBadge } from './document-status-badge';
 
 const tabs: Array<'All Items' | 'Reports' | 'Prescription' | 'Lab Results' | 'Imaging' | 'Other'> = ['All Items', 'Reports', 'Prescription', 'Lab Results', 'Imaging', 'Other'];
-function FileIcon({ type }: { type: string }) { const text = type === 'pdf' ? 'PDF' : type === 'doc' ? 'DOC' : type === 'calendar' ? '▣' : 'IMG'; const cls = type === 'pdf' ? 'bg-[#FBEDEF] text-[#E12832]' : type === 'doc' ? 'bg-[#E9F1FF] text-[#1267D6]' : type === 'calendar' ? 'bg-[#EEE7FF] text-[#4E22D8]' : 'bg-[#FFF0E1] text-[#F56B00]'; return <span className={`flex h-8 w-8 items-center justify-center rounded-md text-[9px] font-bold ${cls}`}>{text}</span>; }
+function FileIcon({ type }: { type: string }) {
+  const icon = type === 'pdf' ? '/images/dashboard/pdf.svg' : type === 'doc' ? '/images/dashboard/doc.svg' : type === 'image' ? '/images/dashboard/jpg.svg' : null;
+  const text = type === 'calendar' ? '▣' : null;
+  const cls = type === 'pdf' ? 'bg-[#FBEDEF]' : type === 'doc' ? 'bg-[#E9F1FF]' : type === 'calendar' ? 'bg-[#EEE7FF] text-[#4E22D8]' : 'bg-[#FFF0E1]';
+
+  return <span className={`flex h-8 w-8 items-center justify-center rounded-md text-[9px] font-bold ${cls}`} aria-hidden>{icon ? <Image src={icon} alt="" width={18} height={18} /> : text}</span>;
+}
 
 export function LockedDocumentsPage() {
   const [tab, setTab] = useState<(typeof tabs)[number]>('All Items'); const [query, setQuery] = useState(''); const [category, setCategory] = useState<'All Categories' | LockedDocumentCategory>('All Categories'); const [status, setStatus] = useState<'All Statuses' | LockedDocumentStatus>('All Statuses'); const [page, setPage] = useState(1); const pageSize = 10;

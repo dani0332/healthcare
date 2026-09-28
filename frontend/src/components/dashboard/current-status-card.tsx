@@ -24,7 +24,7 @@ export function CurrentStatusCard({ name, profileId, data }: Props) {
   }, [upcomingData]);
 
   return (
-    <article className="rounded-2xl border border-[#DDEBE2] bg-[#F7FCF9] p-6 lg:col-span-5">
+    <article className="rounded-2xl border border-[#DDEBE2] bg-[#F7FCF9] p-4 sm:p-6 2xl:col-span-5">
       <h2 className="flex items-center gap-2 text-[22px] font-semibold leading-none tracking-[-0.01em] text-[#24352D]">
         <img
           src="/images/dashboard/status-check.svg"
@@ -33,7 +33,7 @@ export function CurrentStatusCard({ name, profileId, data }: Props) {
         />
         Today’s Summary
       </h2>
-      <div className="mt-6 grid gap-6 pt-5 sm:grid-cols-2">
+      <div className="mt-6 grid gap-6 pt-5 md:grid-cols-2">
         <div>
           <p className="text-base font-bold text-[#16803B]">
             {data.summary}
@@ -42,7 +42,7 @@ export function CurrentStatusCard({ name, profileId, data }: Props) {
             {data.detail}
           </p>
         </div>
-        <div className="border-l border-[#E5E7EB] pl-6">
+        <div className="border-l-0 pl-0 md:border-l md:pl-6">
           <p className="font-semibold">Upcoming Today</p>
           <p className="mt-5 flex gap-3 text-sm">
             <img

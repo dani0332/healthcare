@@ -143,9 +143,9 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
   return (
     <article
       ref={cardRef}
-      className="flex h-full min-h-0 flex-col rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-6"
+      className="flex h-full min-h-0 flex-col rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-6 2xl:col-span-6"
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <img
             src="/images/dashboard/status-check.svg"
@@ -177,7 +177,7 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
         {tasksToRender.map((task) => (
           <div
             key={task.id}
-            className="flex min-h-[64px] items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2"
+            className="flex min-h-[64px] flex-wrap items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2"
           >
             <span className="w-14 shrink-0 text-center text-sm font-semibold leading-[1.3] text-[#16803B]">
               {task.time}
@@ -197,7 +197,7 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
               </span>
             </span>
             {isMedication(task) ? (
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
                 <span
                   className={`inline-flex h-8 items-center rounded-md px-2.5 text-[11px] font-semibold ${medicationTone[task.medicationStatus!]}`}
                 >

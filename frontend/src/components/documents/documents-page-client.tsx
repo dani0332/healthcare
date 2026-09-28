@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Image from 'next/image';
 import { EmptyDocuments } from '@/components/empty-states/empty-documents';
 import { DocumentRowActions } from './document-row-actions';
 import { UploadForm } from './upload-form';
@@ -63,44 +64,29 @@ function isPdf(fileType: string | null, name: string) {
   return name.toLowerCase().endsWith('.pdf');
 }
 
-function isImage(fileType: string | null) {
+function isImage(fileType: string | null, name: string) {
   const normalizedType = (fileType ?? '').toLowerCase();
-  return normalizedType.startsWith('image/');
+  return normalizedType.startsWith('image/') || /\.(jpe?g|png|gif|webp)$/i.test(name);
+}
+
+function isWordDocument(fileType: string | null, name: string) {
+  const normalizedType = (fileType ?? '').toLowerCase();
+  return normalizedType.includes('msword') || normalizedType.includes('wordprocessingml') || /\.docx?$/i.test(name);
 }
 
 function FileIcon({ document }: { document: CareDocument }) {
   const pdf = isPdf(document.fileType, document.name);
-  const image = !pdf && isImage(document.fileType);
-
-  if (pdf) {
-    return (
-      <span
-        className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] text-xs font-bold text-[#9b4336]"
-        aria-hidden
-      >
-        PDF
-      </span>
-    );
-  }
-
-  if (image) {
-    return (
-      <span
-        className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#3B6B4E]/40 bg-[#3B6B4E]/12 text-xs font-bold text-[#315C42]"
-        aria-hidden
-      >
-        IMG
-      </span>
-    );
-  }
+  const image = !pdf && isImage(document.fileType, document.name);
+  const wordDocument = !pdf && !image && isWordDocument(document.fileType, document.name);
+  const icon = pdf ? '/images/dashboard/pdf.svg' : image ? '/images/dashboard/jpg.svg' : wordDocument ? '/images/dashboard/doc.svg' : '/images/dashboard/documents.svg';
 
   return (
     <span
-      className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[#3B6B4E]/30 bg-[#3B6B4E]/8 text-xs font-bold text-[#5c6d5f]"
+      className={`flex size-11 shrink-0 items-center justify-center rounded-lg border ${
+        pdf ? 'border-[#c45c4a]/30 bg-[#fdf4f2]' : image ? 'border-[#3B6B4E]/40 bg-[#3B6B4E]/12' : 'border-[#3B6B4E]/30 bg-[#3B6B4E]/8'
+      }`}
       aria-hidden
-    >
-      FILE
-    </span>
+    ><Image src={icon} alt="" width={18} height={18} /></span>
   );
 }
 

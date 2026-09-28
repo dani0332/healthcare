@@ -39,7 +39,8 @@ function areProfilesEqual(left: ProfileOption[], right: ProfileOption[]) {
   });
 }
 
-export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void }) {
+export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onSignOut?: () => void; placement?: 'header' | 'sidebar' }) {
+  const isSidebar = placement === 'sidebar';
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const dispatch = useAppDispatch();
@@ -101,11 +102,11 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handleClickOutside);
     document.addEventListener('keydown', handleEscape);
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
   }, [isOpen]);
@@ -133,7 +134,7 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
   }
 
   return (
-    <div ref={containerRef} className="relative min-w-0 flex-1 sm:flex-none sm:w-[190px] lg:w-[190px]">
+    <div ref={containerRef} className={isSidebar ? 'relative w-full' : 'relative min-w-0 flex-1 sm:flex-none sm:w-[190px] lg:w-[190px]'}>
       <button
         type="button"
         onClick={() => setIsOpen((current) => !current)}
@@ -143,7 +144,7 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
         aria-label="Select active profile"
         title="Select active profile"
         className={clsx(
-          'group relative flex h-12 w-full min-w-0 items-center justify-start gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] py-1 pl-2 pr-12 text-sm font-semibold text-[#1A2E22] outline-none transition hover:border-[#D7E5DA] hover:bg-white focus:border-[#3B6B4E] focus:bg-white focus:ring-2 focus:ring-[#3B6B4E]/15 disabled:cursor-wait disabled:opacity-70',
+          'group relative flex h-12 w-full min-w-0 items-center justify-start gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] py-1 pl-2 pr-12 text-sm font-semibold text-[#1A2E22] outline-none transition hover:border-[#D7E5DA] hover:bg-white focus:border-[#E5E7EB] focus:bg-[#F8FAFC] focus:ring-0 focus:outline-none disabled:cursor-wait disabled:opacity-70',
           isOpen ? 'bg-[#F8FAFC]' : '',
         )}
       >
@@ -172,8 +173,11 @@ export function HeaderProfileDropdown({ onSignOut }: { onSignOut?: () => void })
       </button>
 
       {isOpen ? (
-        <div className="absolute right-0 top-[calc(100%+0.65rem)] z-50 w-[260px] overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)]">
-          <div role="listbox" aria-label="Select active care profile" className="max-h-72 overflow-y-auto">
+        <div className={clsx(
+          'absolute top-[calc(100%+0.65rem)] z-50 w-[260px] overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)]',
+          isSidebar ? 'left-0' : 'right-0',
+        )}>
+          <div role="listbox" aria-label="Select active care profile" className="welluna-card-scrollbar max-h-72 overflow-y-auto">
             {profiles.length > 0 ? (
               profiles.map((profile) => {
                 const selected = profile.id === activeProfile?.id;

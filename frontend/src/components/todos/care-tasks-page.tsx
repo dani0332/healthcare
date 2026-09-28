@@ -554,7 +554,7 @@ export function CareTasksPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_268px]">
         <div className="min-w-0">
           <header>
-            <h1 className="text-[34px] font-bold leading-tight tracking-[-0.02em] text-[#1A2E22]">Care Tasks</h1>
+            <h1 className="text-[32px] font-bold leading-tight tracking-[-0.02em] text-[#1A2E22]">Care Tasks</h1>
             <p className="mt-2 text-lg text-[#748A80]">Assign and manage tasks for the patients's caregivers.</p>
           </header>
 

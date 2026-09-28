@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import type { NavItem } from '@/types/layout';
 
@@ -111,7 +111,10 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
   const activeSection = groupedSections.find(({ items: sectionItems }) =>
     sectionItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)),
   )?.section ?? null;
-  const visibleOpenSection = openSection ?? activeSection;
+
+  useEffect(() => {
+    setOpenSection(activeSection);
+  }, [activeSection]);
 
   function renderNavLink(item: NavItem, nested = false) {
     const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -146,7 +149,7 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
     if (!sectionItems.length) return null;
 
     const hasActiveChild = sectionItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
-    const expanded = visibleOpenSection === section;
+    const expanded = openSection === section;
 
     return (
       <div key={section} className="group/menu">

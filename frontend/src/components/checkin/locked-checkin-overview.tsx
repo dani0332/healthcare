@@ -44,7 +44,7 @@ export function LockedCheckinOverview({ profileId, profileName, checkinDate, tod
   }
 
   return <section aria-labelledby="locked-checkin-title" className="pb-12">
-    <h1 id="locked-checkin-title" className="text-[36px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Caregiver Check-in</h1>
+    <h1 id="locked-checkin-title" className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Caregiver Check-in</h1>
     <p className="mt-2 text-lg leading-7 text-[#789087]">Stay updated with daily check-ins, health observations, and care notes from your caregiver.</p>
     <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">{lockedCheckinSummary.map((item) => <div key={`${item.label}-${item.icon}`} className="flex min-h-[110px] items-center gap-4 rounded-xl border border-[#DDE7E1] bg-white p-5"><span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[#EFF7F1] text-[#0B8738]"><SummaryIcon type={item.icon} /></span><div className="min-w-0"><p className="text-xs text-[#1A2E22]">{item.label}</p><p className="mt-1 truncate text-sm font-semibold text-[#1A2E22]">{item.value}</p><p className="mt-1 truncate text-xs text-[#789087]">{item.detail}</p></div></div>)}</div>
     <div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

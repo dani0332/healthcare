@@ -2,26 +2,63 @@
 
 .welluna-card-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #8bb99a #f3f8f4;
+  scrollbar-color: #a7c8b0 #f7fbf8;
 }
 
 .welluna-card-scrollbar::-webkit-scrollbar {
-  width: 7px;
+  width: 6px;
 }
 
 .welluna-card-scrollbar::-webkit-scrollbar-track {
-  background: #f3f8f4;
+  background: #f7fbf8;
   border-radius: 9999px;
 }
 
 .welluna-card-scrollbar::-webkit-scrollbar-thumb {
-  background: #8bb99a;
-  border: 1px solid #f3f8f4;
+  background: #a7c8b0;
+  border: 1px solid #f7fbf8;
   border-radius: 9999px;
 }
 
 .welluna-card-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #5f9b73;
+  background: #7eab8d;
+}
+
+.welluna-card-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.welluna-sidebar-scrollbar {
+  scrollbar-gutter: stable;
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #a7c8b0 #f7fbf8;
+}
+
+html::-webkit-scrollbar {
+  width: 8px;
+}
+
+html::-webkit-scrollbar-track {
+  background: #f7fbf8;
+}
+
+html::-webkit-scrollbar-thumb {
+  background: #a7c8b0;
+  border: 2px solid #f7fbf8;
+  border-radius: 9999px;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background: #7eab8d;
+}
+
+#locked-documents-title,
+#locked-medications-title,
+#locked-checkin-title {
+  font-size: 32px;
 }
 
 @font-face {
