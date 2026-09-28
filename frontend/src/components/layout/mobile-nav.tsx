@@ -75,25 +75,7 @@ export function MobileNav({ items, open, onClose, onSignOut }: MobileNavProps) {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto py-5">
-          <SidebarNav items={items} onNavigate={onClose} />
-        </div>
-
-        <div className="border-t border-[#E8E0D8] p-4">
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onSignOut();
-            }}
-            className="flex w-full items-center justify-center gap-2 bg-[#3B6B4E] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42]"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M14 16l4-4-4-4" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M18 12H9" />
-            </svg>
-            Sign out
-          </button>
+          <SidebarNav items={items} onNavigate={onClose} onSignOut={onSignOut} />
         </div>
       </div>
     </div>

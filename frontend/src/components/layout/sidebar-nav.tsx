@@ -10,6 +10,7 @@ import type { NavItem } from '@/types/layout';
 type SidebarNavProps = {
   items: NavItem[];
   onNavigate?: () => void;
+  onSignOut?: () => void;
 };
 
 const sidebarIconFileByLabel: Partial<Record<string, string>> = {
@@ -98,7 +99,7 @@ function NavIcon({ active, label, nested = false }: { active: boolean; label: st
   );
 }
 
-export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
+export function SidebarNav({ items, onNavigate, onSignOut }: SidebarNavProps) {
   const pathname = usePathname();
   const [openSection, setOpenSection] = useState<string | null>(null);
   const dashboardItem = items.find((item) => item.label === 'Dashboard') ?? null;
@@ -216,6 +217,27 @@ export function SidebarNav({ items, onNavigate }: SidebarNavProps) {
         {settingsItems.map((item) => (
           <li key={item.href}>{renderNavLink(item)}</li>
         ))}
+        {onSignOut ? (
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.();
+                onSignOut();
+              }}
+              className="group flex w-full items-center gap-3 rounded-md border border-transparent px-3 py-[11px] text-left text-[14px] font-medium leading-normal text-[#A33D32] transition duration-200 hover:bg-[#FDF4F2]"
+            >
+              <span className="flex h-[21px] w-[21px] shrink-0 items-center justify-center text-[#A33D32]" aria-hidden>
+                <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M14 16l4-4-4-4" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M18 12H9" />
+                </svg>
+              </span>
+              <span>Logout</span>
+            </button>
+          </li>
+        ) : null}
       </ul>
     </nav>
   );
