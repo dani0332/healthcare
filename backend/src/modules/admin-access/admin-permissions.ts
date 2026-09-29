@@ -121,8 +121,13 @@ export const ADMIN_PERMISSION_GROUPS = [
     key: 'waitlist',
     label: 'Waitlist',
     permissions: [
-      { key: 'waitlist.read', label: 'View waitlist', description: 'See waitlist sign-ups.' },
-      { key: 'waitlist.export', label: 'Export waitlist', description: 'Download waitlist entries.' },
+      { key: 'waitlist.read', label: 'View waitlist', description: 'See waitlist sign-ups and how many people are waiting.' },
+      {
+        key: 'waitlist.write',
+        label: 'Manage waitlist',
+        description: 'Change a sign-up’s status, add internal notes, and remove entries.',
+      },
+      { key: 'waitlist.export', label: 'Export waitlist', description: 'Download waitlist entries as a CSV.' },
     ],
   },
 ] as const;
@@ -197,6 +202,7 @@ export const ADMIN_ROLE_PRESETS: {
       'users.security',
       'audit.read',
       'waitlist.read',
+      'waitlist.write',
       'waitlist.export',
       'catalogs.read',
       'catalogs.write',

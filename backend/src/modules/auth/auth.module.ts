@@ -16,9 +16,20 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { AuditModule } from '../audit/audit.module';
+import { PlatformConfigModule } from '../platform-config/platform-config.module';
+import { CustomerAccessGuard } from '../../common/guards/customer-access.guard';
 
 @Module({
-  imports: [UsersModule, NotificationsModule, AuditModule, PassportModule.register({ session: false }), JwtModule.registerAsync(jwtConfig())],
+  imports: [
+    UsersModule,
+    NotificationsModule,
+    AuditModule,
+    // Supplies FeatureFlagsService to CustomerAccessGuard, which closes sign-in and
+    // registration during a pre-launch phase. PlatformConfigModule is a leaf module.
+    PlatformConfigModule,
+    PassportModule.register({ session: false }),
+    JwtModule.registerAsync(jwtConfig()),
+  ],
   controllers: [AuthController],
   providers: [
     AuthService,
@@ -31,6 +42,7 @@ import { AuditModule } from '../audit/audit.module';
     JwtStrategy,
     LocalAuthGuard,
     JwtAuthGuard,
+    CustomerAccessGuard,
   ],
   // PasswordService, MfaService, and AuthTokenStoreService are exported for the admin auth
   // module: admin identity is separate, but the hashing, TOTP, and session-store mechanics

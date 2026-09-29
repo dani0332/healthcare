@@ -167,6 +167,23 @@ export class AdminRolesService {
       );
     }
 
+    // The other half of "no admin edits their own authority" — `AdminUsersService.update`
+    // blocks changing your own role *assignments*, and this blocks reaching the same result
+    // by editing the permissions of a role you happen to hold. Without it, an admin can
+    // remove `roles.write` from their own role and lock themselves out of RBAC entirely.
+    // Renaming or re-describing the role is still allowed; only the permission set is frozen.
+    if (dto.permissions && context.adminUserId) {
+      const holdsThisRole = await this.assignmentRepository.count({
+        where: { roleId, adminUserId: context.adminUserId },
+      });
+
+      if (holdsThisRole > 0) {
+        throw new ForbiddenException(
+          'You hold this role, so you cannot change the permissions it grants. Ask another admin to make this change.',
+        );
+      }
+    }
+
     const changes: Record<string, unknown> = {};
 
     if (typeof dto.name === 'string' && dto.name.trim() !== role.name) {

@@ -214,6 +214,10 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
     }
   };
 
+  // Nobody edits their own authority. The server refuses this too — this is the half that
+  // explains why, instead of letting the click through to a toast-shaped error.
+  const canEditRoles = canManage && !isSelf;
+
   const toggleRole = async (roleId: string) => {
     const next = account.roles.some((role) => role.id === roleId)
       ? account.roles.filter((role) => role.id !== roleId).map((role) => role.id)
@@ -253,14 +257,15 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
       {expanded ? (
         <div className="border-t border-[#E8E0D8] p-4">
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-[#8A9A8D]">Roles</p>
-          <div className="mb-5 flex flex-wrap gap-2">
+          <div className="mb-2 flex flex-wrap gap-2">
             {(rolesData?.roles ?? []).map((role) => {
               const assigned = account.roles.some((assignedRole) => assignedRole.id === role.id);
               return (
                 <button
                   key={role.id}
                   type="button"
-                  disabled={!canManage}
+                  disabled={!canEditRoles}
+                  title={isSelf ? 'You cannot change your own roles.' : undefined}
                   onClick={() => void toggleRole(role.id)}
                   className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                     assigned ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#315C42]' : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F6FAF7]'
@@ -271,6 +276,11 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
               );
             })}
           </div>
+          <p className="mb-5 text-xs text-[#8A9A8D]">
+            {isSelf
+              ? 'You cannot change your own roles. Another Super Admin can do it for you — this is what stops an admin accidentally removing their own access.'
+              : 'Role changes apply on this admin’s next action. They stay signed in.'}
+          </p>
 
           <div className="mb-4 flex flex-wrap gap-2">
             {canManage ? (

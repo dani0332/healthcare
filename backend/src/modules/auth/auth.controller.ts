@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
 import { getEnvironment } from '../../config/environment';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { CustomerAccessGuard, RequireCustomerAccess } from '../../common/guards/customer-access.guard';
 import { AuthResponsePayload, AuthSessionUser } from './auth.types';
 import { AuthService } from './auth.service';
 import { UserEntity } from '../users/entities/user.entity';
@@ -75,12 +76,22 @@ export class AuthController {
     });
   }
 
+  @UseGuards(CustomerAccessGuard)
+  @RequireCustomerAccess(
+    'customer_registration',
+    'New accounts are not open yet. Join the waitlist and we will let you know when they are.',
+  )
   @Post('register')
   register(@Body() dto: RegisterDto, @Req() request: Request) {
     return this.authService.register(dto, request.ip);
   }
 
-  @UseGuards(LocalAuthGuard)
+  /**
+   * `CustomerAccessGuard` is listed first deliberately: guards run in order, so when sign-in
+   * is closed the request is refused before `LocalAuthGuard` verifies the password.
+   */
+  @UseGuards(CustomerAccessGuard, LocalAuthGuard)
+  @RequireCustomerAccess('customer_sign_in', 'Sign-in is not open yet. Join the waitlist to be notified at launch.')
   @Post('login')
   async login(@Req() request: Request, @Body() dto: LoginDto, @Res({ passthrough: true }) response: Response) {
     this.clearMfaChallengeCookie(response);

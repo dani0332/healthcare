@@ -2,6 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AuditService } from '../audit/audit.service';
+import { FeatureFlagsService } from '../platform-config/feature-flags.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AuthSessionService } from './services/auth-session.service';
@@ -12,9 +13,15 @@ describe('AuthController integration smoke', () => {
     register: jest.fn(),
     verifyEmail: jest.fn(),
   };
+  // Backs `CustomerAccessGuard`. Open by default here so these cases exercise the handlers;
+  // the closed path has its own test below.
+  const featureFlags = {
+    isEnabled: jest.fn().mockResolvedValue(true),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    featureFlags.isEnabled.mockResolvedValue(true);
     process.env.FRONTEND_URL = 'http://localhost:3000';
     process.env.COOKIE_SECURE = 'false';
     process.env.COOKIE_SAMESITE = 'lax';
@@ -36,6 +43,7 @@ describe('AuthController integration smoke', () => {
             record: jest.fn(),
           },
         },
+        { provide: FeatureFlagsService, useValue: featureFlags },
       ],
     }).compile();
 
@@ -51,7 +59,22 @@ describe('AuthController integration smoke', () => {
   });
 
   afterEach(async () => {
-    await app.close();
+    // Guarded because a failure inside `beforeEach` leaves `app` undefined, and an
+    // unguarded close then reports "cannot read 'close'" instead of the real cause.
+    await app?.close();
+  });
+
+  it('refuses registration when customer registration is switched off', async () => {
+    featureFlags.isEnabled.mockResolvedValue(false);
+
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({ email: 'care@example.com', password: 'StrongPass123!', fullName: 'Care User' })
+      .expect(403);
+
+    // The point of the guard: the handler is never reached, so no account is created.
+    expect(authService.register).not.toHaveBeenCalled();
+    expect(featureFlags.isEnabled).toHaveBeenCalledWith('customer_registration');
   });
 
   it('registers a user and returns pending verification without session cookies', async () => {

@@ -248,6 +248,19 @@ export class AdminUsersService {
       const nextRoleIds = new Set(roles.map((role) => role.id));
       const currentRoleIds = new Set((admin.roleAssignments ?? []).map((assignment) => assignment.roleId));
 
+      const sameRoles =
+        nextRoleIds.size === currentRoleIds.size && [...nextRoleIds].every((roleId) => currentRoleIds.has(roleId));
+
+      // Nobody edits their own authority, Super Admin included. Escalation is the obvious
+      // reason, but the common one is an accident: granting yourself a role, or dropping one,
+      // changes the permissions the console is mid-render against. Routing every such change
+      // through a second admin keeps the acting session's authority fixed for its lifetime.
+      if (adminUserId === context.adminUserId && !sameRoles) {
+        throw new BadRequestException(
+          'You cannot change your own roles or permissions. Ask another Super Admin to make this change.',
+        );
+      }
+
       const losingSuperAdmin =
         (admin.roleAssignments ?? []).some((assignment) => assignment.role?.slug === SUPER_ADMIN_ROLE_SLUG) &&
         !roles.some((role) => role.slug === SUPER_ADMIN_ROLE_SLUG);
@@ -259,10 +272,7 @@ export class AdminUsersService {
         await this.assertNotLastSuperAdmin(adminUserId, 'demote');
       }
 
-      const identical =
-        nextRoleIds.size === currentRoleIds.size && [...nextRoleIds].every((roleId) => currentRoleIds.has(roleId));
-
-      if (!identical) {
+      if (!sameRoles) {
         changes.roles = {
           from: (admin.roleAssignments ?? []).map((assignment) => assignment.role?.slug).filter(Boolean),
           to: roles.map((role) => role.slug),
@@ -281,10 +291,14 @@ export class AdminUsersService {
           );
         });
 
-        // Permissions are resolved per request, so this is belt-and-braces — but it also
-        // forces a token refresh, which makes the change visible in the admin's own UI
-        // without a manual reload.
-        admin.credentialsUpdatedAt = new Date();
+        // Deliberately does NOT bump `credentialsUpdatedAt`.
+        //
+        // `AdminJwtStrategy` re-resolves permissions from the database on every request, so a
+        // role change already takes effect on the target's very next call — the bump bought
+        // no security. What it did buy was a hard sign-out: `ver` is checked against the
+        // refresh token too (`AdminAuthService.refresh`), so the target could not silently
+        // refresh and was bounced to the login screen mid-task. Revocation that needs to end
+        // a session outright goes through `forceSignOut`, which says so in the audit log.
       }
     }
 

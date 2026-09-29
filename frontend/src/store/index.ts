@@ -4,6 +4,7 @@ import { adminApi } from './api/adminApi';
 import { adminAccessApi } from './api/adminAccessApi';
 import { adminAuthApi } from './api/adminAuthApi';
 import { platformConfigApi } from './api/platformConfigApi';
+import { waitlistAdminApi } from './api/waitlistAdminApi';
 import { platformContentApi } from './api/platformContentApi';
 import { aiApi } from './api/aiApi';
 import { auditApi } from './api/auditApi';
@@ -41,6 +42,7 @@ export const store = configureStore({
     [adminAuthApi.reducerPath]: adminAuthApi.reducer,
     [adminAccessApi.reducerPath]: adminAccessApi.reducer,
     [platformConfigApi.reducerPath]: platformConfigApi.reducer,
+    [waitlistAdminApi.reducerPath]: waitlistAdminApi.reducer,
     [platformContentApi.reducerPath]: platformContentApi.reducer,
     [aiApi.reducerPath]: aiApi.reducer,
     [auditApi.reducerPath]: auditApi.reducer,
@@ -74,6 +76,7 @@ export const store = configureStore({
       adminAuthApi.middleware,
       adminAccessApi.middleware,
       platformConfigApi.middleware,
+      waitlistAdminApi.middleware,
       platformContentApi.middleware,
       aiApi.middleware,
       auditApi.middleware,
