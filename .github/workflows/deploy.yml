@@ -160,6 +160,9 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
           role-session-name: gha-migrate-${{ inputs.environment }}
 
+      # Needed for .github/scripts/ecs-run-task.sh, which the steps below source.
+      - uses: actions/checkout@v4
+
       - name: Register backend task definition revision
         id: register
         # Registering does not affect the running service — it only creates a revision. The
@@ -191,7 +194,12 @@ jobs:
           echo "arn=$arn" >> "$GITHUB_OUTPUT"
           echo "Registered $arn"
 
-      - name: Run migrations as a one-off task
+      - name: Check for pending migrations
+        id: precheck
+        # Runs the same image that is about to be deployed, so what it reports is exactly what
+        # the new code expects. Exit 2 means the database is AHEAD of this build — a newer
+        # release migrated and was then rolled back — and deploying over that would leave
+        # entities that no longer match the schema.
         env:
           CLUSTER: ${{ vars.ECS_CLUSTER }}
           CONTAINER: ${{ vars.BACKEND_CONTAINER_NAME }}
@@ -201,45 +209,77 @@ jobs:
           ASSIGN_PUBLIC_IP: ${{ vars.MIGRATION_ASSIGN_PUBLIC_IP || 'DISABLED' }}
         run: |
           set -euo pipefail
+          source "${GITHUB_WORKSPACE}/.github/scripts/ecs-run-task.sh"
 
-          overrides=$(jq -nc --arg n "$CONTAINER" '{
-            containerOverrides: [{
-              name: $n,
-              command: ["node", "scripts/run-aws-migrations.js"],
-              environment: [{ name: "DATABASE_RUN_MIGRATIONS", value: "false" }]
-            }]
-          }')
+          run_one_off "check-pending" "node" "scripts/check-pending-migrations.js"
+          exit_code="$TASK_EXIT_CODE"
 
-          task_arn=$(aws ecs run-task \
-            --cluster "$CLUSTER" \
-            --task-definition "$TASK_DEF" \
-            --launch-type FARGATE \
-            --started-by "gha-migrate-${GITHUB_SHA::7}" \
-            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SECURITY_GROUPS],assignPublicIp=$ASSIGN_PUBLIC_IP}" \
-            --overrides "$overrides" \
-            --query 'tasks[0].taskArn' --output text)
+          case "$exit_code" in
+            0) echo "Safe to proceed." ;;
+            2) echo "::error::The database is ahead of this build. A newer release migrated and was rolled back; deploying this older code over that schema is unsafe. Inspect the task logs, then either deploy the newer build or reconcile the schema deliberately."
+               exit 1 ;;
+            *) echo "::error::Could not determine migration state (exit $exit_code). Refusing to deploy blind."
+               exit 1 ;;
+          esac
 
-          if [ -z "$task_arn" ] || [ "$task_arn" = "None" ]; then
-            echo "::error::ECS did not start the migration task."
-            exit 1
-          fi
-          echo "Migration task: $task_arn"
+          {
+            echo "### Migrations — ${{ inputs.environment }}"
+            echo
+            echo '```'
+            echo "$TASK_LOG" | sed -n '/^{/,/^}/p'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
-          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task_arn"
+      - name: Apply migrations
+        # A single transaction across all pending migrations (run-aws-migrations.js uses
+        # `transaction: 'all'`), so a failure part-way leaves the schema untouched rather than
+        # half-migrated. Nothing has been deployed at this point either way.
+        env:
+          CLUSTER: ${{ vars.ECS_CLUSTER }}
+          CONTAINER: ${{ vars.BACKEND_CONTAINER_NAME }}
+          TASK_DEF: ${{ steps.register.outputs.arn }}
+          SUBNETS: ${{ vars.MIGRATION_SUBNETS }}
+          SECURITY_GROUPS: ${{ vars.MIGRATION_SECURITY_GROUPS }}
+          ASSIGN_PUBLIC_IP: ${{ vars.MIGRATION_ASSIGN_PUBLIC_IP || 'DISABLED' }}
+        run: |
+          set -euo pipefail
+          source "${GITHUB_WORKSPACE}/.github/scripts/ecs-run-task.sh"
 
-          exit_code=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task_arn" \
-            --query "tasks[0].containers[?name=='$CONTAINER'].exitCode | [0]" --output text)
-          reason=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task_arn" \
-            --query 'tasks[0].stoppedReason' --output text)
+          run_one_off "migrate" "node" "scripts/run-aws-migrations.js"
 
-          echo "exit code: $exit_code"
-          echo "stopped reason: $reason"
-
-          if [ "$exit_code" != "0" ]; then
-            echo "::error::Migrations failed (exit $exit_code: $reason). Nothing was deployed; the current version is still serving. Check the task's CloudWatch logs."
+          if [ "$TASK_EXIT_CODE" != "0" ]; then
+            echo "::error::Migrations failed (exit $TASK_EXIT_CODE). Nothing was deployed; the current version is still serving and the schema was rolled back."
             exit 1
           fi
           echo "Migrations applied."
+
+      - name: Verify the schema matches the build
+        # Proves the database ended up where the new code expects before any traffic reaches
+        # it. Without this, a migration that silently applied nothing still looks like success.
+        env:
+          CLUSTER: ${{ vars.ECS_CLUSTER }}
+          CONTAINER: ${{ vars.BACKEND_CONTAINER_NAME }}
+          TASK_DEF: ${{ steps.register.outputs.arn }}
+          SUBNETS: ${{ vars.MIGRATION_SUBNETS }}
+          SECURITY_GROUPS: ${{ vars.MIGRATION_SECURITY_GROUPS }}
+          ASSIGN_PUBLIC_IP: ${{ vars.MIGRATION_ASSIGN_PUBLIC_IP || 'DISABLED' }}
+        run: |
+          set -euo pipefail
+          source "${GITHUB_WORKSPACE}/.github/scripts/ecs-run-task.sh"
+
+          run_one_off "verify-schema" "node" "scripts/check-pending-migrations.js"
+
+          if [ "$TASK_EXIT_CODE" != "0" ]; then
+            echo "::error::Schema verification failed after migrating (exit $TASK_EXIT_CODE)."
+            exit 1
+          fi
+
+          if echo "$TASK_LOG" | grep -q '"pending_count": 0'; then
+            echo "Schema is in step with the build."
+          else
+            echo "::error::Migrations ran but the schema is still behind. Not deploying."
+            exit 1
+          fi
 
   deploy-backend:
     name: Deploy backend

@@ -26,13 +26,36 @@ verify ──┐
 preflight┘
 ```
 
-Migrations run as a **one-off ECS task against the newly registered task definition
-revision**, and must exit 0 before any service is updated. A failed migration stops the
-deploy with the current version still serving.
+Migrations are fully automatic in both environments — nobody logs into a database.
+
+```
+Check for pending  →  Apply  →  Verify schema  →  deploy backend  →  deploy frontend
+```
+
+All three migration steps run **inside the image about to be deployed**, against the task
+definition revision that will serve traffic, so what they report is exactly what the new code
+expects.
+
+| Step | What it does | On failure |
+|---|---|---|
+| Check for pending | Lists pending migrations by name, in apply order | Blocks. Exit 2 means the database is *ahead* of this build |
+| Apply | `runMigrations({ transaction: 'all' })` — one transaction | Whole batch rolls back; nothing deployed |
+| Verify schema | Re-checks that 0 remain pending | Blocks before any traffic |
+
+Nothing is deployed until all three pass, so a failed migration leaves the current version
+serving an unchanged schema.
+
+**Ordering** is by the timestamp suffix on each migration class, which is TypeORM's own rule.
+**The database-ahead check** catches the case nothing else does: a newer release migrated and
+was then rolled back, so the schema has moved on while the code being deployed has not.
+Deploying into that gives you entities that no longer match the tables.
+
+Set `DATABASE_RUN_MIGRATIONS=false` on the app task definitions (already done on both) so
+starting tasks do not race the pipeline's migration step.
 
 ---
 
-## 1. AWS: create the OIDC provider (once per account)
+## 1. AWS: create the OIDC provider (once per account) — DONE
 
 Only needed if GitHub is not already a federated provider in account `741452525162`:
 
@@ -42,13 +65,26 @@ aws iam create-open-id-connect-provider \
   --client-id-list sts.amazonaws.com
 ```
 
-## 2. AWS: create one role per environment
+## 2. AWS: create one role per environment — DONE
+
+> Both roles exist: `welluna-gha-staging` and `welluna-gha-production`, each trusting only
+> its own GitHub Environment, with ECR push, ECS deploy, CloudWatch log read, and `PassRole`
+> limited to `wellunacare-ecs-execution-role` and `wellunacare-ecs-task-role`.
 
 Two roles, so a staging deploy can never touch production.
 
-**Trust policy** — note `ref:refs/heads/develop` for staging, `main` for production. This is
-what stops a pull request from assuming the role. The repository is `Welluna-Org/Welluna`;
-the old `chip2333/Welluna` path is only a redirect and will not match the OIDC subject.
+**Trust policy.** Every job that touches AWS declares `environment:`, so GitHub issues the
+token with subject `repo:ORG/REPO:environment:<name>` — **not** `ref:refs/heads/<branch>`.
+Pinning the branch form instead is the mistake that produces:
+
+```
+Could not assume role with OIDC: The web identity token provided could not be validated.
+```
+
+Scoping to the environment is also tighter: combined with each environment's deployment
+branch policy (staging → `develop`, production → `main`), the branch is enforced by GitHub
+before the token is ever issued. The repository is `Welluna-Org/Welluna`; the old
+`chip2333/Welluna` path is only a redirect and will not match.
 
 ```json
 {
@@ -59,10 +95,8 @@ the old `chip2333/Welluna` path is only a redirect and will not match the OIDC s
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {
       "StringEquals": {
-        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
-      },
-      "StringLike": {
-        "token.actions.githubusercontent.com:sub": "repo:Welluna-Org/Welluna:ref:refs/heads/develop"
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        "token.actions.githubusercontent.com:sub": "repo:Welluna-Org/Welluna:environment:staging"
       }
     }
   }]
@@ -241,6 +275,48 @@ release for exactly this reason.
 - Concurrency is one deploy per environment, and deliberately *not* cancel-in-progress:
   interrupting a migration or a rolling update leaves worse state than letting it finish.
 
+
+---
+
+## Environment naming
+
+Three names are in play and only one of them is reliable.
+
+| | Meaning | Values |
+|---|---|---|
+| `APP_ENVIRONMENT` | **Which deployment this is.** The canonical one. | `development` / `staging` / `production` |
+| `NODE_ENV` | Node's "this is a deployed, optimised build" flag | `production` on every deployed environment |
+| AWS resource names | Historical, and wrong | see the table at the top |
+
+`GET /health` returns `APP_ENVIRONMENT`, which is the fastest way to be certain what you are
+pointed at before doing anything destructive — the cluster names will not tell you.
+
+Both deployed environments previously ran `NODE_ENV=development`; both are now `production`,
+with `APP_ENVIRONMENT` carrying the distinction.
+
+**Still inconsistent, deliberately left alone:** `JWT_ISSUER` and `JWT_AUDIENCE` are
+`kincare-api` / `kincare-web` in both environments. Changing them invalidates every live
+session — every signed-in user logged out — so it needs to be a scheduled change, not a
+tidy-up. `S3_BUCKET` and `S3_BUCKET_NAME` are both set; only `S3_BUCKET` is read.
+
+## Admin bootstrap
+
+The first Super Admin is created automatically on first startup when `admin_users` is empty,
+from `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` / `BOOTSTRAP_ADMIN_NAME`.
+
+- Set on the **staging** backend task definition; deliberately **absent from production**, so
+  staging credentials can never mint a production account
+- The account is created with `mustChangePassword`, so the environment value buys exactly one
+  sign-in — `AdminPermissionsGuard` refuses every other admin endpoint until it is replaced
+- With `ADMIN_MFA_REQUIRED` at its default, TOTP is enrolled before the password change
+- It never fires again once any admin exists, whatever the variables say
+
+First sign-in at `/admin`: password → enrol 2FA → save backup codes → set your own password.
+
+Because the password sits in the task definition, treat it as one-time. Once the real password
+is set, clear `BOOTSTRAP_ADMIN_PASSWORD` from the task definition. Moving it to Secrets
+Manager would be better still — the execution role needs `secretsmanager:GetSecretValue` for
+that, which it does not currently have.
 
 ---
 
