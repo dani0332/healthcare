@@ -83,6 +83,13 @@ export function WellunaLanding({ fontClassName }: Props) {
   const [pageToken, setPageToken] = useState<string>();
   const [waitlistLoading, setWaitlistLoading] = useState(false);
 
+  // Inlined at build time from NEXT_PUBLIC_TURNSTILE_SITE_KEY. When the build had no key the
+  // widget renders nothing, no token is ever issued, and submitting used to fail with
+  // "complete the security check" next to a form that had no security check on it. The
+  // captcha is never skipped to work around that — the API refuses an unverified submission
+  // regardless — so the honest thing is to say the form is unavailable and why.
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
+
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -245,7 +252,17 @@ export function WellunaLanding({ fontClassName }: Props) {
                   </div>
                   <div><label htmlFor="waitlist-email" className="text-[11px] font-semibold text-[#1E2E28]">Email Address</label><input id="waitlist-email" name="email" type="email" aria-invalid={Boolean(waitlistErrors.email)} aria-describedby={waitlistErrors.email ? 'email-error' : undefined} className="mt-2 h-12 w-full rounded-[4px] border border-[#E6EDEB] bg-white px-4 text-[13px] text-[#1E2E28] outline-none transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/20" />{waitlistErrors.email ? <p id="email-error" className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors.email}</p> : null}</div>
                   <div><label className="flex items-start gap-3 text-sm leading-6 text-[#5C6D5F]"><input name="consent" type="checkbox" className="mt-1 h-4 w-4 accent-[#3B6B4E]" aria-invalid={Boolean(waitlistErrors.consent)} /><span>I agree to receive product updates and announcements.</span></label>{waitlistErrors.consent ? <p className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors.consent}</p> : null}</div>
-                  {waitlistErrors.turnstile ? <p className="text-sm text-[#a33d32]">{waitlistErrors.turnstile}</p> : null}{waitlistErrors.form ? <p className="text-sm text-[#a33d32]">{waitlistErrors.form}</p> : null}<Turnstile siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""} onSuccess={setPageToken} onExpire={() => setPageToken(undefined)} onError={() => setPageToken(undefined)} /><button disabled={waitlistLoading} type="submit" className="inline-flex w-full items-center justify-center rounded-[4px] bg-[#108135] px-8 py-3.5 text-[14px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] sm:w-auto">{waitlistLoading ? "Joining..." : "Join the Waitlist"}</button>
+                  {waitlistErrors.turnstile ? <p className="text-sm text-[#a33d32]">{waitlistErrors.turnstile}</p> : null}{waitlistErrors.form ? <p className="text-sm text-[#a33d32]">{waitlistErrors.form}</p> : null}
+                  {captchaSiteKey ? (
+                    <Turnstile siteKey={captchaSiteKey} onSuccess={setPageToken} onExpire={() => setPageToken(undefined)} onError={() => setPageToken(undefined)} />
+                  ) : (
+                    <p className="rounded-[4px] border border-[#E8B86D]/50 bg-[#FEF7E8] px-4 py-3 text-sm text-[#9b6a18]" role="status">
+                      The security check is not configured for this environment, so the waitlist form is unavailable here. Set
+                      <code className="mx-1 font-mono text-xs">NEXT_PUBLIC_TURNSTILE_SITE_KEY</code>
+                      and redeploy.
+                    </p>
+                  )}
+                  <button disabled={waitlistLoading || !captchaSiteKey} type="submit" className="inline-flex w-full items-center justify-center rounded-[4px] bg-[#108135] px-8 py-3.5 text-[14px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">{waitlistLoading ? "Joining..." : "Join the Waitlist"}</button>
                 </form>
               )}
             </motion.div>
