@@ -17,7 +17,7 @@
 set -euo pipefail
 
 REGION="${AWS_REGION:-us-east-1}"
-REPO="${GITHUB_REPO:-chip2333/Welluna}"
+REPO="${GITHUB_REPO:-Welluna-Org/Welluna}"
 
 aws_q() { aws --region "$REGION" "$@"; }
 

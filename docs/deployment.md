@@ -33,10 +33,11 @@ aws iam create-open-id-connect-provider \
 
 ## 2. AWS: create one role per environment
 
-Two roles, so a staging deploy can never touch production. Replace `ORG/REPO`.
+Two roles, so a staging deploy can never touch production.
 
 **Trust policy** — note `ref:refs/heads/develop` for staging, `main` for production. This is
-what stops a pull request from assuming the role.
+what stops a pull request from assuming the role. The repository is `Welluna-Org/Welluna`;
+the old `chip2333/Welluna` path is only a redirect and will not match the OIDC subject.
 
 ```json
 {
@@ -50,7 +51,7 @@ what stops a pull request from assuming the role.
         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
       },
       "StringLike": {
-        "token.actions.githubusercontent.com:sub": "repo:ORG/REPO:ref:refs/heads/develop"
+        "token.actions.githubusercontent.com:sub": "repo:Welluna-Org/Welluna:ref:refs/heads/develop"
       }
     }
   }]
