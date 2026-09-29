@@ -138,7 +138,12 @@ jobs:
         run: |
           set -euo pipefail
           ref="${{ steps.image.outputs.uri }}:${{ github.sha }}"
-          platform=$(docker buildx imagetools inspect "$ref" --format '{{.Image.Platform}}')
+          # `.Image.Platform` renders as a Go struct ("{arm64 linux  [] }"), so read the two
+          # fields that matter and rebuild the os/arch form the task definition uses.
+          os=$(docker buildx imagetools inspect "$ref" --format '{{.Image.Platform.OS}}')
+          arch=$(docker buildx imagetools inspect "$ref" --format '{{.Image.Platform.Architecture}}')
+          platform="${os}/${arch}"
+
           echo "built: $platform / expected: $EXPECTED"
           [ "$platform" = "$EXPECTED" ] || {
             echo "::error::Image is $platform but the task definition expects $EXPECTED. It would fail to start."
