@@ -2,8 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import type { Medication } from '@/types/medications';
 import { medicationRoutes } from '@/lib/routes';
+import { getMedicationErrorMessage } from '@/lib/medications';
+import { useDeleteMedicationMutation } from '@/store/api/medicationsApi';
+import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 
 type LockedMedicationsOverviewProps = {
   medications: Medication[];
@@ -19,7 +23,7 @@ const formatDate = (value: string | null) => {
 };
 
 function MedicationIcon() {
-  return <img src="/images/dashboard/medications.svg" alt="" className="h-8 w-8" aria-hidden />;
+  return <img src="/images/dashboard/pills.svg" alt="" className="h-7 w-7" aria-hidden />;
 }
 
 export function LockedMedicationsOverview({ medications, profileId, canEdit }: LockedMedicationsOverviewProps) {
@@ -27,6 +31,7 @@ export function LockedMedicationsOverview({ medications, profileId, canEdit }: L
   const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [filterOpen, setFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
+  const [deleteMedication, deleteState] = useDeleteMedicationMutation();
   const createHref = profileId ? `${medicationRoutes.create}?profileId=${encodeURIComponent(profileId)}` : medicationRoutes.create;
 
   useEffect(() => {
@@ -46,11 +51,21 @@ export function LockedMedicationsOverview({ medications, profileId, canEdit }: L
     });
   }, [filter, medications, query]);
 
+  async function remove(medication: Medication) {
+    if (!window.confirm(`Delete ${medication.name}? This action cannot be undone.`)) return;
+    try {
+      await deleteMedication(medication.id).unwrap();
+      toast.success('Medication deleted.');
+    } catch (error) {
+      toast.error(getMedicationErrorMessage(error, 'Could not delete medication.'));
+    }
+  }
+
   return (
     <section aria-labelledby="locked-medications-title" className="pb-12">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <h1 id="locked-medications-title" className="text-[36px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Medications</h1>
+          <h1 id="locked-medications-title" className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Medications</h1>
           <p className="mt-2 text-lg leading-7 text-[#789087]">Manage medications, dosage and schedules prescribed by the doctor</p>
         </div>
         {canEdit ? (
@@ -83,7 +98,7 @@ export function LockedMedicationsOverview({ medications, profileId, canEdit }: L
       </div>
 
       <div className="mt-6 overflow-hidden rounded-xl border border-[#DDE7E1] bg-white">
-        <div className="overflow-x-auto">
+        <div className="welluna-card-scrollbar max-h-[990px] overflow-auto">
           <table className="w-full min-w-[1080px] border-collapse text-left">
             <thead className="bg-[#F5F8F6] text-[13px] uppercase tracking-[0.02em] text-[#1A2E22]">
               <tr>
@@ -103,16 +118,16 @@ export function LockedMedicationsOverview({ medications, profileId, canEdit }: L
                   <td className="px-12 py-4">
                     <div className="flex items-center gap-3">
                       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFF6F1]"><MedicationIcon /></span>
-                      <div className="min-w-0"><div className="truncate font-semibold">{medication.name}</div><div className="mt-1 text-xs text-[#789087]">{medication.dosage || '—'}</div></div>
+                      <div className="min-w-0"><Link href={`${medicationRoutes.detail(medication.id)}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''}`} className="truncate font-semibold text-[#1A2E22] hover:text-[#0B8738] hover:underline">{medication.name}</Link><div className="mt-1 text-xs text-[#789087]">{medication.dosage || '—'}</div></div>
                     </div>
                   </td>
                   <td className="px-4 py-4 text-sm">{medication.dosage || '—'}</td>
                   <td className="px-4 py-4"><div>{medication.frequency || 'Not scheduled'}</div><div className="mt-1 text-xs text-[#789087]">{medication.frequency ? 'As prescribed' : '—'}</div></td>
                   <td className="px-4 py-4 text-sm">—</td>
-                  <td className="px-4 py-4 text-sm">{formatDate(medication.startDate ?? medication.createdAt)}</td>
-                  <td className="px-4 py-4 text-sm">{formatDate(medication.endDate)}</td>
+                  <td className="px-4 py-4 text-sm">{formatDate(medication.startDate ?? medication.startAt ?? medication.createdAt)}</td>
+                  <td className="px-4 py-4 text-sm">{formatDate(medication.endDate ?? medication.endAt)}</td>
                   <td className="px-4 py-4"><span className={`inline-flex min-w-[90px] justify-center rounded-md px-3 py-2 text-xs font-medium ${medication.isActive ? 'bg-[#EAF6EE] text-[#07843A]' : 'bg-[#F3F4F3] text-[#68756D]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
-                  <td className="px-4 py-4"><Link href={`${medicationRoutes.detail(medication.id)}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''}`} className="text-xl leading-none text-[#1A2E22] hover:text-[#0B8738]" aria-label={`Open ${medication.name}`}>⋮</Link></td>
+                  <td className="px-4 py-4">{canEdit ? <TableActionsMenu label={`Actions for ${medication.name}`} items={[{ label: 'Edit', href: `${medicationRoutes.edit(medication.id)}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''}` }, { label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }]} /> : null}</td>
                 </tr>
               ))}
             </tbody>

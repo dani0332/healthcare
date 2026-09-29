@@ -1,0 +1,22 @@
+name: Deploy production
+
+# Merging to main builds, pushes and then waits. The pause comes from required reviewers on
+# the "production" GitHub Environment, not from anything in this file — every job that talks
+# to AWS declares `environment: production`, so the first of them blocks until approved.
+#
+# Configure it under Settings → Environments → production → Required reviewers. Without that,
+# this deploys automatically.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production

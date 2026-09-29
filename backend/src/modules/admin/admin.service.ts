@@ -1,7 +1,7 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ILike, IsNull, Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { getEnvironment } from '../../config/environment';
 import { AuthService } from '../auth/auth.service';
 import { AuthSessionService } from '../auth/services/auth-session.service';
@@ -16,11 +16,15 @@ import { AdminAuditQueryDto } from './dto/admin-audit-query.dto';
 import { AdminListUsersQueryDto } from './dto/admin-list-users-query.dto';
 import { mapAdminUser, mapAuditLog } from './admin.mapper';
 
+/**
+ * The acting console admin. Authorization is no longer carried in this object — the
+ * `AdminPermissionsGuard` has already run by the time any method here executes, so there is
+ * no `isAdmin` flag left to forget to check.
+ */
 type AdminContext = {
-  userId: string;
-  userEmail: string;
-  userFullName: string | null;
-  isAdmin: boolean;
+  adminUserId: string;
+  adminEmail: string;
+  adminFullName: string | null;
   ipAddress: string | null | undefined;
   userAgent: string | null | undefined;
 };
@@ -48,7 +52,6 @@ export class AdminService {
   ) {}
 
   async getStats(context: AdminContext) {
-    this.requireAdmin(context);
     const [totalUsers, totalProfiles, totalMedications, totalDocuments, pendingDeletions] = await Promise.all([
       this.userRepository.count({ where: { deletedAt: IsNull() } }),
       this.profileRepository.count({ where: { deletedAt: IsNull() } }),
@@ -65,7 +68,6 @@ export class AdminService {
   }
 
   async listUsers(query: AdminListUsersQueryDto, context: AdminContext) {
-    this.requireAdmin(context);
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 20));
     const search = query.search?.trim();
@@ -97,7 +99,6 @@ export class AdminService {
   }
 
   async getUserAuditLog(userId: string, context: AdminContext) {
-    this.requireAdmin(context);
     await this.requireUser(userId);
 
     const logs = await this.auditLogRepository.find({
@@ -111,7 +112,6 @@ export class AdminService {
   }
 
   async getAuditLog(query: AdminAuditQueryDto, context: AdminContext) {
-    this.requireAdmin(context);
     const page = Math.max(1, query.page ?? 1);
     const limit = Math.min(100, Math.max(1, query.limit ?? 50));
     const builder = this.auditLogRepository
@@ -149,7 +149,6 @@ export class AdminService {
   }
 
   async sendPasswordReset(userId: string, context: AdminContext) {
-    this.requireAdmin(context);
     const user = await this.requireUser(userId);
     const result = await this.authService.forgotPassword(user.email);
 
@@ -158,7 +157,6 @@ export class AdminService {
   }
 
   async forceSignOut(userId: string, context: AdminContext) {
-    this.requireAdmin(context);
     const user = await this.requireUser(userId);
     await this.authSessionService.revokeAllUserSessions(user.id);
 
@@ -167,7 +165,6 @@ export class AdminService {
   }
 
   async setUserPlan(userId: string, plan: UserPlan, context: AdminContext) {
-    this.requireAdmin(context);
     const user = await this.requireUser(userId);
     user.plan = plan;
     await this.userRepository.save(user);
@@ -183,7 +180,6 @@ export class AdminService {
   }
 
   async cancelUserDeletion(userId: string, context: AdminContext) {
-    this.requireAdmin(context);
     const user = await this.requireUser(userId);
     user.deletionRequestedAt = null;
     user.deletionDueAt = null;
@@ -194,11 +190,6 @@ export class AdminService {
   }
 
   async deleteUser(userId: string, context: AdminContext) {
-    this.requireAdmin(context);
-    if (userId === context.userId) {
-      throw new BadRequestException('You cannot delete your own admin account.');
-    }
-
     const user = await this.requireUser(userId);
     user.email = `deleted-${randomBytes(8).toString('hex')}@deleted.local`;
     user.fullName = 'Deleted user';
@@ -267,12 +258,6 @@ export class AdminService {
     return counts;
   }
 
-  private requireAdmin(context: AdminContext) {
-    if (!context.isAdmin) {
-      throw new ForbiddenException('Admin access required.');
-    }
-  }
-
   private async requireUser(userId: string) {
     const user = await this.userRepository.findOne({ where: { id: userId, deletedAt: IsNull() } });
     if (!user) {
@@ -285,9 +270,10 @@ export class AdminService {
     try {
       await this.auditLogRepository.save(
         this.auditLogRepository.create({
-          userId: context.userId,
-          userEmail: context.userEmail,
-          userName: context.userFullName ?? context.userEmail,
+          userId: null,
+          adminUserId: context.adminUserId,
+          userEmail: context.adminEmail,
+          userName: context.adminFullName ?? context.adminEmail,
           action,
           resourceType: 'admin',
           resourceId: null,

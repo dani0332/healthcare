@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 export class CreateMedicationDto {
   @ApiProperty({ format: 'uuid' })
@@ -18,11 +18,39 @@ export class CreateMedicationDto {
   @MaxLength(100)
   dosage?: string;
 
-  @ApiPropertyOptional({ example: 'Twice daily' })
+  /**
+   * A `key` from `GET /medications/frequencies` (`twice_daily`). The server resolves it
+   * and stores the canonical label, so what comes back on read is `Twice daily`.
+   * Labels and prescription shorthand are accepted too; unrecognised text is a `400`.
+   */
+  @ApiPropertyOptional({ example: 'twice_daily', description: 'A key from GET /medications/frequencies.' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   frequency?: string;
+
+  /**
+   * When the schedule begins. ISO-8601, with or without an offset — offset-bearing values
+   * (`2026-08-21T00:00:00+05:00`, `...Z`) are used as-is; a bare value (`2026-08-21T00:00:00`
+   * or just `2026-08-21`) is interpreted as wall-clock time in the caller's own
+   * `users.timezone`, falling back to UTC when unset. See `parseZonedTimestamp`.
+   *
+   * What you send decides whether today's earlier slots exist. Start-of-day backfills
+   * them as missed; the current moment generates only what remains.
+   */
+  @ApiPropertyOptional({ example: '2026-08-21T00:00:00+05:00' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  startAt?: string;
+
+  /**
+   * When the schedule ends. Must be after `startAt` and within the frequency's
+   * `maxScheduleDays`. Same offset/bare-value handling as `startAt`.
+   */
+  @ApiPropertyOptional({ example: '2026-09-20T23:59:59+05:00' })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  endAt?: string;
 
   @ApiPropertyOptional({ example: 'Dr. Sarah Chen' })
   @IsOptional()

@@ -26,7 +26,7 @@ export default function NotFound() {
       </div>
       </section>
       <section className="relative isolate overflow-hidden bg-[#108135] py-20">
-        <img src="/images/cta-background-mark.png" alt="" className="pointer-events-none absolute left-1/2 top-1/2 z-0 w-[300px] -translate-x-1/2 -translate-y-1/2 opacity-30 sm:w-[520px]" />
+        <img src="/images/cta-background-mark.png" alt="" className="pointer-events-none absolute left-1/2 top-1/2 z-0 w-[300px] -translate-x-1/2 -translate-y-1/2 sm:w-[350px]" />
         <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 text-center sm:px-5 lg:px-6">
           <h2 className="text-[30px] font-semibold tracking-[-0.8px] text-white sm:text-[40px]">Your Family Deserves a Better Way to Care.</h2>
           <p className="mt-5 text-[17px] leading-[1.75] text-white/80">Free for families. Always. HIPAA-aligned. No credit card needed.</p>

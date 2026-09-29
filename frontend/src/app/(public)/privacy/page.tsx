@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LandingNav } from '@/components/landing/landing-nav';
+import { ManagedContent } from '@/components/shared/managed-content';
 import { LandingFooter } from '@/components/landing/landing-footer';
 
 export const metadata: Metadata = {
@@ -52,7 +53,7 @@ const sections = [
   },
 ];
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
   return (
     <div className="flex min-h-screen flex-col bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1A2E22]">
       <LandingNav />
@@ -69,16 +70,23 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          {sections.map((section) => (
-            <section key={section.title} className="border-b border-[#E6EDEB] py-10 last:border-b-0 sm:py-12">
-              <h2 className="text-[26px] font-semibold leading-[1.2] tracking-[-0.5px] text-[#1E2E28]">{section.title}</h2>
-              <div className="mt-5 max-w-4xl space-y-4 text-[16px] leading-[1.75] text-[#5C6D5F]">
-                {section.body.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
+          <ManagedContent
+            slug="legal.privacy"
+            fallback={
+              <>
+                {sections.map((section) => (
+                  <section key={section.title} className="border-b border-[#E6EDEB] py-10 last:border-b-0 sm:py-12">
+                    <h2 className="text-[26px] font-semibold leading-[1.2] tracking-[-0.5px] text-[#1E2E28]">{section.title}</h2>
+                    <div className="mt-5 max-w-4xl space-y-4 text-[16px] leading-[1.75] text-[#5C6D5F]">
+                      {section.body.map((paragraph) => (
+                        <p key={paragraph}>{paragraph}</p>
+                      ))}
+                    </div>
+                  </section>
                 ))}
-              </div>
-            </section>
-          ))}
+              </>
+            }
+          />
 
           <div className="flex flex-wrap items-center gap-3 pt-8">
             <Link href="/" className="inline-flex rounded-[8px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0D6D2D]">

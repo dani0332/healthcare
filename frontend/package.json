@@ -1,5 +1,5 @@
 {
-  "name": "kincare-frontend",
+  "name": "welluna-frontend",
   "private": true,
   "version": "0.1.0",
   "scripts": {
@@ -21,6 +21,7 @@
     "aos": "^2.3.4",
     "axios": "^1.16.1",
     "clsx": "latest",
+    "dayjs": "^1.11.23",
     "motion": "^13.2.0",
     "next": "latest",
     "papaparse": "^5.5.3",

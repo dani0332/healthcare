@@ -1,27 +1,27 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthGuard } from '@nestjs/passport';
-import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { BufferedUploadFile } from '../storage/types';
+import { CompleteDoseDto } from './dto/complete-dose.dto';
 import { CreateMedicationDto } from './dto/create-medication.dto';
+import { DoseListQueryDto } from './dto/dose-list-query.dto';
+import { DoseQueryDto } from './dto/dose-query.dto';
 import { ImportMedicationsDto } from './dto/import-medications.dto';
 import { ListMedicationsQueryDto } from './dto/list-medications-query.dto';
 import { MedicationDetailsDto } from './dto/medication-details.dto';
 import { RecordMedicationDoseDto } from './dto/record-medication-dose.dto';
 import { SearchMedicationsDto } from './dto/search-medications.dto';
+import { SkipDoseDto } from './dto/skip-dose.dto';
 import { TodayDoseQueryDto } from './dto/today-dose-query.dto';
+import { UpcomingDosesQueryDto } from './dto/upcoming-doses-query.dto';
 import { UpdateMedicationStatusDto } from './dto/update-medication-status.dto';
 import { UpdateMedicationDto } from './dto/update-medication.dto';
 import { MedicationsService } from './medications.service';
 
-type DoseHistoryQuery = {
-  profileId?: string;
-  startDate?: string;
-  endDate?: string;
-};
 
 type InteractionCheckBody = {
   medications?: Array<{ id?: string; name?: string }>;
@@ -64,9 +64,30 @@ export class MedicationsController {
     });
   }
 
-  @Get('dose-history')
-  getDoseHistory(@CurrentUser() user: AuthSessionUser, @Query() query: DoseHistoryQuery, @Req() request: Request) {
-    return this.medicationsService.getDoseHistory(user.id, query.profileId ?? '', query.startDate ?? '', query.endDate ?? '', {
+  @Get('frequencies')
+  listFrequencies() {
+    return this.medicationsService.listFrequencies();
+  }
+
+  @Get('upcoming-doses')
+  getUpcomingDoses(@CurrentUser() user: AuthSessionUser, @Query() query: UpcomingDosesQueryDto, @Req() request: Request) {
+    return this.medicationsService.getUpcomingDoses(user.id, query, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  /**
+   * One profile's doses across every medication. Renamed from `dose-history`.
+   *
+   * Sits beside `GET /:id/doses`, which is the same thing scoped to one medication — the
+   * path shape is the only thing distinguishing them, so read it carefully in a log.
+   */
+  @Get('doses')
+  listProfileDoses(@CurrentUser() user: AuthSessionUser, @Query() query: DoseListQueryDto, @Req() request: Request) {
+    return this.medicationsService.listProfileDoses(user.id, query, {
       userId: user.id,
       userEmail: user.email,
       ipAddress: request.ip,
@@ -104,6 +125,8 @@ export class MedicationsController {
     });
   }
 
+  /** @deprecated Fed a client-side daily cap that no longer exists once doses are pre-scheduled. */
+  @ApiOperation({ deprecated: true, summary: 'Deprecated — the daily dose cap no longer exists.' })
   @Get(':id/today-dose-count')
   getTodayDoseCount(@CurrentUser() user: AuthSessionUser, @Param('id') id: string, @Query() query: TodayDoseQueryDto, @Req() request: Request) {
     return this.medicationsService.getTodayDoseCount(user.id, id, query, {
@@ -114,9 +137,9 @@ export class MedicationsController {
     });
   }
 
-  @Get(':id/today-doses')
-  getTodayDoses(@CurrentUser() user: AuthSessionUser, @Param('id') id: string, @Query() query: TodayDoseQueryDto, @Req() request: Request) {
-    return this.medicationsService.getTodayDoses(user.id, id, query, {
+  @Get(':id/doses')
+  getDoses(@CurrentUser() user: AuthSessionUser, @Param('id') id: string, @Query() query: DoseQueryDto, @Req() request: Request) {
+    return this.medicationsService.getDoses(user.id, id, query, {
       userId: user.id,
       userEmail: user.email,
       ipAddress: request.ip,
@@ -132,6 +155,46 @@ export class MedicationsController {
     @Req() request: Request,
   ) {
     return this.medicationsService.recordDose(user.id, id, dto, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  /**
+   * Mark a scheduled dose taken. The dose is named in the path, so there is no ad-hoc
+   * branch here — `POST /:id/doses` covers logging something unscheduled.
+   *
+   * Returns **409** when the slot was already actioned, not 404: the row exists and only
+   * its state moved.
+   */
+  @Patch(':id/doses/:doseId/complete')
+  completeDose(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @Param('doseId') doseId: string,
+    @Body() dto: CompleteDoseDto,
+    @Req() request: Request,
+  ) {
+    return this.medicationsService.completeDose(user.id, id, doseId, dto, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  /** Decline a scheduled dose, with a reason. `takenAt` stays null — a skip is not a take. */
+  @Patch(':id/doses/:doseId/skip')
+  skipDose(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @Param('doseId') doseId: string,
+    @Body() dto: SkipDoseDto,
+    @Req() request: Request,
+  ) {
+    return this.medicationsService.skipDose(user.id, id, doseId, dto, {
       userId: user.id,
       userEmail: user.email,
       ipAddress: request.ip,

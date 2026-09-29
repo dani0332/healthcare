@@ -5,7 +5,12 @@ import { ReduxProvider } from '@/providers/redux-provider';
 import type { RootLayoutProps } from '@/types/layout';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
-import { DM_Sans, Lora } from 'next/font/google';
+// Turbopack in Next 16 resolves next/font/google one family per import statement; two
+// families in a single statement fail the production build with "queries have exactly one
+// entry". Only bites on a cold cache, which is why `npm run build` (and therefore the Docker
+// build) hit it while an incremental `next build` did not.
+import { DM_Sans } from 'next/font/google';
+import { Lora } from 'next/font/google';
 
 const lora = Lora({
   subsets: ['latin'],

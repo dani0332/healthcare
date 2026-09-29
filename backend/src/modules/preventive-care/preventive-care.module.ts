@@ -5,9 +5,10 @@ import { ProfilesModule } from '../profiles/profiles.module';
 import { PreventiveCareController } from './preventive-care.controller';
 import { PreventiveCareService } from './preventive-care.service';
 import { PreventiveCareEntity } from './entities/preventive-care.entity';
+import { PlatformContentModule } from '../platform-content/platform-content.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([PreventiveCareEntity, AuditLogEntity]), forwardRef(() => ProfilesModule)],
+  imports: [PlatformContentModule, TypeOrmModule.forFeature([PreventiveCareEntity, AuditLogEntity]), forwardRef(() => ProfilesModule)],
   controllers: [PreventiveCareController],
   providers: [PreventiveCareService],
   exports: [PreventiveCareService],

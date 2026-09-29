@@ -6,6 +6,7 @@ export function mapUserProfile(user: UserEntity): UserProfileResponse {
     id: user.id,
     email: user.email,
     fullName: user.fullName,
+    timezone: user.timezone,
     emailVerified: user.emailVerified,
     mfaEnabled: user.mfaEnabled,
     isAdmin: user.isAdmin,

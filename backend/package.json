@@ -1,5 +1,5 @@
 {
-  "name": "kincare-backend",
+  "name": "welluna-backend",
   "private": true,
   "version": "0.1.0",
   "scripts": {
@@ -40,6 +40,7 @@
     "cloudinary": "^2.6.0",
     "compression": "^1.8.1",
     "cookie-parser": "^1.4.7",
+    "dayjs": "^1.11.23",
     "express": "^5.2.1",
     "helmet": "^8.1.0",
     "ioredis": "latest",
@@ -64,13 +65,11 @@
     "@types/node": "latest",
     "@types/nodemailer": "^8.0.0",
     "@types/passport-jwt": "latest",
-    "@types/supertest": "^6.0.3",
     "@types/supertest": "^7.2.0",
     "@typescript-eslint/eslint-plugin": "latest",
     "@typescript-eslint/parser": "latest",
     "eslint": "latest",
     "jest": "latest",
-    "supertest": "^7.1.4",
     "supertest": "^7.2.2",
     "ts-jest": "latest",
     "ts-node": "latest",

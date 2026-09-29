@@ -25,3 +25,4 @@ docs/welluna-technical-documentation-package.md
 !.gitignore
 
 .idea
+/.claude/

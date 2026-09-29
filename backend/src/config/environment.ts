@@ -97,6 +97,16 @@ export const processEnvConfig: ConfigLike = {
 export function getEnvironment() {
   return {
     nodeEnv: process.env.NODE_ENV ?? 'development',
+    /**
+     * Which deployment this is: `development` | `staging` | `production`.
+     *
+     * Deliberately separate from NODE_ENV, which is a Node/framework build concept and is
+     * currently set to `development` on every deployed task. The AWS resource names are no
+     * help either — the cluster called `staging` runs production. This is the one value that
+     * says where the code is actually running, and it is what the health endpoint reports
+     * and what gates anything environment-specific.
+     */
+    appEnvironment: (process.env.APP_ENVIRONMENT ?? 'development').trim().toLowerCase(),
     port: Number(process.env.PORT ?? 4000),
     frontendUrl: resolveFrontendUrl(),
     databaseUrl: process.env.DATABASE_URL ?? process.env.DB_URL ?? '',
@@ -119,6 +129,17 @@ export function getEnvironment() {
     jwtCookieDomain: process.env.JWT_COOKIE_DOMAIN ?? '',
     cookieSecure: parseBoolean(process.env.COOKIE_SECURE, process.env.NODE_ENV === 'production'),
     cookieSameSite: (process.env.COOKIE_SAMESITE ?? 'strict').toLowerCase(),
+    // First-run bootstrap. Used only when no admin account exists yet; see
+    // AdminBootstrapService. Never a standing credential — the created account is forced to
+    // change its password before it can reach anything.
+    bootstrapAdminEmail: process.env.BOOTSTRAP_ADMIN_EMAIL?.trim() ?? '',
+    bootstrapAdminPassword: process.env.BOOTSTRAP_ADMIN_PASSWORD ?? '',
+    bootstrapAdminName: process.env.BOOTSTRAP_ADMIN_NAME?.trim() ?? '',
+    // Admin sessions are shorter-lived than end-user sessions and carry their own audience.
+    adminJwtAccessExpiry: process.env.ADMIN_JWT_ACCESS_EXPIRY ?? '15m',
+    adminJwtRefreshExpiry: process.env.ADMIN_JWT_REFRESH_EXPIRY ?? '12h',
+    // Admins must enrol in TOTP before they can use the console. Disable only for local dev.
+    adminMfaRequired: parseBoolean(process.env.ADMIN_MFA_REQUIRED, true),
     appTermsVersion: process.env.APP_TERMS_VERSION ?? '2026-05-20',
     authReturnTokensInResponse: parseBoolean(process.env.AUTH_RETURN_TOKENS_IN_RESPONSE, false),
     authDebugTokens: parseBoolean(process.env.AUTH_DEBUG_TOKENS, false),
@@ -127,6 +148,10 @@ export function getEnvironment() {
     appName: process.env.APP_NAME ?? 'Welluna',
     sendgridApiKey: process.env.SENDGRID_API_KEY ?? '',
     sendgridFromEmail: process.env.SENDGRID_FROM_EMAIL ?? '',
+    // SendGrid Unsubscribe Group that owns the LunaTag access alert. When set, SendGrid renders the
+    // opt-out link, hosts the preference page and suppresses later sends to anyone who opted out, so
+    // this backend stores no preference of its own. Unset (0) means no unsubscribe link is offered.
+    sendgridLunaTagUnsubscribeGroupId: Number(process.env.SENDGRID_LUNATAG_UNSUBSCRIBE_GROUP_ID ?? 0) || 0,
     mailHost: process.env.MAIL_HOST ?? '',
     mailPort: Number(process.env.MAIL_PORT ?? 587),
     mailUser: process.env.MAIL_USER ?? '',

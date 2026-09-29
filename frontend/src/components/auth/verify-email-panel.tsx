@@ -118,10 +118,10 @@ export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: Veri
   }, []);
 
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full max-w-[672px]">
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
-      <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+      <h2 className="text-[36px] font-semibold tracking-[-0.72px] text-[#1E2E28]">
         Verify email
       </h2>
       <p className="mt-2 text-sm text-[#5C6D5F]">
@@ -130,12 +130,12 @@ export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: Veri
 
       <div
         className={[
-          'mt-6 rounded-2xl border px-4 py-3 text-sm leading-6',
+          'mt-6 rounded-xl border px-4 py-3 text-sm leading-6',
           status === 'success'
-            ? 'border-[#dbe7dd] bg-[#f4f8f5] text-[#28503a]'
+            ? 'border-[#D5E8DA] bg-[#EBF4EE] text-[#315C42]'
             : status === 'error'
               ? 'border-[#f2d3cb] bg-[#fdf4f2] text-[#7a3d32]'
-              : 'border-[#e8e0d8] bg-[#fffdfb] text-[#5C6D5F]',
+              : 'border-[#E6EDEB] bg-[#F6FAF7] text-[#5C6D5F]',
         ].join(' ')}
       >
         {message}
@@ -155,7 +155,7 @@ export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: Veri
         <button
           type="submit"
           disabled={isLoading || formState.isSubmitting}
-          className="mt-1 h-12 w-full rounded-full bg-[#3B6B4E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+          className="mt-1 h-12 w-full rounded-[8px] bg-[#108135] px-4 text-[16px] font-medium text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75"
         >
           {isLoading || formState.isSubmitting ? 'Verifying...' : 'Verify email'}
         </button>
@@ -164,7 +164,7 @@ export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: Veri
       <div className="mt-5">
         <Link
           href={authRoutes.userLogin}
-          className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#3B6B4E] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#315C42]"
+          className="inline-flex h-12 w-full items-center justify-center rounded-[8px] border border-[#E6EDEB] bg-white px-5 py-2 text-[16px] font-medium text-[#1E2E28] transition-colors hover:bg-[#F4F8F5]"
         >
           Back to login
         </Link>

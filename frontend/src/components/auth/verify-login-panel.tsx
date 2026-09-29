@@ -114,10 +114,10 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
   });
 
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full max-w-[672px]">
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
-      <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+      <h2 className="text-[36px] font-semibold tracking-[-0.72px] text-[#1E2E28]">
         Confirm this sign in
       </h2>
       <p className="mt-2 text-sm text-[#5C6D5F]">
@@ -126,12 +126,12 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
 
       <div
         className={[
-          'mt-6 rounded-2xl border px-4 py-3 text-sm leading-6',
+          'mt-6 rounded-xl border px-4 py-3 text-sm leading-6',
           status === 'success'
-            ? 'border-[#dbe7dd] bg-[#f4f8f5] text-[#28503a]'
+            ? 'border-[#D5E8DA] bg-[#EBF4EE] text-[#315C42]'
             : status === 'error'
               ? 'border-[#f2d3cb] bg-[#fdf4f2] text-[#7a3d32]'
-              : 'border-[#e8e0d8] bg-[#fffdfb] text-[#5C6D5F]',
+              : 'border-[#E6EDEB] bg-[#F6FAF7] text-[#5C6D5F]',
         ].join(' ')}
       >
         {message}
@@ -151,7 +151,7 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
         <button
           type="submit"
           disabled={isLoading || formState.isSubmitting}
-          className="mt-1 h-12 w-full rounded-full bg-[#3B6B4E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+          className="mt-1 h-12 w-full rounded-[8px] bg-[#108135] px-4 text-[16px] font-medium text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75"
         >
           {isLoading || formState.isSubmitting ? 'Verifying...' : 'Continue'}
         </button>
@@ -162,7 +162,7 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
             type="button"
             onClick={handleResend}
             disabled={resendState.isLoading || resendCooldown > 0}
-            className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4 disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60"
+            className="font-medium text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4 disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60"
           >
             {resendState.isLoading ? 'Sending...' : resendCooldown > 0 ? `Send again in ${resendCooldown}s` : 'Send code again'}
           </button>
@@ -172,13 +172,13 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
         <Link
           href={isAdminReturn ? authRoutes.adminLogin : authRoutes.userLogin}
-          className="inline-flex h-12 items-center justify-center rounded-full bg-[#3B6B4E] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#315C42]"
+          className="inline-flex h-12 flex-1 items-center justify-center whitespace-nowrap rounded-[8px] bg-[#108135] px-3 py-2 text-[16px] font-medium text-white transition-colors hover:bg-[#0D6D2D]"
         >
           Back to login
         </Link>
         <Link
           href={authRoutes.userForgotPassword}
-          className="inline-flex h-12 items-center justify-center rounded-full border border-[#e6ddd3] px-5 text-sm font-semibold text-[#1A2E22] transition hover:bg-[#faf7f3]"
+          className="inline-flex h-12 flex-1 items-center justify-center whitespace-nowrap rounded-[8px] border border-[#E6EDEB] px-3 py-2 text-[16px] font-medium text-[#1E2E28] transition hover:bg-[#F4F8F5]"
         >
           Forgot password?
         </Link>

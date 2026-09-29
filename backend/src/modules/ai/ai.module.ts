@@ -6,9 +6,11 @@ import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { AiController } from './ai.controller';
 import { AiService } from './ai.service';
 import { AiConversationEntity } from './entities/ai-conversation.entity';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
+import { PlatformConfigModule } from '../platform-config/platform-config.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([AiConversationEntity, CareProfileEntity, MedicationEntity, AppointmentEntity])],
+  imports: [PlatformConfigModule, EntitlementsModule, TypeOrmModule.forFeature([AiConversationEntity, CareProfileEntity, MedicationEntity, AppointmentEntity])],
   controllers: [AiController],
   providers: [AiService],
 })

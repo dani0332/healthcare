@@ -9,10 +9,15 @@ import { UserSecurityTokenEntity } from './entities/user-security-token.entity';
 import { UserEntity } from './entities/user.entity';
 import { SubscriptionEntity } from '../subscriptions/entities/subscription.entity';
 import { AuditModule } from '../audit/audit.module';
+import { MedicationScheduleModule } from '../medication-schedule/medication-schedule.module';
 
 @Module({
   imports: [
     AuditModule,
+    // A plain import, no `forwardRef`. That is the whole point of the schedule module being
+    // a leaf: importing `MedicationsModule` here would close the cycle
+    // `UsersModule → MedicationsModule → ProfilesModule → UsersModule`.
+    MedicationScheduleModule,
     TypeOrmModule.forFeature([
       UserEntity,
       UserPreferencesEntity,

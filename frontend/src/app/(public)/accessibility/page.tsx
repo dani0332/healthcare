@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { LandingNav } from '@/components/landing/landing-nav';
+import { ManagedContent } from '@/components/shared/managed-content';
 
 export const metadata: Metadata = {
   title: 'Accessibility Statement',
@@ -63,7 +64,7 @@ const accessibilityFeatures = [
   },
 ];
 
-export default function AccessibilityPage() {
+export default async function AccessibilityPage() {
   return (
     <div className="min-h-screen bg-[#F3EEE8] text-[#1A2E22]">
       <LandingNav />
@@ -83,6 +84,10 @@ export default function AccessibilityPage() {
             <p className="mt-3 text-base text-[#5C6D5F]">Last updated: July 4, 2026</p>
           </section>
 
+          <ManagedContent
+            slug="legal.accessibility"
+            fallback={
+              <>
           <Section title="Our Commitment to Accessibility">
             <p>
               Welluna is committed to providing an experience that works for all users, including people with disabilities, older adults, and caregivers supporting loved ones.
@@ -159,6 +164,9 @@ export default function AccessibilityPage() {
               Accessibility matters because caregiving is human work that often happens under stress. Welluna is built so every family can act with confidence, regardless of ability or device.
             </p>
           </section>
+              </>
+            }
+          />
         </div>
       </main>
 

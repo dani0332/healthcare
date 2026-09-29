@@ -5,13 +5,14 @@ import { LandingFooter } from '@/components/landing/landing-footer';
 import { TermsScrollReporter } from '@/components/legal/terms-scroll-reporter';
 import { TERMS_EFFECTIVE_DATE, TERMS_LAST_UPDATED } from '@/lib/legal/terms';
 import { TermsContent } from '@/components/legal/terms-content';
+import { ManagedContent } from '@/components/shared/managed-content';
 
 export const metadata: Metadata = {
   title: 'Terms of Service - Welluna',
   description: 'The terms that govern your use of the Welluna platform and services.',
 };
 
-export default function TermsPage() {
+export default async function TermsPage() {
   return (
     <div className="flex min-h-screen flex-col bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1A2E22]">
       <LandingNav />
@@ -34,7 +35,7 @@ export default function TermsPage() {
             </p>
           </section>
 
-          <TermsContent />
+          <ManagedContent slug="legal.terms" fallback={<TermsContent />} />
 
           <div className="flex flex-wrap items-center gap-3 pt-8">
             <Link href="/" className="inline-flex rounded-[8px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0D6D2D]">
@@ -50,3 +51,4 @@ export default function TermsPage() {
     </div>
   );
 }
+

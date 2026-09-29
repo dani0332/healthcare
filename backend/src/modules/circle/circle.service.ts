@@ -8,6 +8,7 @@ import { AuthSessionService } from '../auth/services/auth-session.service';
 import { AuthSessionUser } from '../auth/auth.types';
 import { EmailService } from '../notifications/email.service';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { CircleMemberRole, CircleMemberStatus } from '../shared/enums/domain.enums';
 import { UserEntity } from '../users/entities/user.entity';
@@ -58,6 +59,7 @@ export class CircleService {
     private readonly emailService: EmailService,
     private readonly usersService: UsersService,
     private readonly authSessionService: AuthSessionService,
+    private readonly entitlementsService: EntitlementsService,
   ) {}
 
   async listMembers(ownerId: string, profileId: string, context: CircleAuditContext) {
@@ -87,6 +89,13 @@ export class CircleService {
     }
 
     const profiles = await Promise.all(profileIds.map((profileId) => this.requireCircleManager(user.id, profileId)));
+
+    // One invite can target several profiles, and each has its own allowance because each
+    // may belong to a different owner on a different plan.
+    for (const profileId of profileIds) {
+      await this.entitlementsService.assertCanAddCircleMember(profileId);
+    }
+
     const email = normalizeEmail(dto.email);
     const fullName = normalizeName(dto.fullName);
 

@@ -4,16 +4,17 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { getMedicationErrorMessage, medicationFrequencyOptions, stripMedicationSectionNumber } from '@/lib/medications';
+import { getMedicationErrorMessage, stripMedicationSectionNumber } from '@/lib/medications';
 import { medicationRoutes } from '@/lib/routes';
 import { MedicationNameCombobox } from '@/components/medications/medication-name-combobox';
-import { useCreateMedicationMutation, useLazyGetMedicationDetailsQuery, useUpdateMedicationMutation } from '@/store/api/medicationsApi';
+import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
+import { useCreateMedicationMutation, useGetMedicationFrequenciesQuery, useLazyGetMedicationDetailsQuery, useUpdateMedicationMutation } from '@/store/api/medicationsApi';
 import type { Medication } from '@/types/medications';
 
 const fieldClass =
-  'w-full rounded-xl border border-[#DDE7E1] bg-white px-5 py-3.5 text-sm text-[#1a2e22] outline-none placeholder:text-[#789087] focus:border-[#0B8738] focus:ring-2 focus:ring-[#0B8738]/15';
+  'w-full rounded-lg border border-[#DCE8E0] bg-white px-4 py-3 text-sm leading-6 text-[#1A2E22] outline-none placeholder:text-[#789087] transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15 disabled:cursor-not-allowed disabled:opacity-60';
 const readOnlyFieldClass =
-  'w-full rounded-xl border border-[#D7E5DA] bg-[#F6FAF7] px-5 py-3.5 text-sm text-[#1a2e22] outline-none';
+  'w-full rounded-lg border border-[#D7E5DA] bg-[#F6FAF7] px-4 py-3 text-sm leading-6 text-[#1A2E22] outline-none';
 const unavailableMedicationDetailsPlaceholder = 'No information available. Please consult a physician.';
 
 type MedicationFormMode = 'create' | 'edit';
@@ -43,7 +44,14 @@ type Props = {
   medication?: Medication;
 };
 
+function localDateToDateTime(value: string, endOfDay = false) {
+  if (!value) return undefined;
+
+  return `${value}T${endOfDay ? '23:59:59' : '00:00:00'}`;
+}
+
 function buildInitialState(medication?: Medication): MedicationEditorState {
+  const dateFromSchedule = (value: string | null | undefined) => value ? value.slice(0, 10) : '';
   return {
     name: medication?.name ?? '',
     dosage: medication?.dosage ?? '',
@@ -51,8 +59,8 @@ function buildInitialState(medication?: Medication): MedicationEditorState {
     prescribingDoctor: medication?.prescribingDoctor ?? '',
     pharmacy: medication?.pharmacy ?? '',
     refillDate: medication?.refillDate ?? '',
-    startDate: medication?.startDate ?? '',
-    endDate: medication?.endDate ?? '',
+    startDate: medication?.startDate ?? dateFromSchedule(medication?.startAt),
+    endDate: medication?.endDate ?? dateFromSchedule(medication?.endAt),
     refillsRemaining: medication?.refillsRemaining != null ? String(medication.refillsRemaining) : '',
     prescriptionNumber: medication?.prescriptionNumber ?? '',
     uses: stripMedicationSectionNumber(medication?.uses),
@@ -77,6 +85,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
   const [createMedication, createState] = useCreateMedicationMutation();
   const [updateMedication, updateState] = useUpdateMedicationMutation();
   const [getMedicationDetails, medicationDetailsState] = useLazyGetMedicationDetailsQuery();
+  const { data: frequencyData } = useGetMedicationFrequenciesQuery();
   const [state, setState] = useState<MedicationEditorState>(() => buildInitialState(medication));
   const [unavailableDetails, setUnavailableDetails] = useState({ uses: false, sideEffects: false });
   const lastDetailsLookupRef = useRef('');
@@ -86,6 +95,17 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
   const initialSnapshot = useMemo(() => JSON.stringify(buildInitialState(medication)), [medication]);
   const currentSnapshot = useMemo(() => JSON.stringify(state), [state]);
   const hasUnsavedChanges = mode === 'edit' ? initialSnapshot !== currentSnapshot : false;
+  const frequencyOptions = frequencyData?.frequencies ?? [];
+  const frequencySelectOptions = useMemo<ThemedSelectOption<string>[]>(
+    () => frequencyOptions.map((option) => ({ value: option.key, label: option.label })),
+    [frequencyOptions],
+  );
+  const selectedFrequencyKey = useMemo(
+    () => frequencyOptions.find(
+      (option) => option.key === state.frequency || option.label.toLowerCase() === state.frequency.trim().toLowerCase(),
+    )?.key ?? '',
+    [frequencyOptions, state.frequency],
+  );
 
   useEffect(() => {
     if (mode !== 'edit' || !hasUnsavedChanges || busy) {
@@ -208,6 +228,18 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
       return;
     }
 
+    const startDate = state.startDate.trim();
+    const endDate = state.endDate.trim();
+    if (!startDate || !endDate) {
+      toast.error('Start date and end date are required.');
+      return;
+    }
+
+    if (endDate <= startDate) {
+      toast.error('End date must be after the start date.');
+      return;
+    }
+
     const payload = {
       profileId,
       name: trimmedName,
@@ -216,8 +248,8 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
       prescribingDoctor: state.prescribingDoctor.trim() || undefined,
       pharmacy: state.pharmacy.trim() || undefined,
       refillDate: state.refillDate.trim() || undefined,
-      startDate: state.startDate.trim() || undefined,
-      endDate: state.endDate.trim() || undefined,
+      startAt: localDateToDateTime(startDate),
+      endAt: localDateToDateTime(endDate, true),
       refillsRemaining,
       prescriptionNumber: state.prescriptionNumber.trim() || undefined,
       notes: state.notes.trim() || undefined,
@@ -285,10 +317,18 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           </div>
           <div>
             <label className={labelClass} htmlFor="med-frequency">Frequency</label>
-            <select id="med-frequency" value={state.frequency} onChange={(event) => setField('frequency', event.target.value)} className={fieldClass}>
-              <option value="">Select frequency...</option>
-              {medicationFrequencyOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-            </select>
+            <ThemedSelect
+              id="med-frequency"
+              ariaLabel="Frequency"
+              value={state.frequency}
+              options={frequencySelectOptions}
+              onChange={(value) => setField('frequency', value)}
+              disabled={busy}
+              variant="field"
+              placeholder="Select frequency..."
+              className={fieldClass}
+              menuWidth={320}
+            />
           </div>
         </div>
 
@@ -316,12 +356,12 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
 
         <div className="grid gap-6 sm:grid-cols-2">
           <div>
-            <label className={labelClass} htmlFor="med-start-date">Start date</label>
-            <input id="med-start-date" type="date" value={state.startDate} onChange={(event) => setField('startDate', event.target.value)} className={fieldClass} />
+          <label className={labelClass} htmlFor="med-start-date">Start date <span className="text-[#b85a2c]">*</span></label>
+          <input id="med-start-date" type="date" required value={state.startDate} onChange={(event) => setField('startDate', event.target.value)} className={fieldClass} />
           </div>
           <div>
-            <label className={labelClass} htmlFor="med-end-date">End date</label>
-            <input id="med-end-date" type="date" value={state.endDate} onChange={(event) => setField('endDate', event.target.value)} className={fieldClass} />
+          <label className={labelClass} htmlFor="med-end-date">End date <span className="text-[#b85a2c]">*</span></label>
+          <input id="med-end-date" type="date" required value={state.endDate} onChange={(event) => setField('endDate', event.target.value)} className={fieldClass} />
           </div>
         </div>
 
@@ -349,9 +389,9 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           <textarea id="med-side-effects" rows={3} value={state.sideEffects} readOnly className={readOnlyFieldClass} placeholder={unavailableDetails.sideEffects ? unavailableMedicationDetailsPlaceholder : ''} />
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-[#3B6B4E]/20 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 border-t border-[#DCE8E0] pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-sm text-sm leading-5 text-[#5C6D5F]">Fields marked with <span className="text-[#b85a2c]">*</span> are required. You can edit or add a photo later from your records.</p>
-          <button type="submit" disabled={busy} className="inline-flex min-h-[52px] min-w-[150px] items-center justify-center rounded-lg bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42] disabled:opacity-60">{busy ? 'Saving...' : 'Save medication'}</button>
+          <button type="submit" disabled={busy} className="inline-flex min-h-[52px] min-w-[150px] items-center justify-center rounded-lg bg-[#108135] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Saving...' : 'Save medication'}</button>
         </div>
       </form>
     );
@@ -396,43 +436,44 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-frequency">
               Frequency
             </label>
-            <select
+            <ThemedSelect
               id="med-frequency"
-              value={state.frequency}
-              onChange={(event) => setField('frequency', event.target.value)}
+              ariaLabel="Frequency"
+              value={selectedFrequencyKey}
+              options={frequencySelectOptions}
+              onChange={(value) => setField('frequency', value)}
+              disabled={busy}
+              variant="field"
+              placeholder="Select frequency..."
               className={fieldClass}
-            >
-              <option value="">Select frequency…</option>
-              {medicationFrequencyOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
+              menuWidth={320}
+            />
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-start-date">
-              Start date
+              Start date <span className="text-[#b85a2c]">*</span>
             </label>
-            <input
-              id="med-start-date"
-              type="date"
-              value={state.startDate}
+              <input
+                id="med-start-date"
+                type="date"
+                required
+                value={state.startDate}
               onChange={(event) => setField('startDate', event.target.value)}
               className={fieldClass}
             />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-end-date">
-              End date
+              End date <span className="text-[#b85a2c]">*</span>
             </label>
-            <input
-              id="med-end-date"
-              type="date"
-              value={state.endDate}
+              <input
+                id="med-end-date"
+                type="date"
+                required
+                value={state.endDate}
               onChange={(event) => setField('endDate', event.target.value)}
               className={fieldClass}
             />
@@ -440,7 +481,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
         <SectionTitle title="Care team & refill planning" description="Keep the doctor, pharmacy, and refill details easy to review." />
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -518,7 +559,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
         <SectionTitle title="Notes for caregivers" description="Capture what the medication is for and any side effects worth watching." />
 
         <div>
@@ -565,7 +606,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
         <SectionTitle title="Status" description="Inactive medications stay in the record but will not appear as currently active." />
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -583,7 +624,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
                     type="button"
                     onClick={() => setField('isActive', option.value)}
                     className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                      selected ? 'bg-[#3B6B4E] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                      selected ? 'bg-[#108135] text-white' : 'border border-[#DCE8E0] bg-white text-[#5C6D5F] hover:border-[#8CBD99] hover:bg-[#F4F8F5]'
                     }`}
                   >
                     {option.label}
@@ -600,8 +641,8 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
               onClick={() => setField('needsReview', !state.needsReview)}
               className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
                 state.needsReview
-                  ? 'bg-[#3B6B4E] text-white'
-                  : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                  ? 'bg-[#108135] text-white'
+                  : 'border border-[#DCE8E0] bg-white text-[#5C6D5F] hover:border-[#8CBD99] hover:bg-[#F4F8F5]'
               }`}
             >
               {state.needsReview ? 'Needs follow-up' : 'No review flag'}
@@ -610,7 +651,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
         </div>
       </section>
 
-      <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-t border-[#DCE8E0] pt-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs text-[#5c6d5f]">Medication details stay connected to the selected care profile.</p>
           {mode === 'edit' && hasUnsavedChanges && !busy ? (
@@ -622,7 +663,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           {mode === 'edit' && medication ? (
             <Link
               href={medicationRoutes.detail(medication.id)}
-              className="rounded-full border border-[#e6ddd3] bg-white px-5 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+              className="rounded-lg border border-[#DCE8E0] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F] transition hover:border-[#8CBD99] hover:bg-[#F4F8F5]"
             >
               Back to medication
             </Link>
@@ -630,7 +671,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#108135] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? 'Saving...' : 'Update medication'}
           </button>

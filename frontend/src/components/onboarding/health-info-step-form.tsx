@@ -88,6 +88,7 @@ export function HealthInfoStepForm() {
   return (
     <OnboardingCard
       step={5}
+      referenceStepper
       title={profileQuery.data?.fullName ? `Add health basics for ${profileQuery.data.fullName}` : 'Add the health basics'}
       description="These details help make medication history, emergency context, and doctor conversations more complete."
       footer={
@@ -96,14 +97,14 @@ export function HealthInfoStepForm() {
             type="button"
             onClick={handleContinue}
             disabled={pending}
-            className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+            className="inline-flex min-h-[54px] w-full items-center justify-center rounded-[8px] bg-[#108135] px-6 py-3 text-base font-semibold text-white transition hover:bg-[#087a2f] disabled:cursor-wait disabled:opacity-75"
           >
             {pending ? 'Saving details...' : 'Continue'}
           </button>
           <button
             type="button"
             onClick={() => router.push(`${onboardingRoutes.profile}?profileId=${encodeURIComponent(profileId)}`)}
-            className="block w-full text-center text-sm font-medium text-[#315C42] transition hover:text-[#1A2E22]"
+            className="block w-full text-center text-base font-medium text-[#1A2E22] transition hover:text-[#108135]"
           >
             Back
           </button>
@@ -116,8 +117,8 @@ export function HealthInfoStepForm() {
         ) : null}
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-dob">
-            Date of birth
+          <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor="onboarding-dob">
+            Date of Birth
           </label>
           <input
             id="onboarding-dob"
@@ -125,29 +126,34 @@ export function HealthInfoStepForm() {
             max={today}
             value={dateOfBirth}
             onChange={(event) => setDateOfBirth(event.target.value)}
-            className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
+            className="w-full rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="onboarding-blood-type">
-            Blood type
+          <label className="mb-2 block text-sm font-semibold text-[#1A2E22]" htmlFor="onboarding-blood-type">
+            Blood Type
           </label>
-          <select
-            id="onboarding-blood-type"
-            value={bloodType}
-            onChange={(event) => setBloodType(event.target.value as BloodType)}
-            className="w-full rounded-xl border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1A2E22] outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2"
-          >
-            {bloodTypes.map((option) => (
-              <option key={option} value={option}>
-                {option === 'unknown' ? 'Unknown' : option}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              id="onboarding-blood-type"
+              value={bloodType}
+              onChange={(event) => setBloodType(event.target.value as BloodType)}
+              className="w-full appearance-none rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 pr-12 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
+            >
+              {bloodTypes.map((option) => (
+                <option key={option} value={option}>
+                  {option === 'unknown' ? 'Unknown' : option}
+                </option>
+              ))}
+            </select>
+            <svg className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#1A2E22]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </div>
         </div>
 
-        <p className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3 text-sm text-[#5C6D5F]">
+        <p className="rounded-[10px] border border-[#d8e4dc] bg-[#edf6f0] px-6 py-5 text-sm text-[#1A2E22]">
           You can continue even if you do not have these details right now. They can be updated later from the profile page.
         </p>
       </div>

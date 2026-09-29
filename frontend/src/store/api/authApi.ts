@@ -1,6 +1,8 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { axiosBaseQuery } from './axios-base-query';
 import { authSlice } from '@/store/slices/authSlice';
+import { profileSlice } from '@/store/slices/profileSlice';
+import { profilesApi } from './profilesApi';
 import type {
   AuthResponse,
   ChangePasswordFormValues,
@@ -96,6 +98,8 @@ export const authApi = createApi({
           await queryFulfilled;
         } finally {
           dispatch(authSlice.actions.clearSession());
+          dispatch(profileSlice.actions.resetProfiles());
+          dispatch(profilesApi.util.resetApiState());
         }
       },
     }),

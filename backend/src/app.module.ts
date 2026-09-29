@@ -6,6 +6,11 @@ import { databaseConfig } from './config/database.config';
 import { AiModule } from './modules/ai/ai.module';
 import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { AdminAccessModule } from './modules/admin-access/admin-access.module';
+import { EntitlementsModule } from './modules/entitlements/entitlements.module';
+import { PlatformConfigModule } from './modules/platform-config/platform-config.module';
+import { PlatformContentModule } from './modules/platform-content/platform-content.module';
+import { AdminAuthModule } from './modules/admin-auth/admin-auth.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BillsModule } from './modules/bills/bills.module';
@@ -38,6 +43,11 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     }),
     TypeOrmModule.forRootAsync(databaseConfig()),
     AdminModule,
+    AdminAuthModule,
+    AdminAccessModule,
+    PlatformConfigModule,
+    PlatformContentModule,
+    EntitlementsModule,
     AiModule,
     AuditModule,
     HealthModule,

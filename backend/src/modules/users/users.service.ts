@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
 import { TermsAcceptanceEntity } from './entities/terms-acceptance.entity';
@@ -10,6 +10,29 @@ import { UserEntity } from './entities/user.entity';
 import { mapUserProfile } from './users.mapper';
 import { UpdateGuideProgressDtoInput, UpdateMeDtoInput, UpdatePreferencesDtoInput, UserProfileResponse } from './types/users.types';
 import { normalizeEmail } from '../auth/auth.utils';
+import { MedicationScheduleService } from '../medication-schedule/medication-schedule.service';
+
+/**
+ * Accepts any IANA zone the runtime recognises, and rejects the rest with a `400`.
+ *
+ * Validated with `try`/`catch` rather than `Intl.supportedValuesOf('timeZone')`, which
+ * omits legitimate aliases — `Asia/Calcutta` and `Asia/Kolkata` are the same zone, and only
+ * one of them appears in that list.
+ */
+function normalizeTimezone(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: trimmed });
+  } catch {
+    throw new BadRequestException(`"${trimmed}" is not a recognised timezone. Use an IANA name such as Asia/Karachi.`);
+  }
+
+  return trimmed;
+}
 
 @Injectable()
 export class UsersService {
@@ -25,6 +48,7 @@ export class UsersService {
     @InjectRepository(UserSecurityTokenEntity)
     private readonly securityTokenRepository: Repository<UserSecurityTokenEntity>,
     private readonly dataSource: DataSource,
+    private readonly medicationScheduleService: MedicationScheduleService,
   ) {}
 
   async createUser(input: { email: string; passwordHash: string; fullName: string; plan?: UserPlan; isAdmin?: boolean }): Promise<UserEntity> {
@@ -152,8 +176,25 @@ export class UsersService {
 
   async updateMe(userId: string, dto: UpdateMeDtoInput): Promise<UserProfileResponse> {
     const user = await this.requireById(userId);
+    const previousTimezone = user.timezone;
     user.fullName = dto.fullName?.trim() ?? user.fullName;
+
+    if (dto.timezone !== undefined) {
+      user.timezone = normalizeTimezone(dto.timezone);
+    }
+
     const saved = await this.userRepository.save(user);
+
+    // Slots are stored as absolute instants computed from the owner's wall clock, so a
+    // zone change moves every future dose. Regenerating here — rather than on next read —
+    // is what makes the change take effect immediately.
+    //
+    // This call is the entire reason `MedicationScheduleModule` exists as a leaf: reaching
+    // `MedicationsService` from here would close a module cycle.
+    if (saved.timezone !== previousTimezone) {
+      await this.medicationScheduleService.regenerateForUser(saved.id);
+    }
+
     return mapUserProfile(await this.requireById(saved.id));
   }
 

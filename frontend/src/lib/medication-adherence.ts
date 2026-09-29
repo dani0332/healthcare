@@ -1,6 +1,24 @@
-import type { MedicationDoseHistoryRow } from '@/types/medications';
+import type { MedicationDose } from '@/types/medications';
 
 export type DayAdherence = 'none' | 'partial' | 'full' | 'future';
+
+/**
+ * The local calendar day a dose belongs to.
+ *
+ * The server no longer sends a date string — `scheduledAt` carries the instant and the
+ * profile owner's offset, and the client formats it. This groups by the **browser's** local
+ * day, which is the pre-existing behaviour of this file and one of several reasons it is
+ * slated for replacement by a server-computed adherence summary.
+ */
+function doseLocalYmd(dose: MedicationDose) {
+  const instant = dose.scheduledAt ?? dose.takenAt;
+  return instant ? formatLocalYmd(new Date(instant)) : null;
+}
+
+/** Taken-ness is `takenAt !== null`. The `taken` boolean is gone from the API. */
+function isTaken(dose: MedicationDose) {
+  return dose.takenAt !== null;
+}
 
 export function parseLocalDate(isoDate: string) {
   return new Date(`${isoDate}T12:00:00`);
@@ -34,17 +52,18 @@ export function adherenceForDay(
   scheduledYmd: string,
   todayYmd: string,
   activeMedicationIds: string[],
-  doses: MedicationDoseHistoryRow[],
+  doses: MedicationDose[],
 ): DayAdherence {
   if (scheduledYmd > todayYmd) return 'future';
   if (activeMedicationIds.length === 0) return 'full';
 
-  const dayDoses = doses.filter((dose) => dose.scheduledDate === scheduledYmd);
+  const dayDoses = doses.filter((dose) => doseLocalYmd(dose) === scheduledYmd);
   const byMedication = new Map(dayDoses.map((dose) => [dose.medicationId, dose]));
   let taken = 0;
 
   for (const medicationId of activeMedicationIds) {
-    if (byMedication.get(medicationId)?.taken === true) taken += 1;
+    const dose = byMedication.get(medicationId);
+    if (dose && isTaken(dose)) taken += 1;
   }
 
   if (taken === activeMedicationIds.length) return 'full';
@@ -56,7 +75,7 @@ export function adherenceStreakEndingOn(
   endYmd: string,
   todayYmd: string,
   activeMedicationIds: string[],
-  doses: MedicationDoseHistoryRow[],
+  doses: MedicationDose[],
   maxDays = 365,
 ) {
   if (activeMedicationIds.length === 0) return 0;

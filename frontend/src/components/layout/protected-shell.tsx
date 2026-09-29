@@ -40,14 +40,13 @@ import { HeaderProfileDropdown } from './header-profile-dropdown';
 
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
-  { href: authRoutes.patients, label: 'Patients', hint: 'People and health profiles' },
+  { href: profileRoutes.list, label: 'Caregiver Profiles', hint: 'People, health details, and photos' },
   { href: vitalRoutes.list, label: 'Health Vitals', hint: 'Trends, readings, and recent entries', section: 'Daily Care' },
   { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning', section: 'Daily Care' },
   { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes', section: 'Daily Care' },
   { href: circleRoutes.list, label: 'Care Circle', hint: 'Invites, shared access, and roles', section: 'Caregivers' },
   { href: todoRoutes.list, label: 'Care Tasks', hint: 'To-dos, ownership, and follow-up', section: 'Caregivers' },
   { href: checkinRoutes.list, label: 'Caregiver Check-in', hint: 'Mood, sleep, appetite, and medication notes', section: 'Caregivers' },
-  { href: profileRoutes.list, label: 'Caregiver Profiles', hint: 'People, health details, and photos', section: 'Caregivers' },
   { href: authRoutes.inviteCaregiver, label: 'Invite Caregiver', hint: 'Invite caregivers to your care circle', section: 'Caregivers' },
   { href: caregiverGuideRoutes.list, label: 'Caregiver Guide', hint: 'Caregiver checklist and resources', section: 'Caregivers' },
   { href: preventiveCareRoutes.list, label: 'Preventive Care', hint: 'Screenings and due reminders', section: 'Caregivers' },
@@ -55,6 +54,8 @@ const navItems: NavItem[] = [
   { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads', section: 'Settings' },
   { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Settings' },
   { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses', section: 'Settings' },
+  { href: contactRoutes.list, label: 'Contacts', hint: 'Providers, legal contacts, and helpers', section: 'Settings' },
+  { href: authRoutes.settings, label: 'Settings', hint: 'Account, notifications, and preferences', section: 'Settings' },
 ];
 
 export function ProtectedShell({ children, hideNavigation = false }: ProtectedShellProps) {
@@ -205,7 +206,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }, [pathname]);
 
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
-  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list);
+  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname === appointmentRoutes.list || pathname === profileRoutes.list || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver);
 
   const handleSignOut = async () => {
     if (manualLogoutHandledRef.current) {
@@ -233,16 +234,23 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   return (
     <div className="min-h-screen bg-white">
       <div className="flex min-h-screen">
-        {!hideNavigation ? <aside className="hidden h-screen w-[280px] shrink-0 flex-col border-r border-[#E8E0D8] bg-white lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
-          <div className="border-b border-[#E8E0D8] px-5 py-6">
-            <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[188px]" />
+        {!hideNavigation ? <aside className="welluna-card-scrollbar welluna-sidebar-scrollbar hidden h-screen w-[280px] shrink-0 flex-col border-r border-[#E8E0D8] bg-white lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
+          <div className="flex justify-center border-b border-[#E8E0D8] px-5 py-5">
+            <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[164px]" />
           </div>
 
-          <div className="mt-6 pb-6">
+          {!isAdminArea ? (
+            <div className="border-b border-[#E8E0D8] px-5 py-4">
+              <HeaderProfileDropdown placement="sidebar" />
+            </div>
+          ) : null}
+
+          <div className="mt-4 pb-6">
             <SidebarNav
               items={user?.isAdmin
                 ? [...navItems, { href: '/admin/dashboard', label: 'Admin', hint: 'Administration dashboard', section: 'Settings' }]
                 : navItems}
+              onSignOut={handleSignOut}
             />
           </div>
         </aside> : null}
@@ -299,6 +307,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
 
                 <div className="flex items-center justify-end gap-2 lg:hidden">
                   <HeaderSearchToggle />
+                  <HeaderProfileDropdown />
                   <Link
                     href={qrRoutes.list}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#3B6B4E]/45 bg-[#EBF4EE] text-[#315C42] transition hover:bg-[#DDEFE4]"
@@ -348,8 +357,6 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                     <span className="absolute -right-1 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#16803B] px-1 text-[11px] font-bold leading-none text-white">3</span>
                   </button>
                   
-                  <HeaderProfileDropdown onSignOut={handleSignOut} />
-                  
                 </div>
               </div>
             )}
@@ -357,12 +364,11 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
 
           <main
             className={clsx(
-              'flex-1 bg-white px-4 py-6 pb-6 sm:px-6 lg:px-6',
+              'min-w-0 flex-1 bg-white px-4 py-6 pb-6 sm:px-6 lg:px-6',
               authStatus === 'loading' && !isAuthenticated ? 'opacity-80' : '',
             )}
           >
-            {/* <div className="mx-auto flex w-[95%] max-w-none flex-col gap-6 [&>*]:w-full [&>*]:max-w-none"> */}
-            <div className="flex w-[100%] max-w-none flex-col gap-6 [&>*]:w-full [&>*]:max-w-none">
+            <div className="flex w-full max-w-none flex-col gap-6 [&>*]:w-full [&>*]:max-w-none">
               {isResolvingSession ? (
                 <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
                   Checking your secure session...
@@ -370,7 +376,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
               ) : (
                 <>
                   {!isDashboard && !usesLockedPageHeading ? (
-                    <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
+                    <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium tracking-[-0.03em] text-[#1a2e22]">
                       {pageTitle}
                     </h1>
                   ) : null}

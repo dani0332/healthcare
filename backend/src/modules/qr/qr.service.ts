@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomBytes } from 'crypto';
 import { IsNull, Repository } from 'typeorm';
@@ -7,9 +7,12 @@ import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { DocumentEntity } from '../documents/entities/document.entity';
 import { MedicationEntity } from '../medications/entities/medication.entity';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { MedicationScheduleService } from '../medication-schedule/medication-schedule.service';
+import { EmailService } from '../notifications/email.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { DocumentCategory } from '../shared/enums/domain.enums';
 import { QrVisibilityEntity } from './entities/qr-visibility.entity';
+import { describeDeviceFromUserAgent } from './qr-device';
 import { UpdateQrVisibilityDto } from './dto/update-qr-visibility.dto';
 import { UpdateQrSettingsDto } from './dto/update-qr-settings.dto';
 import {
@@ -55,6 +58,16 @@ function normalizeEmergencyContacts(contacts: UpdateQrSettingsDto['emergencyCont
     .slice(0, 5);
 }
 
+/**
+ * Minimum gap between LunaTag access emails for one tag. The cap exists so a leaked or
+ * widely-shared link cannot inbox-bomb the owner; it is not deduplication, which is a separate
+ * deferred piece of work keyed on the accessing source rather than on the tag.
+ */
+function resolveAccessNotificationCooldownMs() {
+  const value = Number(process.env.QR_ACCESS_NOTIFICATION_COOLDOWN_MS);
+  return Number.isFinite(value) && value >= 0 ? value : 5 * 60_000;
+}
+
 function emergencyPathForToken(token: string) {
   return `/emergency/${encodeURIComponent(token)}`;
 }
@@ -70,6 +83,7 @@ function publicFrontendUrl(frontendUrl: string, path: string) {
 
 @Injectable()
 export class QrService {
+  private readonly logger = new Logger(QrService.name);
   private readonly env = getEnvironment();
 
   constructor(
@@ -84,6 +98,8 @@ export class QrService {
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     private readonly profilesService: ProfilesService,
+    private readonly emailService: EmailService,
+    private readonly medicationScheduleService: MedicationScheduleService,
   ) {}
 
   async getVisibility(ownerId: string, profileId: string, context: QrAuditContext): Promise<QrVisibilityResponse> {
@@ -252,6 +268,8 @@ export class QrService {
       metadata: { publicAccess: true },
     });
 
+    await this.notifyOwnerOfAccess(visibility, profile, context);
+
     return {
       elder_name: profile.fullName.trim() || 'Care profile',
       last_updated: profile.updatedAt.toISOString(),
@@ -263,6 +281,95 @@ export class QrService {
         : [],
       medical_directives: visibility.showMedicalDirectives ? mapQrMedicalDirectives(medicalDirectives) : [],
     };
+  }
+
+  /**
+   * Emails the profile owner that their public LunaTag link was opened.
+   *
+   * **Never throws.** A first responder standing over a patient must get the medical card even
+   * if SendGrid is down, so every failure here is logged and swallowed — the notification is
+   * strictly secondary to serving the page.
+   *
+   * The rate cap is applied as a conditional UPDATE rather than a read-then-write: two people
+   * opening the same tag in the same instant would both pass a read check and both send. Here
+   * the database decides, and only the request whose UPDATE actually touched a row goes on to
+   * send.
+   *
+   * Claiming the window before sending means a failed send would otherwise suppress the *next*
+   * access for the whole cooldown — a mail-provider blip silently costing the owner the one
+   * notification that mattered. So a failure hands the window back by restoring the previous
+   * timestamp, and the next open retries immediately. The claim closes the race; the rollback
+   * keeps the claim from being charged for work that never happened.
+   */
+  private async notifyOwnerOfAccess(visibility: QrVisibilityEntity, profile: CareProfileEntity, context: QrAuditContext) {
+    try {
+      const cooldownMs = resolveAccessNotificationCooldownMs();
+      const cutoff = new Date(Date.now() - cooldownMs);
+      const previousNotifiedAt = visibility.accessNotifiedAt ?? null;
+      const claimedAt = new Date();
+
+      const claim = await this.qrRepository
+        .createQueryBuilder()
+        .update(QrVisibilityEntity)
+        .set({ accessNotifiedAt: claimedAt })
+        .where('id = :id', { id: visibility.id })
+        .andWhere('(access_notified_at IS NULL OR access_notified_at < :cutoff)', { cutoff })
+        .execute();
+
+      if (!claim.affected) {
+        return;
+      }
+
+      try {
+        const owner = await this.profileRepository
+          .createQueryBuilder('profile')
+          .innerJoinAndSelect('profile.owner', 'owner')
+          .where('profile.id = :profileId', { profileId: profile.id })
+          .getOne();
+
+        const ownerEmail = owner?.owner?.email?.trim();
+        if (!ownerEmail) {
+          // Not released: there is no address for a retry to reach, and holding the window
+          // keeps this warning to once per cooldown instead of once per open.
+          this.logger.warn(`LunaTag opened for profile ${profile.id} but the owner has no email address on file.`);
+          return;
+        }
+
+        const timezone = await this.medicationScheduleService.resolveProfileTimezone(profile.id);
+
+        await this.emailService.sendLunaTagAccessEmail({
+          to: ownerEmail,
+          recipientName: owner?.owner?.fullName ?? null,
+          profileName: profile.fullName.trim() || 'your care profile',
+          accessedAtLabel: new Date().toLocaleString('en-US', {
+            timeZone: timezone,
+            weekday: 'long',
+            month: 'long',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            timeZoneName: 'short',
+          }),
+          deviceLabel: describeDeviceFromUserAgent(context.userAgent),
+          emergencyUrl: publicFrontendUrl(this.env.frontendUrl, emergencyPathForToken(visibility.emergencyToken)),
+        });
+      } catch (error) {
+        // Hand the claimed window back so the next open retries rather than waiting out a
+        // cooldown that bought nothing. Guarded on the timestamp this request wrote, so a
+        // send that overtakes a later successful one cannot undo it.
+        await this.qrRepository
+          .createQueryBuilder()
+          .update(QrVisibilityEntity)
+          .set({ accessNotifiedAt: previousNotifiedAt })
+          .where('id = :id', { id: visibility.id })
+          .andWhere('access_notified_at = :claimedAt', { claimedAt })
+          .execute();
+
+        throw error;
+      }
+    } catch (error) {
+      this.logger.error(`Failed to send LunaTag access email for profile ${profile.id}: ${(error as Error).message}`);
+    }
   }
 
   private async requireOwnedProfile(ownerId: string, profileId: string) {

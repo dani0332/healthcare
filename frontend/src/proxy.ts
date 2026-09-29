@@ -1,10 +1,16 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { hasAuthCookie } from '@/lib/session';
+import { hasAdminAuthCookie, hasAuthCookie } from '@/lib/session';
 import { authRoutes } from '@/lib/routes';
+
+/**
+ * Admin routes are gated on the admin cookie, and are deliberately NOT in
+ * `protectedPrefixes` — an end-user session must not open an admin page. `/admin` itself is
+ * excluded so the login screen stays reachable.
+ */
+const adminProtectedPrefixes = ['/admin/dashboard', '/admin/access', '/admin/users', '/admin/audit'];
 
 const protectedPrefixes = [
   '/dashboard',
-  '/admin/dashboard',
   '/settings',
   '/audit-log',
   '/circle',
@@ -30,8 +36,16 @@ const protectedPrefixes = [
   '/onboarding',
 ];
 
+function matchesPrefix(pathname: string, prefixes: string[]) {
+  return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
 function isProtectedPath(pathname: string) {
-  return protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  return matchesPrefix(pathname, protectedPrefixes);
+}
+
+function isAdminProtectedPath(pathname: string) {
+  return matchesPrefix(pathname, adminProtectedPrefixes);
 }
 
 function createNonce() {
@@ -68,13 +82,17 @@ function createContentSecurityPolicy(nonce: string) {
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAuthenticated = hasAuthCookie(request.cookies);
+  const isAdminAuthenticated = hasAdminAuthCookie(request.cookies);
   const nonce = createNonce();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', createContentSecurityPolicy(nonce));
 
-  if (isProtectedPath(pathname) && !isAuthenticated) {
-    const loginPath = pathname.startsWith('/admin') ? authRoutes.adminLogin : authRoutes.userLogin;
+  const needsAdminRedirect = isAdminProtectedPath(pathname) && !isAdminAuthenticated;
+  const needsUserRedirect = isProtectedPath(pathname) && !isAuthenticated;
+
+  if (needsAdminRedirect || needsUserRedirect) {
+    const loginPath = needsAdminRedirect ? authRoutes.adminLogin : authRoutes.userLogin;
     const loginUrl = new URL(loginPath, request.url);
     const returnTarget = `${pathname}${request.nextUrl.search}`;
     loginUrl.searchParams.set('returnTo', returnTarget);

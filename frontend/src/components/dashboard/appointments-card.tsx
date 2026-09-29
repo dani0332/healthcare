@@ -1,10 +1,12 @@
+import Link from "next/link";
+import { appointmentRoutes } from "@/lib/routes";
 import type { DashboardAppointment } from "./dashboard-card-types";
 type Props = { appointments: DashboardAppointment[] };
 function AppointmentRow({ item }: { item: DashboardAppointment }) {
   return (
-    <div className="rounded-xl border border-[#E5E7EB] p-5">
-      <div className="flex gap-5">
-        <p className="w-20 shrink-0 text-[16px] font-medium leading-[1.3] text-[#16803B]">
+    <div className="rounded-xl border border-[#E5E7EB] p-4 sm:p-5">
+      <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:items-start sm:gap-4">
+        <p className="w-auto text-[16px] font-medium leading-[1.3] text-[#16803B] sm:w-20">
           {item.date ? (
             <>
               <span className="text-[#1a2e22]">{item.date}</span>
@@ -13,7 +15,7 @@ function AppointmentRow({ item }: { item: DashboardAppointment }) {
           ) : null}
           {item.time}
         </p>
-        <div className="min-w-0 flex-1 border-l border-[#E5E7EB] pl-5">
+        <div className="min-w-0 border-l-0 pl-0 sm:border-l sm:pl-5">
           <p className="text-sm font-semibold tracking-[-0.01em]">
             {item.title}
           </p>
@@ -23,7 +25,7 @@ function AppointmentRow({ item }: { item: DashboardAppointment }) {
           <p className="mt-2 text-sm">⌖ &nbsp;{item.location}</p>
         </div>
         <span
-          className={`h-fit rounded px-3 py-1 text-xs font-semibold ${item.status === "Confirmed" ? "bg-[#EBF4EE] text-[#16803B]" : "bg-[#F3F4F3] text-[#24352D]"}`}
+          className={`h-fit w-fit rounded px-3 py-1 text-xs font-semibold ${item.status === "Confirmed" ? "bg-[#EBF4EE] text-[#16803B]" : "bg-[#F3F4F3] text-[#24352D]"}`}
         >
           {item.status}
         </span>
@@ -33,7 +35,7 @@ function AppointmentRow({ item }: { item: DashboardAppointment }) {
 }
 export function AppointmentsCard({ appointments }: Props) {
   return (
-    <article className="rounded-2xl border border-[#E5E7EB] bg-white p-6 lg:col-span-4">
+    <article className="flex h-full flex-col rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-6 2xl:col-span-4">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <img
@@ -43,9 +45,9 @@ export function AppointmentsCard({ appointments }: Props) {
           />
           Today&apos;s Appointments
         </h2>
-        <button type="button" className="text-sm font-semibold text-[#16803B]">
+        <Link href={appointmentRoutes.list} className="text-sm font-semibold text-[#16803B] hover:underline">
           View All
-        </button>
+        </Link>
       </div>
       <div className="mt-6">
         <AppointmentRow item={appointments[0]} />
@@ -54,12 +56,14 @@ export function AppointmentsCard({ appointments }: Props) {
       <div className="mt-4">
         <AppointmentRow item={appointments[1]} />
       </div>
-      <button
-        type="button"
-        className="mt-6 h-12 w-full rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
-      >
-        View All Appointment
-      </button>
+      <div className="mt-auto pt-6">
+        <Link
+          href={appointmentRoutes.list}
+          className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
+        >
+          View All Appointment
+        </Link>
+      </div>
     </article>
   );
 }

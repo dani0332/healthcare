@@ -8,10 +8,10 @@ export const authRoutes = {
   userVerifyMfaLogin: '/auth/verify-mfa-login',
   userVerifyLogin: '/auth/verify-login',
   onboarding: '/onboarding',
-  adminLogin: '/admin/login',
-  adminSignup: '/admin/signup',
+  // /admin is the admin login screen itself; /admin/login stays as a redirect for old links.
+  adminLogin: '/admin',
+  adminSignup: '/admin',
   dashboard: '/dashboard',
-  patients: '/patients',
   profiles: '/profiles',
   newProfile: '/profiles/new',
   appointments: '/appointments',
@@ -214,4 +214,18 @@ export const vitalRoutes = {
 
 export const reportRoutes = {
   list: authRoutes.report,
+} as const;
+
+export const adminRoutes = {
+  login: '/admin',
+  dashboard: '/admin/dashboard',
+  users: '/admin/dashboard/users',
+  audit: '/admin/dashboard/audit',
+  admins: '/admin/dashboard/access/admins',
+  roles: '/admin/dashboard/access/roles',
+  settings: '/admin/dashboard/settings',
+  featureFlags: '/admin/dashboard/feature-flags',
+  content: '/admin/dashboard/content',
+  catalogs: '/admin/dashboard/catalogs',
+  plans: '/admin/dashboard/plans',
 } as const;

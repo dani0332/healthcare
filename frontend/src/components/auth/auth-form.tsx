@@ -207,7 +207,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
     <div data-auth-signup={isSignup ? 'true' : undefined} className={clsx('w-full', isLogin || isSignup ? 'max-w-[672px]' : 'max-w-md', isSignup && '[&_input]:h-[60px] [&_input]:rounded-[8px] [&_input]:border-[#E6EDEB] [&_input]:text-[16px] [&_input]:placeholder:text-[#778E88] [&_label]:text-[14px]')}>
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
-      <h2 className={clsx('font-semibold text-[#1E2E28]', (isLogin || isSignup) ? 'text-[36px] tracking-[-0.72px]' : 'font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em]')}>{isLogin ? <>{'Sign in to '}<span className="text-[#108135]">Welluna</span></> : isSignup ? <>Save Your <span className="text-[#108135]">Care Plan</span></> : title}</h2>
+      <h2 className={clsx('font-semibold text-[#1E2E28]', (isLogin || isSignup) ? 'text-[36px] tracking-[-0.72px]' : 'font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em]')}>{isLogin ? <>{'Sign in to '}<span className="font-nunito-sans font-bold text-[#108135]" style={{ fontFamily: '"Nunito Sans", var(--font-inter), ui-sans-serif, system-ui, sans-serif', fontWeight: 800 }}>Welluna</span></> : isSignup ? <>Save Your <span className="text-[#108135]">Care Plan</span></> : title}</h2>
       {!isSignup ? <p className="mt-2 text-sm text-[#5C6D5F]">
         {subtitle}{' '}
         <Link href={subtitleLink.href} className="font-medium text-[#315C42] underline underline-offset-2">
@@ -285,7 +285,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
         <button
           type="submit"
           disabled={formState.isSubmitting}
-          className={clsx('mt-1 w-full rounded-[8px] bg-[#108135] px-4 text-[18px] font-semibold text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75', isSignup ? 'h-[54px]' : 'h-12')}
+          className={clsx('mt-1 w-full rounded-[8px] bg-[#108135] px-4 text-[16px] font-medium text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75', isSignup ? 'h-[54px]' : 'h-12')}
         >
           {formState.isSubmitting
             ? 'Please wait...'

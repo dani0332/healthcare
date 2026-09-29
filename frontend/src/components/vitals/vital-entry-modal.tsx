@@ -16,6 +16,7 @@ import {
 } from '@/lib/vitals';
 import { useCreateVitalMutation, useUpdateVitalMutation } from '@/store/api/vitalsApi';
 import type { BloodSugarContext, BloodSugarUnit, Vital, VitalCreateInput, VitalType } from '@/types/vitals';
+import { ThemedSelect } from '@/components/shared/themed-select';
 
 const inputClass =
   'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
@@ -369,18 +370,16 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
                   <label className="text-sm font-medium text-[#2d4a38]" htmlFor="bs-context">
                     Context
                   </label>
-                  <select
+                  <ThemedSelect
                     id="bs-context"
+                    ariaLabel="Blood sugar context"
                     value={state.bloodSugarContext}
-                    onChange={(event) => setField('bloodSugarContext', event.target.value as BloodSugarContext)}
-                    className={`${mvpInputClass} mt-1`}
-                  >
-                    {bloodSugarContextOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={bloodSugarContextOptions}
+                    onChange={(value) => setField('bloodSugarContext', value)}
+                    variant="field"
+                    menuWidth={260}
+                    className="mt-1 border-[#E8E0D8] !bg-white text-[#1A2E22] hover:border-[#3B6B4E] hover:!bg-white focus:ring-[#3B6B4E]/20"
+                  />
                 </div>
               </>
             ) : null}
@@ -397,13 +396,16 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
                   <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="weight-unit">
                     Unit
                   </label>
-                  <select id="weight-unit" value={state.weightUnit} onChange={(event) => setField('weightUnit', event.target.value)} className={inputClass}>
-                    {weightUnitOptions.map((unit) => (
-                      <option key={unit} value={unit}>
-                        {unit}
-                      </option>
-                    ))}
-                  </select>
+                    <ThemedSelect
+                      id="weight-unit"
+                      ariaLabel="Weight unit"
+                      value={state.weightUnit}
+                      options={weightUnitOptions.map((unit) => ({ value: unit, label: unit }))}
+                      onChange={(value) => setField('weightUnit', value)}
+                      variant="field"
+                      menuWidth={160}
+                      className="border-[#3B6B4E]/40 !bg-white text-[#1a2e22] hover:border-[#3B6B4E] hover:!bg-white focus:ring-[#3B6B4E]/20"
+                    />
                 </div>
               </div>
             ) : null}
@@ -427,18 +429,16 @@ export function VitalEntryModal({ open, profileId, profileName, selectedType, vi
                   <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="temperature-unit">
                     Unit
                   </label>
-                  <select
+                  <ThemedSelect
                     id="temperature-unit"
+                    ariaLabel="Temperature unit"
                     value={state.temperatureUnit}
-                    onChange={(event) => setField('temperatureUnit', event.target.value)}
-                    className={inputClass}
-                  >
-                    {temperatureUnitOptions.map((unit) => (
-                      <option key={unit} value={unit}>
-                        {unit}
-                      </option>
-                    ))}
-                  </select>
+                    options={temperatureUnitOptions.map((unit) => ({ value: unit, label: unit }))}
+                    onChange={(value) => setField('temperatureUnit', value)}
+                    variant="field"
+                    menuWidth={160}
+                    className="border-[#3B6B4E]/40 !bg-white text-[#1a2e22] hover:border-[#3B6B4E] hover:!bg-white focus:ring-[#3B6B4E]/20"
+                  />
                 </div>
               </div>
             ) : null}
