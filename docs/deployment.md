@@ -320,6 +320,47 @@ that, which it does not currently have.
 
 ---
 
+## Migration subnet preflight
+
+The migration runs as a one-off Fargate task. A task placed in a subnet with no route to ECR
+does not fail fast — it retries `GetAuthorizationToken`, times out roughly five minutes later
+with `ResourceInitializationError`, and produces no container logs, because the container
+never started. ECS spreads placement across the supplied subnets, so **one bad subnet among
+several makes deploys fail intermittently**, which reads as flakiness rather than
+misconfiguration. That is exactly how `subnet-01db7e62c845a839f` sat in production's
+`MIGRATION_SUBNETS` unnoticed.
+
+Preflight now checks each subnet in `MIGRATION_SUBNETS` before anything is built. A subnet
+passes if it has an **active** default route (blackholed routes are rejected — a deleted NAT
+still leaves a populated target id), or if available ECR interface endpoints with private DNS
+cover it. An internet-gateway route additionally requires `MIGRATION_ASSIGN_PUBLIC_IP=ENABLED`,
+since a Fargate ENI reaches an IGW only through its own public IP.
+
+### Required IAM
+
+The check needs three read-only actions on the deploy role, which the original policy did not
+grant:
+
+```
+ec2:DescribeSubnets
+ec2:DescribeRouteTables
+ec2:DescribeVpcEndpoints
+```
+
+Added as a separate inline policy so the existing `welluna-deploy` policy is never rewritten:
+
+```bash
+aws iam put-role-policy   --role-name welluna-gha-production   --policy-name welluna-preflight-readonly   --policy-document file://preflight-readonly.json
+# and the same for welluna-gha-staging
+```
+
+**Without these permissions the check does not block the deploy.** It warns, says which
+permissions are missing, and continues. That is deliberate: this gate is a diagnostic, not a
+security control, and a check that fails deploys when the check itself is broken is worse than
+no check at all.
+
+---
+
 ## Conditional deployments
 
 A push builds and deploys only the side that changed. Backend-only, frontend-only, or both —

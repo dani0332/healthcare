@@ -125,54 +125,103 @@ jobs:
         # The migration runs as a one-off Fargate task, and a Fargate task that cannot reach
         # ECR does not fail fast — it retries GetAuthorizationToken, times out, and reports
         # ResourceInitializationError about five minutes later, after both images have already
-        # been built. Worse, ECS picks one subnet from the list at random, so a single
-        # unroutable subnet among several makes deploys fail intermittently rather than
-        # consistently, which reads as flakiness rather than misconfiguration.
+        # been built, with no container logs because the container never started. Worse, ECS
+        # spreads placement across the supplied subnets, so one unroutable subnet among several
+        # makes deploys fail intermittently, which reads as flakiness rather than misconfiguration.
         #
         # `assignPublicIp: ENABLED` is not the safeguard it looks like: a public IP in a subnet
-        # whose route table has no internet gateway route has nowhere to route to.
+        # whose route table has no default route has nowhere to route to. The inverse is also
+        # true and is checked below — egress via an internet gateway REQUIRES a public IP, so
+        # DISABLED plus an IGW-only subnet fails every time.
         #
-        # So each subnet must have either a default route out, or the ECR interface endpoints
-        # that make one unnecessary. Checked here, in seconds, before anything is built.
+        # This gate is a diagnostic, not a security control. If the AWS reads themselves fail —
+        # most likely the deploy role lacking ec2:Describe* — it warns and lets the deploy
+        # proceed. A check that can block deploys when the check itself is broken is worse than
+        # no check.
         env:
           SUBNETS: ${{ vars.MIGRATION_SUBNETS }}
+          ASSIGN_PUBLIC_IP: ${{ vars.MIGRATION_ASSIGN_PUBLIC_IP || 'DISABLED' }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           unroutable=()
+          checked=0
 
-          for subnet in ${SUBNETS//,/ }; do
-            vpc=$(aws ec2 describe-subnets --subnet-ids "$subnet"               --query 'Subnets[0].VpcId' --output text)
+          skip() {
+            echo "::warning::Could not verify migration subnet routing ($1). Skipping the check; the deploy continues."
+            echo "Grant ec2:DescribeSubnets, ec2:DescribeRouteTables and ec2:DescribeVpcEndpoints to the deploy role to enable it."
+            exit 0
+          }
+
+          read -ra subnet_list <<< "${SUBNETS//,/ }"
+          if [ ${#subnet_list[@]} -eq 0 ]; then
+            echo "::error::MIGRATION_SUBNETS is set but contains no subnet ids."
+            exit 1
+          fi
+
+          for subnet in "${subnet_list[@]}"; do
+            [ -n "$subnet" ] || continue
+
+            vpc=$(aws ec2 describe-subnets --subnet-ids "$subnet" --query 'Subnets[0].VpcId' --output text 2>&1)               || skip "describe-subnets failed for $subnet: $vpc"
 
             # A subnet with no explicit association follows the VPC's main route table.
-            rt=$(aws ec2 describe-route-tables               --filters "Name=association.subnet-id,Values=$subnet"               --query 'RouteTables[0].RouteTableId' --output text)
+            rt=$(aws ec2 describe-route-tables               --filters "Name=association.subnet-id,Values=$subnet"               --query 'RouteTables[0].RouteTableId' --output text 2>&1)               || skip "describe-route-tables failed for $subnet: $rt"
 
             if [ "$rt" = "None" ] || [ -z "$rt" ]; then
-              rt=$(aws ec2 describe-route-tables                 --filters "Name=vpc-id,Values=$vpc" "Name=association.main,Values=true"                 --query 'RouteTables[0].RouteTableId' --output text)
+              rt=$(aws ec2 describe-route-tables                 --filters "Name=vpc-id,Values=$vpc" "Name=association.main,Values=true"                 --query 'RouteTables[0].RouteTableId' --output text 2>&1)                 || skip "main route table lookup failed for $vpc: $rt"
             fi
 
-            gateway=$(aws ec2 describe-route-tables --route-table-ids "$rt"               --query "RouteTables[0].Routes[?DestinationCidrBlock=='0.0.0.0/0'].[GatewayId,NatGatewayId]"               --output text | tr -d '	' | sed 's/None//g')
+            # Only an ACTIVE default route counts. A blackholed one — deleted NAT, detached
+            # gateway — still carries a populated target id and would otherwise pass. The
+            # target type is deliberately not enumerated: igw, nat, transit gateway, peering
+            # and egress-only gateway all provide egress, and listing them invites a false
+            # "unroutable" on a topology nobody anticipated.
+            #
+            # Asked as two queries rather than one parsed with jq: a route via NAT, transit
+            # gateway or peering has a null GatewayId, so a single query cannot distinguish
+            # "no default route" from "a default route that is not an internet gateway".
+            # Counting first removes the ambiguity, and keeps this free of any dependency
+            # beyond the AWS CLI — a missing jq would otherwise blank `gateway` and silently
+            # skip the public-IP check below.
+            route_count=$(aws ec2 describe-route-tables --route-table-ids "$rt"               --query "length(RouteTables[0].Routes[?DestinationCidrBlock=='0.0.0.0/0' && State=='active'])"               --output text 2>&1) || skip "route lookup failed for $rt: $route_count"
 
-            if [ -n "$gateway" ]; then
-              echo "$subnet -> $rt -> $gateway"
+            checked=$((checked + 1))
+
+            if [ "$route_count" != "0" ]; then
+              gateway=$(aws ec2 describe-route-tables --route-table-ids "$rt"                 --query "RouteTables[0].Routes[?DestinationCidrBlock=='0.0.0.0/0' && State=='active'].GatewayId | [0]"                 --output text 2>&1) || skip "gateway lookup failed for $rt: $gateway"
+              [ "$gateway" = "None" ] && gateway=""
+
+              # Fargate reaches an internet gateway only through its own public IP.
+              if [[ "$gateway" == igw-* ]] && [ "$ASSIGN_PUBLIC_IP" != "ENABLED" ]; then
+                echo "$subnet -> $rt -> $gateway, but MIGRATION_ASSIGN_PUBLIC_IP=$ASSIGN_PUBLIC_IP"
+                unroutable+=("$subnet (internet gateway route needs MIGRATION_ASSIGN_PUBLIC_IP=ENABLED)")
+                continue
+              fi
+
+              echo "$subnet -> $rt -> ${gateway:-active default route}"
               continue
             fi
 
             # No way out, but interface endpoints for the ECR control plane and the registry
-            # would still let a task pull. Both are required; ecr.api alone authenticates and
-            # then fails to fetch the image.
-            endpoints=$(aws ec2 describe-vpc-endpoints               --filters "Name=vpc-id,Values=$vpc" "Name=vpc-endpoint-type,Values=Interface"               --query "VpcEndpoints[?contains(SubnetIds, '$subnet')].ServiceName" --output text)
+            # would make one unnecessary. Both are required, both must be available, and
+            # private DNS must be on or the task still resolves the public ECR hostname.
+            endpoints=$(aws ec2 describe-vpc-endpoints               --filters "Name=vpc-id,Values=$vpc" "Name=vpc-endpoint-type,Values=Interface"               --query "VpcEndpoints[?contains(SubnetIds, '$subnet') && State=='available' && PrivateDnsEnabled].ServiceName"               --output text 2>&1) || skip "describe-vpc-endpoints failed for $vpc: $endpoints"
 
             if echo "$endpoints" | grep -q 'ecr\.api' && echo "$endpoints" | grep -q 'ecr\.dkr'; then
-              echo "$subnet -> $rt -> no default route, but ECR interface endpoints cover it"
+              echo "$subnet -> $rt -> no default route, but usable ECR interface endpoints cover it"
               continue
             fi
 
-            echo "$subnet -> $rt -> NO default route and no ECR interface endpoints"
-            unroutable+=("$subnet")
+            echo "$subnet -> $rt -> NO active default route and no usable ECR interface endpoints"
+            unroutable+=("$subnet (no route out)")
           done
 
+          if [ "$checked" -eq 0 ]; then
+            echo "::error::MIGRATION_SUBNETS produced no subnets to check. Value was: '$SUBNETS'"
+            exit 1
+          fi
+
           if [ ${#unroutable[@]} -eq 0 ]; then
-            echo "Every migration subnet can reach ECR."
+            echo "All $checked migration subnet(s) can reach ECR."
             exit 0
           fi
 
@@ -180,13 +229,13 @@ jobs:
           {
             echo "### Unroutable migration subnets — ${{ inputs.environment }}"
             echo
-            for s in "${unroutable[@]}"; do echo "- \`${s}\` has no route to an internet gateway or NAT, and no ECR interface endpoints"; done
+            for s in "${unroutable[@]}"; do echo "- ${s}"; done
             echo
             echo "A one-off migration task placed in one of these cannot pull its image, and ECS"
-            echo "chooses from the list at random — so deploys fail intermittently."
+            echo "spreads placement across the list — so deploys fail intermittently."
             echo
             echo "Fix by removing them from **MIGRATION_SUBNETS** on the \`${{ inputs.environment }}\`"
-            echo "environment, or by giving those subnets a NAT gateway."
+            echo "environment, or by giving those subnets a route out."
           } >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
