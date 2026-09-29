@@ -6,6 +6,11 @@ on:
   push:
     branches: [develop]
   workflow_dispatch:
+    inputs:
+      force_all:
+        description: Build and deploy both sides even if only one changed.
+        type: boolean
+        default: false
 
 permissions:
   id-token: write
@@ -16,3 +21,8 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       environment: staging
+      # Only set by a manual run. A push deploys just the side that changed; use this
+      # when a GitHub Environment variable changed rather than the code, since the
+      # NEXT_PUBLIC_* values are baked into the frontend image at build time and no
+      # file diff reflects them.
+      force_all: ${{ inputs.force_all || false }}

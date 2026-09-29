@@ -320,6 +320,54 @@ that, which it does not currently have.
 
 ---
 
+## Conditional deployments
+
+A push builds and deploys only the side that changed. Backend-only, frontend-only, or both —
+decided automatically from the diff, with nothing for the developer to select.
+
+| Changed | Built | Migrations | Deployed |
+|---|---|---|---|
+| `backend/**` | backend | yes | backend |
+| `frontend/**` | frontend | skipped | frontend |
+| both | both | yes | both |
+| `.github/**`, root `tsconfig*` | both | yes | both |
+| nothing | nothing | skipped | nothing |
+
+### The comparison point is what is running, not the previous commit
+
+The `detect` job reads the image tag off each service's **running** task definition and diffs
+that commit against `HEAD`. `HEAD~1` and the push's before-SHA are both wrong in the cases
+that matter most:
+
+- a deploy that failed after building leaves the older SHA serving, and the next push has to
+  carry the earlier changes through as well
+- several pushes can land while one deploy is in flight
+- re-running an old workflow has no meaningful "previous commit"
+- merge commits make `HEAD~1` ambiguous
+
+Each side is compared separately, so a run where the backend deployed and the frontend failed
+corrects itself on the next push rather than stranding the frontend.
+
+Every failure path deploys the side in question: AWS unreachable, a tag that is not a commit
+SHA, a SHA this repository no longer has, a service that cannot be read. Rebuilding something
+unchanged costs a few minutes; skipping something that changed costs an outage.
+
+### The one case it cannot see
+
+`NEXT_PUBLIC_*` values are inlined into the frontend bundle **at build time**. Changing one in
+the GitHub Environment changes no file, so nothing is detected and the running image keeps the
+old value. Run the workflow manually with **force_all** after changing any of them:
+
+```
+Actions → Deploy staging → Run workflow → force_all ✓
+```
+
+Preflight warns when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` or `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+is absent, because those fail silently — the widget simply never renders — rather than
+failing the build.
+
+---
+
 ## Customer access (pre-launch mode)
 
 Whether the public site offers **Sign in**, **Get started**, and the **waitlist** is platform
