@@ -11,6 +11,7 @@ import { MedicationEntity } from '../medications/entities/medication.entity';
 import { DocumentEntity } from '../documents/entities/document.entity';
 import { SubscriptionEntity } from '../subscriptions/entities/subscription.entity';
 import { UserEntity } from '../users/entities/user.entity';
+import { WaitlistEntryEntity } from '../waitlist/entities/waitlist-entry.entity';
 import { UserPlan } from '../users/entities/user.enums';
 import { AdminAuditQueryDto } from './dto/admin-audit-query.dto';
 import { AdminListUsersQueryDto } from './dto/admin-list-users-query.dto';
@@ -47,12 +48,14 @@ export class AdminService {
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     @InjectRepository(SubscriptionEntity)
     private readonly subscriptionRepository: Repository<SubscriptionEntity>,
+    @InjectRepository(WaitlistEntryEntity)
+    private readonly waitlistRepository: Repository<WaitlistEntryEntity>,
     private readonly authService: AuthService,
     private readonly authSessionService: AuthSessionService,
   ) {}
 
   async getStats(context: AdminContext) {
-    const [totalUsers, totalProfiles, totalMedications, totalDocuments, pendingDeletions] = await Promise.all([
+    const [totalUsers, totalProfiles, totalMedications, totalDocuments, pendingDeletions, waitlistTotal] = await Promise.all([
       this.userRepository.count({ where: { deletedAt: IsNull() } }),
       this.profileRepository.count({ where: { deletedAt: IsNull() } }),
       this.medicationRepository.count({ where: { deletedAt: IsNull() } }),
@@ -62,9 +65,12 @@ export class AdminService {
         .where('user.deletedAt IS NULL')
         .andWhere('user.deletionDueAt IS NOT NULL')
         .getCount(),
+      // Surfaced on the dashboard because during a pre-launch phase it is the number the
+      // business actually watches.
+      this.waitlistRepository.count({ where: { deletedAt: IsNull() } }),
     ]);
 
-    return { totalUsers, totalProfiles, totalMedications, totalDocuments, pendingDeletions };
+    return { totalUsers, totalProfiles, totalMedications, totalDocuments, pendingDeletions, waitlistTotal };
   }
 
   async listUsers(query: AdminListUsersQueryDto, context: AdminContext) {

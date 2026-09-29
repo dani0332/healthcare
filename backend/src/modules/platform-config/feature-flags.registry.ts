@@ -69,13 +69,39 @@ export const FEATURE_FLAG_DEFINITIONS: FeatureFlagDefinition[] = [
     defaultEnabled: true,
     impact: 'The preventive care section is hidden and its alerts stop appearing.',
   },
+  // --- Customer access -----------------------------------------------------
+  //
+  // These three decide whether the product is open to the public or in pre-launch. They are
+  // flags rather than build-time constants because the answer differs per environment and
+  // changes on a business decision, not a deploy: staging stays open for testing while
+  // production runs waitlist-only until launch day.
+  //
+  // Each is enforced in the API as well as the UI — see `AuthController` and
+  // `WaitlistService`. Hiding a button is a courtesy; the endpoint refusing is the control.
   {
-    key: 'waitlist_mode',
-    group: 'Access',
-    label: 'Waitlist mode',
-    description: 'Closes new sign-ups and shows the waitlist form instead.',
-    defaultEnabled: false,
-    impact: 'New users cannot register. Existing users can still sign in.',
+    key: 'customer_sign_in',
+    group: 'Customer access',
+    label: 'Customer sign-in',
+    description: 'Lets customers sign in to the app. Turn off during a pre-launch or waitlist phase.',
+    defaultEnabled: true,
+    impact:
+      'The Sign in link disappears from the website and /auth/login refuses every attempt. Admin console sign-in is unaffected.',
+  },
+  {
+    key: 'customer_registration',
+    group: 'Customer access',
+    label: 'Customer registration',
+    description: 'Lets new customers create an account.',
+    defaultEnabled: true,
+    impact: 'The Get started button disappears and /auth/register refuses new accounts. Existing accounts are untouched.',
+  },
+  {
+    key: 'customer_waitlist',
+    group: 'Customer access',
+    label: 'Waitlist sign-ups',
+    description: 'Lets visitors join the launch waitlist from the website.',
+    defaultEnabled: true,
+    impact: 'The waitlist form is hidden and submissions are refused. Entries already collected are kept.',
   },
   {
     key: 'subscription_checkout',

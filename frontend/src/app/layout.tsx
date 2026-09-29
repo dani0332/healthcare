@@ -1,5 +1,7 @@
 import './globals.css';
 import { CookieConsentBanner } from '@/components/layout/cookie-consent-banner';
+import { fetchCustomerAccess } from '@/lib/customer-access';
+import { CustomerAccessProvider } from '@/providers/customer-access-provider';
 import { AppToaster } from '@/components/ui/toaster';
 import { ReduxProvider } from '@/providers/redux-provider';
 import type { RootLayoutProps } from '@/types/layout';
@@ -43,15 +45,21 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: RootLayoutProps) {
   await headers();
 
+  // Resolved here rather than per page so the header renders with the right entry points on
+  // first paint. Never throws — an unreachable API falls back to the code defaults.
+  const customerAccess = await fetchCustomerAccess();
+
   return (
     <html lang="en" className="h-full scroll-smooth antialiased">
       <head>
       </head>
       <body>
         <ReduxProvider>
-          <div className="min-h-screen bg-[#f3eee8] font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1a2e22] antialiased [&_a]:cursor-pointer [&_button:not(:disabled)]:cursor-pointer">
-            {children}
-          </div>
+          <CustomerAccessProvider value={customerAccess}>
+            <div className="min-h-screen bg-[#f3eee8] font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1a2e22] antialiased [&_a]:cursor-pointer [&_button:not(:disabled)]:cursor-pointer">
+              {children}
+            </div>
+          </CustomerAccessProvider>
         </ReduxProvider>
         <CookieConsentBanner />
         <AppToaster />

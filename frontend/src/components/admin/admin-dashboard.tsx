@@ -62,6 +62,17 @@ export function AdminDashboard() {
       icon: 'trash',
     },
     {
+      title: 'Waitlist',
+      body: `Everyone waiting for launch. ${
+        stats?.waitlistTotal === undefined ? 'View sign-ups and invite them.' : `${stats.waitlistTotal} waiting.`
+      }`,
+      href: adminRoutes.waitlist,
+      permission: 'waitlist.read',
+      iconBg: '#FEF7E8',
+      iconStroke: '#9b6a18',
+      icon: 'grid',
+    },
+    {
       title: 'Platform Settings',
       body: 'Limits and thresholds that used to need a code change: upload sizes, note lengths, search depth, AI limits.',
       href: adminRoutes.settings,

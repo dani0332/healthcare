@@ -118,6 +118,7 @@ function RoleEditor({
   groups: AdminPermissionGroup[];
   onClose: () => void;
 }) {
+  const session = useAppSelector(selectAdminSession);
   const [createRole, createState] = useCreateAdminRoleMutation();
   const [updateRole, updateState] = useUpdateAdminRoleMutation();
 
@@ -128,6 +129,13 @@ function RoleEditor({
   // Super Admin is frozen server-side; reflecting that here avoids offering an edit that
   // would only come back as a 403.
   const locked = Boolean(role && !role.isEditable);
+
+  // You hold this role, so changing what it grants would change your own access mid-session —
+  // including, at worst, removing your own `roles.write` and locking yourself out of RBAC.
+  // Refused server-side in `AdminRolesService.update`; shown here so the reason is visible
+  // before the click. Renaming stays available, which is why this is separate from `locked`.
+  const holdsThisRole = Boolean(role && session?.roles.some((assigned) => assigned.id === role.id));
+  const permissionsLocked = locked || holdsThisRole;
   const isSaving = createState.isLoading || updateState.isLoading;
 
   const submit = async (event: React.FormEvent) => {
@@ -135,7 +143,14 @@ function RoleEditor({
 
     try {
       if (role) {
-        await updateRole({ id: role.id, name, description, permissions }).unwrap();
+        await updateRole({
+          id: role.id,
+          name,
+          description,
+          // Omitted when frozen: sending an unchanged permission list still trips the
+          // server-side guard, which would block an otherwise valid rename.
+          ...(permissionsLocked ? {} : { permissions }),
+        }).unwrap();
         toast.success('Role updated.');
       } else {
         await createRole({ name, description, permissions }).unwrap();
@@ -157,6 +172,13 @@ function RoleEditor({
         <p className="mb-4 rounded-lg border border-[#E8B86D]/40 bg-[#FEF7E8] px-4 py-3 text-sm text-[#9b6a18]">
           The Super Admin role always holds every permission and cannot be edited. This guarantees there is always a way back
           into role management.
+        </p>
+      ) : null}
+
+      {holdsThisRole && !locked ? (
+        <p className="mb-4 rounded-lg border border-[#E8B86D]/40 bg-[#FEF7E8] px-4 py-3 text-sm text-[#9b6a18]">
+          You hold this role, so its permissions are read-only for you — otherwise you could remove your own access while
+          using it. You can still rename it. Ask another admin to change what it grants.
         </p>
       ) : null}
 
@@ -183,7 +205,7 @@ function RoleEditor({
 
       <div className="mt-5">
         <p className={labelClass}>Permissions ({permissions.length})</p>
-        <PermissionPicker groups={groups} selected={permissions} disabled={locked} onChange={setPermissions} />
+        <PermissionPicker groups={groups} selected={permissions} disabled={permissionsLocked} onChange={setPermissions} />
       </div>
 
       <div className="mt-5 flex gap-2">

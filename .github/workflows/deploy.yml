@@ -5,10 +5,14 @@ name: Deploy (reusable)
 # GitHub Environment's variables, so this file never names a cluster, service or repository.
 #
 # Order matters and is deliberate:
-#   verify → build both images → migrate → deploy backend → deploy frontend
+#   verify → detect changes → build what changed → migrate → deploy backend → deploy frontend
 #
 # Migrations run as a one-off ECS task against the newly registered revision and must exit 0
 # before any service is touched. A failed migration leaves the current version serving.
+#
+# Only the side that changed is built and deployed — see the `detect` job for how the
+# comparison point is chosen and why it is the deployed image tag rather than the previous
+# commit.
 
 on:
   workflow_call:
@@ -17,6 +21,11 @@ on:
         description: Name of the GitHub Environment holding this deployment's variables.
         required: true
         type: string
+      force_all:
+        description: Build and deploy both sides regardless of what changed.
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   # Required for the OIDC token exchanged for the AWS role. No long-lived keys are stored.
@@ -67,9 +76,202 @@ jobs:
           fi
           echo "All required variables are present."
 
+      - name: Warn about variables that fail silently when absent
+        # These are inlined into the client bundle at build time. Absent, they compile to
+        # `undefined` and the feature they power simply stops working in a way nothing
+        # reports — a Turnstile widget that never renders, a Stripe form that never mounts.
+        # That is exactly how staging shipped a waitlist form with no security check on it
+        # and a submit button that could not succeed.
+        #
+        # A warning rather than a failure: which of these an environment genuinely needs
+        # depends on what it is for, and blocking a deploy over a key nobody uses there
+        # teaches people to ignore preflight.
+        env:
+          RECOMMENDED: NEXT_PUBLIC_TURNSTILE_SITE_KEY NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+          VALUES: ${{ toJSON(vars) }}
+        run: |
+          set -euo pipefail
+          absent=()
+          for key in $RECOMMENDED; do
+            value=$(echo "$VALUES" | jq -r --arg k "$key" '.[$k] // ""')
+            [ -n "$value" ] || absent+=("$key")
+          done
+
+          if [ ${#absent[@]} -eq 0 ]; then
+            echo "All build-time client keys are set."
+            exit 0
+          fi
+
+          for key in "${absent[@]}"; do
+            echo "::warning::${key} is not set on '${{ inputs.environment }}'. The feature it powers will be inert in this build."
+          done
+
+          {
+            echo "### Missing client keys — ${{ inputs.environment }}"
+            echo
+            for key in "${absent[@]}"; do echo "- \`${key}\`"; done
+            echo
+            echo "These are inlined at build time, so setting one needs a rebuild:"
+            echo "run this workflow manually with **force_all** after adding it."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  detect:
+    name: Detect changes
+    needs: preflight
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    outputs:
+      backend: ${{ steps.changes.outputs.backend }}
+      frontend: ${{ steps.changes.outputs.frontend }}
+      services: ${{ steps.changes.outputs.services }}
+      any: ${{ steps.changes.outputs.any }}
+
+    steps:
+      # Full history: the comparison point is a commit that may be many pushes behind, and a
+      # shallow clone cannot diff against it.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gha-detect-${{ inputs.environment }}
+
+      - name: Compare against what is actually deployed
+        id: changes
+        # The comparison point is the image tag on each service's *running* task definition,
+        # not HEAD~1 and not the push's before-SHA. That matters because those two are wrong
+        # in the cases that bite hardest:
+        #
+        #   - a deploy that failed after building leaves the previous SHA serving, and the
+        #     next push must still carry the earlier changes through
+        #   - several pushes can land while one deploy is in flight
+        #   - a re-run of an old workflow has no meaningful "previous commit"
+        #   - merge commits make HEAD~1 ambiguous
+        #
+        # Comparing against what is serving answers the only question worth asking: what has
+        # changed since the code that is live right now. Each side is compared separately, so
+        # a successful backend deploy alongside a failed frontend one self-corrects next time.
+        #
+        # Every failure path falls back to deploying that side. Rebuilding something that did
+        # not change costs minutes; skipping something that did costs an outage.
+        env:
+          CLUSTER: ${{ vars.ECS_CLUSTER }}
+          BACKEND_SERVICE: ${{ vars.ECS_BACKEND_SERVICE }}
+          FRONTEND_SERVICE: ${{ vars.ECS_FRONTEND_SERVICE }}
+          BACKEND_CONTAINER: ${{ vars.BACKEND_CONTAINER_NAME }}
+          FRONTEND_CONTAINER: ${{ vars.FRONTEND_CONTAINER_NAME }}
+          FORCE_ALL: ${{ inputs.force_all }}
+        run: |
+          set -uo pipefail
+
+          # Anything here changes how either side is built or shipped, so it rebuilds both.
+          # .github/ covers the workflows and the ECS helper script; the root tsconfig files
+          # are referenced by both projects.
+          SHARED_PATHS=(.github tsconfig.json tsconfig.workspace.d.ts)
+
+          deployed_sha() {
+            local service="$1" container="$2" task_def image
+            task_def=$(aws ecs describe-services --cluster "$CLUSTER" --services "$service"               --query 'services[0].taskDefinition' --output text 2>/dev/null) || return 1
+            [ -n "$task_def" ] && [ "$task_def" != "None" ] || return 1
+            image=$(aws ecs describe-task-definition --task-definition "$task_def"               --query "taskDefinition.containerDefinitions[?name=='$container'].image | [0]"               --output text 2>/dev/null) || return 1
+            [ -n "$image" ] && [ "$image" != "None" ] || return 1
+            echo "${image##*:}"
+          }
+
+          # The tag has to be a commit this repository still has. An environment tag
+          # ("staging"), a hand-pushed tag, or a SHA from a force-pushed branch all mean the
+          # baseline is unusable.
+          usable_base() {
+            local sha="$1"
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 1
+            git cat-file -e "${sha}^{commit}" 2>/dev/null && return 0
+            git fetch --no-tags --depth=1 origin "$sha" 2>/dev/null || return 1
+            git cat-file -e "${sha}^{commit}" 2>/dev/null
+          }
+
+          side_changed() {
+            local base="$1" path="$2"
+            ! git diff --quiet "$base" "$GITHUB_SHA" -- "$path" "${SHARED_PATHS[@]}"
+          }
+
+          decide() {
+            local label="$1" service="$2" container="$3" path="$4" base
+
+            if [ "$FORCE_ALL" = "true" ]; then
+              echo "$label: forced by workflow input." >&2
+              echo "true"; return
+            fi
+
+            if ! base=$(deployed_sha "$service" "$container"); then
+              echo "$label: could not read the deployed image tag — deploying to be safe." >&2
+              echo "true"; return
+            fi
+
+            if ! usable_base "$base"; then
+              echo "$label: deployed tag '$base' is not a commit in this repository — deploying to be safe." >&2
+              echo "true"; return
+            fi
+
+            if [ "$base" = "$GITHUB_SHA" ]; then
+              echo "$label: already running this exact commit." >&2
+              echo "false"; return
+            fi
+
+            if side_changed "$base" "$path"; then
+              echo "$label: changed since ${base:0:7}." >&2
+              echo "true"
+            else
+              echo "$label: unchanged since ${base:0:7}." >&2
+              echo "false"
+            fi
+          }
+
+          backend=$(decide "backend" "$BACKEND_SERVICE" "$BACKEND_CONTAINER" "backend")
+          frontend=$(decide "frontend" "$FRONTEND_SERVICE" "$FRONTEND_CONTAINER" "frontend")
+
+          services="[]"
+          if [ "$backend" = "true" ] && [ "$frontend" = "true" ]; then
+            services='["backend","frontend"]'
+          elif [ "$backend" = "true" ]; then
+            services='["backend"]'
+          elif [ "$frontend" = "true" ]; then
+            services='["frontend"]'
+          fi
+
+          any=false
+          if [ "$services" != "[]" ]; then any=true; fi
+
+          {
+            echo "backend=$backend"
+            echo "frontend=$frontend"
+            echo "services=$services"
+            echo "any=$any"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### What is being deployed — ${{ inputs.environment }}"
+            echo
+            echo "| Side | Action |"
+            echo "|---|---|"
+            echo "| Backend | $([ "$backend" = "true" ] && echo "build and deploy" || echo "skipped — no changes") |"
+            echo "| Frontend | $([ "$frontend" = "true" ] && echo "build and deploy" || echo "skipped — no changes") |"
+            if [ "$any" = "false" ]; then
+              echo
+              echo "Nothing changed since what is already running."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # The step's exit status is the last command's. A bare `[ ... ] && ...` that does not
+          # fire returns 1, which failed this job while every decision above it was correct.
+          exit 0
+
   build:
     name: Build ${{ matrix.service }}
-    needs: [verify, preflight]
+    needs: [verify, preflight, detect]
+    if: needs.detect.outputs.any == 'true'
     # Runner architecture follows the target so the build is native, never emulated. The
     # platform itself comes from the environment because it is not uniform: staging's
     # backend task is X86_64 while every other task is ARM64.
@@ -78,7 +280,8 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        service: [backend, frontend]
+        # Only the sides that changed. `detect` gates this job, so the list is never empty.
+        service: ${{ fromJSON(needs.detect.outputs.services) }}
 
     steps:
       - uses: actions/checkout@v4
@@ -152,7 +355,11 @@ jobs:
 
   migrate:
     name: Run database migrations
-    needs: build
+    needs: [detect, build]
+    # Migrations live in backend/, so an unchanged backend cannot have introduced one. The
+    # comparison is against the running image rather than the previous commit, so a migration
+    # from a deploy that failed later is still pending here and still gets applied.
+    if: needs.detect.outputs.backend == 'true'
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     outputs:
@@ -288,7 +495,8 @@ jobs:
 
   deploy-backend:
     name: Deploy backend
-    needs: migrate
+    needs: [detect, migrate]
+    if: needs.detect.outputs.backend == 'true'
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
 
@@ -318,7 +526,17 @@ jobs:
   deploy-frontend:
     name: Deploy frontend
     # After the backend, so the API is already serving the contract the new UI expects.
-    needs: deploy-backend
+    needs: [detect, build, migrate, deploy-backend]
+    # A skipped dependency would normally skip this job too, and a frontend-only change skips
+    # all three of them — hence the explicit results. `success or skipped` is the distinction
+    # that matters: skipped means "not needed", failed means the API is not where this build
+    # expects it, and shipping a UI against that is how a green deploy produces a broken site.
+    if: >-
+      !cancelled()
+      && needs.detect.outputs.frontend == 'true'
+      && needs.build.result == 'success'
+      && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped')
+      && (needs.deploy-backend.result == 'success' || needs.deploy-backend.result == 'skipped')
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
 
@@ -365,7 +583,7 @@ jobs:
 
   summary:
     name: Summary
-    needs: [deploy-backend, deploy-frontend]
+    needs: [detect, build, migrate, deploy-backend, deploy-frontend]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -379,5 +597,8 @@ jobs:
             echo "| Commit | \`${GITHUB_SHA::7}\` |"
             echo "| Image tag | \`${{ github.sha }}\` |"
             echo "| Backend | ${{ needs.deploy-backend.result }} |"
+            echo "| Migrations | ${{ needs.migrate.result }} |"
             echo "| Frontend | ${{ needs.deploy-frontend.result }} |"
+            echo
+            echo "\`skipped\` means that side was already running this code."
           } >> "$GITHUB_STEP_SUMMARY"

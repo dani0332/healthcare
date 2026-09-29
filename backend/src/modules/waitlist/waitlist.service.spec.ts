@@ -1,7 +1,8 @@
-import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Repository } from 'typeorm';
 import { EmailService } from '../notifications/email.service';
+import { FeatureFlagsService } from '../platform-config/feature-flags.service';
 import { CreateWaitlistEntryDto } from './dto/create-waitlist-entry.dto';
 import { WaitlistEntryEntity } from './entities/waitlist-entry.entity';
 import { WaitlistService } from './waitlist.service';
@@ -20,6 +21,10 @@ function buildEntry(overrides: Partial<WaitlistEntryEntity> = {}): WaitlistEntry
     firstName: 'Ava',
     lastName: 'Nguyen',
     email: 'ava@example.com',
+    status: 'pending',
+    notes: null,
+    invitedAt: null,
+    statusUpdatedByEmail: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     deletedAt: null,
@@ -32,6 +37,7 @@ describe('WaitlistService', () => {
   let emailService: jest.Mocked<Pick<EmailService, 'sendWaitlistConfirmationEmail'>>;
   let service: WaitlistService;
   let fetchMock: jest.Mock;
+  let featureFlags: { isEnabled: jest.Mock };
 
   beforeEach(() => {
     repository = {
@@ -44,10 +50,12 @@ describe('WaitlistService', () => {
     } as unknown as jest.Mocked<Pick<EmailService, 'sendWaitlistConfirmationEmail'>>;
     fetchMock = jest.fn().mockResolvedValue({ json: async () => ({ success: true }) });
     global.fetch = fetchMock as unknown as typeof fetch;
+    featureFlags = { isEnabled: jest.fn().mockResolvedValue(true) };
     service = new WaitlistService(
       repository as unknown as Repository<WaitlistEntryEntity>,
       emailService as unknown as EmailService,
       { get: () => 'turnstile-secret' } as unknown as ConfigService,
+      featureFlags as unknown as FeatureFlagsService,
     );
   });
 
@@ -117,9 +125,19 @@ describe('WaitlistService', () => {
       repository as unknown as Repository<WaitlistEntryEntity>,
       emailService as unknown as EmailService,
       { get: () => undefined } as unknown as ConfigService,
+      featureFlags as unknown as FeatureFlagsService,
     );
 
     await expect(service.join(dto)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('refuses the submission when the waitlist is switched off', async () => {
+    featureFlags.isEnabled.mockResolvedValue(false);
+
+    await expect(service.join(dto)).rejects.toBeInstanceOf(ForbiddenException);
+    // Checked before the captcha, so a closed waitlist costs no Turnstile round trip.
     expect(fetchMock).not.toHaveBeenCalled();
     expect(repository.save).not.toHaveBeenCalled();
   });

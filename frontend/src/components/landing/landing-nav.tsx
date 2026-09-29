@@ -4,8 +4,18 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { BrandLogo } from '@/components/layout/brand-logo';
+import { useCustomerAccess } from '@/providers/customer-access-provider';
 
+/**
+ * The public header.
+ *
+ * Which entry points appear is platform configuration, not a build-time decision: production
+ * runs pre-launch with sign-in and registration closed and only the waitlist open, while
+ * staging keeps everything on for testing. Both run this same component — the difference is
+ * three feature flags an admin can flip from the console.
+ */
 export function LandingNav() {
+  const { signInEnabled, registrationEnabled, waitlistEnabled } = useCustomerAccess();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
@@ -83,40 +93,59 @@ export function LandingNav() {
           <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
             Pricing
           </Link>
-          {/*<Link href="/login" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">*/}
-          {/*  Sign in*/}
-          {/*</Link>*/}
-          {/*<Link href="/signup" className="rounded-[8px] bg-[#108135] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0D6D2D]">*/}
-          {/*  Get started free*/}
-          {/*</Link>*/}
+          {signInEnabled ? (
+            <Link href="/login" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
+              Sign in
+            </Link>
+          ) : null}
 
-          <a
-            href={onHome ? '#waitlist' : '/#waitlist'}
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-[4px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] lg:px-8 lg:py-3.5 lg:text-base"
-            onClick={(event) => {
-              if (onHome) {
-                event.preventDefault();
-                scrollToHash('#waitlist');
-              }
-            }}
-          >
-            Join the Waitlist
-          </a>
+          {registrationEnabled ? (
+            <Link
+              href="/signup"
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-[4px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] lg:px-8 lg:py-3.5 lg:text-base"
+            >
+              Get started free
+            </Link>
+          ) : null}
+
+          {waitlistEnabled && !registrationEnabled ? (
+            <a
+              href={onHome ? '#waitlist' : '/#waitlist'}
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-[4px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] lg:px-8 lg:py-3.5 lg:text-base"
+              onClick={(event) => {
+                if (onHome) {
+                  event.preventDefault();
+                  scrollToHash('#waitlist');
+                }
+              }}
+            >
+              Join the Waitlist
+            </a>
+          ) : null}
         </nav>
 
         <div className="flex items-center gap-2 md:hidden">
-          <Link
-            href={onHome ? '#waitlist' : '/#waitlist'}
-            className="whitespace-nowrap rounded-[8px] bg-[#108135] px-2.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#0D6D2D] sm:px-4 sm:py-2.5 sm:text-sm"
-            onClick={(event) => {
-              if (onHome) {
-                event.preventDefault();
-                scrollToHash('#waitlist');
-              }
-            }}
-          >
-            Join the Waitlist
-          </Link>
+          {registrationEnabled ? (
+            <Link
+              href="/signup"
+              className="whitespace-nowrap rounded-[8px] bg-[#108135] px-2.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#0D6D2D] sm:px-4 sm:py-2.5 sm:text-sm"
+            >
+              Get started
+            </Link>
+          ) : waitlistEnabled ? (
+            <Link
+              href={onHome ? '#waitlist' : '/#waitlist'}
+              className="whitespace-nowrap rounded-[8px] bg-[#108135] px-2.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#0D6D2D] sm:px-4 sm:py-2.5 sm:text-sm"
+              onClick={(event) => {
+                if (onHome) {
+                  event.preventDefault();
+                  scrollToHash('#waitlist');
+                }
+              }}
+            >
+              Join the Waitlist
+            </Link>
+          ) : null}
           <button
             type="button"
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#e8e0d8] text-[#1A2E22] transition hover:bg-[#faf7f3]"
@@ -146,9 +175,11 @@ export function LandingNav() {
           <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
             Pricing
           </Link>
-          {/* <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
-            Sign in
-          </Link> */}
+          {signInEnabled ? (
+            <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
+              Sign in
+            </Link>
+          ) : null}
         </div>
       </div>
     </header>

@@ -20,6 +20,7 @@ export type AdminStats = {
   totalMedications: number;
   totalDocuments: number;
   pendingDeletions: number;
+  waitlistTotal: number;
 };
 
 export type AdminAuditLogEntry = {
