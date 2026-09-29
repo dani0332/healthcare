@@ -97,6 +97,16 @@ export const processEnvConfig: ConfigLike = {
 export function getEnvironment() {
   return {
     nodeEnv: process.env.NODE_ENV ?? 'development',
+    /**
+     * Which deployment this is: `development` | `staging` | `production`.
+     *
+     * Deliberately separate from NODE_ENV, which is a Node/framework build concept and is
+     * currently set to `development` on every deployed task. The AWS resource names are no
+     * help either — the cluster called `staging` runs production. This is the one value that
+     * says where the code is actually running, and it is what the health endpoint reports
+     * and what gates anything environment-specific.
+     */
+    appEnvironment: (process.env.APP_ENVIRONMENT ?? 'development').trim().toLowerCase(),
     port: Number(process.env.PORT ?? 4000),
     frontendUrl: resolveFrontendUrl(),
     databaseUrl: process.env.DATABASE_URL ?? process.env.DB_URL ?? '',

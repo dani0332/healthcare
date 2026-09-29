@@ -92,7 +92,9 @@ export class AdminBootstrapService implements OnApplicationBootstrap {
 
     const existingCount = await this.adminUserRepository.count({ where: { deletedAt: IsNull() } });
     if (existingCount > 0) {
-      this.logger.log(`Admin bootstrap skipped: ${existingCount} admin account(s) already exist.`);
+      this.logger.log(
+        `Admin bootstrap skipped in ${env.appEnvironment}: ${existingCount} admin account(s) already exist.`,
+      );
       return { created: false, reason: 'already_bootstrapped' };
     }
 
@@ -125,7 +127,7 @@ export class AdminBootstrapService implements OnApplicationBootstrap {
 
       await this.recordAudit(created);
 
-      this.logger.log(`Bootstrap Super Admin created: ${created.email}`);
+      this.logger.log(`Bootstrap Super Admin created in ${env.appEnvironment}: ${created.email}`);
       this.logger.log('Sign in at /admin. You will be asked to set a new password before the console unlocks.');
       this.logger.warn(
         'Remove BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD from this environment now that an admin exists.',
@@ -175,7 +177,12 @@ export class AdminBootstrapService implements OnApplicationBootstrap {
           profileId: null,
           ipAddress: null,
           userAgent: null,
-          metadata: { source: 'environment', role: SUPER_ADMIN_ROLE_SLUG },
+          metadata: {
+            source: 'environment',
+            role: SUPER_ADMIN_ROLE_SLUG,
+            // Recorded because the AWS cluster names do not identify the environment.
+            environment: getEnvironment().appEnvironment,
+          },
         }),
       );
     } catch (error) {
