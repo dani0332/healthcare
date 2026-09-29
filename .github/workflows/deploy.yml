@@ -70,9 +70,10 @@ jobs:
   build:
     name: Build ${{ matrix.service }}
     needs: [verify, preflight]
-    # Native ARM64 runner. The ECS tasks are ARM64, and building natively avoids both QEMU
-    # emulation and the architecture mismatch that $BUILDPLATFORM pinning used to introduce.
-    runs-on: ubuntu-24.04-arm
+    # Runner architecture follows the target so the build is native, never emulated. The
+    # platform itself comes from the environment because it is not uniform: staging's
+    # backend task is X86_64 while every other task is ARM64.
+    runs-on: ${{ (matrix.service == 'backend' && vars.BACKEND_PLATFORM || vars.FRONTEND_PLATFORM) == 'linux/amd64' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
     environment: ${{ inputs.environment }}
     strategy:
       fail-fast: true
@@ -109,7 +110,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./${{ matrix.service }}
-          platforms: linux/arm64
+          platforms: ${{ (matrix.service == 'backend' && vars.BACKEND_PLATFORM || vars.FRONTEND_PLATFORM) || 'linux/arm64' }}
           push: true
           # provenance off: the multi-arch index it produces is not what ECS expects from a
           # single-platform image, and it is what the manual runbook disables too.
@@ -129,21 +130,20 @@ jobs:
             NEXT_PUBLIC_IDLE_TIMEOUT_MS=${{ vars.NEXT_PUBLIC_IDLE_TIMEOUT_MS }}
             NEXT_PUBLIC_IDLE_WARNING_MS=${{ vars.NEXT_PUBLIC_IDLE_WARNING_MS }}
 
-      - name: Confirm the pushed image is arm64
+      - name: Confirm the pushed image matches the task definition
         # A wrong-architecture image is accepted by ECR and only fails when the task tries to
         # start, which surfaces as an unexplained crash loop. Catch it at push time instead.
-        #
-        # `--raw` returns the manifest, which carries no architecture for a single-platform
-        # image -- that lives in the config blob. The Image template exposes it directly.
+        env:
+          EXPECTED: ${{ (matrix.service == 'backend' && vars.BACKEND_PLATFORM || vars.FRONTEND_PLATFORM) || 'linux/arm64' }}
         run: |
           set -euo pipefail
           ref="${{ steps.image.outputs.uri }}:${{ github.sha }}"
           platform=$(docker buildx imagetools inspect "$ref" --format '{{.Image.Platform}}')
-          echo "platform: $platform"
-          case "$platform" in
-            *arm64*) echo "Architecture confirmed." ;;
-            *) echo "::error::Expected linux/arm64, got '$platform'. The ECS task would fail to start."; exit 1 ;;
-          esac
+          echo "built: $platform / expected: $EXPECTED"
+          [ "$platform" = "$EXPECTED" ] || {
+            echo "::error::Image is $platform but the task definition expects $EXPECTED. It would fail to start."
+            exit 1
+          }
 
   migrate:
     name: Run database migrations
