@@ -54,6 +54,21 @@ run_one_off() {
   # A task killed before the container ran reports exitCode None rather than a number.
   if [ "$TASK_EXIT_CODE" = "None" ] || [ -z "$TASK_EXIT_CODE" ]; then
     echo "[$label] container did not report an exit code. Stopped reason: $reason"
+
+    # This one is worth naming, because the message AWS returns describes the symptom and
+    # not the cause, and there are never any container logs to go with it — the container
+    # never started. It means the task landed in a subnet with no route to ECR. Preflight
+    # checks for exactly this, so seeing it here usually means the subnet list changed, or
+    # a route table did.
+    case "$reason" in
+      *ResourceInitializationError*)
+        echo "::error::The task could not pull its image. It was placed in a subnet with no route to ECR."
+        echo "Check MIGRATION_SUBNETS: every subnet needs a default route to an internet gateway or NAT,"
+        echo "or ECR interface endpoints. assignPublicIp does nothing without a route to go with it."
+        echo "ECS picks one subnet from the list at random, so one bad entry fails deploys intermittently."
+        ;;
+    esac
+
     TASK_EXIT_CODE=1
   fi
 
