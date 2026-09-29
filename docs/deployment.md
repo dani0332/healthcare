@@ -2,10 +2,21 @@
 
 Two environments, driven by branch:
 
-| Branch | Environment | Gate |
-|---|---|---|
-| `develop` | staging | none — deploys on merge |
-| `main` | production | required reviewers on the GitHub Environment |
+| Branch | GitHub Environment | ECS cluster | ECR repositories | Gate |
+|---|---|---|---|---|
+| `develop` | staging | `wellunacare-dev-cluster` | `wellunacare-dev-*` | none |
+| `main` | production | `wellunacare-staging-cluster` | `wellunacare-prod-*` | required reviewers |
+
+> **The AWS names are misleading and do not match what they run.** The cluster called
+> *staging* is production — its services pull `wellunacare-prod-backend` and
+> `wellunacare-prod-frontend` — and the cluster called *dev* is staging. There is no
+> cluster named `prod`. Nothing here can be renamed in place (see Renaming below), so the
+> GitHub Environment variables carry the correct mapping and this table is the reference.
+
+> **Architecture is not uniform.** Every task is ARM64 except the staging backend
+> (`wellunacare-dev-backend-task`), which is X86_64. `BACKEND_PLATFORM` and
+> `FRONTEND_PLATFORM` per environment select both the build platform and the runner, and the
+> build fails if the pushed image does not match.
 
 Both run the same pipeline ([`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)):
 
@@ -33,10 +44,11 @@ aws iam create-open-id-connect-provider \
 
 ## 2. AWS: create one role per environment
 
-Two roles, so a staging deploy can never touch production. Replace `ORG/REPO`.
+Two roles, so a staging deploy can never touch production.
 
 **Trust policy** — note `ref:refs/heads/develop` for staging, `main` for production. This is
-what stops a pull request from assuming the role.
+what stops a pull request from assuming the role. The repository is `Welluna-Org/Welluna`;
+the old `chip2333/Welluna` path is only a redirect and will not match the OIDC subject.
 
 ```json
 {
@@ -50,7 +62,7 @@ what stops a pull request from assuming the role.
         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
       },
       "StringLike": {
-        "token.actions.githubusercontent.com:sub": "repo:ORG/REPO:ref:refs/heads/develop"
+        "token.actions.githubusercontent.com:sub": "repo:Welluna-Org/Welluna:ref:refs/heads/develop"
       }
     }
   }]
@@ -228,3 +240,24 @@ release for exactly this reason.
   configuration or poll manually if that happens.
 - Concurrency is one deploy per environment, and deliberately *not* cancel-in-progress:
   interrupting a migration or a rolling update leaves worse state than letting it finish.
+
+
+---
+
+## Renaming the AWS resources
+
+Short answer: not in place. AWS does not support renaming an ECS cluster, an ECS service, a
+task definition family, or an ECR repository. Each would mean creating a new one, recreating
+everything inside it, repointing load balancer target groups and DNS, then deleting the old —
+a migration with downtime, performed on the cluster currently serving customers.
+
+The names cost nothing while the mapping is written down, which is what the table above and
+the GitHub Environment variables now do. If the rename is worth doing later, treat it as a
+planned migration in its own right:
+
+1. Stand up `wellunacare-prod-cluster` alongside the existing one
+2. Recreate both services there from the current task definitions
+3. Move the target groups over and verify health
+4. Repoint DNS, watch, then delete the old cluster
+
+Leave `wellunacare-dev-cluster` until last — staging is the safe place to rehearse it.
