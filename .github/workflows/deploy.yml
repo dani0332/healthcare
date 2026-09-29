@@ -115,6 +115,81 @@ jobs:
             echo "run this workflow manually with **force_all** after adding it."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gha-preflight-${{ inputs.environment }}
+
+      - name: Check the migration subnets can actually reach ECR
+        # The migration runs as a one-off Fargate task, and a Fargate task that cannot reach
+        # ECR does not fail fast — it retries GetAuthorizationToken, times out, and reports
+        # ResourceInitializationError about five minutes later, after both images have already
+        # been built. Worse, ECS picks one subnet from the list at random, so a single
+        # unroutable subnet among several makes deploys fail intermittently rather than
+        # consistently, which reads as flakiness rather than misconfiguration.
+        #
+        # `assignPublicIp: ENABLED` is not the safeguard it looks like: a public IP in a subnet
+        # whose route table has no internet gateway route has nowhere to route to.
+        #
+        # So each subnet must have either a default route out, or the ECR interface endpoints
+        # that make one unnecessary. Checked here, in seconds, before anything is built.
+        env:
+          SUBNETS: ${{ vars.MIGRATION_SUBNETS }}
+        run: |
+          set -euo pipefail
+          unroutable=()
+
+          for subnet in ${SUBNETS//,/ }; do
+            vpc=$(aws ec2 describe-subnets --subnet-ids "$subnet"               --query 'Subnets[0].VpcId' --output text)
+
+            # A subnet with no explicit association follows the VPC's main route table.
+            rt=$(aws ec2 describe-route-tables               --filters "Name=association.subnet-id,Values=$subnet"               --query 'RouteTables[0].RouteTableId' --output text)
+
+            if [ "$rt" = "None" ] || [ -z "$rt" ]; then
+              rt=$(aws ec2 describe-route-tables                 --filters "Name=vpc-id,Values=$vpc" "Name=association.main,Values=true"                 --query 'RouteTables[0].RouteTableId' --output text)
+            fi
+
+            gateway=$(aws ec2 describe-route-tables --route-table-ids "$rt"               --query "RouteTables[0].Routes[?DestinationCidrBlock=='0.0.0.0/0'].[GatewayId,NatGatewayId]"               --output text | tr -d '	' | sed 's/None//g')
+
+            if [ -n "$gateway" ]; then
+              echo "$subnet -> $rt -> $gateway"
+              continue
+            fi
+
+            # No way out, but interface endpoints for the ECR control plane and the registry
+            # would still let a task pull. Both are required; ecr.api alone authenticates and
+            # then fails to fetch the image.
+            endpoints=$(aws ec2 describe-vpc-endpoints               --filters "Name=vpc-id,Values=$vpc" "Name=vpc-endpoint-type,Values=Interface"               --query "VpcEndpoints[?contains(SubnetIds, '$subnet')].ServiceName" --output text)
+
+            if echo "$endpoints" | grep -q 'ecr\.api' && echo "$endpoints" | grep -q 'ecr\.dkr'; then
+              echo "$subnet -> $rt -> no default route, but ECR interface endpoints cover it"
+              continue
+            fi
+
+            echo "$subnet -> $rt -> NO default route and no ECR interface endpoints"
+            unroutable+=("$subnet")
+          done
+
+          if [ ${#unroutable[@]} -eq 0 ]; then
+            echo "Every migration subnet can reach ECR."
+            exit 0
+          fi
+
+          echo "::error::These MIGRATION_SUBNETS cannot reach ECR: ${unroutable[*]}"
+          {
+            echo "### Unroutable migration subnets — ${{ inputs.environment }}"
+            echo
+            for s in "${unroutable[@]}"; do echo "- \`${s}\` has no route to an internet gateway or NAT, and no ECR interface endpoints"; done
+            echo
+            echo "A one-off migration task placed in one of these cannot pull its image, and ECS"
+            echo "chooses from the list at random — so deploys fail intermittently."
+            echo
+            echo "Fix by removing them from **MIGRATION_SUBNETS** on the \`${{ inputs.environment }}\`"
+            echo "environment, or by giving those subnets a NAT gateway."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
   detect:
     name: Detect changes
     needs: preflight
