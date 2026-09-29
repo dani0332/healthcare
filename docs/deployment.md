@@ -55,7 +55,7 @@ starting tasks do not race the pipeline's migration step.
 
 ---
 
-## 1. AWS: create the OIDC provider (once per account)
+## 1. AWS: create the OIDC provider (once per account) — DONE
 
 Only needed if GitHub is not already a federated provider in account `741452525162`:
 
@@ -65,13 +65,26 @@ aws iam create-open-id-connect-provider \
   --client-id-list sts.amazonaws.com
 ```
 
-## 2. AWS: create one role per environment
+## 2. AWS: create one role per environment — DONE
+
+> Both roles exist: `welluna-gha-staging` and `welluna-gha-production`, each trusting only
+> its own GitHub Environment, with ECR push, ECS deploy, CloudWatch log read, and `PassRole`
+> limited to `wellunacare-ecs-execution-role` and `wellunacare-ecs-task-role`.
 
 Two roles, so a staging deploy can never touch production.
 
-**Trust policy** — note `ref:refs/heads/develop` for staging, `main` for production. This is
-what stops a pull request from assuming the role. The repository is `Welluna-Org/Welluna`;
-the old `chip2333/Welluna` path is only a redirect and will not match the OIDC subject.
+**Trust policy.** Every job that touches AWS declares `environment:`, so GitHub issues the
+token with subject `repo:ORG/REPO:environment:<name>` — **not** `ref:refs/heads/<branch>`.
+Pinning the branch form instead is the mistake that produces:
+
+```
+Could not assume role with OIDC: The web identity token provided could not be validated.
+```
+
+Scoping to the environment is also tighter: combined with each environment's deployment
+branch policy (staging → `develop`, production → `main`), the branch is enforced by GitHub
+before the token is ever issued. The repository is `Welluna-Org/Welluna`; the old
+`chip2333/Welluna` path is only a redirect and will not match.
 
 ```json
 {
@@ -82,10 +95,8 @@ the old `chip2333/Welluna` path is only a redirect and will not match the OIDC s
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {
       "StringEquals": {
-        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
-      },
-      "StringLike": {
-        "token.actions.githubusercontent.com:sub": "repo:Welluna-Org/Welluna:ref:refs/heads/develop"
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        "token.actions.githubusercontent.com:sub": "repo:Welluna-Org/Welluna:environment:staging"
       }
     }
   }]
