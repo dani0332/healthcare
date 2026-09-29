@@ -154,7 +154,7 @@ export function CompletionPanel() {
                 <p className="font-semibold text-[#1A2E22]">Terms of Service</p>
                 <span className="text-xs font-semibold text-[#108135]">Review</span>
               </div>
-              <div className="max-h-[620px] space-y-4 overflow-y-auto px-5 py-5">
+              <div className="space-y-4 px-4 py-4">
                 <TermsContent compact />
               </div>
             </section>

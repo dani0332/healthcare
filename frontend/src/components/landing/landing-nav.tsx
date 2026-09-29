@@ -2,25 +2,31 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { BrandLogo } from '@/components/layout/brand-logo';
-
-function scrollToHash(hash: string) {
-  if (!hash || hash === '#') {
-    return;
-  }
-
-  const id = hash.replace(/^#/, '');
-  const element = document.getElementById(id);
-  element?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  window.history.replaceState(null, '', hash);
-}
 
 export function LandingNav() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
   const onHome = pathname === '/';
+
+  const scrollToHash = useCallback(
+    (hash: string) => {
+      if (!hash || hash === '#') {
+        return;
+      }
+
+      const id = hash.replace(/^#/, '');
+      const element = document.getElementById(id);
+      element?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // console.log('[scrollToHash] before:', window.location.href, 'hash arg:', hash);
+      router.replace(hash, { scroll: false });
+      // console.log('[scrollToHash] after:', window.location.href);
+    },
+    [router],
+  );
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -69,28 +75,47 @@ export function LandingNav() {
               How it works
             </Link>
           )}
-          {onHome ? navLink('#testimonials', 'Testimonials') : (
-            <Link href="/#testimonials" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
-              Testimonials
-            </Link>
-          )}
+          {/*{onHome ? navLink('#testimonials', 'Testimonials') : (*/}
+          {/*  <Link href="/#testimonials" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">*/}
+          {/*    Testimonials*/}
+          {/*  </Link>*/}
+          {/*)}*/}
           <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
             Pricing
           </Link>
-          <Link href="/login" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
-            Sign in
-          </Link>
-          <Link href="/signup" className="whitespace-nowrap rounded-[8px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0D6D2D] lg:px-6">
-            Get started free
-          </Link>
+          {/*<Link href="/login" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">*/}
+          {/*  Sign in*/}
+          {/*</Link>*/}
+          {/*<Link href="/signup" className="rounded-[8px] bg-[#108135] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0D6D2D]">*/}
+          {/*  Get started free*/}
+          {/*</Link>*/}
+
+          <a
+            href={onHome ? '#waitlist' : '/#waitlist'}
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-[4px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] lg:px-8 lg:py-3.5 lg:text-base"
+            onClick={(event) => {
+              if (onHome) {
+                event.preventDefault();
+                scrollToHash('#waitlist');
+              }
+            }}
+          >
+            Join the Waitlist
+          </a>
         </nav>
 
         <div className="flex items-center gap-2 md:hidden">
           <Link
-            href="/signup"
+            href={onHome ? '#waitlist' : '/#waitlist'}
             className="whitespace-nowrap rounded-[8px] bg-[#108135] px-2.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#0D6D2D] sm:px-4 sm:py-2.5 sm:text-sm"
+            onClick={(event) => {
+              if (onHome) {
+                event.preventDefault();
+                scrollToHash('#waitlist');
+              }
+            }}
           >
-            Start free
+            Join the Waitlist
           </Link>
           <button
             type="button"
@@ -121,9 +146,9 @@ export function LandingNav() {
           <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
             Pricing
           </Link>
-          <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
+          {/* <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
             Sign in
-          </Link>
+          </Link> */}
         </div>
       </div>
     </header>
