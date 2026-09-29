@@ -141,6 +141,9 @@ jobs:
         env:
           SUBNETS: ${{ vars.MIGRATION_SUBNETS }}
           ASSIGN_PUBLIC_IP: ${{ vars.MIGRATION_ASSIGN_PUBLIC_IP || 'DISABLED' }}
+          CLUSTER: ${{ vars.ECS_CLUSTER }}
+          BACKEND_SERVICE: ${{ vars.ECS_BACKEND_SERVICE }}
+          FRONTEND_SERVICE: ${{ vars.ECS_FRONTEND_SERVICE }}
         run: |
           set -uo pipefail
           unroutable=()
@@ -152,11 +155,19 @@ jobs:
             exit 0
           }
 
-          read -ra subnet_list <<< "${SUBNETS//,/ }"
-          if [ ${#subnet_list[@]} -eq 0 ]; then
-            echo "::error::MIGRATION_SUBNETS is set but contains no subnet ids."
-            exit 1
-          fi
+          # Runs the same reachability test over one named set of subnets. Called for the
+          # migration task's list and for each service's own list, because they are configured
+          # independently and drift apart — the incident this check exists for had the bad
+          # subnet in all three, and fixing only the migration list left every service task
+          # replacement still able to land on it.
+          check_set() {
+            local source="$1" list="$2" subnet_list
+
+            read -ra subnet_list <<< "${list//,/ }"
+            if [ ${#subnet_list[@]} -eq 0 ]; then
+              echo "::warning::$source has no subnet ids to check."
+              return
+            fi
 
           for subnet in "${subnet_list[@]}"; do
             [ -n "$subnet" ] || continue
@@ -193,7 +204,7 @@ jobs:
               # Fargate reaches an internet gateway only through its own public IP.
               if [[ "$gateway" == igw-* ]] && [ "$ASSIGN_PUBLIC_IP" != "ENABLED" ]; then
                 echo "$subnet -> $rt -> $gateway, but MIGRATION_ASSIGN_PUBLIC_IP=$ASSIGN_PUBLIC_IP"
-                unroutable+=("$subnet (internet gateway route needs MIGRATION_ASSIGN_PUBLIC_IP=ENABLED)")
+                    unroutable+=("$subnet in $source (internet gateway route needs MIGRATION_ASSIGN_PUBLIC_IP=ENABLED)")
                 continue
               fi
 
@@ -212,30 +223,49 @@ jobs:
             fi
 
             echo "$subnet -> $rt -> NO active default route and no usable ECR interface endpoints"
-            unroutable+=("$subnet (no route out)")
+            unroutable+=("$subnet in $source (no route out)")
+          done
+          }
+
+          if [ -z "${SUBNETS// /}" ]; then
+            echo "::error::MIGRATION_SUBNETS is set but contains no subnet ids."
+            exit 1
+          fi
+
+          check_set "MIGRATION_SUBNETS" "$SUBNETS"
+
+          # A service's own subnets decide where ECS places its tasks on every deployment,
+          # scale-out and AZ rebalance, so an unroutable one there fails task starts long
+          # after any deploy has finished.
+          for svc in "$BACKEND_SERVICE" "$FRONTEND_SERVICE"; do
+            [ -n "$svc" ] || continue
+            svc_subnets=$(aws ecs describe-services --cluster "$CLUSTER" --services "$svc"               --query 'services[0].networkConfiguration.awsvpcConfiguration.subnets'               --output text 2>&1) || skip "describe-services failed for $svc: $svc_subnets"
+            [ "$svc_subnets" = "None" ] && continue
+            check_set "service $svc" "$(echo "$svc_subnets" | tr '	' ',')"
           done
 
           if [ "$checked" -eq 0 ]; then
-            echo "::error::MIGRATION_SUBNETS produced no subnets to check. Value was: '$SUBNETS'"
+            echo "::error::No subnets could be checked. MIGRATION_SUBNETS was: '$SUBNETS'"
             exit 1
           fi
 
           if [ ${#unroutable[@]} -eq 0 ]; then
-            echo "All $checked migration subnet(s) can reach ECR."
+            echo "All $checked subnet placement(s) can reach ECR (migration task and services)."
             exit 0
           fi
 
-          echo "::error::These MIGRATION_SUBNETS cannot reach ECR: ${unroutable[*]}"
+          echo "::error::These subnets cannot reach ECR: ${unroutable[*]}"
           {
-            echo "### Unroutable migration subnets — ${{ inputs.environment }}"
+            echo "### Subnets that cannot reach ECR — ${{ inputs.environment }}"
             echo
             for s in "${unroutable[@]}"; do echo "- ${s}"; done
             echo
-            echo "A one-off migration task placed in one of these cannot pull its image, and ECS"
-            echo "spreads placement across the list — so deploys fail intermittently."
+            echo "A task placed in one of these cannot pull its image, and ECS spreads placement"
+            echo "across the list — so this fails intermittently rather than every time."
             echo
-            echo "Fix by removing them from **MIGRATION_SUBNETS** on the \`${{ inputs.environment }}\`"
-            echo "environment, or by giving those subnets a route out."
+            echo "Remove them from **MIGRATION_SUBNETS** on the \`${{ inputs.environment }}\` environment,"
+            echo "or from the service with \`aws ecs update-service --network-configuration\`,"
+            echo "or give those subnets a route out."
           } >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
