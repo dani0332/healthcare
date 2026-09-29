@@ -242,7 +242,7 @@ jobs:
           fi
 
           any=false
-          [ "$services" != "[]" ] && any=true
+          if [ "$services" != "[]" ]; then any=true; fi
 
           {
             echo "backend=$backend"
@@ -258,8 +258,15 @@ jobs:
             echo "|---|---|"
             echo "| Backend | $([ "$backend" = "true" ] && echo "build and deploy" || echo "skipped — no changes") |"
             echo "| Frontend | $([ "$frontend" = "true" ] && echo "build and deploy" || echo "skipped — no changes") |"
-            [ "$any" = "false" ] && echo && echo "Nothing changed since what is already running."
+            if [ "$any" = "false" ]; then
+              echo
+              echo "Nothing changed since what is already running."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+          # The step's exit status is the last command's. A bare `[ ... ] && ...` that does not
+          # fire returns 1, which failed this job while every decision above it was correct.
+          exit 0
 
   build:
     name: Build ${{ matrix.service }}
