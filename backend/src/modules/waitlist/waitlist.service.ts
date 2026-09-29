@@ -1,8 +1,9 @@
-import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { EmailService } from '../notifications/email.service';
+import { FeatureFlagsService } from '../platform-config/feature-flags.service';
 import { CreateWaitlistEntryDto } from './dto/create-waitlist-entry.dto';
 import { WaitlistEntryEntity } from './entities/waitlist-entry.entity';
 
@@ -21,6 +22,7 @@ export class WaitlistService {
     private readonly waitlistRepository: Repository<WaitlistEntryEntity>,
     private readonly emailService: EmailService,
     private readonly config: ConfigService,
+    private readonly featureFlags: FeatureFlagsService,
   ) {}
 
   private async verifyTurnstile(token: string, remoteIp?: string) {
@@ -48,6 +50,12 @@ export class WaitlistService {
   }
 
   async join(dto: CreateWaitlistEntryDto, remoteIp?: string) {
+    // Checked before the captcha so a closed waitlist costs nothing to refuse. The web app
+    // hides the form when this is off; this is what actually enforces it.
+    if (!(await this.featureFlags.isEnabled('customer_waitlist'))) {
+      throw new ForbiddenException('The waitlist is closed right now.');
+    }
+
     // Verify before touching the database so bots never create rows.
     await this.verifyTurnstile(dto.turnstileToken, remoteIp);
 

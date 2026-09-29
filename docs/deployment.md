@@ -320,6 +320,60 @@ that, which it does not currently have.
 
 ---
 
+## Customer access (pre-launch mode)
+
+Whether the public site offers **Sign in**, **Get started**, and the **waitlist** is platform
+configuration, not code. Three feature flags decide, editable at
+`/admin/dashboard/feature-flags` under *Customer access*:
+
+| Flag | Code default | Production | Staging |
+|---|---|---|---|
+| `customer_sign_in` | on | **off** (seeded) | on |
+| `customer_registration` | on | **off** (seeded) | on |
+| `customer_waitlist` | on | on | on |
+
+Each is enforced in the API as well as the UI — `CustomerAccessGuard` on `/auth/login` and
+`/auth/register`, and a check in `WaitlistService.join`. Hiding the button is presentation;
+the endpoint refusing is the control. The guard runs **before** `LocalAuthGuard`, so a closed
+sign-in never reaches password verification.
+
+### Why production has explicit rows and staging does not
+
+The code defaults are *open*, which is right for development and staging and wrong for
+production during pre-launch. `AddWaitlistManagementAndCustomerAccess1750730000000` therefore
+seeds **closed** rows unless `APP_ENVIRONMENT` is explicitly `development` or `staging`.
+
+Note the asymmetry: open is opt-in, not the fallback. An environment whose `APP_ENVIRONMENT`
+is missing or unrecognised is seeded closed. Getting this wrong in the open direction means
+the public can sign up to an unlaunched product and nothing surfaces it; getting it wrong in
+the closed direction means someone flips a switch in the admin console once.
+
+This matters on deploy: without that seeding, the migration would have quietly re-opened
+public sign-in on production, because the header links it replaces were previously commented
+out in the source rather than configured.
+
+**Staging depends on `APP_ENVIRONMENT=staging` being present on its task definition** — it is
+(the boot log line `Admin bootstrap skipped in staging: ...` interpolates exactly that value).
+If it were ever removed, staging would come up closed and the flags would need flipping in the
+console. The migration logs which branch it took, so the deploy output says what happened:
+
+```
+[migration] APP_ENVIRONMENT="staging": leaving customer sign-in and registration open.
+[migration] APP_ENVIRONMENT="production": seeding customer sign-in and registration as CLOSED (pre-launch)...
+```
+
+After the first deploy the flags belong to the admin console. Flipping one takes effect
+within ~30s on the marketing site (the server-side flag fetch revalidates on that interval)
+and immediately on the API.
+
+The web app reads the flags **server-side**, in the root layout, so the header renders with
+the right entry points on first paint rather than flashing a Sign in link and removing it. If
+the API is unreachable the frontend falls back to the code defaults (open) — the API still
+refuses, so the worst case is a link that returns a clear "not open yet" message, rather than
+a hidden waitlist form silently losing sign-ups.
+
+---
+
 ## Renaming the AWS resources
 
 Short answer: not in place. AWS does not support renaming an ECS cluster, an ECS service, a

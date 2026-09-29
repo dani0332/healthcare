@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { adminRoutes } from '@/lib/routes';
 import { useAdminLogoutMutation, useAdminMeQuery } from '@/store/api/adminAuthApi';
@@ -23,6 +23,7 @@ type NavItem = {
 const NAV_ITEMS: NavItem[] = [
   { label: 'Overview', href: adminRoutes.dashboard, anyOf: ['platform.dashboard.view'] },
   { label: 'Users', href: adminRoutes.users, anyOf: ['users.read'] },
+  { label: 'Waitlist', href: adminRoutes.waitlist, anyOf: ['waitlist.read'] },
   { label: 'Admins', href: adminRoutes.admins, anyOf: ['admins.read'] },
   { label: 'Roles', href: adminRoutes.roles, anyOf: ['roles.read'] },
   { label: 'Settings', href: adminRoutes.settings, anyOf: ['settings.read'] },
@@ -33,11 +34,70 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Audit log', href: adminRoutes.audit, anyOf: ['audit.read'] },
 ];
 
+/** The first nav entry this admin can actually open, or null if they can open none. */
+function firstReachableHref(permissions: string[]) {
+  return NAV_ITEMS.find((item) => item.anyOf.some((permission) => permissions.includes(permission)))?.href ?? null;
+}
+
 function LoadingScreen({ message }: { message: string }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1A2E22]">
       <div className="rounded-lg border border-[#E8E0D8] bg-white px-6 py-5 text-sm font-semibold text-[#5C6D5F] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         {message}
+      </div>
+    </main>
+  );
+}
+
+/**
+ * Shown when the admin is signed in but cannot open this section.
+ *
+ * This used to be a permanent "Checking permissions..." spinner: the effect below redirected
+ * to the dashboard, and an admin without `platform.dashboard.view` landed on a page that
+ * redirected to itself. Signed in, nothing rendered, no way out — indistinguishable from a
+ * broken account. A dead end needs a door, so this names the problem and offers every exit
+ * the admin actually has.
+ */
+function NoAccessScreen({
+  fallbackHref,
+  onSignOut,
+  signingOut,
+}: {
+  fallbackHref: string | null;
+  onSignOut: () => void;
+  signingOut: boolean;
+}) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-white px-6 py-12 text-[#1A2E22]">
+      <div className="w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-7 text-center shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c45c4a]">Welluna Admin</p>
+        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+          You do not have access to that section
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">
+          {fallbackHref
+            ? 'Your role does not include this part of the console. Another Super Admin can grant it from Admin accounts.'
+            : 'Your account is signed in but no sections are assigned to your role yet. Ask a Super Admin to assign you a role.'}
+        </p>
+
+        <div className="mt-6 flex flex-col gap-2">
+          {fallbackHref ? (
+            <Link
+              href={fallbackHref}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#108135] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0D6D2D]"
+            >
+              Go to the first section you can open
+            </Link>
+          ) : null}
+          <button
+            type="button"
+            disabled={signingOut}
+            onClick={onSignOut}
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#E6EDEB] bg-white px-4 py-2 text-sm font-medium text-[#315C42] transition-colors hover:bg-[#F6FAF7] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {signingOut ? 'Signing out...' : 'Sign out'}
+          </button>
+        </div>
       </div>
     </main>
   );
@@ -58,12 +118,27 @@ export function AdminShell({ children, requiredPermission }: { children: React.R
   const admin = useAppSelector(selectAdminSession);
   const initialized = useAppSelector(selectAdminInitialized);
 
-  const { isLoading, isFetching, isError } = useAdminMeQuery(undefined, { skip: Boolean(admin) });
+  // Deliberately not skipped once a session is in Redux. Staying subscribed is what lets a
+  // role change made elsewhere reach this tab: the access mutations invalidate `AdminSession`
+  // and this refetches. A background refetch cannot flash the loading screen, because
+  // `isResolving` only consults the query while `admin` is still null.
+  const { isLoading, isFetching, isError } = useAdminMeQuery();
   const [logout, logoutState] = useAdminLogoutMutation();
 
   const isResolving = !initialized || (!admin && (isLoading || isFetching));
 
+  const signOut = useCallback(() => {
+    void logout()
+      .unwrap()
+      .catch(() => undefined)
+      .finally(() => router.replace(adminRoutes.login));
+  }, [logout, router]);
+
   useEffect(() => onAdminSessionExpired(() => router.replace(adminRoutes.login)), [router]);
+
+  const permissions = admin?.permissions;
+  const hasRequiredPermission = !requiredPermission || Boolean(permissions?.includes(requiredPermission));
+  const fallbackHref = permissions ? firstReachableHref(permissions) : null;
 
   useEffect(() => {
     if (isResolving) return;
@@ -73,13 +148,16 @@ export function AdminShell({ children, requiredPermission }: { children: React.R
       return;
     }
 
+    if (hasRequiredPermission) return;
+
     // The server enforces this too; redirecting here just avoids rendering a page whose
-    // every request would 403.
-    if (requiredPermission && !admin.permissions.includes(requiredPermission)) {
+    // every request would 403. Only redirect somewhere the admin can actually open — sending
+    // them to the dashboard they also lack is what produced the permanent spinner.
+    if (fallbackHref && fallbackHref !== pathname) {
       toast.error('You do not have access to that section.');
-      router.replace(adminRoutes.dashboard);
+      router.replace(fallbackHref);
     }
-  }, [admin, isResolving, pathname, requiredPermission, router]);
+  }, [admin, fallbackHref, hasRequiredPermission, isResolving, pathname, router]);
 
   useIsomorphicLayoutEffect(() => {
     if (!admin) return;
@@ -117,8 +195,10 @@ export function AdminShell({ children, requiredPermission }: { children: React.R
     return <LoadingScreen message="Redirecting to sign in..." />;
   }
 
-  if (requiredPermission && !admin.permissions.includes(requiredPermission)) {
-    return <LoadingScreen message="Checking permissions..." />;
+  if (!hasRequiredPermission) {
+    // Reached either because there is nowhere to redirect to, or because the redirect above
+    // is still in flight. Both cases render something the admin can act on.
+    return <NoAccessScreen fallbackHref={fallbackHref} onSignOut={signOut} signingOut={logoutState.isLoading} />;
   }
 
   const visibleNav = NAV_ITEMS.filter((item) => item.anyOf.some((permission) => admin.permissions.includes(permission)));
@@ -146,12 +226,7 @@ export function AdminShell({ children, requiredPermission }: { children: React.R
             <button
               type="button"
               disabled={logoutState.isLoading}
-              onClick={() => {
-                void logout()
-                  .unwrap()
-                  .catch(() => undefined)
-                  .finally(() => router.replace(adminRoutes.login));
-              }}
+              onClick={signOut}
               className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#E6EDEB] bg-white px-4 py-2 text-sm font-medium text-[#315C42] transition-colors hover:bg-[#F6FAF7] focus:outline-none focus:ring-2 focus:ring-[#108135]/15 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {logoutState.isLoading ? 'Signing out...' : 'Sign out'}

@@ -7,12 +7,21 @@ import { DocumentEntity } from '../documents/entities/document.entity';
 import { MedicationEntity } from '../medications/entities/medication.entity';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { SubscriptionEntity } from '../subscriptions/entities/subscription.entity';
+import { WaitlistEntryEntity } from '../waitlist/entities/waitlist-entry.entity';
 import { UserEntity } from '../users/entities/user.entity';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
 
 @Module({
-  imports: [AuthModule, AdminAuthModule, TypeOrmModule.forFeature([AuditLogEntity, CareProfileEntity, DocumentEntity, MedicationEntity, SubscriptionEntity, UserEntity])],
+  imports: [AuthModule, AdminAuthModule, TypeOrmModule.forFeature([
+      AuditLogEntity,
+      CareProfileEntity,
+      DocumentEntity,
+      MedicationEntity,
+      SubscriptionEntity,
+      UserEntity,
+      WaitlistEntryEntity,
+    ])],
   controllers: [AdminController],
   providers: [AdminService],
 })

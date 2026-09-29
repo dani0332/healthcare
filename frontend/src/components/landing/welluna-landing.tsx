@@ -5,6 +5,7 @@ import { Turnstile } from '@marsidev/react-turnstile';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'motion/react';
+import { useCustomerAccess } from '@/providers/customer-access-provider';
 import { LandingNav } from './landing-nav';
 import { LandingFooter } from './landing-footer';
 import { FamiliarSection } from './familiar-section';
@@ -76,6 +77,7 @@ function CheckIcon() {
 }
 
 export function WellunaLanding({ fontClassName }: Props) {
+  const { registrationEnabled, waitlistEnabled } = useCustomerAccess();
   const [waitlistSubmitted, setWaitlistSubmitted] = useState(false);
   const [waitlistErrors, setWaitlistErrors] = useState<Record<string, string>>({});
   const [pageToken, setPageToken] = useState<string>();
@@ -127,12 +129,16 @@ export function WellunaLanding({ fontClassName }: Props) {
               </motion.p>
 
               <motion.div variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                {/* <Link href="/signup" className="inline-flex items-center justify-center rounded-[8px] bg-[#108135] px-6 py-[18px] text-[16px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D]">
-                  Get Started Free
-                </Link> */}
-                <a href="#waitlist" className="inline-flex items-center justify-center rounded-[8px] border-[1.4px] border-[#1E2E28] bg-transparent px-6 py-[18px] text-[16px] font-semibold text-[#1E2E28] shadow-sm transition hover:-translate-y-0.5">
-                  Join the Waitlist
-                </a>
+                {registrationEnabled ? (
+                  <Link href="/signup" className="inline-flex items-center justify-center rounded-[8px] bg-[#108135] px-6 py-[18px] text-[16px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D]">
+                    Get Started Free
+                  </Link>
+                ) : null}
+                {waitlistEnabled ? (
+                  <a href="#waitlist" className="inline-flex items-center justify-center rounded-[8px] border-[1.4px] border-[#1E2E28] bg-transparent px-6 py-[18px] text-[16px] font-semibold text-[#1E2E28] shadow-sm transition hover:-translate-y-0.5">
+                    Join the Waitlist
+                  </a>
+                ) : null}
               </motion.div>
               <motion.a variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } } }} href="#how-it-works" className="mt-4 inline-block text-sm text-[#5C6D5F] underline underline-offset-2 transition hover:text-[#1A2E22]">
                 See How it Works
@@ -221,6 +227,7 @@ export function WellunaLanding({ fontClassName }: Props) {
         </motion.section>
 
 
+        {waitlistEnabled ? (
         <motion.section id="waitlist" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }} className="scroll-mt-24 bg-[#F7FBF8] py-16 sm:py-24">
           <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-5 lg:px-6">
             <motion.div variants={{ hidden: { opacity: 0, y: 24 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } } }} className="rounded-[16px] border border-[#E6EDEB] bg-white p-6 shadow-[0_24px_60px_-12px_rgba(30,46,40,0.08)] sm:p-10 lg:p-[60px]">
@@ -244,6 +251,7 @@ export function WellunaLanding({ fontClassName }: Props) {
             </motion.div>
           </div>
         </motion.section>
+        ) : null}
 
         <SecuritySection />
 

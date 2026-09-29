@@ -50,9 +50,19 @@ export const adminAuthApi = createApi({
         try {
           const { data } = await queryFulfilled;
           dispatch(adminAuthSlice.actions.setAdminSession(data.admin));
-        } catch {
-          // A failed hydration means "no admin session", which is a valid resting state.
-          dispatch(adminAuthSlice.actions.clearAdminSession());
+        } catch (error) {
+          // This query re-runs whenever permissions may have changed, not only at startup, so
+          // "it failed" no longer implies "there is no session". Only the server actually
+          // rejecting the credentials clears it; a network blip or a 500 leaves the existing
+          // session in place and simply marks hydration done, so a flaky connection cannot
+          // eject an admin who is signed in and working.
+          const status = (error as { error?: { status?: number } })?.error?.status;
+
+          if (status === 401 || status === 403) {
+            dispatch(adminAuthSlice.actions.clearAdminSession());
+          } else {
+            dispatch(adminAuthSlice.actions.markAdminInitialized());
+          }
         }
       },
     }),
