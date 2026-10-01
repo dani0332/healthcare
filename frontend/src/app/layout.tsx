@@ -7,6 +7,8 @@ import { ReduxProvider } from '@/providers/redux-provider';
 import type { RootLayoutProps } from '@/types/layout';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
+import { getLocale } from 'next-intl/server';
+import { routing } from '@/i18n/routing';
 // Turbopack in Next 16 resolves next/font/google one family per import statement; two
 // families in a single statement fail the production build with "queries have exactly one
 // entry". Only bites on a cold cache, which is why `npm run build` (and therefore the Docker
@@ -49,8 +51,24 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   // first paint. Never throws — an unreachable API falls back to the code defaults.
   const customerAccess = await fetchCustomerAccess();
 
+  // `<html>` lives here, above the [locale] segment, so the locale has to be read from the
+  // request rather than from route params. Hardcoding `en` told screen readers and search
+  // engines that every Spanish page was English — which breaks pronunciation, hyphenation
+  // and hreflang all at once.
+  //
+  // Guarded because this layout renders for URLs with an unconfigured locale too, such as a
+  // hand-typed /fr/pricing. `getLocale` throws on those, and throwing *here* turned what
+  // should be a 404 into a 500 — the root layout is above the [locale] segment, so it runs
+  // before that segment gets the chance to call `notFound()`.
+  let locale: string = routing.defaultLocale;
+  try {
+    locale = await getLocale();
+  } catch {
+    // Left at the default; the [locale] layout below answers with a 404.
+  }
+
   return (
-    <html lang="en" className="h-full scroll-smooth antialiased">
+    <html lang={locale} className="h-full scroll-smooth antialiased">
       <head>
       </head>
       <body>

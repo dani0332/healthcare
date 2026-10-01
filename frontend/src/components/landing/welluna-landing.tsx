@@ -2,7 +2,8 @@
 
 import { FormEvent, useState } from 'react';
 import { Turnstile } from '@marsidev/react-turnstile';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
 import Image from 'next/image';
 import { motion } from 'motion/react';
 import { useCustomerAccess } from '@/providers/customer-access-provider';
@@ -77,6 +78,7 @@ function CheckIcon() {
 }
 
 export function WellunaLanding({ fontClassName }: Props) {
+  const t = useTranslations();
   const { registrationEnabled, waitlistEnabled } = useCustomerAccess();
   const [waitlistSubmitted, setWaitlistSubmitted] = useState(false);
   const [waitlistErrors, setWaitlistErrors] = useState<Record<string, string>>({});
@@ -99,16 +101,16 @@ export function WellunaLanding({ fontClassName }: Props) {
     const email = String(form.get('email') ?? '').trim();
     const consent = form.get('consent') === 'on';
     const errors: Record<string, string> = {};
-    if (!firstName) errors.firstName = 'First name is required.';
-    if (!lastName) errors.lastName = 'Last name is required.';
-    if (!email) errors.email = 'Email address is required.';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Enter a valid email address.';
-    if (!consent) errors.consent = 'Please agree to receive product updates.';
-    if (!token) errors.turnstile = 'Please complete the security check and try again.';
+    if (!firstName) errors.firstName = t('waitlist.errors.firstName');
+    if (!lastName) errors.lastName = t('waitlist.errors.lastName');
+    if (!email) errors.email = t('waitlist.errors.email');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = t('waitlist.errors.emailInvalid');
+    if (!consent) errors.consent = t('waitlist.errors.consent');
+    if (!token) errors.turnstile = t('waitlist.errors.captcha');
     setWaitlistErrors(errors);
     if (Object.keys(errors).length) return;
     setWaitlistLoading(true);
-    try { const response = await fetch('/api/v1/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({firstName,lastName,email,consent,turnstileToken:token})}); const payload=await response.json().catch(()=>({})); if(!response.ok) throw new Error(typeof payload.message==='string'?payload.message:'Unable to join the waitlist.'); setWaitlistSubmitted(true); } catch(error){ setWaitlistErrors({form:error instanceof Error?error.message:'Unable to join the waitlist.'}); } finally { setWaitlistLoading(false); }
+    try { const response = await fetch('/api/v1/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({firstName,lastName,email,consent,turnstileToken:token})}); const payload=await response.json().catch(()=>({})); if(!response.ok) throw new Error(typeof payload.message==='string'?payload.message:t('waitlist.errors.generic')); setWaitlistSubmitted(true); } catch(error){ setWaitlistErrors({form:error instanceof Error?error.message:t('waitlist.errors.generic')}); } finally { setWaitlistLoading(false); }
   }
 
   return (
@@ -138,17 +140,17 @@ export function WellunaLanding({ fontClassName }: Props) {
               <motion.div variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 {registrationEnabled ? (
                   <Link href="/signup" className="inline-flex items-center justify-center rounded-[8px] bg-[#108135] px-6 py-[18px] text-[16px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D]">
-                    Get Started Free
+                    {t('hero.getStartedFree')}
                   </Link>
                 ) : null}
                 {waitlistEnabled ? (
                   <a href="#waitlist" className="inline-flex items-center justify-center rounded-[8px] border-[1.4px] border-[#1E2E28] bg-transparent px-6 py-[18px] text-[16px] font-semibold text-[#1E2E28] shadow-sm transition hover:-translate-y-0.5">
-                    Join the Waitlist
+                    {t('hero.joinWaitlist')}
                   </a>
                 ) : null}
               </motion.div>
               <motion.a variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } } }} href="#how-it-works" className="mt-4 inline-block text-sm text-[#5C6D5F] underline underline-offset-2 transition hover:text-[#1A2E22]">
-                See How it Works
+                {t('hero.seeHowItWorks')}
               </motion.a>
 
               <div className="mt-10 hidden flex-wrap gap-3 sm:gap-4">
@@ -238,7 +240,7 @@ export function WellunaLanding({ fontClassName }: Props) {
         <motion.section id="waitlist" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.12 } } }} className="scroll-mt-24 bg-[#F7FBF8] py-16 sm:py-24">
           <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-5 lg:px-6">
             <motion.div variants={{ hidden: { opacity: 0, y: 24 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } } }} className="rounded-[16px] border border-[#E6EDEB] bg-white p-6 shadow-[0_24px_60px_-12px_rgba(30,46,40,0.08)] sm:p-10 lg:p-[60px]">
-              <motion.p variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }} className="text-[12px] font-semibold uppercase tracking-[0.56px] text-[#108135]">Early access</motion.p>
+              <motion.p variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }} className="text-[12px] font-semibold uppercase tracking-[0.56px] text-[#108135]">{t('waitlist.eyebrow')}</motion.p>
               <motion.h2 variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }} className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.8px] text-[#1E2E28] sm:text-[40px]">Join The <span className="text-[#108135]">Welluna</span> Waitlist</motion.h2>
               <div className="mt-8 border-t border-[#E6EDEB] pt-8" />
               {waitlistSubmitted ? (
@@ -246,12 +248,12 @@ export function WellunaLanding({ fontClassName }: Props) {
               ) : (
                 <form data-waitlist-form="page" className="space-y-5" noValidate onSubmit={handleWaitlistSubmit}>
                   <div className="grid gap-5 sm:grid-cols-2">
-                    {[['firstName', 'First Name'], ['lastName', 'Last Name']].map(([name, label]) => (
+                    {[['firstName', t('waitlist.firstName')], ['lastName', t('waitlist.lastName')]].map(([name, label]) => (
                       <div key={name}><label htmlFor={name} className="text-[11px] font-semibold text-[#1E2E28]">{label}</label><input id={name} name={name} type="text" aria-invalid={Boolean(waitlistErrors[name])} aria-describedby={waitlistErrors[name] ? name + '-error' : undefined} className="mt-2 h-12 w-full rounded-[4px] border border-[#E6EDEB] bg-white px-4 text-[13px] text-[#1E2E28] outline-none transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/20" />{waitlistErrors[name] ? <p id={name + '-error'} className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors[name]}</p> : null}</div>
                     ))}
                   </div>
-                  <div><label htmlFor="waitlist-email" className="text-[11px] font-semibold text-[#1E2E28]">Email Address</label><input id="waitlist-email" name="email" type="email" aria-invalid={Boolean(waitlistErrors.email)} aria-describedby={waitlistErrors.email ? 'email-error' : undefined} className="mt-2 h-12 w-full rounded-[4px] border border-[#E6EDEB] bg-white px-4 text-[13px] text-[#1E2E28] outline-none transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/20" />{waitlistErrors.email ? <p id="email-error" className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors.email}</p> : null}</div>
-                  <div><label className="flex items-start gap-3 text-sm leading-6 text-[#5C6D5F]"><input name="consent" type="checkbox" className="mt-1 h-4 w-4 accent-[#3B6B4E]" aria-invalid={Boolean(waitlistErrors.consent)} /><span>I agree to receive product updates and announcements.</span></label>{waitlistErrors.consent ? <p className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors.consent}</p> : null}</div>
+                  <div><label htmlFor="waitlist-email" className="text-[11px] font-semibold text-[#1E2E28]">{t('waitlist.email')}</label><input id="waitlist-email" name="email" type="email" aria-invalid={Boolean(waitlistErrors.email)} aria-describedby={waitlistErrors.email ? 'email-error' : undefined} className="mt-2 h-12 w-full rounded-[4px] border border-[#E6EDEB] bg-white px-4 text-[13px] text-[#1E2E28] outline-none transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/20" />{waitlistErrors.email ? <p id="email-error" className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors.email}</p> : null}</div>
+                  <div><label className="flex items-start gap-3 text-sm leading-6 text-[#5C6D5F]"><input name="consent" type="checkbox" className="mt-1 h-4 w-4 accent-[#3B6B4E]" aria-invalid={Boolean(waitlistErrors.consent)} /><span>{t('waitlist.consent')}</span></label>{waitlistErrors.consent ? <p className="mt-1.5 text-sm text-[#a33d32]">{waitlistErrors.consent}</p> : null}</div>
                   {waitlistErrors.turnstile ? <p className="text-sm text-[#a33d32]">{waitlistErrors.turnstile}</p> : null}{waitlistErrors.form ? <p className="text-sm text-[#a33d32]">{waitlistErrors.form}</p> : null}
                   {captchaSiteKey ? (
                     <Turnstile siteKey={captchaSiteKey} onSuccess={setPageToken} onExpire={() => setPageToken(undefined)} onError={() => setPageToken(undefined)} />
@@ -262,7 +264,7 @@ export function WellunaLanding({ fontClassName }: Props) {
                       and redeploy.
                     </p>
                   )}
-                  <button disabled={waitlistLoading || !captchaSiteKey} type="submit" className="inline-flex w-full items-center justify-center rounded-[4px] bg-[#108135] px-8 py-3.5 text-[14px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">{waitlistLoading ? "Joining..." : "Join the Waitlist"}</button>
+                  <button disabled={waitlistLoading || !captchaSiteKey} type="submit" className="inline-flex w-full items-center justify-center rounded-[4px] bg-[#108135] px-8 py-3.5 text-[14px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">{waitlistLoading ? t('waitlist.submitting') : t('waitlist.submit')}</button>
                 </form>
               )}
             </motion.div>
