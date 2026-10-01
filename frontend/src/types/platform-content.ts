@@ -1,11 +1,9 @@
-export type ContentBlock = {
-  slug: string;
-  group: string;
+export type ContentLocale = 'en' | 'es';
+
+/** One language's copy for a block. Each publishes on its own schedule. */
+export type ContentBlockLocale = {
+  locale: ContentLocale;
   title: string;
-  description: string;
-  location: string;
-  /** Publishing this changes the terms users are held to. */
-  legal: boolean;
   body: string;
   draftBody: string;
   status: 'draft' | 'published';
@@ -13,11 +11,27 @@ export type ContentBlock = {
   publishedAt: string | null;
   updatedAt: string | null;
   updatedByEmail: string | null;
-  /** True when the page is still rendering the copy shipped in the component. */
+  /**
+   * Nothing published in this language. For English that means the page renders the copy
+   * shipped in the component; for any other language it means the public site serves English.
+   */
   usesFallback: boolean;
 };
 
+export type ContentBlock = {
+  slug: string;
+  group: string;
+  description: string;
+  location: string;
+  /** Publishing this changes the terms users are held to. */
+  legal: boolean;
+  /** One entry per supported locale, including languages nobody has written yet. */
+  locales: ContentBlockLocale[];
+};
+
 export type ContentBlocksResponse = {
+  locales: ContentLocale[];
+  defaultLocale: ContentLocale;
   groups: { group: string; blocks: ContentBlock[] }[];
 };
 

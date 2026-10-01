@@ -8,6 +8,7 @@ import type {
   MedicationFrequencyRow,
   PlanLimits,
   PreventiveRuleRow,
+  ContentLocale,
 } from '@/types/platform-content';
 
 export const platformContentApi = createApi({
@@ -19,20 +20,31 @@ export const platformContentApi = createApi({
       query: () => ({ url: '/admin/content/blocks', method: 'GET' }),
       providesTags: ['ContentBlocks'],
     }),
-    saveContentDraft: builder.mutation<ContentBlock, { slug: string; draftBody: string; title?: string }>({
-      query: ({ slug, ...data }) => ({
+    // `locale` rides as a query parameter on all three, matching the backend, so saving the
+    // Spanish draft cannot overwrite the English one.
+    saveContentDraft: builder.mutation<ContentBlock, { slug: string; locale: ContentLocale; draftBody: string; title?: string }>({
+      query: ({ slug, locale, ...data }) => ({
         url: `/admin/content/blocks/${encodeURIComponent(slug)}`,
         method: 'PATCH',
+        params: { locale },
         data,
       }),
       invalidatesTags: ['ContentBlocks'],
     }),
-    publishContent: builder.mutation<ContentBlock, string>({
-      query: (slug) => ({ url: `/admin/content/blocks/${encodeURIComponent(slug)}/publish`, method: 'POST' }),
+    publishContent: builder.mutation<ContentBlock, { slug: string; locale: ContentLocale }>({
+      query: ({ slug, locale }) => ({
+        url: `/admin/content/blocks/${encodeURIComponent(slug)}/publish`,
+        method: 'POST',
+        params: { locale },
+      }),
       invalidatesTags: ['ContentBlocks'],
     }),
-    unpublishContent: builder.mutation<ContentBlock, string>({
-      query: (slug) => ({ url: `/admin/content/blocks/${encodeURIComponent(slug)}/unpublish`, method: 'POST' }),
+    unpublishContent: builder.mutation<ContentBlock, { slug: string; locale: ContentLocale }>({
+      query: ({ slug, locale }) => ({
+        url: `/admin/content/blocks/${encodeURIComponent(slug)}/unpublish`,
+        method: 'POST',
+        params: { locale },
+      }),
       invalidatesTags: ['ContentBlocks'],
     }),
 
