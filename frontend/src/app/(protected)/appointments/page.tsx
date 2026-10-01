@@ -101,7 +101,10 @@ export default function AppointmentsPage() {
 
   return (
     <main className="w-full pb-12">
-      <AppointmentsOverview />
+      <AppointmentsOverview
+        createHref={profileId ? `${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}` : undefined}
+        canEdit={canEdit}
+      />
 
       <section className="mt-12 w-full pb-12">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>

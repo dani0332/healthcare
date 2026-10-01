@@ -12,9 +12,10 @@ type Props = {
   profileId: string;
   fullName: string;
   currentPhotoUrl: string | null;
+  variant?: 'default' | 'theme';
 };
 
-export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl }: Props) {
+export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl, variant = 'default' }: Props) {
   const [photoUrl, setPhotoUrl] = useState<string | null>(currentPhotoUrl);
   const [uploadPhoto, uploadState] = useUploadProfilePhotoMutation();
   const [deletePhoto, deleteState] = useDeleteProfilePhotoMutation();
@@ -60,8 +61,8 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl }: P
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-[1.35rem] border border-[#e8e0d8] bg-[#fbf8f4] p-4 sm:flex-row sm:items-center">
-      <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-[1.35rem] border border-[#e8e0d8] bg-white">
+    <div className={`flex flex-col gap-4 p-4 sm:flex-row sm:items-center ${variant === 'theme' ? 'rounded-lg border border-[#DCE8E0] bg-[#F7FAF8]' : 'rounded-[1.35rem] border border-[#e8e0d8] bg-[#fbf8f4]'}`}>
+      <div className={`relative h-24 w-24 shrink-0 overflow-hidden bg-white ${variant === 'theme' ? 'rounded-lg border border-[#DCE8E0]' : 'rounded-[1.35rem] border border-[#e8e0d8]'}`}>
         {photoUrl ? (
           <Image
             src={photoUrl}
@@ -88,7 +89,7 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl }: P
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
-            className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60"
+            className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition disabled:opacity-60 ${variant === 'theme' ? 'bg-[#108135] hover:bg-[#0B722F]' : 'bg-[#3B6B4E] hover:bg-[#315C42]'}`}
           >
             {photoUrl ? 'Change photo' : 'Upload photo'}
           </button>
@@ -97,7 +98,7 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl }: P
               type="button"
               onClick={handleDelete}
               disabled={busy}
-              className="rounded-full border border-[#e6ddd3] bg-white px-4 py-2 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3] disabled:opacity-60"
+              className={`rounded-lg border bg-white px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${variant === 'theme' ? 'border-[#DCE8E0] text-[#20362C] hover:bg-[#F3F8F4]' : 'border-[#e6ddd3] text-[#5c6d5f] hover:bg-[#faf7f3]'}`}
             >
               Remove photo
             </button>

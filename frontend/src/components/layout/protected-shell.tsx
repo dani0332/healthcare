@@ -40,7 +40,7 @@ import { HeaderProfileDropdown } from './header-profile-dropdown';
 
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
-  { href: profileRoutes.list, label: 'Caregiver Profiles', hint: 'People, health details, and photos' },
+  { href: profileRoutes.list, label: 'Care Profiles', hint: 'People, health details, and photos' },
   { href: vitalRoutes.list, label: 'Health Vitals', hint: 'Trends, readings, and recent entries', section: 'Daily Care' },
   { href: medicationRoutes.list, label: 'Medications', hint: 'Prescriptions and refill planning', section: 'Daily Care' },
   { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes', section: 'Daily Care' },
@@ -206,7 +206,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }, [pathname]);
 
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
-  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname === appointmentRoutes.list || pathname === profileRoutes.list || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver);
+  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname === appointmentRoutes.list || pathname === profileRoutes.list || pathname.match(/^\/profiles\/[^/]+$/) !== null || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(billRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver) || pathname.startsWith(contactRoutes.list);
 
   const handleSignOut = async () => {
     if (manualLogoutHandledRef.current) {
@@ -252,6 +252,25 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                 : navItems}
               onSignOut={handleSignOut}
             />
+          </div>
+
+          <div className="mt-auto shrink-0 px-5 pb-5 pt-8">
+            <div className="rounded-xl border border-[#DCE8E0] bg-[#FBFDFC] px-5 py-6 text-center">
+              <img
+                src="/images/dashboard/contact_support.svg"
+                alt=""
+                aria-hidden="true"
+                className="mx-auto h-10 w-10"
+              />
+              <h2 className="mt-4 text-[22px] font-semibold leading-tight text-[#13251D]">Need Help?</h2>
+              <p className="mt-3 text-[18px] leading-7 text-[#20362C]">Talk to our care<br />support team.</p>
+              <a
+                href="mailto:support@getwelluna.com"
+                className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-lg border border-[#108135] px-4 text-[16px] font-semibold text-[#108135] transition hover:bg-[#EAF5ED]"
+              >
+                Contact Support
+              </a>
+            </div>
           </div>
         </aside> : null}
 

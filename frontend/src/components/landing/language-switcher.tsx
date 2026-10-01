@@ -8,13 +8,8 @@ import { usePathname, useRouter } from '@/i18n/navigation';
 /**
  * Switches language while staying on the same page.
  *
- * `usePathname` here is the locale-aware one from `@/i18n/navigation`, which returns the path
- * *without* the locale segment — so replacing the locale keeps the visitor where they were
- * instead of dropping them on the home page, which is what naive switchers do.
- *
- * Rendered as a real `<select>`: it is a short list, it needs no custom keyboard handling,
- * and it is the one control on the page a visitor who cannot read the current language has
- * to be able to operate.
+ * Both supported languages remain visible as flags so the control matches the public
+ * header design. Each flag is still a fully labelled button for keyboard and screen-reader use.
  */
 export function LanguageSwitcher({ className = '' }: { className?: string }) {
   const locale = useLocale() as AppLocale;
@@ -23,32 +18,65 @@ export function LanguageSwitcher({ className = '' }: { className?: string }) {
   const [isPending, startTransition] = useTransition();
 
   return (
-    <label className={`inline-flex items-center gap-1.5 ${className}`}>
-      <span className="sr-only">{LOCALE_LABELS[locale]}</span>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="text-[#5C6D5F]">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+    <div className={`inline-flex items-center gap-2 ${className}`} aria-label="Language">
+      {LOCALES.map((option) => {
+        const selected = locale === option;
+
+        return (
+          <button
+            key={option}
+            type="button"
+            aria-label={`Switch to ${LOCALE_LABELS[option]}`}
+            aria-pressed={selected}
+            disabled={isPending || selected}
+            onClick={() => {
+              startTransition(() => {
+                // `pathname` is already resolved — next-intl's hook returns the real path
+                // with the locale segment stripped, so switching keeps the current page.
+                router.replace(pathname, { locale: option });
+              });
+            }}
+            className={`relative inline-flex h-8 w-8 items-center justify-center rounded-md p-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#108135]/30 ${
+              selected
+                ? 'after:absolute after:-bottom-2 after:left-0 after:right-0 after:h-[3px] after:rounded-full after:bg-[#108135]'
+                : 'opacity-80 hover:bg-[#F1F7F3] hover:opacity-100'
+            } disabled:cursor-default disabled:opacity-100`}
+          >
+            <LocaleFlag locale={option} />
+            <span className="sr-only">{LOCALE_LABELS[option]}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function LocaleFlag({ locale }: { locale: AppLocale }) {
+  if (locale === 'es') {
+    return (
+      <svg width="26" height="17" viewBox="0 0 26 17" aria-hidden="true" className="rounded-[3px] shadow-[0_0_0_1px_rgba(30,46,40,0.12)]">
+        <rect width="26" height="17" fill="#F1C40F" />
+        <rect width="26" height="4" fill="#AA151B" />
+        <rect y="13" width="26" height="4" fill="#AA151B" />
       </svg>
-      <select
-        value={locale}
-        disabled={isPending}
-        onChange={(event) => {
-          const next = event.target.value as AppLocale;
-          startTransition(() => {
-            // `pathname` here is already resolved — next-intl's hook returns the real path
-            // with the locale segment stripped, not a route template — so switching keeps
-            // the visitor on the same page rather than bouncing them home.
-            router.replace(pathname, { locale: next });
-          });
-        }}
-        className="cursor-pointer appearance-none bg-transparent pr-1 text-[15px] font-medium text-[#5C6D5F] outline-none transition hover:text-[#1A2E22] focus-visible:ring-2 focus-visible:ring-[#108135]/25 disabled:opacity-60"
-      >
-        {LOCALES.map((option) => (
-          <option key={option} value={option}>
-            {LOCALE_LABELS[option]}
-          </option>
-        ))}
-      </select>
-    </label>
+    );
+  }
+
+  return (
+    <svg width="26" height="17" viewBox="0 0 26 17" aria-hidden="true" className="rounded-[3px] shadow-[0_0_0_1px_rgba(30,46,40,0.12)]">
+      <rect width="26" height="17" fill="#fff" />
+      {Array.from({ length: 7 }, (_, index) => (
+        <rect key={index} y={index * 2} width="26" height="1.4" fill="#B22234" />
+      ))}
+      <rect width="11" height="9.5" fill="#3C3B6E" />
+      <circle cx="3" cy="2.2" r="0.55" fill="#fff" />
+      <circle cx="5.5" cy="2.2" r="0.55" fill="#fff" />
+      <circle cx="8" cy="2.2" r="0.55" fill="#fff" />
+      <circle cx="4.25" cy="4.6" r="0.55" fill="#fff" />
+      <circle cx="6.75" cy="4.6" r="0.55" fill="#fff" />
+      <circle cx="3" cy="7" r="0.55" fill="#fff" />
+      <circle cx="5.5" cy="7" r="0.55" fill="#fff" />
+      <circle cx="8" cy="7" r="0.55" fill="#fff" />
+    </svg>
   );
 }

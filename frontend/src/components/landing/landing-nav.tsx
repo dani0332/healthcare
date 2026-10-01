@@ -96,13 +96,14 @@ export function LandingNav() {
           <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
             {t('pricing')}
           </Link>
-          <LanguageSwitcher />
 
           {signInEnabled ? (
             <Link href="/login" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
               {t('signIn')}
             </Link>
           ) : null}
+
+          <LanguageSwitcher className="border-l border-[#D9E3DD] pl-5" />
 
           {registrationEnabled ? (
             <Link

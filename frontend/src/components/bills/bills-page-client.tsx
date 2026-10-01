@@ -14,6 +14,7 @@ import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profil
 import { EmptyBills } from '@/components/empty-states/empty-bills';
 import { BillsTable } from './bills-table';
 import { BillForm } from './bill-form';
+import { BillsLockedLayout } from './bills-locked-layout';
 import type { BillCreateInput, BillRecord } from '@/types/bills';
 
 export function BillsPageClient() {
@@ -89,6 +90,10 @@ export function BillsPageClient() {
     return sum;
   }, 0);
   const paidThisMonthCount = paid.filter((bill) => bill.paid_date && isInCalendarMonth(bill.paid_date, now)).length;
+  const paidThisMonthTotal = paid
+    .filter((bill) => bill.paid_date && isInCalendarMonth(bill.paid_date, now))
+    .reduce((sum, bill) => sum + (bill.amount ?? 0), 0);
+  const totalOutstanding = bills.reduce((sum, bill) => sum + (getBillBucket(bill, now) === 'paid' ? 0 : (bill.amount ?? 0)), 0);
 
   async function handleCreateBill(data: BillCreateInput) {
     try {
@@ -148,7 +153,28 @@ export function BillsPageClient() {
   const elderName = activeProfile?.fullName?.trim() || 'This profile';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-12">
+      <BillsLockedLayout
+        activeProfile={activeProfile}
+        profiles={profiles}
+        bills={bills}
+        categoryTotals={categoryTotals}
+        totalDueThisMonth={totalDueThisMonth}
+        paidThisMonthTotal={paidThisMonthTotal}
+        overdueCount={overdue.length}
+        totalOutstanding={totalOutstanding}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        isError={isError}
+        isCreating={isCreating}
+        addBillHref={addBillHref}
+        onCreateBill={handleCreateBill}
+        onSelectProfile={handleSelectProfile}
+        onEditBill={setEditingBill}
+      />
+
+      <section id="old-bills" className="border-t border-[#DCE8E0] pt-10">
+        <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Old Layout</p>
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">{elderName}&apos;s Bills</h1>
@@ -238,7 +264,7 @@ export function BillsPageClient() {
               <h2 className="text-lg font-semibold text-[#1a2e22]">Add a bill</h2>
               <p className="mt-1 text-sm text-[#5c6d5f]">Amount is optional; you can still track due dates.</p>
               <div className="mt-4">
-                {activeProfile ? <BillForm profileId={activeProfile.id} isSaving={isCreating} onSubmit={handleCreateBill} /> : null}
+                {activeProfile ? <BillForm profileId={activeProfile.id} idPrefix="legacy-bill" isSaving={isCreating} onSubmit={handleCreateBill} /> : null}
               </div>
             </div>
 
@@ -259,6 +285,7 @@ export function BillsPageClient() {
             Back to dashboard
           </Link>
         </p>
+      </section>
       </section>
 
       {editingBill ? (

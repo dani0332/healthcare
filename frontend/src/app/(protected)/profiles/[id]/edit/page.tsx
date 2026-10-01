@@ -15,27 +15,27 @@ export default function EditProfilePage() {
 
   if (!profileId) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-sm text-[#5c6d5f]">We could not find that care profile.</p>
+      <section className="rounded-[14px] border border-[#E1EAE5] bg-white p-5 sm:p-6">
+        <p className="text-sm text-[#71877D]">We could not find that care profile.</p>
       </section>
     );
   }
 
   if (isLoading) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-sm text-[#5c6d5f]">Loading care profile...</p>
+      <section className="rounded-[14px] border border-[#E1EAE5] bg-white p-5 sm:p-6">
+        <p className="text-sm text-[#71877D]">Loading care profile...</p>
       </section>
     );
   }
 
   if (isError || !profile) {
     return (
-      <section className="rounded-[1.75rem] border border-[#c45c4a]/30 bg-[#fdf4f2] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-sm text-[#9b4336]">We could not load that care profile.</p>
+      <section className="rounded-[14px] border border-[#C45C4A]/30 bg-[#FDF4F2] p-5 sm:p-6">
+        <p className="text-sm text-[#9B4336]">We could not load that care profile.</p>
         <Link
           href={profileRoutes.list}
-          className="mt-4 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
+          className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
         >
           Back to profiles
         </Link>
@@ -45,20 +45,20 @@ export default function EditProfilePage() {
 
   return (
     <div className="w-full">
-      <div className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
+      <div className="rounded-[14px] border border-[#E1EAE5] bg-white p-5 sm:p-6">
+        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] text-[#20362C] sm:text-[36px]">
           Edit care profile
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
+        <p className="mt-2 max-w-2xl text-base leading-6 text-[#789086]">
           Update the profile details, emergency contacts, and health information in one place.
         </p>
 
-        <div className="mt-6 rounded-[1.5rem] border border-[#efe7de] bg-[#fbf8f4] p-5">
+        <div className="mt-6">
           <ProfileEditForm profile={profile} />
         </div>
 
-        <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-          <Link href={profileRoutes.detail(profile.id)} className="font-medium text-[#315C42] underline-offset-2 hover:underline">
+        <p className="mt-6 text-center text-sm text-[#71877D]">
+          <Link href={profileRoutes.detail(profile.id)} className="font-medium text-[#108135] underline-offset-2 hover:underline">
             Back to profile
           </Link>
         </p>

@@ -22,7 +22,7 @@ const sidebarIconFileByLabel: Partial<Record<string, string>> = {
   'Care Circle': 'care-circle.svg',
   'Care Tasks': 'care-tasks.svg',
   'Caregiver Check-in': 'caregiver-check-in.svg',
-  'Caregiver Profiles': 'caregiver-profiles.svg',
+  'Care Profiles': 'caregiver-profiles.svg',
   'Invite Caregiver': 'invite-caregiver.svg',
   'Caregiver Guide': 'caregiver-guide.svg',
   'Preventive Care': 'preventive-care.svg',

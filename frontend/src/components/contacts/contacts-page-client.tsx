@@ -16,7 +16,7 @@ const categories: (ContactCategory | null)[] = [null, 'medical', 'care_circle', 
 function CategoryBadge({ category }: { category: ContactCategory }) {
   const colors = CONTACT_CATEGORY_COLORS[category];
   return (
-    <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ backgroundColor: colors.bg, color: colors.text, border: `1px solid ${colors.border}` }}>
+    <span className="inline-flex min-h-8 items-center rounded-md px-3 py-1 text-sm font-medium" style={{ backgroundColor: colors.bg, color: colors.text, border: `1px solid ${colors.border}` }}>
       {CONTACT_CATEGORY_LABELS[category]}
     </span>
   );
@@ -119,24 +119,33 @@ function ContactsTable({
   onToggleFavorite: (contactId: string, isFavorite: boolean) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-[#E1E9E4] bg-white">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1050px] text-left text-sm">
-          <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
-            <tr><th className="px-5 py-3">Name</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Organization / role</th><th className="px-4 py-3">Phone</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Location</th><th className="px-5 py-3 text-right">Actions</th></tr>
+        <table className="w-full min-w-[1080px] table-fixed text-left text-sm text-[#26382E]">
+          <colgroup>
+            <col className="w-[15%]" />
+            <col className="w-[12%]" />
+            <col className="w-[18%]" />
+            <col className="w-[16%]" />
+            <col className="w-[17%]" />
+            <col className="w-[17%]" />
+            <col className="w-[5%]" />
+          </colgroup>
+          <thead className="border-b border-[#E1E9E4] bg-[#F5F7F6] text-xs font-medium uppercase tracking-[0.02em] text-[#26382E]">
+            <tr><th className="px-6 py-4">Name</th><th className="px-4 py-4">Category</th><th className="px-4 py-4">Organization / Role</th><th className="px-4 py-4">Phone</th><th className="px-4 py-4">Email</th><th className="px-4 py-4">Location</th><th className="px-4 py-4 text-right">Action</th></tr>
           </thead>
-          <tbody className="divide-y divide-[#E8E0D8]">
+          <tbody className="divide-y divide-[#E1E9E4]">
             {contacts.map((contact) => {
               const fullName = [contact.first_name, contact.last_name].filter(Boolean).join(' ');
               return (
-                <tr key={contact.id} className="align-top hover:bg-[#FDF8F4]">
-                  <td className="px-5 py-4 font-semibold text-[#1A2E22]">{contact.is_favorite ? <span className="mr-2 text-[#C28B2C]" title="Favorite">*</span> : null}{fullName}</td>
+                <tr key={contact.id} className="h-[88px] align-middle transition-colors hover:bg-[#F8FBF9]">
+                  <td className="px-6 py-4 font-semibold text-[#1A2E22]">{contact.is_favorite ? <span className="mr-2 text-[#C28B2C]" title="Favorite">*</span> : null}{fullName}</td>
                   <td className="px-4 py-4"><CategoryBadge category={contact.category} /></td>
-                  <td className="px-4 py-4 text-[#5C6D5F]">{[contact.organization, contact.title].filter(Boolean).join(' - ') || '-'}</td>
-                  <td className="px-4 py-4">{contact.phone ? <span className="font-medium text-[#315C42]">{contact.phone}</span> : '-'}</td>
-                  <td className="px-4 py-4">{contact.email ? <span className="text-[#315C42]">{contact.email}</span> : '-'}</td>
-                  <td className="max-w-[220px] px-4 py-4 text-[#5C6D5F]">{[contact.city, contact.state, contact.zip].filter(Boolean).join(', ') || contact.address || '-'}</td>
-                  <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${fullName}`} items={[{ label: contact.is_favorite ? 'Remove favorite' : 'Add favorite', onSelect: () => onToggleFavorite(contact.id, !contact.is_favorite) }, { label: 'Edit', onSelect: () => onEdit(contact) }, { label: 'Delete', onSelect: () => onDelete(contact.id), destructive: true }]} /></td>
+                  <td className="px-4 py-4 text-[#26382E]">{[contact.organization, contact.title].filter(Boolean).join(' - ') || '-'}</td>
+                  <td className="px-4 py-4 whitespace-nowrap">{contact.phone ? <span className="font-normal text-[#26382E]">{contact.phone}</span> : '-'}</td>
+                  <td className="px-4 py-4 whitespace-nowrap">{contact.email ? <span className="text-[#26382E]">{contact.email}</span> : '-'}</td>
+                  <td className="max-w-[220px] truncate px-4 py-4 text-[#26382E]">{[contact.city, contact.state, contact.zip].filter(Boolean).join(', ') || contact.address || '-'}</td>
+                  <td className="px-4 py-4"><div className="flex justify-end"><TableActionsMenu label={`Actions for ${fullName}`} items={[{ label: contact.is_favorite ? 'Remove favorite' : 'Add favorite', onSelect: () => onToggleFavorite(contact.id, !contact.is_favorite) }, { label: 'Edit', onSelect: () => onEdit(contact) }, { label: 'Delete', onSelect: () => onDelete(contact.id), destructive: true }]} /></div></td>
                 </tr>
               );
             })}
@@ -284,13 +293,12 @@ export function ContactsPageClient() {
   }
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="min-w-0 space-y-8">
+      <section>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
-            <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">Contacts</h1>
-            <p className="mt-1 text-sm text-[#5C6D5F]">Medical providers, legal advisors, care team, and more.</p>
+            <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[36px] font-medium leading-tight tracking-[-0.03em] text-[#1A2E22] sm:text-[38px]">Contacts</h1>
+            <p className="mt-2 text-lg leading-6 text-[#789087]">Medical providers, legal advisors, care team, and more.</p>
           </div>
           <button
             type="button"
@@ -298,46 +306,46 @@ export function ContactsPageClient() {
               setEditingContact(null);
               setShowForm(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-2xl bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-px hover:bg-[#315C42]"
+            className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"
           >
-            + Add contact
+            <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+            </svg>
+            Add Contact
           </button>
         </div>
       </section>
 
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+      <section className="min-w-0 rounded-xl border border-[#E1E9E4] bg-white p-6 sm:p-7">
+        <div className="mb-6 flex min-w-0 flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="flex min-w-0 gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {categories.map((category) => (
               <button
                 key={category ?? 'all'}
                 type="button"
                 onClick={() => updateFilters(category, profileFilter)}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  categoryFilter === category ? 'border border-[#3B6B4E] bg-[#3B6B4E] text-white shadow-sm' : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
+                className={`inline-flex h-8 shrink-0 items-center rounded-[4px] border px-5 text-xs font-medium transition-colors ${
+                  categoryFilter === category ? 'border-[#0B8738] bg-[#0B8738] text-white' : 'border-[#D6E0DA] bg-white text-[#26382E] hover:border-[#0B8738] hover:bg-[#F3F8F4]'
                 }`}
               >
                 {category ? CONTACT_CATEGORY_LABELS[category] : 'All'}
               </button>
             ))}
           </div>
+          {profiles.length > 0 ? (
+            <>
+              <span className="sr-only">Filter by profile</span>
+              <ThemedSelect
+                ariaLabel="Filter contacts by profile"
+                value={profileFilter}
+                options={profileFilterOptions}
+                onChange={(value) => updateFilters(categoryFilter, value)}
+                className="min-h-12 min-w-[145px] rounded-lg border-[#D6E0DA] bg-white text-sm font-normal text-[#26382E] hover:bg-[#F6FAF7]"
+                menuWidth={220}
+              />
+            </>
+          ) : null}
         </div>
-
-        {profiles.length > 1 ? (
-          <div className="mb-5">
-            <span className="sr-only">
-              Filter by profile
-            </span>
-            <ThemedSelect
-              ariaLabel="Filter contacts by profile"
-              value={profileFilter}
-              options={profileFilterOptions}
-              onChange={(value) => updateFilters(categoryFilter, value)}
-              className="min-h-[42px] min-w-[12rem] rounded-xl border-[#3B6B4E]/35 bg-white text-[#315C42] hover:bg-[#F6FAF7]"
-              menuWidth={220}
-            />
-          </div>
-        ) : null}
 
         {isLoading || isFetching ? (
           <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center text-[#5C6D5F]">Loading contacts...</div>
@@ -373,15 +381,15 @@ export function ContactsPageClient() {
       {showForm ? (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+            className="absolute inset-0 bg-[rgba(0,0,0,0.72)] backdrop-blur-[2px]"
             onClick={() => {
               setShowForm(false);
               setEditingContact(null);
             }}
             aria-hidden
           />
-          <div ref={modalRef} className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
-            <h2 className="mb-5 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">{editingContact ? 'Edit contact' : 'Add contact'}</h2>
+          <div ref={modalRef} className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#E1E9E4] bg-white p-6 shadow-[0_24px_70px_rgba(26,46,34,0.2)] sm:p-10">
+            <h2 className="mb-6 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[26px] font-medium leading-tight text-[#1A2E22]">{editingContact ? 'Edit Contact' : 'Add Contact'}</h2>
             <ContactForm
               profiles={profiles}
               initialValues={editingContact}
