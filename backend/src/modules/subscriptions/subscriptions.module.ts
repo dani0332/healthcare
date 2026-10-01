@@ -8,9 +8,14 @@ import { StripeEventEntity } from './entities/stripe-event.entity';
 import { SubscriptionsController } from './subscriptions.controller';
 import { SubscriptionsService } from './subscriptions.service';
 import { StripeClient } from './stripe.client';
+import { PlatformConfigModule } from '../platform-config/platform-config.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([
+  imports: [
+    // Supplies FeatureFlagsService for the subscription_checkout kill switch.
+    // PlatformConfigModule is a leaf module, so this adds no transitive dependency.
+    PlatformConfigModule,
+    TypeOrmModule.forFeature([
       AuditLogEntity,
       SubscriptionEntity,
       SubscriptionPlanEntity,

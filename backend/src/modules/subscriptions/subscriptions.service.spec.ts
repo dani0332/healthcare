@@ -9,6 +9,7 @@ import { UserPlan } from '../users/entities/user.enums';
 import { SubscriptionEntity } from './entities/subscription.entity';
 import { SubscriptionPlanEntity } from './entities/subscription-plan.entity';
 import { StripeEventEntity } from './entities/stripe-event.entity';
+import { FeatureFlagsService } from '../platform-config/feature-flags.service';
 import { StripeClient } from './stripe.client';
 import { SubscriptionsService } from './subscriptions.service';
 
@@ -71,6 +72,8 @@ describe('SubscriptionsService webhooks', () => {
         { provide: getRepositoryToken(UserEntity), useValue: users },
         { provide: getRepositoryToken(AuditLogEntity), useValue: repositoryMock() },
         { provide: getRepositoryToken(StripeEventEntity), useValue: events },
+        // Checkout is behind the subscription_checkout kill switch; open by default here.
+        { provide: FeatureFlagsService, useValue: { isEnabled: jest.fn().mockResolvedValue(true) } },
       ],
     }).compile();
 
@@ -174,6 +177,7 @@ describe('SubscriptionsService entitlement mapping', () => {
         { provide: getRepositoryToken(UserEntity), useValue: users },
         { provide: getRepositoryToken(AuditLogEntity), useValue: repositoryMock() },
         { provide: getRepositoryToken(StripeEventEntity), useValue: repositoryMock() },
+        { provide: FeatureFlagsService, useValue: { isEnabled: jest.fn().mockResolvedValue(true) } },
       ],
     }).compile();
 

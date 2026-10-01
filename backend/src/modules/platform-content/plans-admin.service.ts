@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { AdminAuditContext } from '../admin-auth/admin-auth.types';
 import { SubscriptionPlanEntity, SubscriptionPlanLimits } from '../subscriptions/entities/subscription-plan.entity';
+import { StripePriceReconciler } from './stripe-price-reconciler';
 
 const LIMIT_KEYS: (keyof SubscriptionPlanLimits)[] = [
   'maxProfiles',
@@ -24,13 +25,26 @@ export class PlansAdminService {
     private readonly planRepository: Repository<SubscriptionPlanEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
+    private readonly priceReconciler: StripePriceReconciler,
   ) {}
 
   async list() {
     const plans = await this.planRepository.find({ order: { sortOrder: 'ASC' } });
 
+    // What the editor shows is not what Stripe charges — Stripe prices are immutable, so the
+    // two diverge the moment someone edits a price here without creating a new Stripe price.
+    // Surfaced per plan so the console can show it rather than letting it go unnoticed.
+    const reconciliation = await this.priceReconciler.reconcile(
+      plans.map((plan) => ({
+        key: plan.key,
+        monthlyPrice: Number(plan.monthlyPrice),
+        annualPrice: Number(plan.annualPrice),
+      })),
+    );
+
     return {
       plans: plans.map((plan) => ({
+        stripe: reconciliation[plan.key] ?? null,
         key: plan.key,
         name: plan.name,
         tagline: plan.tagline,

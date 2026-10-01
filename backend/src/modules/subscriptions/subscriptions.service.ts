@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -21,6 +22,7 @@ import { StripeEventEntity } from './entities/stripe-event.entity';
 import { BillingPeriod, UpdateSubscriptionDto } from './dto/update-subscription.dto';
 import { mapSubscriptionEntity, mapSubscriptionPlans, mapSubscriptionPlanEntity } from './subscriptions.mapper';
 import { StripeClient } from './stripe.client';
+import { FeatureFlagsService } from '../platform-config/feature-flags.service';
 
 type SubscriptionAuditContext = {
   userId: string;
@@ -57,6 +59,7 @@ export class SubscriptionsService {
     @InjectRepository(StripeEventEntity)
     private readonly stripeEventRepository: Repository<StripeEventEntity>,
     private readonly stripe: StripeClient,
+    private readonly featureFlags: FeatureFlagsService,
   ) {}
 
   /**
@@ -80,6 +83,15 @@ export class SubscriptionsService {
     dto: CreateCheckoutSessionDto,
     context: SubscriptionAuditContext,
   ) {
+    // The kill switch admins see as "Subscription checkout" in the console. It was defined
+    // in the flag registry but checked nowhere, so turning it off did nothing — the same gap
+    // `waitlist_mode` had. Enforced here, before any Stripe object is created, so flipping it
+    // stops new subscriptions immediately. Existing ones keep billing and renewing, which is
+    // what the flag's stated impact promises.
+    if (!(await this.featureFlags.isEnabled('subscription_checkout'))) {
+      throw new ForbiddenException('Subscriptions are not available right now.');
+    }
+
     if (dto.plan === UserPlan.ESSENTIAL) {
       throw new BadRequestException('The Essential plan does not require checkout.');
     }
