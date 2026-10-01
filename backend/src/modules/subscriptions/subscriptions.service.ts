@@ -1,7 +1,14 @@
-import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import Stripe from 'stripe';
 import { getEnvironment } from '../../config/environment';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { SubscriptionStatus } from '../shared/enums/domain.enums';
@@ -10,8 +17,10 @@ import { UserPlan } from '../users/entities/user.enums';
 import { CreateCheckoutSessionDto } from './dto/create-checkout-session.dto';
 import { SubscriptionEntity } from './entities/subscription.entity';
 import { SubscriptionPlanEntity } from './entities/subscription-plan.entity';
+import { StripeEventEntity } from './entities/stripe-event.entity';
 import { BillingPeriod, UpdateSubscriptionDto } from './dto/update-subscription.dto';
 import { mapSubscriptionEntity, mapSubscriptionPlans, mapSubscriptionPlanEntity } from './subscriptions.mapper';
+import { StripeClient } from './stripe.client';
 
 type SubscriptionAuditContext = {
   userId: string;
@@ -21,33 +30,21 @@ type SubscriptionAuditContext = {
   userAgent: string | null | undefined;
 };
 
-type StripeCheckoutSession = {
-  id: string;
-  client_secret: string | null;
-  customer: string | null;
-  subscription: string | null;
-  metadata?: Record<string, string>;
-};
+const UNIQUE_VIOLATION = '23505';
 
-type StripeSubscription = {
-  id: string;
-  customer: string;
-  status: string;
-  cancel_at_period_end?: boolean;
-  current_period_start?: number;
-  current_period_end?: number;
-  trial_end?: number | null;
-  metadata?: Record<string, string>;
-  items?: { data?: Array<{ price?: { id?: string; recurring?: { interval?: string } } }> };
-};
-
-type StripeEvent = {
-  type: string;
-  data: { object: unknown };
-};
+/**
+ * Statuses that entitle the user to their paid plan.
+ *
+ * Everything else falls back to Essential. The previous implementation assigned the paid
+ * plan from the price id regardless of status, so a cancelled or unpaid subscription kept
+ * full access until someone noticed.
+ */
+const ENTITLING_STATUSES = new Set<SubscriptionStatus>([SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING]);
 
 @Injectable()
 export class SubscriptionsService {
+  private readonly logger = new Logger(SubscriptionsService.name);
+
   constructor(
     @InjectRepository(SubscriptionEntity)
     private readonly subscriptionRepository: Repository<SubscriptionEntity>,
@@ -57,6 +54,9 @@ export class SubscriptionsService {
     private readonly userRepository: Repository<UserEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
+    @InjectRepository(StripeEventEntity)
+    private readonly stripeEventRepository: Repository<StripeEventEntity>,
+    private readonly stripe: StripeClient,
   ) {}
 
   /**
@@ -74,7 +74,12 @@ export class SubscriptionsService {
     return rows.map((row) => mapSubscriptionPlanEntity(row));
   }
 
-  async createEmbeddedCheckoutSession(userId: string, userEmail: string, dto: CreateCheckoutSessionDto, context: SubscriptionAuditContext) {
+  async createEmbeddedCheckoutSession(
+    userId: string,
+    userEmail: string,
+    dto: CreateCheckoutSessionDto,
+    context: SubscriptionAuditContext,
+  ) {
     if (dto.plan === UserPlan.ESSENTIAL) {
       throw new BadRequestException('The Essential plan does not require checkout.');
     }
@@ -85,22 +90,30 @@ export class SubscriptionsService {
     const env = getEnvironment();
     const returnUrl = `${env.frontendUrl.replace(/\/+$/, '')}/settings?billing=return&session_id={CHECKOUT_SESSION_ID}`;
 
-    const body = new URLSearchParams();
-    body.set('mode', 'subscription');
-    body.set('ui_mode', 'embedded');
-    body.set('customer', customerId);
-    body.set('line_items[0][price]', priceId);
-    body.set('line_items[0][quantity]', '1');
-    body.set('return_url', returnUrl);
-    body.set('metadata[userId]', userId);
-    body.set('metadata[plan]', dto.plan);
-    body.set('metadata[billingPeriod]', dto.billingPeriod);
-    body.set('subscription_data[metadata][userId]', userId);
-    body.set('subscription_data[metadata][plan]', dto.plan);
-    body.set('subscription_data[metadata][billingPeriod]', dto.billingPeriod);
-    body.set('allow_promotion_codes', 'true');
+    const session = await this.stripe.client.checkout.sessions.create(
+      {
+        mode: 'subscription',
+        ui_mode: 'embedded',
+        customer: customerId,
+        line_items: [{ price: priceId, quantity: 1 }],
+        return_url: returnUrl,
+        allow_promotion_codes: true,
+        // Carried on both the session and the subscription: the session metadata is what
+        // `checkout.session.completed` arrives with, the subscription metadata is what every
+        // later `customer.subscription.*` and invoice event can be traced back through.
+        metadata: { userId, plan: dto.plan, billingPeriod: dto.billingPeriod },
+        subscription_data: {
+          metadata: { userId, plan: dto.plan, billingPeriod: dto.billingPeriod },
+        },
+      },
+      {
+        // A network timeout on this call used to risk a second session — and a second
+        // subscription — on retry. Keyed on the user and price so a genuine later purchase
+        // of a different plan is still a distinct request.
+        idempotencyKey: `checkout:${userId}:${priceId}`,
+      },
+    );
 
-    const session = await this.stripeRequest<StripeCheckoutSession>('POST', '/checkout/sessions', body);
     if (!session.client_secret) {
       throw new InternalServerErrorException('Stripe did not return an embedded checkout client secret.');
     }
@@ -113,6 +126,34 @@ export class SubscriptionsService {
     });
 
     return { clientSecret: session.client_secret, sessionId: session.id };
+  }
+
+  /**
+   * A Stripe-hosted page where the customer can change their card, see invoices, and cancel.
+   * Cheaper to use than to rebuild, and it keeps PCI scope out of this codebase entirely.
+   */
+  async createBillingPortalSession(userId: string, context: SubscriptionAuditContext) {
+    const { user } = await this.loadUserAndSubscription(userId);
+    if (!user.stripeCustomerId) {
+      throw new BadRequestException('There is no billing account for this user yet.');
+    }
+
+    const env = getEnvironment();
+    const returnUrl = env.stripePortalReturnUrl || `${env.frontendUrl.replace(/\/+$/, '')}/settings`;
+
+    const session = await this.stripe.client.billingPortal.sessions.create({
+      customer: user.stripeCustomerId,
+      return_url: returnUrl,
+    });
+
+    await this.logAudit(context, {
+      action: 'create_billing_portal_session',
+      resourceType: 'subscription',
+      resourceId: null,
+      metadata: { stripeCustomerId: user.stripeCustomerId },
+    });
+
+    return { url: session.url };
   }
 
   async getCurrentSubscription(userId: string, context: SubscriptionAuditContext) {
@@ -134,6 +175,14 @@ export class SubscriptionsService {
 
     if (dto.plan === currentPlan && subscription) {
       return mapSubscriptionEntity(subscription, user);
+    }
+
+    // Downgrading to the free plan is the one plan change that needs no payment, so it is the
+    // only one handled locally. Any paid change goes through checkout or the billing portal,
+    // where Stripe owns proration — recomputing that here would be a second source of truth
+    // for money.
+    if (dto.plan !== UserPlan.ESSENTIAL && this.stripe.isConfigured() && subscription?.stripeSubscriptionId) {
+      throw new BadRequestException('Change your paid plan through the billing portal so Stripe can prorate it.');
     }
 
     const now = new Date();
@@ -177,54 +226,460 @@ export class SubscriptionsService {
     return mapSubscriptionEntity(saved, user);
   }
 
+  /**
+   * Cancels at the end of the paid period, in Stripe first.
+   *
+   * The previous implementation only wrote the local row, so the customer lost access while
+   * Stripe carried on charging them — the worst possible direction for this bug to run. The
+   * local status is deliberately *not* set to canceled here either: the subscription is still
+   * active and paid for until the period ends, and `customer.subscription.updated` will carry
+   * the real state back.
+   */
   async cancelSubscription(userId: string, context: SubscriptionAuditContext) {
     const { user, subscription } = await this.loadUserAndSubscription(userId);
     if (!subscription || subscription.plan === UserPlan.ESSENTIAL) {
       throw new BadRequestException('There is no paid subscription to cancel.');
     }
 
-    subscription.cancelAtPeriodEnd = true;
-    subscription.status = SubscriptionStatus.CANCELED;
-    const saved = await this.subscriptionRepository.save(subscription);
+    if (subscription.stripeSubscriptionId && this.stripe.isConfigured()) {
+      const updated = await this.stripe.client.subscriptions.update(subscription.stripeSubscriptionId, {
+        cancel_at_period_end: true,
+      });
+      await this.applyStripeSubscription(updated);
+    } else {
+      // No Stripe record to cancel — a locally-created trial, or an unconfigured environment.
+      subscription.cancelAtPeriodEnd = true;
+      subscription.status = SubscriptionStatus.CANCELED;
+      await this.subscriptionRepository.save(subscription);
+    }
+
+    const { user: refreshedUser, subscription: refreshed } = await this.loadUserAndSubscription(userId);
 
     await this.logAudit(context, {
       action: 'cancel_subscription',
       resourceType: 'subscription',
-      resourceId: saved.id,
-      metadata: { plan: saved.plan, currentPeriodEnd: saved.currentPeriodEnd?.toISOString() ?? null },
+      resourceId: refreshed?.id ?? null,
+      metadata: {
+        plan: refreshed?.plan ?? null,
+        cancelAtPeriodEnd: refreshed?.cancelAtPeriodEnd ?? null,
+        currentPeriodEnd: refreshed?.currentPeriodEnd?.toISOString() ?? null,
+      },
     });
 
-    return mapSubscriptionEntity(saved, user);
+    return mapSubscriptionEntity(refreshed, refreshedUser);
   }
 
+  /** Undoes a pending cancellation while the period is still running. */
+  async resumeSubscription(userId: string, context: SubscriptionAuditContext) {
+    const { subscription } = await this.loadUserAndSubscription(userId);
+    if (!subscription?.stripeSubscriptionId) {
+      throw new BadRequestException('There is no Stripe subscription to resume.');
+    }
+    if (!subscription.cancelAtPeriodEnd) {
+      throw new BadRequestException('This subscription is not scheduled to cancel.');
+    }
+
+    const updated = await this.stripe.client.subscriptions.update(subscription.stripeSubscriptionId, {
+      cancel_at_period_end: false,
+    });
+    await this.applyStripeSubscription(updated);
+
+    const { user, subscription: refreshed } = await this.loadUserAndSubscription(userId);
+
+    await this.logAudit(context, {
+      action: 'resume_subscription',
+      resourceType: 'subscription',
+      resourceId: refreshed?.id ?? null,
+      metadata: { plan: refreshed?.plan ?? null },
+    });
+
+    return mapSubscriptionEntity(refreshed, user);
+  }
+
+  // --- Webhooks -------------------------------------------------------------
+
+  /**
+   * Entry point for `POST /subscriptions/webhook`.
+   *
+   * Three properties this has to hold, in order:
+   *
+   *   1. **Authenticity.** `constructEvent` verifies the signature and rejects a payload
+   *      outside the tolerance window, which is what stops a captured body being replayed.
+   *   2. **Exactly-once.** Stripe retries anything that is not 2xx, so the event id is
+   *      claimed in the database before the handler runs; a duplicate delivery loses the
+   *      insert race and returns without re-applying anything.
+   *   3. **Never 500 on an event we simply do not handle.** A non-2xx tells Stripe to retry
+   *      forever, so an unrecognised type is acknowledged rather than refused.
+   */
   async handleWebhook(rawBody: Buffer | undefined, signature: string | undefined) {
     if (!rawBody || !signature) {
       throw new UnauthorizedException('Missing Stripe webhook signature.');
     }
 
-    const event = this.verifyWebhookEvent(rawBody, signature);
+    let event: Stripe.Event;
+    try {
+      event = this.stripe.constructEvent(rawBody, signature);
+    } catch (error) {
+      // A missing secret is our fault, not the caller's, and must stay a 500 so Stripe keeps
+      // retrying once it is configured. Only an actual verification failure becomes a 401 —
+      // that one will never succeed on retry, so telling Stripe to stop is correct.
+      if (error instanceof InternalServerErrorException) {
+        throw error;
+      }
 
-    if (event.type === 'checkout.session.completed') {
-      await this.handleCheckoutCompleted(event.data.object as StripeCheckoutSession);
-      return { received: true };
+      this.logger.warn(`Rejected Stripe webhook: ${(error as Error).message}`);
+      throw new UnauthorizedException('Invalid Stripe webhook signature.');
     }
 
-    if (event.type.startsWith('customer.subscription.')) {
-      await this.syncStripeSubscription(event.data.object as StripeSubscription);
-      return { received: true };
+    if (!(await this.claimEvent(event))) {
+      this.logger.log(`Stripe event ${event.id} (${event.type}) already processed; skipping.`);
+      return { received: true, duplicate: true };
     }
 
-    if (event.type === 'invoice.payment_failed') {
-      await this.markInvoiceSubscription(event.data.object, SubscriptionStatus.PAST_DUE);
+    try {
+      await this.dispatch(event);
+      await this.stripeEventRepository.update({ eventId: event.id }, { processedAt: new Date() });
       return { received: true };
+    } catch (error) {
+      const message = (error as Error).message.slice(0, 500);
+      await this.stripeEventRepository.update({ eventId: event.id }, { errorMessage: message });
+      this.logger.error(`Stripe event ${event.id} (${event.type}) failed: ${message}`);
+      // Rethrown so Stripe retries. The claim row stays unprocessed, and the retry is let
+      // through by `claimEvent` precisely because `processedAt` is still null.
+      throw error;
+    }
+  }
+
+  /**
+   * Reserves the event id. Returns false when this event has already been applied.
+   *
+   * Written as an insert that may violate the primary key rather than a read-then-write,
+   * because two deliveries of the same event can arrive concurrently and a check-then-act
+   * would let both through.
+   */
+  private async claimEvent(event: Stripe.Event) {
+    const existing = await this.stripeEventRepository.findOne({ where: { eventId: event.id } });
+    if (existing) {
+      // A row left unprocessed means the previous attempt threw. Let the retry run.
+      return existing.processedAt === null;
     }
 
-    if (event.type === 'invoice.payment_succeeded') {
-      await this.markInvoiceSubscription(event.data.object, SubscriptionStatus.ACTIVE);
-      return { received: true };
+    try {
+      await this.stripeEventRepository.insert({ eventId: event.id, eventType: event.type });
+      return true;
+    } catch (error) {
+      if ((error as { code?: string }).code === UNIQUE_VIOLATION) {
+        return false;
+      }
+      throw error;
+    }
+  }
+
+  private async dispatch(event: Stripe.Event) {
+    switch (event.type) {
+      case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded':
+        await this.handleCheckoutCompleted(event.data.object);
+        return;
+
+      case 'customer.subscription.created':
+      case 'customer.subscription.updated':
+      case 'customer.subscription.deleted':
+      case 'customer.subscription.paused':
+      case 'customer.subscription.resumed':
+      case 'customer.subscription.trial_will_end':
+        await this.applyStripeSubscription(event.data.object);
+        return;
+
+      // Renewals. `paid` is the modern name; `succeeded` still arrives on older API
+      // versions, and handling both costs nothing.
+      case 'invoice.paid':
+      case 'invoice.payment_succeeded':
+        await this.syncSubscriptionForInvoice(event.data.object, SubscriptionStatus.ACTIVE);
+        return;
+
+      case 'invoice.payment_failed':
+        await this.syncSubscriptionForInvoice(event.data.object, SubscriptionStatus.PAST_DUE);
+        return;
+
+      // SCA: the customer has to authenticate before the renewal clears. Not yet a failure,
+      // but access should not silently continue as if paid.
+      case 'invoice.payment_action_required':
+        await this.syncSubscriptionForInvoice(event.data.object, SubscriptionStatus.PAST_DUE);
+        return;
+
+      case 'charge.refunded':
+        await this.handleRefund(event.data.object);
+        return;
+
+      case 'charge.dispute.created':
+        await this.handleDisputeOpened(event.data.object);
+        return;
+
+      case 'charge.dispute.closed':
+        await this.handleDisputeClosed(event.data.object);
+        return;
+
+      default:
+        // Acknowledged, not refused. Stripe sends far more than this service cares about,
+        // and a 500 on each would be an endless retry storm.
+        this.logger.debug(`Unhandled Stripe event type: ${event.type}`);
+    }
+  }
+
+  private async handleCheckoutCompleted(session: Stripe.Checkout.Session) {
+    const userId = session.metadata?.userId;
+    const subscriptionId = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id;
+    if (!userId || !subscriptionId) {
+      return;
     }
 
-    return { received: true };
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      this.logger.warn(`checkout.session.completed referenced unknown user ${userId}.`);
+      return;
+    }
+
+    const customerId = typeof session.customer === 'string' ? session.customer : session.customer?.id ?? null;
+    user.stripeCustomerId = customerId ?? user.stripeCustomerId;
+    user.stripeSubscriptionId = subscriptionId;
+    await this.userRepository.save(user);
+
+    // The session alone does not carry period dates or the live status. Fetching the
+    // subscription makes the local row correct immediately rather than waiting for the
+    // `customer.subscription.created` delivery, which may arrive out of order.
+    const stripeSubscription = await this.stripe.client.subscriptions.retrieve(subscriptionId);
+    await this.applyStripeSubscription(stripeSubscription);
+  }
+
+  /** Single writer for subscription state. Every event path funnels through here. */
+  private async applyStripeSubscription(stripeSubscription: Stripe.Subscription) {
+    const priceId = stripeSubscription.items?.data?.[0]?.price?.id ?? null;
+    const plan = this.getPlanForPriceId(priceId);
+    const user = await this.findUserForStripeSubscription(stripeSubscription);
+    if (!user) {
+      this.logger.warn(`No user matches Stripe subscription ${stripeSubscription.id}; ignoring.`);
+      return;
+    }
+
+    const subscription =
+      (await this.subscriptionRepository.findOne({ where: { userId: user.id } })) ??
+      this.subscriptionRepository.create({ userId: user.id });
+
+    const customerId =
+      typeof stripeSubscription.customer === 'string' ? stripeSubscription.customer : stripeSubscription.customer.id;
+    const status = this.toSubscriptionStatus(stripeSubscription.status);
+    const item = stripeSubscription.items?.data?.[0];
+
+    subscription.stripeCustomerId = customerId;
+    subscription.stripeSubscriptionId = stripeSubscription.id;
+    subscription.stripePriceId = priceId;
+    subscription.plan = plan;
+    subscription.status = status;
+    // Period dates moved onto the subscription item in the 2025 API versions; the
+    // subscription-level fields remain on older ones. Read both so this survives either.
+    subscription.currentPeriodStart = this.fromUnix(
+      item?.current_period_start ?? (stripeSubscription as unknown as { current_period_start?: number }).current_period_start,
+    );
+    subscription.currentPeriodEnd = this.fromUnix(
+      item?.current_period_end ?? (stripeSubscription as unknown as { current_period_end?: number }).current_period_end,
+    );
+    subscription.trialEndsAt = this.fromUnix(stripeSubscription.trial_end);
+    subscription.cancelAtPeriodEnd = Boolean(stripeSubscription.cancel_at_period_end);
+
+    await this.subscriptionRepository.save(subscription);
+    await this.applyPlanToUser(user, plan, status, stripeSubscription.id, customerId);
+  }
+
+  /**
+   * The entitlement decision, in one place.
+   *
+   * A paid plan is granted only while the subscription is actually entitling. Anything else
+   * — cancelled, unpaid, incomplete, disputed — falls back to Essential, which is what
+   * `EntitlementsService` then enforces limits against.
+   */
+  private async applyPlanToUser(
+    user: UserEntity,
+    plan: UserPlan,
+    status: SubscriptionStatus,
+    stripeSubscriptionId: string | null,
+    stripeCustomerId: string | null,
+  ) {
+    const effectivePlan = ENTITLING_STATUSES.has(status) ? plan : UserPlan.ESSENTIAL;
+
+    if (user.plan !== effectivePlan) {
+      this.logger.log(`User ${user.id}: plan ${user.plan} -> ${effectivePlan} (subscription ${status}).`);
+    }
+
+    user.plan = effectivePlan;
+    user.stripeSubscriptionId = stripeSubscriptionId ?? user.stripeSubscriptionId;
+    user.stripeCustomerId = stripeCustomerId ?? user.stripeCustomerId;
+    await this.userRepository.save(user);
+  }
+
+  /**
+   * Re-reads the subscription from Stripe after an invoice event rather than trusting the
+   * status implied by the event name. A failed renewal that the customer immediately fixes
+   * can otherwise leave the local row stuck on `past_due`.
+   */
+  private async syncSubscriptionForInvoice(invoice: Stripe.Invoice, fallbackStatus: SubscriptionStatus) {
+    const subscriptionId = this.subscriptionIdFromInvoice(invoice);
+    if (!subscriptionId) {
+      return;
+    }
+
+    if (this.stripe.isConfigured()) {
+      try {
+        const stripeSubscription = await this.stripe.client.subscriptions.retrieve(subscriptionId);
+        await this.applyStripeSubscription(stripeSubscription);
+        return;
+      } catch (error) {
+        this.logger.warn(`Could not re-read subscription ${subscriptionId}: ${(error as Error).message}`);
+      }
+    }
+
+    const local = await this.subscriptionRepository.findOne({ where: { stripeSubscriptionId: subscriptionId } });
+    if (!local) {
+      return;
+    }
+
+    local.status = fallbackStatus;
+    await this.subscriptionRepository.save(local);
+
+    const user = await this.userRepository.findOne({ where: { id: local.userId } });
+    if (user) {
+      await this.applyPlanToUser(user, local.plan, fallbackStatus, local.stripeSubscriptionId, local.stripeCustomerId);
+    }
+  }
+
+  /**
+   * A full refund ends the subscription; a partial one does not.
+   *
+   * Partial refunds are routinely goodwill gestures on an otherwise healthy account, so
+   * cancelling on any refund would punish exactly the customers support was trying to help.
+   */
+  private async handleRefund(charge: Stripe.Charge) {
+    const local = await this.localSubscriptionForCharge(charge);
+    if (!local?.stripeSubscriptionId) {
+      return;
+    }
+
+    const fullyRefunded = charge.amount_refunded >= charge.amount;
+    if (!fullyRefunded) {
+      this.logger.log(`Partial refund on charge ${charge.id}; leaving subscription ${local.stripeSubscriptionId} active.`);
+      return;
+    }
+
+    await this.cancelStripeSubscriptionImmediately(local.stripeSubscriptionId, `full refund of charge ${charge.id}`);
+  }
+
+  /**
+   * A dispute freezes access while it is open. Stripe has already pulled the funds back, and
+   * continuing to serve a paid plan against money that is gone is the wrong default.
+   */
+  private async handleDisputeOpened(dispute: Stripe.Dispute) {
+    const local = await this.localSubscriptionForCharge(dispute.charge);
+    if (!local) {
+      return;
+    }
+
+    local.status = SubscriptionStatus.PAST_DUE;
+    await this.subscriptionRepository.save(local);
+
+    const user = await this.userRepository.findOne({ where: { id: local.userId } });
+    if (user) {
+      await this.applyPlanToUser(user, local.plan, SubscriptionStatus.PAST_DUE, local.stripeSubscriptionId, local.stripeCustomerId);
+    }
+
+    this.logger.warn(`Dispute ${dispute.id} opened; subscription ${local.stripeSubscriptionId} suspended pending outcome.`);
+  }
+
+  /** Won disputes restore the subscription; lost ones end it. */
+  private async handleDisputeClosed(dispute: Stripe.Dispute) {
+    const local = await this.localSubscriptionForCharge(dispute.charge);
+    const subscriptionId = local?.stripeSubscriptionId;
+    if (!subscriptionId) {
+      return;
+    }
+
+    if (dispute.status === 'won' || dispute.status === 'warning_closed') {
+      if (this.stripe.isConfigured()) {
+        const stripeSubscription = await this.stripe.client.subscriptions.retrieve(subscriptionId);
+        await this.applyStripeSubscription(stripeSubscription);
+      }
+      this.logger.log(`Dispute ${dispute.id} closed in our favour; subscription ${subscriptionId} restored.`);
+      return;
+    }
+
+    await this.cancelStripeSubscriptionImmediately(subscriptionId, `lost dispute ${dispute.id}`);
+  }
+
+  private async cancelStripeSubscriptionImmediately(subscriptionId: string, reason: string) {
+    if (this.stripe.isConfigured()) {
+      try {
+        const cancelled = await this.stripe.client.subscriptions.cancel(subscriptionId);
+        await this.applyStripeSubscription(cancelled);
+        this.logger.log(`Cancelled Stripe subscription ${subscriptionId}: ${reason}.`);
+        return;
+      } catch (error) {
+        // Already cancelled in Stripe is a normal race, not a failure. Fall through to the
+        // local write so our state still converges.
+        this.logger.warn(`Could not cancel ${subscriptionId} in Stripe (${(error as Error).message}); updating locally.`);
+      }
+    }
+
+    const local = await this.subscriptionRepository.findOne({ where: { stripeSubscriptionId: subscriptionId } });
+    if (!local) {
+      return;
+    }
+
+    local.status = SubscriptionStatus.CANCELED;
+    local.cancelAtPeriodEnd = true;
+    await this.subscriptionRepository.save(local);
+
+    const user = await this.userRepository.findOne({ where: { id: local.userId } });
+    if (user) {
+      await this.applyPlanToUser(user, local.plan, SubscriptionStatus.CANCELED, local.stripeSubscriptionId, local.stripeCustomerId);
+    }
+  }
+
+  // --- Helpers --------------------------------------------------------------
+
+  private subscriptionIdFromInvoice(invoice: Stripe.Invoice) {
+    const raw = invoice as unknown as {
+      subscription?: string | { id: string } | null;
+      parent?: { subscription_details?: { subscription?: string | { id: string } | null } };
+    };
+
+    // `invoice.subscription` moved under `parent.subscription_details` in the 2025 API
+    // versions. Both are read so this keeps working across an account version change.
+    const candidate = raw.subscription ?? raw.parent?.subscription_details?.subscription ?? null;
+    if (!candidate) {
+      return null;
+    }
+
+    return typeof candidate === 'string' ? candidate : candidate.id;
+  }
+
+  /**
+   * Resolves a charge to the local subscription row, via the Stripe customer.
+   *
+   * Deliberately not via the invoice. `Charge.invoice` was removed from the typed surface in
+   * the pinned API version, and the charge -> payment intent -> invoice hop is both an extra
+   * network call and a shape that has already moved once. The customer id is on the charge,
+   * is stable across versions, and is exactly what the local row is keyed on — and this
+   * product stores one subscription per user, so the mapping is unambiguous.
+   */
+  private async localSubscriptionForCharge(charge: Stripe.Charge | string) {
+    const resolved = typeof charge === 'string' ? await this.stripe.client.charges.retrieve(charge) : charge;
+    const customerRef = resolved.customer;
+    if (!customerRef) {
+      this.logger.warn(`Charge ${resolved.id} has no customer; cannot map it to a subscription.`);
+      return null;
+    }
+
+    const customerId = typeof customerRef === 'string' ? customerRef : customerRef.id;
+    return this.subscriptionRepository.findOne({ where: { stripeCustomerId: customerId } });
   }
 
   private addDays(date: Date, days: number) {
@@ -248,13 +703,17 @@ export class SubscriptionsService {
     if (!priceId) {
       throw new BadRequestException('Stripe price is not configured for this plan.');
     }
+
     return priceId;
   }
 
-  private getPlanForPriceId(priceId: string | null | undefined) {
-    if (!priceId) return UserPlan.ESSENTIAL;
+  private getPlanForPriceId(priceId: string | null) {
+    if (!priceId) {
+      return UserPlan.ESSENTIAL;
+    }
+
     const env = getEnvironment();
-    const mapping: Record<string, UserPlan> = {
+    const plans: Record<string, UserPlan> = {
       [env.stripeSoloMonthlyPriceId]: UserPlan.SOLO,
       [env.stripeSoloAnnualPriceId]: UserPlan.SOLO,
       [env.stripeDuoMonthlyPriceId]: UserPlan.DUO,
@@ -262,15 +721,41 @@ export class SubscriptionsService {
       [env.stripeFamilyMonthlyPriceId]: UserPlan.FAMILY,
       [env.stripeFamilyAnnualPriceId]: UserPlan.FAMILY,
     };
-    return mapping[priceId] ?? UserPlan.ESSENTIAL;
+
+    return plans[priceId] ?? UserPlan.ESSENTIAL;
   }
 
-  private toSubscriptionStatus(status: string) {
-    if (status === 'trialing') return SubscriptionStatus.TRIALING;
-    if (status === 'past_due') return SubscriptionStatus.PAST_DUE;
-    if (status === 'canceled') return SubscriptionStatus.CANCELED;
-    if (status === 'unpaid') return SubscriptionStatus.UNPAID;
-    return SubscriptionStatus.ACTIVE;
+  /**
+   * Maps Stripe's status vocabulary onto ours.
+   *
+   * Note what the default is. This used to return `ACTIVE` for anything unrecognised, which
+   * meant `incomplete` and `incomplete_expired` — a subscription whose very first payment
+   * never cleared — granted the paid plan. Unknown now fails closed.
+   *
+   * `incomplete*` maps to `unpaid` rather than gaining its own enum value because the status
+   * column is a Postgres enum, and `ALTER TYPE … ADD VALUE` cannot run inside the single
+   * transaction these migrations execute in. The distinction does not change entitlement.
+   */
+  private toSubscriptionStatus(status: Stripe.Subscription.Status): SubscriptionStatus {
+    switch (status) {
+      case 'active':
+        return SubscriptionStatus.ACTIVE;
+      case 'trialing':
+        return SubscriptionStatus.TRIALING;
+      case 'past_due':
+        return SubscriptionStatus.PAST_DUE;
+      case 'canceled':
+        return SubscriptionStatus.CANCELED;
+      case 'unpaid':
+      case 'incomplete':
+      case 'incomplete_expired':
+        return SubscriptionStatus.UNPAID;
+      case 'paused':
+        return SubscriptionStatus.PAST_DUE;
+      default:
+        this.logger.warn(`Unrecognised Stripe subscription status "${status}"; treating as unpaid.`);
+        return SubscriptionStatus.UNPAID;
+    }
   }
 
   private fromUnix(value: number | null | undefined) {
@@ -282,128 +767,32 @@ export class SubscriptionsService {
       return user.stripeCustomerId;
     }
 
-    const body = new URLSearchParams();
-    body.set('email', userEmail);
-    if (user.fullName) body.set('name', user.fullName);
-    body.set('metadata[userId]', user.id);
+    const customer = await this.stripe.client.customers.create(
+      {
+        email: userEmail,
+        name: user.fullName ?? undefined,
+        metadata: { userId: user.id },
+      },
+      // Without this, a retried signup creates a second customer for the same person and the
+      // two subscriptions then race each other through the webhook.
+      { idempotencyKey: `customer:${user.id}` },
+    );
 
-    const customer = await this.stripeRequest<{ id: string }>('POST', '/customers', body);
     user.stripeCustomerId = customer.id;
     await this.userRepository.save(user);
     return customer.id;
   }
 
-  private async stripeRequest<T>(method: 'GET' | 'POST', path: string, body?: URLSearchParams) {
-    const env = getEnvironment();
-    if (!env.stripeSecretKey) {
-      throw new InternalServerErrorException('Stripe is not configured on the server.');
-    }
-
-    const response = await fetch(`https://api.stripe.com/v1${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${env.stripeSecretKey}`,
-        ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
-      },
-      body,
-    });
-    const data = (await response.json().catch(() => ({}))) as T & { error?: { message?: string } };
-
-    if (!response.ok) {
-      throw new BadRequestException(data.error?.message || 'Stripe request failed.');
-    }
-
-    return data as T;
-  }
-
-  private verifyWebhookEvent(rawBody: Buffer, signature: string) {
-    const env = getEnvironment();
-    if (!env.stripeWebhookSecret) {
-      throw new InternalServerErrorException('Stripe webhook secret is not configured.');
-    }
-
-    const parts = Object.fromEntries(
-      signature.split(',').map((part) => {
-        const [key, value] = part.split('=');
-        return [key, value];
-      }),
-    );
-    const timestamp = parts.t;
-    const expected = parts.v1;
-    if (!timestamp || !expected) {
-      throw new UnauthorizedException('Invalid Stripe webhook signature.');
-    }
-
-    const payload = `${timestamp}.${rawBody.toString('utf8')}`;
-    const actual = createHmac('sha256', env.stripeWebhookSecret).update(payload).digest('hex');
-    const actualBuffer = Buffer.from(actual);
-    const expectedBuffer = Buffer.from(expected);
-
-    if (actualBuffer.length !== expectedBuffer.length || !timingSafeEqual(actualBuffer, expectedBuffer)) {
-      throw new UnauthorizedException('Invalid Stripe webhook signature.');
-    }
-
-    return JSON.parse(rawBody.toString('utf8')) as StripeEvent;
-  }
-
-  private async handleCheckoutCompleted(session: StripeCheckoutSession) {
-    const userId = session.metadata?.userId;
-    if (!userId || !session.subscription) return;
-
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) return;
-
-    user.stripeCustomerId = session.customer ?? user.stripeCustomerId;
-    user.stripeSubscriptionId = session.subscription;
-    await this.userRepository.save(user);
-  }
-
-  private async syncStripeSubscription(stripeSubscription: StripeSubscription) {
-    const priceId = stripeSubscription.items?.data?.[0]?.price?.id ?? null;
-    const plan = this.getPlanForPriceId(priceId);
-    const user = await this.findUserForStripeSubscription(stripeSubscription);
-    if (!user) return;
-
-    const subscription =
-      (await this.subscriptionRepository.findOne({ where: { userId: user.id } })) ??
-      this.subscriptionRepository.create({ userId: user.id });
-
-    subscription.stripeCustomerId = stripeSubscription.customer;
-    subscription.stripeSubscriptionId = stripeSubscription.id;
-    subscription.stripePriceId = priceId;
-    subscription.plan = plan;
-    subscription.status = this.toSubscriptionStatus(stripeSubscription.status);
-    subscription.currentPeriodStart = this.fromUnix(stripeSubscription.current_period_start);
-    subscription.currentPeriodEnd = this.fromUnix(stripeSubscription.current_period_end);
-    subscription.trialEndsAt = this.fromUnix(stripeSubscription.trial_end);
-    subscription.cancelAtPeriodEnd = Boolean(stripeSubscription.cancel_at_period_end);
-
-    await this.subscriptionRepository.save(subscription);
-
-    user.plan = plan;
-    user.stripeCustomerId = stripeSubscription.customer;
-    user.stripeSubscriptionId = stripeSubscription.id;
-    await this.userRepository.save(user);
-  }
-
-  private async findUserForStripeSubscription(stripeSubscription: StripeSubscription) {
+  private async findUserForStripeSubscription(stripeSubscription: Stripe.Subscription) {
     const userId = stripeSubscription.metadata?.userId;
     if (userId) {
       const user = await this.userRepository.findOne({ where: { id: userId } });
       if (user) return user;
     }
 
-    return this.userRepository.findOne({ where: { stripeCustomerId: stripeSubscription.customer } });
-  }
-
-  private async markInvoiceSubscription(invoice: unknown, status: SubscriptionStatus) {
-    const record = invoice as { subscription?: string | null };
-    if (!record.subscription) return;
-
-    const subscription = await this.subscriptionRepository.findOne({ where: { stripeSubscriptionId: record.subscription } });
-    if (!subscription) return;
-    subscription.status = status;
-    await this.subscriptionRepository.save(subscription);
+    const customerId =
+      typeof stripeSubscription.customer === 'string' ? stripeSubscription.customer : stripeSubscription.customer.id;
+    return this.userRepository.findOne({ where: { stripeCustomerId: customerId } });
   }
 
   private async loadUserAndSubscription(userId: string) {

@@ -53,6 +53,7 @@
     "reflect-metadata": "latest",
     "rxjs": "latest",
     "speakeasy": "^2.0.0",
+    "stripe": "^18.5.0",
     "swagger-ui-express": "^5.0.1",
     "typeorm": "latest"
   },
