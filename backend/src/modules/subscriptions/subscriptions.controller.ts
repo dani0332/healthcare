@@ -13,6 +13,16 @@ import { SubscriptionsService } from './subscriptions.service';
 export class SubscriptionsController {
   constructor(private readonly subscriptionsService: SubscriptionsService) {}
 
+  private context(user: AuthSessionUser, request: Request) {
+    return {
+      userId: user.id,
+      userEmail: user.email,
+      userFullName: user.fullName,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    };
+  }
+
   @Get('plans')
   getPlans() {
     return this.subscriptionsService.getPlans();
@@ -70,6 +80,26 @@ export class SubscriptionsController {
     });
   }
 
+  @Post('me/resume')
+  @ApiBearerAuth('access-token')
+  @UseGuards(AuthGuard('jwt'))
+  resumeSubscription(@CurrentUser() user: AuthSessionUser, @Req() request: Request) {
+    return this.subscriptionsService.resumeSubscription(user.id, this.context(user, request));
+  }
+
+  /** Stripe-hosted page for changing card details, viewing invoices and self-service cancel. */
+  @Post('me/billing-portal')
+  @ApiBearerAuth('access-token')
+  @UseGuards(AuthGuard('jwt'))
+  createBillingPortalSession(@CurrentUser() user: AuthSessionUser, @Req() request: Request) {
+    return this.subscriptionsService.createBillingPortalSession(user.id, this.context(user, request));
+  }
+
+  /**
+   * Unauthenticated by design — Stripe calls it, and the signature on the raw body is the
+   * authentication. `rawBody: true` is set in main.ts because any reserialisation of the
+   * payload invalidates that signature.
+   */
   @Post('webhook')
   handleWebhook(@Req() request: RawBodyRequest<Request>, @Headers('stripe-signature') signature: string | undefined) {
     return this.subscriptionsService.handleWebhook(request.rawBody, signature);
