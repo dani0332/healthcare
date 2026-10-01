@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -13,6 +13,7 @@ import { PlansAdminService } from './plans-admin.service';
 import { SaveContentDraftDto } from './dto/content.dto';
 import { SaveGuideDocumentDto, UpsertFrequencyDto, UpsertPreventiveRuleDto } from './dto/catalog.dto';
 import { UpdatePlanDto } from './dto/plan.dto';
+import { resolveLocale } from './locales';
 
 function auditContext(admin: AdminSessionUser, request: Request): AdminAuditContext {
   return {
@@ -48,23 +49,34 @@ export class PlatformContentController {
   saveDraft(
     @CurrentAdmin() admin: AdminSessionUser,
     @Param('slug') slug: string,
+    @Query('locale') locale: string | undefined,
     @Body() dto: SaveContentDraftDto,
     @Req() request: Request,
   ) {
-    return this.contentBlocksService.saveDraft(slug, dto.draftBody, dto.title, auditContext(admin, request));
+    return this.contentBlocksService.saveDraft(slug, dto.draftBody, dto.title, auditContext(admin, request), resolveLocale(locale));
   }
 
   /** Separate permission from `content.write`: drafting is not the same as going live. */
   @Post('blocks/:slug/publish')
   @RequirePermissions('content.publish')
-  publish(@CurrentAdmin() admin: AdminSessionUser, @Param('slug') slug: string, @Req() request: Request) {
-    return this.contentBlocksService.publish(slug, auditContext(admin, request));
+  publish(
+    @CurrentAdmin() admin: AdminSessionUser,
+    @Param('slug') slug: string,
+    @Query('locale') locale: string | undefined,
+    @Req() request: Request,
+  ) {
+    return this.contentBlocksService.publish(slug, auditContext(admin, request), resolveLocale(locale));
   }
 
   @Post('blocks/:slug/unpublish')
   @RequirePermissions('content.publish')
-  unpublish(@CurrentAdmin() admin: AdminSessionUser, @Param('slug') slug: string, @Req() request: Request) {
-    return this.contentBlocksService.unpublish(slug, auditContext(admin, request));
+  unpublish(
+    @CurrentAdmin() admin: AdminSessionUser,
+    @Param('slug') slug: string,
+    @Query('locale') locale: string | undefined,
+    @Req() request: Request,
+  ) {
+    return this.contentBlocksService.unpublish(slug, auditContext(admin, request), resolveLocale(locale));
   }
 
   // --- Catalogs -----------------------------------------------------------
