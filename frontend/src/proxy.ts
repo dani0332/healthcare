@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import createIntlMiddleware from 'next-intl/middleware';
 import { hasAdminAuthCookie, hasAuthCookie } from '@/lib/session';
 import { authRoutes } from '@/lib/routes';
+import { routing } from '@/i18n/routing';
 
 /**
  * Admin routes are gated on the admin cookie, and are deliberately NOT in
@@ -79,6 +81,34 @@ function createContentSecurityPolicy(nonce: string) {
   return directives.join('; ');
 }
 
+const intlMiddleware = createIntlMiddleware(routing);
+
+/**
+ * Paths the locale router must not touch.
+ *
+ * The admin console, the authenticated app, and the API are English-only — only the public
+ * marketing site is translated. Without this list, `/admin` would be read as a locale
+ * segment and `/es/dashboard` would become a real URL for a page that has no Spanish.
+ */
+const NON_LOCALISED_PREFIXES = [
+  '/admin',
+  '/api',
+  '/auth',
+  '/accept-invite',
+  '/emergency',
+  '/circle',
+  '/login',
+  '/signup',
+  '/mfa',
+  '/forgot-password',
+  '/reset-password',
+  ...protectedPrefixes,
+];
+
+function isLocalisedPath(pathname: string) {
+  return !matchesPrefix(pathname, NON_LOCALISED_PREFIXES);
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAuthenticated = hasAuthCookie(request.cookies);
@@ -102,11 +132,16 @@ export function proxy(request: NextRequest) {
     return response;
   }
 
-  const response = NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
+  // The locale router runs only after the auth redirects above, so a signed-out visitor
+  // hitting a protected page is still sent to login rather than being rewritten first.
+  //
+  // Its response is reused rather than discarded — it carries the rewrite to `/en/...` and
+  // the `NEXT_LOCALE` cookie — and the CSP headers are set on top. Returning a fresh
+  // `NextResponse.next()` here instead would drop both and leave every English URL 404ing.
+  const response = isLocalisedPath(pathname)
+    ? intlMiddleware(request)
+    : NextResponse.next({ request: { headers: requestHeaders } });
+
   response.headers.set('Content-Security-Policy', createContentSecurityPolicy(nonce));
   response.headers.set('x-nonce', nonce);
   return response;
