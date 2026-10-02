@@ -13,6 +13,7 @@ import { authSlice, selectAuthUser } from '@/store/slices/authSlice';
 import { DeleteAccountSection } from './delete-account-section';
 import { NotificationsForm } from './notifications-form';
 import { PasswordForm } from './password-form';
+import { SettingsNewLayout } from './settings-new-layout';
 
 const cardClass = 'rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm';
 
@@ -103,16 +104,12 @@ export function SettingsOverview() {
   }
 
   return (
-    <main className="-mx-4 -my-6 min-h-full bg-[#F3EEE8] px-4 pb-12 pt-6 sm:-mx-6 sm:px-6 sm:pb-16 sm:pt-8 lg:-mx-6">
+    <main className="-mx-4 -my-6 min-h-full bg-white px-4 pb-12 pt-6 sm:-mx-6 sm:px-6 sm:pb-16 sm:pt-8 lg:-mx-6">
       <div className="mx-auto w-full max-w-none">
-        <div className="mb-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
-          <h1 className="font-display mt-2 text-3xl font-medium text-[#1A2E22]">Settings</h1>
-          <p className="mt-1 text-sm text-[#5C6D5F]">Manage your account, security, and notification preferences.</p>
-          <Link href="/pricing" className="mt-2 inline-flex text-sm text-[#3B6B4E] underline underline-offset-2 hover:text-[#315C42]">View all plans →</Link>
-        </div>
-
         <div className="space-y-6">
+          <SettingsNewLayout user={user} profiles={profiles} />
+
+          <p className="mb-[-0.5rem] text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Old Layout</p>
           <SubscriptionSection />
 
           <section className={cardClass}>

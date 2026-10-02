@@ -206,7 +206,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }, [pathname]);
 
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
-  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname === appointmentRoutes.list || pathname === profileRoutes.list || pathname.match(/^\/profiles\/[^/]+$/) !== null || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(billRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver) || pathname.startsWith(contactRoutes.list);
+  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname.startsWith(appointmentRoutes.list) || pathname.startsWith(profileRoutes.list) || pathname.match(/^\/profiles\/[^/]+$/) !== null || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(billRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver) || pathname.startsWith(contactRoutes.list) || pathname.startsWith(qrRoutes.list) || pathname.startsWith(authRoutes.settings);
 
   const handleSignOut = async () => {
     if (manualLogoutHandledRef.current) {

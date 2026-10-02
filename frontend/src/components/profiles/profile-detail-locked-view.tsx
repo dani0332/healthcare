@@ -128,7 +128,7 @@ export function ProfileDetailLockedView({ profileId }: Props) {
   return (
     <div className="w-full space-y-6 pb-8">
       <div>
-        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] text-[#20362C] sm:text-[36px]">Patient Profile</h1>
+        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] text-[#20362C] sm:text-[36px]">Care Profile</h1>
         <p className="mt-1 text-base text-[#789086] sm:text-[18px]">View and manage patient information and health conditions.</p>
       </div>
 

@@ -9,9 +9,10 @@ type Props = {
   selectedId: string | null;
   onChange: (name: string, id: string | null) => void;
   disabled?: boolean;
+  inputClassName?: string;
 };
 
-export function SpecialtyCombobox({ id, value, selectedId, onChange, disabled }: Props) {
+export function SpecialtyCombobox({ id, value, selectedId, onChange, disabled, inputClassName }: Props) {
   const generatedId = useId();
   const listboxId = `${generatedId}-specialties`;
   const [query, setQuery] = useState(value);
@@ -68,7 +69,7 @@ export function SpecialtyCombobox({ id, value, selectedId, onChange, disabled }:
             select(items[highlightedIndex]);
           }
         }}
-        className="w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2"
+        className={inputClassName ?? 'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2'}
         placeholder="Search specialties..."
       />
       {selectedId ? <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#315C42]">Selected</span> : null}

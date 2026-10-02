@@ -22,7 +22,14 @@ export default function ProfilesPage() {
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
             <h1 id="locked-medications-title" className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Care Profiles</h1>
+            <p className="mt-2 text-lg leading-7 text-[#789087]">Manage the people you care for and keep their health information organized.</p>
           </div>
+          <Link
+            href={profileRoutes.create}
+            className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
+          >
+            + New profile
+          </Link>
         </div>
       </section>
 
@@ -62,13 +69,13 @@ export default function ProfilesPage() {
         )}
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-3">
+      <section className="grid gap-4">
         <article className="rounded-2xl border border-[#DCE8E0] bg-white p-6">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Overview</p>
           <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
             Your care summary
           </h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3 xl:grid-cols-1">
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-[#E5EEE8] bg-[#F7FBF8] p-4">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Profiles</p>
               <p className="mt-2 text-2xl font-semibold text-[#1a2e22]">{profileCount}</p>
@@ -82,31 +89,6 @@ export default function ProfilesPage() {
               <p className="mt-2 text-base font-semibold text-[#1a2e22]">Photos enabled</p>
             </div>
           </div>
-        </article>
-
-        <article className="rounded-2xl border border-[#DCE8E0] bg-[#F7FBF8] p-6">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Tips</p>
-          <ul className="mt-4 space-y-3 text-sm leading-7 text-[#5c6d5f]">
-            <li className="rounded-xl border border-[#E5EEE8] bg-white px-4 py-3">Keep the active profile set to the person you are currently managing.</li>
-            <li className="rounded-xl border border-[#E5EEE8] bg-white px-4 py-3">Upload a device photo to make the profile easier to identify in the sidebar.</li>
-            <li className="rounded-xl border border-[#E5EEE8] bg-white px-4 py-3">Use the detail page to review emergency and insurance information in one place.</li>
-          </ul>
-        </article>
-
-        <article className="rounded-[1.75rem] border border-[#3B6B4E]/20 bg-[#EBF4EE] p-6">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Quick action</p>
-          <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-            Add another profile
-          </h3>
-          <p className="mt-3 text-sm leading-7 text-[#1a2e22]">
-            If you care for more than one person, create another profile and switch from the sidebar without losing context.
-          </p>
-          <Link
-            href={profileRoutes.create}
-            className="mt-5 inline-flex rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
-          >
-            New profile
-          </Link>
         </article>
       </section>
     </div>

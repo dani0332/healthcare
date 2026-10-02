@@ -13,6 +13,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import type { QrCardRecord, QrVisibility } from '@/types/qr';
 import { QrCardContent } from './qr-card-content';
+import { QrCardNewLayout } from './qr-card-new-layout';
 import { QrPreview } from './qr-preview';
 import { QrVisibilityControls } from './qr-visibility-controls';
 
@@ -123,6 +124,21 @@ export function QrCardPageClient() {
 
   return (
     <div className="space-y-6">
+      {qrCard && !isLoading && !isError && qrUrl ? (
+        <>
+          <QrCardNewLayout
+            qrCard={qrCard}
+            qrUrl={qrUrl}
+            lastUpdated={lastUpdated}
+            canEdit={canEditQrCard}
+            isRegenerating={isRegenerating}
+            onRegenerate={handleRegenerateToken}
+            onPreviewCard={handlePreviewCard}
+          />
+        </>
+      ) : null}
+
+      <p className="mb-[-0.5rem] text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Old Layout</p>
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">

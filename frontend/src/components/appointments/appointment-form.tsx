@@ -12,6 +12,8 @@ import { SpecialtyCombobox } from './specialty-combobox';
 
 const fieldClass =
   'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
+const createFieldClass =
+  'w-full rounded-lg border border-[#DCE8E0] bg-white px-4 py-3 text-sm leading-6 text-[#1A2E22] outline-none placeholder:text-[#789087] transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15';
 
 type AppointmentFormMode = 'create' | 'edit';
 
@@ -170,21 +172,33 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
   }
 
   if (mode === 'create') {
-    const labelClass = 'mb-1.5 block text-sm font-medium text-[#2d4a38]';
+    const labelClass = 'mb-2 block text-sm font-medium text-[#2d4a38]';
     return (
       <form onSubmit={handleSubmit} className="space-y-7">
-        <div><label className={labelClass} htmlFor="appointment-title">Title <span className="text-[#b85a2c]">*</span></label><input id="appointment-title" value={state.title} onChange={(event) => setField('title', event.target.value)} className={fieldClass} placeholder="e.g. Cardiology follow-up" required /></div>
-        <div className="grid gap-7 sm:grid-cols-2">
-          <div><label className={labelClass} htmlFor="appointment-doctor">Doctor name</label><input id="appointment-doctor" value={state.doctorName} onChange={(event) => setField('doctorName', event.target.value)} className={fieldClass} placeholder="e.g. Dr. Chen" /></div>
-          <div><label className={labelClass} htmlFor="appointment-specialty">Specialty</label><SpecialtyCombobox id="appointment-specialty" value={state.specialty} selectedId={state.specialtyId} onChange={(name, id) => setState((current) => ({ ...current, specialty: name, specialtyId: id }))} disabled={busy} /></div>
-        </div>
-        <div><label className={labelClass} htmlFor="appointment-location">Location / address</label><input id="appointment-location" value={state.location} onChange={(event) => setField('location', event.target.value)} className={fieldClass} placeholder="Clinic or address" /></div>
-        <div className="grid gap-7 sm:grid-cols-2">
-          <div><label className={labelClass} htmlFor="appointment-date">Date <span className="text-[#b85a2c]">*</span></label><input id="appointment-date" type="date" value={state.appointmentDate} onChange={(event) => setField('appointmentDate', event.target.value)} className={fieldClass} required /></div>
-          <div><label className={labelClass} htmlFor="appointment-time">Time</label><input id="appointment-time" type="time" value={state.appointmentTime} onChange={(event) => setField('appointmentTime', event.target.value)} className={fieldClass} /></div>
-        </div>
-        <div><label className={labelClass} htmlFor="appointment-notes">Notes</label><textarea id="appointment-notes" rows={5} value={state.notes} onChange={(event) => setField('notes', event.target.value)} className={fieldClass} placeholder="Anything to remember before this visit..." /></div>
-        <div className="flex flex-col gap-4 border-t border-[#3B6B4E]/20 pt-7 sm:flex-row sm:items-center sm:justify-between"><p className="max-w-sm text-sm leading-5 text-[#5C6D5F]">Keep upcoming care visits organized so everyone in the care circle can prepare.</p><button type="submit" disabled={busy} className="inline-flex min-h-[54px] min-w-[170px] items-center justify-center rounded-lg bg-[#3B6B4E] px-7 py-3 text-sm font-semibold text-white shadow-sm disabled:opacity-60">{busy ? 'Saving...' : 'Save appointment'}</button></div>
+        <section className="space-y-4">
+          <SectionTitle title="Visit details" description="Add the provider and appointment type so the care team knows what to expect." />
+          <div>
+            <label className={labelClass} htmlFor="appointment-title">Appointment title <span className="text-[#b85a2c]">*</span></label>
+            <input id="appointment-title" value={state.title} onChange={(event) => setField('title', event.target.value)} className={createFieldClass} placeholder="e.g. Cardiology follow-up" required />
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div><label className={labelClass} htmlFor="appointment-doctor">Doctor name</label><input id="appointment-doctor" value={state.doctorName} onChange={(event) => setField('doctorName', event.target.value)} className={createFieldClass} placeholder="e.g. Dr. Sarah Chen" /></div>
+            <div><label className={labelClass} htmlFor="appointment-specialty">Specialty</label><SpecialtyCombobox id="appointment-specialty" value={state.specialty} selectedId={state.specialtyId} onChange={(name, id) => setState((current) => ({ ...current, specialty: name, specialtyId: id }))} disabled={busy} inputClassName={createFieldClass} /></div>
+          </div>
+        </section>
+        <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+          <SectionTitle title="Time & place" description="Capture where and when the visit will happen." />
+          <div><label className={labelClass} htmlFor="appointment-location">Location</label><input id="appointment-location" value={state.location} onChange={(event) => setField('location', event.target.value)} className={createFieldClass} placeholder="Clinic name or address" /></div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div><label className={labelClass} htmlFor="appointment-date">Date <span className="text-[#b85a2c]">*</span></label><input id="appointment-date" type="date" value={state.appointmentDate} onChange={(event) => setField('appointmentDate', event.target.value)} className={createFieldClass} required /></div>
+            <div><label className={labelClass} htmlFor="appointment-time">Time</label><input id="appointment-time" type="time" value={state.appointmentTime} onChange={(event) => setField('appointmentTime', event.target.value)} className={createFieldClass} /></div>
+          </div>
+        </section>
+        <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+          <SectionTitle title="Preparation notes" description="Keep anything the care team should bring or remember in one place." />
+          <div><label className={labelClass} htmlFor="appointment-notes">Notes</label><textarea id="appointment-notes" rows={5} value={state.notes} onChange={(event) => setField('notes', event.target.value)} className={createFieldClass} placeholder="Bring insurance card, updated medication list, and recent lab results..." /></div>
+        </section>
+        <div className="flex flex-col gap-3 border-t border-[#DCE8E0] pt-6 sm:flex-row sm:items-center sm:justify-between"><p className="max-w-sm text-xs leading-5 text-[#5C6D5F]">Appointment details stay connected to the selected care profile.</p><button type="submit" disabled={busy} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#108135] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Saving...' : 'Save appointment'}</button></div>
       </form>
     );
   }

@@ -1,0 +1,358 @@
+'use client';
+
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
+import { toast } from 'sonner';
+import { calculateAge, formatQrDate, normalizeQrVisibility } from '@/lib/qr-card';
+import { getApiErrorMessage } from '@/lib/api-client';
+import { useUpdateQrVisibilityMutation } from '@/store/api/qrApi';
+import type { QrCardRecord, QrVisibility } from '@/types/qr';
+
+type QrCardNewLayoutProps = {
+  qrCard: QrCardRecord;
+  qrUrl: string;
+  lastUpdated: string | null;
+  canEdit: boolean;
+  isRegenerating: boolean;
+  onRegenerate: () => void;
+  onPreviewCard: () => void;
+};
+
+const STATIC_AVATAR_INITIALS = 'NC';
+const STATIC_GENDER_SYMBOL = '♂';
+
+const VISIBILITY_GROUPS: { label: string; fields: (keyof QrVisibility)[]; combined?: boolean }[] = [
+  { label: 'Identity', fields: ['show_age', 'show_date_of_birth', 'show_blood_type'] },
+  {
+    label: 'Medical',
+    fields: ['show_medical_conditions', 'show_allergies', 'show_medications', 'show_medical_directives', 'show_primary_care_doctor'],
+  },
+  { label: 'Emergency contact', fields: ['show_emergency_contact_name', 'show_emergency_contact_phone'], combined: true },
+  { label: 'Emergency details', fields: ['show_preferred_hospital', 'show_preferred_language', 'show_additional_emergency_contacts'] },
+  { label: 'Other', fields: ['show_insurance', 'show_pinned_notes'] },
+];
+
+const VISIBILITY_LABELS: Record<keyof QrVisibility, string> = {
+  show_age: 'Age',
+  show_date_of_birth: 'Date of birth',
+  show_blood_type: 'Blood type',
+  show_medical_conditions: 'Medical conditions',
+  show_allergies: 'Allergies',
+  show_medications: 'Current medications',
+  show_medical_directives: 'Medical directive',
+  show_prescribing_doctors: 'Prescribing doctors',
+  show_pharmacy: 'Pharmacy',
+  show_emergency_contact_name: 'Emergency contacts',
+  show_emergency_contact_phone: 'Emergency contacts',
+  show_primary_care_doctor: 'Primary care doctor',
+  show_insurance: 'Insurance information',
+  show_pinned_notes: 'Pinned notes',
+  show_preferred_hospital: 'Preferred hospital',
+  show_preferred_language: 'Preferred language',
+  show_additional_emergency_contacts: 'Additional emergency contacts',
+};
+
+function StaticMarker() {
+  return <strong className="font-bold text-[#108135]">Static</strong>;
+}
+
+function StaticValue({ children }: { children: ReactNode }) {
+  return <>{children} <StaticMarker /></>;
+}
+
+function SectionIcon({ type }: { type: 'alert' | 'pill' | 'phone' }) {
+  const paths = {
+    alert: <path d="M12 3 2.8 20h18.4L12 3Zm0 6v5m0 3h.01" strokeLinecap="round" strokeLinejoin="round" />,
+    pill: <path d="m8.5 15.5 7-7a3.54 3.54 0 0 0-5-5l-7 7a3.54 3.54 0 0 0 5 5Zm-5-5 5 5" strokeLinecap="round" strokeLinejoin="round" />,
+    phone: <path d="M6.5 3.5 9 3l2 5-2 1.5a14 14 0 0 0 5 5L15.5 13l5 2 .5 2.5a2 2 0 0 1-2 2C10.7 19.5 4.5 13.3 4.5 5.5a2 2 0 0 1 2-2Z" strokeLinecap="round" strokeLinejoin="round" />,
+  };
+
+  return (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EBF6EE] text-[#108135]">
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+        {paths[type]}
+      </svg>
+    </span>
+  );
+}
+
+function StaticAvatar() {
+  return (
+    <div className="flex shrink-0 flex-col items-center">
+      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E8F3EB] text-lg font-semibold text-[#108135]" aria-label="Static avatar placeholder">
+        {STATIC_AVATAR_INITIALS}
+      </div>
+      <span className="mt-1 text-[10px] font-bold text-[#108135]">Static</span>
+    </div>
+  );
+}
+
+function DesignStatus({ children }: { children: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md bg-[#E8F3EB] px-2.5 py-1 text-xs font-semibold text-[#108135]">
+      {children} <StaticMarker />
+    </span>
+  );
+}
+
+function VisibilitySwitch({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 border-b border-[#E7EEE9] px-5 py-3 last:border-b-0">
+      <span className="text-sm text-[#263A30]">{label}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-label={label}
+        aria-checked={checked}
+        disabled={disabled}
+        onClick={onChange}
+        className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#108135]/30 disabled:opacity-60 ${checked ? 'bg-[#108135]' : 'bg-[#DDE7E1]'}`}
+      >
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-4' : 'translate-x-0.5'}`} />
+      </button>
+    </div>
+  );
+}
+
+function NewVisibilityPanel({ profileId, initialVisibility }: { profileId: string; initialVisibility: QrVisibility }) {
+  const [open, setOpen] = useState(true);
+  const [visibility, setVisibility] = useState(() => normalizeQrVisibility(initialVisibility));
+  const [updateVisibility, { isLoading }] = useUpdateQrVisibilityMutation();
+
+  const initialFingerprint = useMemo(() => JSON.stringify(normalizeQrVisibility(initialVisibility)), [initialVisibility]);
+  const activeCount = useMemo(
+    () => VISIBILITY_GROUPS.reduce((count, group) => {
+      if (group.combined) {
+        return count + (group.fields.every((field) => visibility[field]) ? 1 : 0);
+      }
+
+      return count + group.fields.filter((field) => visibility[field]).length;
+    }, 0),
+    [visibility],
+  );
+
+  useEffect(() => {
+    setVisibility(normalizeQrVisibility(initialVisibility));
+  }, [initialFingerprint, profileId]);
+
+  function toggle(field: keyof QrVisibility) {
+    setVisibility((current) => ({ ...current, [field]: !current[field] }));
+  }
+
+  function toggleEmergencyContacts() {
+    setVisibility((current) => {
+      const nextValue = !(current.show_emergency_contact_name && current.show_emergency_contact_phone);
+      return { ...current, show_emergency_contact_name: nextValue, show_emergency_contact_phone: nextValue };
+    });
+  }
+
+  async function savePreferences() {
+    try {
+      const saved = await updateVisibility({ profileId, data: visibility }).unwrap();
+      setVisibility(normalizeQrVisibility(saved));
+      toast.success('Visibility preferences saved.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'We could not save visibility preferences.'));
+    }
+  }
+
+  const emergencyContactsEnabled = visibility.show_emergency_contact_name && visibility.show_emergency_contact_phone;
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white">
+      <button type="button" onClick={() => setOpen((value) => !value)} className="flex w-full items-start justify-between gap-4 bg-[#FBFDFC] px-5 py-5 text-left">
+        <span>
+          <span className="block text-base font-semibold text-[#1F3328]">Customize what&apos;s visible</span>
+          <span className="mt-1 block text-xs leading-5 text-[#789087]">{activeCount} active / {14 - activeCount} inactive · 14 total fields</span>
+        </span>
+        <svg className={`mt-1 h-4 w-4 shrink-0 text-[#263A30] transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+          <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
+      {open ? (
+        <div>
+          {VISIBILITY_GROUPS.map((group) => (
+            <div key={group.label}>
+              <div className="bg-[#F4F6F5] px-5 py-3 text-base font-semibold text-[#263A30]">{group.label}</div>
+              {group.combined ? (
+                <VisibilitySwitch label="Emergency contacts" checked={emergencyContactsEnabled} disabled={isLoading} onChange={toggleEmergencyContacts} />
+              ) : group.fields.map((field) => (
+                <VisibilitySwitch key={field} label={VISIBILITY_LABELS[field]} checked={visibility[field]} disabled={isLoading} onChange={() => toggle(field)} />
+              ))}
+            </div>
+          ))}
+          <button type="button" onClick={savePreferences} disabled={isLoading} className="flex w-full items-center justify-center gap-2 bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0B6E2D] disabled:opacity-60">
+            {isLoading ? 'Saving...' : 'Save Preferences'}
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function IdentityCard({ qrCard, visibility }: { qrCard: QrCardRecord; visibility: QrVisibility }) {
+  const age = qrCard.profile.age ?? calculateAge(qrCard.profile.date_of_birth);
+  const fields = [
+    visibility.show_age ? ['Age', age !== null ? `${age} Years` : <StaticValue>56 Years</StaticValue>] : null,
+    visibility.show_date_of_birth ? ['Date of birth', qrCard.profile.date_of_birth ? formatQrDate(qrCard.profile.date_of_birth) : <StaticValue>October 8, 1966</StaticValue>] : null,
+    visibility.show_blood_type ? ['Blood type', qrCard.profile.blood_type ?? <StaticValue>O+</StaticValue>] : null,
+  ].filter(Boolean) as [string, ReactNode][];
+
+  return (
+    <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
+      <div className="flex items-center justify-between gap-3 border-b border-[#E7EEE9] pb-3">
+        <h2 className="text-base font-semibold text-[#263A30]">Identity</h2>
+        <StaticMarker />
+      </div>
+      <div className="divide-y divide-[#E7EEE9]">
+        {fields.map(([label, value]) => (
+          <div key={label} className="flex items-center justify-between gap-4 py-3 text-sm">
+            <span className="text-[#43584B]">{label}</span>
+            <span className="text-right font-semibold text-[#263A30]">{value}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function NewPreviewCards({ qrCard, visibility }: { qrCard: QrCardRecord; visibility: QrVisibility }) {
+  const allergies = qrCard.profile.allergies.filter(Boolean);
+  const medications = qrCard.medications;
+  const displayName = qrCard.profile.full_name.trim() || 'Nick Cannon';
+  const isNameStatic = !qrCard.profile.full_name.trim();
+  const primaryContact =
+    (visibility.show_emergency_contact_name && qrCard.profile.emergency_contact_name) || (visibility.show_emergency_contact_phone && qrCard.profile.emergency_contact_phone)
+      ? {
+          name: visibility.show_emergency_contact_name ? qrCard.profile.emergency_contact_name : null,
+          phone: visibility.show_emergency_contact_phone ? qrCard.profile.emergency_contact_phone : null,
+          relationship: qrCard.profile.emergency_contact_relationship,
+        }
+      : null;
+  const extraContacts = visibility.show_additional_emergency_contacts ? qrCard.emergency_preferences.emergency_contacts : [];
+  const contacts = [primaryContact, ...extraContacts].filter(Boolean) as { name: string | null; phone: string | null; relationship: string | null }[];
+  const displayContacts = contacts.length
+    ? contacts.map((contact) => ({ ...contact, isStatic: false }))
+    : [
+        { name: 'Maria Cannon', phone: '(555) 012-3456', relationship: 'Spouse', isStatic: true },
+        { name: 'James Cannon', phone: '(555) 098-7654', relationship: 'Son', isStatic: true },
+      ];
+
+  return (
+    <div className="space-y-5">
+      <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
+        <div className="flex flex-wrap items-center gap-4">
+          <StaticAvatar />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#108135]">Welcome, caregiver</p>
+            <h2 className="mt-1 text-2xl font-semibold text-[#1F3328]">{displayName}</h2>
+            {isNameStatic ? <p className="text-sm"><StaticMarker /></p> : null}
+            <p className="mt-1 text-sm text-[#789087]">
+              {visibility.show_age ? <>Age {qrCard.profile.age ?? <StaticValue>56</StaticValue>} · </> : null}
+              {STATIC_GENDER_SYMBOL} <StaticMarker />
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <IdentityCard qrCard={qrCard} visibility={visibility} />
+
+        {visibility.show_allergies ? (
+          <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
+            <div className="flex items-center justify-between gap-3 border-b border-[#E7EEE9] pb-3">
+              <div className="flex items-center gap-3"><SectionIcon type="alert" /><h2 className="text-base font-semibold text-[#263A30]">Allergies</h2></div>
+              <DesignStatus>{allergies.length ? `${allergies.length} listed` : 'No allergies listed'}</DesignStatus>
+            </div>
+            {allergies.length ? <div className="mt-4 flex flex-wrap gap-2">{allergies.map((allergy) => <span key={allergy} className="rounded-md border border-[#E7EEE9] bg-[#FBFDFC] px-3 py-2 text-sm text-[#43584B]">{allergy}</span>)}</div> : <p className="mt-4 text-sm text-[#789087]">No known allergies recorded.</p>}
+          </section>
+        ) : null}
+
+        {visibility.show_medications ? (
+          <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
+            <div className="flex items-center justify-between gap-3 border-b border-[#E7EEE9] pb-3">
+              <div className="flex items-center gap-3"><SectionIcon type="pill" /><h2 className="text-base font-semibold text-[#263A30]">Active Medications</h2></div>
+              <DesignStatus>{medications.length ? `${medications.length} active` : 'No active medications'}</DesignStatus>
+            </div>
+            {medications.length ? <div className="mt-4 space-y-2">{medications.map((medication) => <div key={`${medication.name}-${medication.dosage ?? ''}`} className="rounded-lg border border-[#E7EEE9] px-3 py-2 text-sm"><p className="font-semibold text-[#263A30]">{medication.name}</p><p className="text-[#789087]">{medication.dosage || 'Dosage not listed'} · {medication.frequency || 'Frequency not listed'}</p></div>)}</div> : <p className="mt-4 text-sm text-[#789087]">No medications currently listed.</p>}
+          </section>
+        ) : null}
+
+        {visibility.show_emergency_contact_name || visibility.show_emergency_contact_phone || visibility.show_additional_emergency_contacts ? (
+          <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
+            <div className="flex items-center gap-3 border-b border-[#E7EEE9] pb-3"><SectionIcon type="phone" /><h2 className="text-base font-semibold text-[#263A30]">Emergency Contacts</h2></div>
+            <div className="divide-y divide-[#E7EEE9]">
+              {displayContacts.map((contact, index) => (
+                <div key={`${contact.name ?? 'contact'}-${contact.phone ?? index}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div><p className="font-semibold text-[#263A30]">{contact.name || 'Name not listed'}</p><p className="text-sm text-[#789087]">{contact.relationship || 'Relationship not listed'} · {contact.phone || 'Phone not listed'}</p>{contact.isStatic ? <p className="mt-1 text-xs"><StaticMarker /></p> : null}</div>
+                  <span className="rounded-md bg-[#E8F3EB] px-2.5 py-1 text-xs text-[#108135]">{index === 0 ? 'Primary' : 'Secondary'} · <StaticMarker /></span>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function QrCardNewLayout({ qrCard, qrUrl, lastUpdated, canEdit, isRegenerating, onRegenerate, onPreviewCard }: QrCardNewLayoutProps) {
+  const [visibility, setVisibility] = useState(() => normalizeQrVisibility(qrCard.visibility));
+
+  useEffect(() => {
+    setVisibility(normalizeQrVisibility(qrCard.visibility));
+  }, [qrCard.profile_id, qrCard.visibility]);
+
+  async function handleShare() {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `LunaTag™ for ${qrCard.elder_name}`, url: qrUrl });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(qrUrl);
+        toast.success('LunaTag™ link copied.');
+      }
+    } catch {
+      // Sharing was cancelled or is unavailable; no error state is needed.
+    }
+  }
+
+  return (
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-5">
+        <div><h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-[#1F3328]">LunaTag™</h1><p className="mt-2 text-base text-[#789087]">Your shareable emergency health card and profile.</p></div>
+        {canEdit ? <button type="button" onClick={onRegenerate} disabled={isRegenerating} className="inline-flex h-12 items-center gap-2 rounded-lg border border-[#263A30] bg-white px-5 text-sm font-semibold text-[#108135] transition hover:bg-[#F3F8F4] disabled:opacity-60">↻ {isRegenerating ? 'Regenerating...' : 'Regenerate Code'}</button> : null}
+      </div>
+
+      <section className="rounded-xl border border-[#DDE7E1] bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><h2 className="text-xl font-semibold text-[#108135]">Your LunaTag™ Code</h2><p className="mt-1 text-sm text-[#789087]">Show or share this card in an emergency</p></div>
+          <DesignStatus>Up to date</DesignStatus>
+        </div>
+        <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-center">
+          <div className="flex h-40 w-40 shrink-0 items-center justify-center rounded-lg border border-[#DDE7E1] bg-[#FBFDFC] p-3"><QRCodeSVG value={qrUrl} size={132} includeMargin /></div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-3"><StaticAvatar /><div className="min-w-0"><h3 className="text-xl font-semibold text-[#1F3328]">{qrCard.elder_name}</h3><p className="mt-1 text-sm text-[#789087]">Age {qrCard.profile.age ?? '56'} · {STATIC_GENDER_SYMBOL} <StaticMarker /></p><div className="mt-2 flex flex-wrap items-center gap-2"><DesignStatus>Field up to date</DesignStatus>{lastUpdated ? <span className="text-xs text-[#789087]">Last updated: {lastUpdated}</span> : null}</div></div></div>
+            <div className="mt-5 flex flex-wrap gap-2"><button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0B6E2D]">▣ Print QR card</button><button type="button" onClick={onPreviewCard} className="inline-flex items-center gap-2 rounded-lg border border-[#DDE7E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#263A30] hover:bg-[#F3F8F4]">◉ Preview card</button><button type="button" onClick={handleShare} className="inline-flex items-center gap-2 rounded-lg border border-[#DDE7E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#263A30] hover:bg-[#F3F8F4]">↥ Share</button></div>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <NewPreviewCards qrCard={{ ...qrCard, visibility }} visibility={visibility} />
+        {canEdit ? <NewVisibilityPanel profileId={qrCard.profile_id} initialVisibility={visibility} /> : null}
+      </div>
+      <p className="pt-2 text-center text-xs text-[#789087]">For emergencies call 911 · Powered by Welluna</p>
+    </section>
+  );
+}
