@@ -93,7 +93,6 @@ export function BillsPageClient() {
   const paidThisMonthTotal = paid
     .filter((bill) => bill.paid_date && isInCalendarMonth(bill.paid_date, now))
     .reduce((sum, bill) => sum + (bill.amount ?? 0), 0);
-  const totalOutstanding = bills.reduce((sum, bill) => sum + (getBillBucket(bill, now) === 'paid' ? 0 : (bill.amount ?? 0)), 0);
 
   async function handleCreateBill(data: BillCreateInput) {
     try {
@@ -162,7 +161,6 @@ export function BillsPageClient() {
         totalDueThisMonth={totalDueThisMonth}
         paidThisMonthTotal={paidThisMonthTotal}
         overdueCount={overdue.length}
-        totalOutstanding={totalOutstanding}
         isLoading={isLoading}
         isFetching={isFetching}
         isError={isError}

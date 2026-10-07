@@ -29,6 +29,7 @@ import type { CareFeedNote } from '@/types/care-feed';
 import type { Medication } from '@/types/medications';
 import type { Vital } from '@/types/vitals';
 import { DashboardPhase3 } from './dashboard-cards';
+import type { DashboardAppointment } from './dashboard-card-types';
 
 type Tone = 'green' | 'amber' | 'red' | 'slate' | 'blue' | 'purple';
 
@@ -78,6 +79,32 @@ function sameDay(first: Date, second: Date) {
     first.getMonth() === second.getMonth() &&
     first.getDate() === second.getDate()
   );
+}
+
+function formatAppointmentTime(appointment: Appointment) {
+  if (appointment.appointmentTime) {
+    const [hours, minutes] = appointment.appointmentTime.split(':').map(Number);
+    const time = new Date(2000, 0, 1, hours, minutes);
+    if (!Number.isNaN(time.getTime())) {
+      return time.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    }
+  }
+
+  const date = new Date(appointment.appointmentDate);
+  return Number.isNaN(date.getTime())
+    ? 'Time not listed'
+    : date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+function toDashboardAppointment(appointment: Appointment): DashboardAppointment {
+  return {
+    id: appointment.id,
+    time: formatAppointmentTime(appointment),
+    title: appointment.doctorName?.trim() || 'Doctor not listed',
+    detail: appointment.title,
+    location: appointment.location?.trim() || 'Location not listed',
+    status: appointment.status === 'upcoming' ? 'Confirmed' : 'Scheduled',
+  };
 }
 
 function statusFromBloodPressure(vital: Vital | null) {
@@ -301,6 +328,9 @@ export function DashboardSummary() {
   const todayAppointments = (appointments ?? [])
     .filter((appointment) => sameDay(new Date(appointment.appointmentDate), now))
     .sort((a, b) => a.appointmentDate.localeCompare(b.appointmentDate));
+  const todayDashboardAppointments = todayAppointments
+    .filter((appointment) => appointment.status === 'upcoming' || appointment.status === 'pending')
+    .map(toDashboardAppointment);
   const appointmentToday = todayAppointments[0] ?? null;
   const upcomingAppointments = (appointments ?? [])
     .filter((appointment) => new Date(appointment.appointmentDate) >= now)
@@ -344,7 +374,11 @@ export function DashboardSummary() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
-      <DashboardPhase3 name={firstName(caregiverName)} profileId={resolvedProfileId ?? ''} />
+      <DashboardPhase3
+        name={firstName(caregiverName)}
+        profileId={resolvedProfileId ?? ''}
+        appointments={todayDashboardAppointments}
+      />
       <div className="overflow-hidden rounded-[1.75rem] border border-[#E8E0D8] bg-white shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <section className="flex items-end justify-between px-6 pb-5 pt-5 sm:px-8 sm:pt-7">
           <div>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { EmptySymptoms } from '@/components/empty-states/empty-symptoms';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { escapePrintableHtml, openPrintablePdf } from '@/lib/pdf-export';
-import { authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
+import { profileRoutes, reportRoutes } from '@/lib/routes';
 import { useAppSelector } from '@/store/hooks';
 import { useDeleteSymptomMutation, useGetSymptomsQuery, useLazyGetSymptomPhotoUrlQuery } from '@/store/api/symptomsApi';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
@@ -201,40 +201,41 @@ export function SymptomsPageClient() {
 
   if (!isProfilesLoading && (profiles?.length ?? 0) === 0) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <div className="rounded-[1.35rem] border border-dashed border-[#e6ddd3] bg-[#fbf8f4] p-6">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Profiles required</p>
-          <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">Create a care profile first</h2>
+      <main className="space-y-6">
+        <header className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
+          <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Symptoms</h1>
+          <p className="text-sm leading-7 text-[#5C6D5F]">Create a care profile to start logging symptoms.</p>
+        </header>
+        <section className="rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
+          <div className="rounded-xl border border-dashed border-[#DCE8E0] bg-[#F1F8F3] p-5 sm:p-6">
+            <h2 className="font-display text-xl font-medium tracking-[-0.02em] text-[#1A2E22]">Create a care profile first</h2>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
             Symptoms are attached to care profiles, not directly to the account. Create a profile first, then return here to start logging patterns.
           </p>
-          <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]">
+          <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-lg bg-[#108135] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#0B722F]">
             Create care profile
           </Link>
-        </div>
-      </section>
+          </div>
+        </section>
+      </main>
     );
   }
 
   return (
-    <main className="space-y-8">
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
-        <Link href={authRoutes.dashboard} className="text-sm font-medium text-[#315C42] hover:underline">
-          ← Dashboard
-        </Link>
-        <header className="mt-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Journal</p>
-          <h1 className="font-display text-3xl font-medium text-[#1A2E22]">Symptoms for {profileName}</h1>
-        </header>
-      </section>
+    <main className="space-y-6">
+      <header className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
+        <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Symptoms for {profileName}</h1>
+      </header>
 
       {resolvedProfileId ? <SymptomForm profileId={resolvedProfileId} /> : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#DCE8E0] bg-white p-4">
         <div className="flex flex-wrap gap-2">
           <Link
             href={`${reportRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId ?? '')}`}
-            className="rounded-full border border-[#3B6B4E] bg-white px-4 py-2 text-sm font-semibold text-[#315C42] hover:bg-[#EBF4EE]"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#108135] bg-white px-4 py-3 text-sm font-semibold text-[#108135] transition hover:bg-[#F1F8F3]"
           >
             Generate report (all health)
           </Link>
@@ -242,16 +243,16 @@ export function SymptomsPageClient() {
             type="button"
             onClick={() => downloadSymptomReport(profileName, flatRows)}
             disabled={flatRows.length === 0}
-            className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#108135] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-50"
           >
             Export doctor visit PDF
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-full border border-[#E8E0D8] bg-white p-1" aria-label="Symptom log view">
-            <button type="button" onClick={() => setViewMode('table')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${viewMode === 'table' ? 'bg-[#3B6B4E] text-white' : 'text-[#5C6D5F]'}`}>Table</button>
-            <button type="button" onClick={() => setViewMode('timeline')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${viewMode === 'timeline' ? 'bg-[#3B6B4E] text-white' : 'text-[#5C6D5F]'}`}>Timeline</button>
+          <div className="inline-flex rounded-lg border border-[#DCE8E0] bg-[#F1F8F3] p-1" aria-label="Symptom log view">
+            <button type="button" onClick={() => setViewMode('table')} className={`rounded-md px-3 py-2 text-xs font-semibold transition ${viewMode === 'table' ? 'bg-[#108135] text-white' : 'text-[#5C6D5F] hover:text-[#1A2E22]'}`}>Table</button>
+            <button type="button" onClick={() => setViewMode('timeline')} className={`rounded-md px-3 py-2 text-xs font-semibold transition ${viewMode === 'timeline' ? 'bg-[#108135] text-white' : 'text-[#5C6D5F] hover:text-[#1A2E22]'}`}>Timeline</button>
           </div>
           <span className="text-sm font-medium text-[#2d4a38]">
             Filter
@@ -263,7 +264,7 @@ export function SymptomsPageClient() {
               aria-haspopup="listbox"
               aria-expanded={filterMenuOpen}
               onClick={() => setFilterMenuOpen((open) => !open)}
-              className="inline-flex min-w-[190px] items-center justify-between gap-3 rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#1A2E22] shadow-sm outline-none transition hover:border-[#3B6B4E] focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
+              className="inline-flex min-w-[190px] items-center justify-between gap-3 rounded-lg border border-[#DCE8E0] bg-white px-4 py-3 text-sm font-semibold text-[#1A2E22] outline-none transition hover:border-[#108135] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15"
             >
               <span className="max-w-[220px] truncate">{filterLabel}</span>
               <svg className={`h-4 w-4 shrink-0 transition-transform ${filterMenuOpen ? 'rotate-180' : ''}`} viewBox="0 0 20 20" fill="none" aria-hidden>
@@ -274,7 +275,7 @@ export function SymptomsPageClient() {
               <div
                 role="listbox"
                 aria-labelledby="symptoms-filter"
-                className="absolute right-0 z-30 mt-2 max-h-72 w-[260px] overflow-y-auto rounded-2xl border border-[#E8E0D8] bg-white p-2 text-sm shadow-[0_18px_40px_rgba(26,46,34,0.16)]"
+                className="absolute right-0 z-30 mt-2 max-h-72 w-[260px] overflow-y-auto rounded-xl border border-[#DCE8E0] bg-white p-2 text-sm shadow-[0_16px_36px_rgba(26,46,34,0.14)]"
               >
                 {['', ...distinctSymptoms].map((item) => {
                   const selected = item === filter;
@@ -290,12 +291,12 @@ export function SymptomsPageClient() {
                         setFilterMenuOpen(false);
                       }}
                       className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left font-medium transition ${
-                        selected ? 'bg-[#EBF4EE] text-[#1A2E22]' : 'text-[#5C6D5F] hover:bg-[#F7FBF8] hover:text-[#1A2E22]'
+                        selected ? 'bg-[#F1F8F3] text-[#1A2E22]' : 'text-[#5C6D5F] hover:bg-[#F7FBF8] hover:text-[#1A2E22]'
                       }`}
                     >
                       <span className="truncate">{label}</span>
                       {selected ? (
-                        <svg className="h-4 w-4 shrink-0 text-[#3B6B4E]" viewBox="0 0 20 20" fill="none" aria-hidden>
+                        <svg className="h-4 w-4 shrink-0 text-[#108135]" viewBox="0 0 20 20" fill="none" aria-hidden>
                           <path d="m4.5 10.5 3.25 3.25L15.5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       ) : null}
@@ -309,14 +310,14 @@ export function SymptomsPageClient() {
       </div>
 
       {entryError ? (
-        <p className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{entryError}</p>
+        <p className="rounded-xl border border-[#E4B4AD] bg-[#FDF4F2] px-3 py-3 text-sm text-[#7A3D32]">{entryError}</p>
       ) : null}
 
       {selectedPhotoUrl ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80" onClick={() => setSelectedPhotoUrl(null)} role="presentation">
           <button
             type="button"
-            className="fixed right-4 top-4 z-[60] inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-white text-[0px] text-[#1A2E22] shadow-lg backdrop-blur transition hover:bg-[#F3EEE8] focus:outline-none focus:ring-2 focus:ring-[#1A2E22]/30"
+            className="fixed right-4 top-4 z-[60] inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white text-[0px] text-[#1A2E22] shadow-lg backdrop-blur transition hover:bg-[#F1F8F3] focus:outline-none focus:ring-2 focus:ring-[#108135]/20"
             onClick={(event) => {
               event.stopPropagation();
               setSelectedPhotoUrl(null);
@@ -336,26 +337,26 @@ export function SymptomsPageClient() {
       ) : null}
 
       {isLoading || isFetching ? (
-        <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+        <section className="rounded-2xl border border-[#DCE8E0] bg-white p-6 text-sm text-[#5C6D5F]">
           Loading symptom journal...
         </section>
       ) : isError ? (
-        <section className="rounded-[1.75rem] border border-[#c45c4a]/30 bg-[#fdf4f2] p-6 text-sm text-[#9b4336] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+        <section className="rounded-2xl border border-[#E4B4AD] bg-[#FDF4F2] p-6 text-sm text-[#7A3D32]">
           We could not load symptoms right now.
         </section>
       ) : grouped.length === 0 ? (
         <EmptySymptoms />
       ) : filteredGroups.length === 0 ? (
-        <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 text-sm text-[#5C6D5F] shadow-sm">
+        <section className="rounded-2xl border border-[#DCE8E0] bg-white p-6 text-sm text-[#5C6D5F]">
           No symptom entries match this filter yet.
         </section>
       ) : viewMode === 'table' ? (
-        <div className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white">
           <div className="overflow-x-auto"><table className="w-full min-w-[940px] text-left text-sm">
-            <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]"><tr><th className="px-5 py-3">Date and time</th><th className="px-4 py-3">Symptom</th><th className="px-4 py-3">Severity</th><th className="px-4 py-3">Duration</th><th className="px-4 py-3">Notes</th><th className="px-4 py-3">Photo</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
-            <tbody className="divide-y divide-[#E8E0D8]">{filteredGroups.flatMap((group) => group.items).map((entry) => {
+            <thead className="border-b border-[#DCE8E0] bg-[#F1F8F3] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]"><tr><th className="px-5 py-3">Date and time</th><th className="px-4 py-3">Symptom</th><th className="px-4 py-3">Severity</th><th className="px-4 py-3">Duration</th><th className="px-4 py-3">Notes</th><th className="px-4 py-3">Photo</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
+            <tbody className="divide-y divide-[#DCE8E0]">{filteredGroups.flatMap((group) => group.items).map((entry) => {
               const photoUrl = entry.photoUrl ?? null;
-              return <tr key={entry.id} className="align-top hover:bg-[#FDF8F4]"><td className="whitespace-nowrap px-5 py-4 text-[#5C6D5F]">{formatWhen(entry.occurredAt)}</td><td className="px-4 py-4 font-semibold text-[#1A2E22]">{entry.symptom}</td><td className="px-4 py-4"><span className="rounded-full px-3 py-1 text-xs font-bold text-white" style={severityStyle(entry.severity)}>{entry.severity ?? 0}/10</span></td><td className="px-4 py-4 text-[#5C6D5F]">{entry.duration || '-'}</td><td className="max-w-[280px] px-4 py-4 text-[#5C6D5F]">{entry.notes || '-'}</td><td className="px-4 py-4 text-[#5C6D5F]">{photoUrl ? 'Available' : '-'}</td><td className="px-5 py-4"><TableActionsMenu label={`Actions for ${entry.symptom}`} items={[...(photoUrl ? [{ label: 'View photo', onSelect: () => handleViewPhoto(entry.id), disabled: photoUrlState.isFetching }] : []), { label: 'Delete', onSelect: () => handleDelete(entry.id), disabled: deleteState.isLoading, destructive: true }]} /></td></tr>;
+              return <tr key={entry.id} className="align-top transition hover:bg-[#F7FBF8]"><td className="whitespace-nowrap px-5 py-4 text-[#5C6D5F]">{formatWhen(entry.occurredAt)}</td><td className="px-4 py-4 font-semibold text-[#1A2E22]">{entry.symptom}</td><td className="px-4 py-4"><span className="rounded-md px-3 py-1 text-xs font-bold text-white" style={severityStyle(entry.severity)}>{entry.severity ?? 0}/10</span></td><td className="px-4 py-4 text-[#5C6D5F]">{entry.duration || '-'}</td><td className="max-w-[280px] px-4 py-4 text-[#5C6D5F]">{entry.notes || '-'}</td><td className="px-4 py-4 text-[#5C6D5F]">{photoUrl ? 'Available' : '-'}</td><td className="px-5 py-4"><TableActionsMenu label={`Actions for ${entry.symptom}`} items={[...(photoUrl ? [{ label: 'View photo', onSelect: () => handleViewPhoto(entry.id), disabled: photoUrlState.isFetching }] : []), { label: 'Delete', onSelect: () => handleDelete(entry.id), disabled: deleteState.isLoading, destructive: true }]} /></td></tr>;
             })}</tbody>
           </table></div>
         </div>
@@ -369,21 +370,21 @@ export function SymptomsPageClient() {
                   const photoUrl = entry.photoUrl ?? null;
                   return (
                     <li key={entry.id} className="relative pb-6 last:pb-0">
-                      <span className="absolute -left-[31px] top-2 size-3 rounded-full border-2 border-white bg-[#3B6B4E] shadow" aria-hidden />
-                      <div className="rounded-xl border border-[#E8E0D8] bg-white px-5 py-4 shadow-sm">
+                      <span className="absolute -left-[31px] top-2 size-3 rounded-full border-2 border-white bg-[#108135] shadow" aria-hidden />
+                      <div className="rounded-xl border border-[#DCE8E0] bg-white px-5 py-4">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <p className="font-semibold text-[#1A2E22]">{entry.symptom}</p>
-                            <p className="mt-1 text-xs text-[#8A9A8D]">{formatWhen(entry.occurredAt)}</p>
+                            <p className="mt-1 text-xs text-[#789087]">{formatWhen(entry.occurredAt)}</p>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="rounded-full px-3 py-1 text-xs font-bold text-white" style={severityStyle(entry.severity)}>{entry.severity ?? 0}/10</span>
+                            <span className="rounded-md px-3 py-1 text-xs font-bold text-white" style={severityStyle(entry.severity)}>{entry.severity ?? 0}/10</span>
                             <TableActionsMenu label={`Actions for ${entry.symptom}`} items={[...(photoUrl ? [{ label: 'View photo', onSelect: () => handleViewPhoto(entry.id), disabled: photoUrlState.isFetching }] : []), { label: 'Delete', onSelect: () => handleDelete(entry.id), disabled: deleteState.isLoading, destructive: true }]} />
                           </div>
                         </div>
                         {entry.duration ? <p className="mt-2 text-sm text-[#5C6D5F]"><span className="font-medium text-[#2D4A38]">Duration:</span> {entry.duration}</p> : null}
                         {entry.notes ? <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">{entry.notes}</p> : null}
-                        {photoUrl ? <button type="button" onClick={() => handleViewPhoto(entry.id)} disabled={photoUrlState.isFetching} className="mt-3 text-sm font-semibold text-[#315C42] hover:underline disabled:opacity-60">View attached photo</button> : null}
+                        {photoUrl ? <button type="button" onClick={() => handleViewPhoto(entry.id)} disabled={photoUrlState.isFetching} className="mt-3 text-sm font-semibold text-[#108135] hover:underline disabled:opacity-60">View attached photo</button> : null}
                       </div>
                     </li>
                   );

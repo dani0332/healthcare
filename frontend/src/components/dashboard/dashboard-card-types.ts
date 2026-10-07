@@ -13,6 +13,7 @@ export type DashboardTask = {
 };
 
 export type DashboardAppointment = {
+  id?: string;
   date?: string;
   time: string;
   title: string;

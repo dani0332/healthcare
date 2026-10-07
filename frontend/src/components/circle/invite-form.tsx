@@ -40,6 +40,7 @@ type Props = {
   profileId: string;
   onSuccess?: () => void;
   variant?: 'default' | 'locked';
+  showIntro?: boolean;
 };
 
 const LOCKED_PERMISSION_ITEMS = [
@@ -113,7 +114,7 @@ function CountryFlag({ country }: { country: string }) {
   return <span aria-hidden="true" className="flex h-4 w-6 shrink-0 items-center justify-center rounded-sm bg-[#2c6f9e] text-[8px] font-bold text-white">{country}</span>;
 }
 
-export function InviteForm({ profileId, onSuccess, variant = 'default' }: Props) {
+export function InviteForm({ profileId, onSuccess, variant = 'default', showIntro = true }: Props) {
   const [inviteMember, { isLoading }] = useInviteCircleMemberMutation();
   const { data: profiles = [], isLoading: profilesLoading } = useGetProfilesQuery();
   const [email, setEmail] = useState('');
@@ -130,8 +131,10 @@ export function InviteForm({ profileId, onSuccess, variant = 'default' }: Props)
 
   const manageableProfiles = useMemo(() => profiles.filter((profile) => profile.canManageCircle), [profiles]);
   const availableProfiles = useMemo(
-    () => (manageableProfiles.length ? manageableProfiles : profiles.filter((profile) => profile.id === profileId)),
-    [manageableProfiles, profileId, profiles],
+    () => variant === 'locked'
+      ? profiles.filter((profile) => profile.id === profileId)
+      : (manageableProfiles.length ? manageableProfiles : profiles.filter((profile) => profile.id === profileId)),
+    [manageableProfiles, profileId, profiles, variant],
   );
   const defaultProfileIds = useMemo(() => {
     const defaults = availableProfiles.length ? availableProfiles.map((profile) => profile.id) : [profileId];
@@ -254,22 +257,24 @@ export function InviteForm({ profileId, onSuccess, variant = 'default' }: Props)
         ) : null}
 
         <section className="rounded-xl border border-[#DDE7E1] bg-white p-5 sm:p-6">
-          <div className="flex items-start gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#EFF7F1] text-[#0B8738]" aria-hidden>
-              <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-                <circle cx="9" cy="7" r="3" />
-                <path d="M3.5 20c.4-3.2 2.2-5 5.5-5s5.1 1.8 5.5 5M17 8v6M14 11h6" strokeLinecap="round" />
-              </svg>
-            </span>
-            <div>
-              <h2 className="text-lg font-semibold text-[#1A2E22]">Invite a Caregiver</h2>
-              <p className="mt-1 text-sm leading-5 text-[#789087]">
-                Invite family members, doctors, or other caregivers to help manage and support this care profile.
-              </p>
+          {showIntro ? (
+            <div className="flex items-start gap-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#EFF7F1] text-[#0B8738]" aria-hidden>
+                <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                  <circle cx="9" cy="7" r="3" />
+                  <path d="M3.5 20c.4-3.2 2.2-5 5.5-5s5.1 1.8 5.5 5M17 8v6M14 11h6" strokeLinecap="round" />
+                </svg>
+              </span>
+              <div>
+                <h2 className="text-lg font-semibold text-[#1A2E22]">Invite a Caregiver</h2>
+                <p className="mt-1 text-sm leading-5 text-[#789087]">
+                  Invite family members, doctors, or other caregivers to help manage and support this care profile.
+                </p>
+              </div>
             </div>
-          </div>
+          ) : null}
 
-          <div className="mt-6 rounded-xl border border-[#DDE7E1] p-5 sm:p-6">
+          <div className={showIntro ? 'mt-6 rounded-xl border border-[#DDE7E1] p-5 sm:p-6' : 'rounded-xl border border-[#DDE7E1] p-5 sm:p-6'}>
             <h3 className="text-base font-semibold text-[#0B8738]">1. Caregiver Information</h3>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <div>
@@ -364,7 +369,7 @@ export function InviteForm({ profileId, onSuccess, variant = 'default' }: Props)
                   const checked = selectedProfileIds.includes(profile.id);
                   return (
                     <label key={profile.id} className={`flex min-h-12 items-center gap-3 rounded-lg border px-4 py-3 text-sm transition ${checked ? 'border-[#8DC6A1] bg-[#F3F9F5] text-[#1A2E22] ring-1 ring-[#8DC6A1]' : 'border-[#DDE7E1] bg-white text-[#789087] hover:border-[#B9D8C3] hover:bg-[#FBFDFC]'}`}>
-                      <input type="checkbox" checked={checked} onChange={() => toggleProfile(profile.id)} className="h-4 w-4 shrink-0 rounded border-[#9AB8A5] text-[#0B8738] focus:ring-[#0B8738]" />
+                      <input type="checkbox" checked={checked} onChange={() => toggleProfile(profile.id)} disabled={variant === 'locked' || isLoading} className="h-4 w-4 shrink-0 rounded border-[#9AB8A5] text-[#0B8738] focus:ring-[#0B8738] disabled:cursor-not-allowed disabled:opacity-70" />
                       <span className="min-w-0 font-medium leading-5">{profile.fullName}</span>
                     </label>
                   );

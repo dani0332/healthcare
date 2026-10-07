@@ -24,11 +24,19 @@ function AppointmentRow({ item }: { item: DashboardAppointment }) {
           </p>
           <p className="mt-2 text-sm">⌖ &nbsp;{item.location}</p>
         </div>
-        <span
-          className={`h-fit w-fit rounded px-3 py-1 text-xs font-semibold ${item.status === "Confirmed" ? "bg-[#EBF4EE] text-[#16803B]" : "bg-[#F3F4F3] text-[#24352D]"}`}
-        >
-          {item.status}
-        </span>
+        {item.id ? (
+          <Link
+            href={appointmentRoutes.detail(item.id)}
+            className={`h-fit w-fit rounded-md px-3 py-1 text-xs font-semibold transition focus:outline-none focus:ring-4 focus:ring-[#16803B]/15 hover:brightness-95 ${item.status === "Confirmed" ? "bg-[#EBF4EE] text-[#16803B]" : "bg-[#F3F4F3] text-[#24352D]"}`}
+            aria-label={`View details for ${item.detail}`}
+          >
+            {item.status}
+          </Link>
+        ) : (
+          <span className="h-fit w-fit rounded-md bg-[#F3F4F3] px-3 py-1 text-xs font-semibold text-[#24352D]">
+            {item.status}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -49,12 +57,15 @@ export function AppointmentsCard({ appointments }: Props) {
           View All
         </Link>
       </div>
-      <div className="mt-6">
-        <AppointmentRow item={appointments[0]} />
-      </div>
-      <p className="mt-6 font-semibold">Upcoming</p>
-      <div className="mt-4">
-        <AppointmentRow item={appointments[1]} />
+      <div className="mt-6 space-y-4">
+        {appointments.length > 0 ? (
+          appointments.map((appointment) => <AppointmentRow key={appointment.id ?? `${appointment.time}-${appointment.title}`} item={appointment} />)
+        ) : (
+          <div className="rounded-xl border border-dashed border-[#D7E3DA] bg-[#FBFDFC] px-4 py-8 text-center">
+            <p className="text-sm font-semibold text-[#24352D]">No appointments scheduled for today</p>
+            <p className="mt-1 text-sm text-[#789087]">Your next visit will appear here when it is scheduled for today.</p>
+          </div>
+        )}
       </div>
       <div className="mt-auto pt-6">
         <Link

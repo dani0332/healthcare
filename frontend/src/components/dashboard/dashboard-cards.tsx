@@ -3,8 +3,17 @@ import { CurrentStatusCard } from "./current-status-card";
 import { dashboardMockData } from "./dashboard-mock-data";
 import { LastVitalsCard } from "./last-vitals-card";
 import { MedicationsCareTasksCard } from "./medications-care-tasks-card";
+import type { DashboardAppointment } from "./dashboard-card-types";
 
-export function DashboardPhase3({ name, profileId }: { name: string; profileId: string }) {
+export function DashboardPhase3({
+  name,
+  profileId,
+  appointments,
+}: {
+  name: string;
+  profileId: string;
+  appointments: DashboardAppointment[];
+}) {
   return (
     <div className="space-y-6 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
       <header>
@@ -18,7 +27,7 @@ export function DashboardPhase3({ name, profileId }: { name: string; profileId: 
       <section className="grid gap-6 2xl:grid-cols-10">
         <CurrentStatusCard name={name} profileId={profileId} data={dashboardMockData.currentStatus} />
         <LastVitalsCard data={dashboardMockData.lastVitals} />
-        <AppointmentsCard appointments={dashboardMockData.appointments} />
+        <AppointmentsCard appointments={appointments} />
         <MedicationsCareTasksCard profileId={profileId} />
       </section>
     </div>

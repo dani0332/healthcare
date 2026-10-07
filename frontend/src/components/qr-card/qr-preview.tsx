@@ -37,24 +37,24 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
   const hasPreferredLanguage = visibility.show_preferred_language && emergencyPreferences.language;
 
   return (
-    <div className="rounded-2xl border-2 border-[#3B6B4E]/40 bg-white p-6 shadow-sm">
-      <div className="mb-4 border-b border-[#3B6B4E]/20 pb-4">
-        <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna LunaTag™</p>
-        <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1A2E22]">{profile.full_name}</h2>
+    <div className="rounded-xl border border-[#DDE7E1] bg-white p-5 shadow-sm sm:p-6">
+      <div className="mb-5 border-b border-[#E7EEE9] pb-5">
+        <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#108135]">Welluna LunaTag™</p>
+        <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#1F3328]">{profile.full_name}</h2>
         <div className="mt-2 flex flex-wrap gap-2">
           {visibility.show_age && age !== null ? (
-            <span className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-0.5 text-sm text-[#5C6D5F]">Age {age}</span>
+            <span className="rounded-md border border-[#DDE7E1] bg-[#F5F9F6] px-3 py-1 text-sm text-[#52675C]">Age {age}</span>
           ) : null}
           {visibility.show_date_of_birth && profile.date_of_birth ? (
-            <span className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-0.5 text-sm text-[#5C6D5F]">
+            <span className="rounded-md border border-[#DDE7E1] bg-[#F5F9F6] px-3 py-1 text-sm text-[#52675C]">
               DOB: {formatQrDate(profile.date_of_birth)}
             </span>
           ) : null}
           {visibility.show_blood_type && profile.blood_type ? (
-            <span className="rounded-full border border-[#F2A97E]/45 bg-[#FDF0E8] px-3 py-0.5 text-sm font-semibold text-[#b85a2c]">{profile.blood_type}</span>
+            <span className="rounded-md border border-[#B9DCC3] bg-[#EAF5ED] px-3 py-1 text-sm font-semibold text-[#108135]">{profile.blood_type}</span>
           ) : null}
           {visibility.show_preferred_language && emergencyPreferences.language ? (
-            <span className="rounded-full border border-[#3B6B4E]/30 bg-[#EBF4EE] px-3 py-0.5 text-sm text-[#2d5c3d]">
+            <span className="rounded-md border border-[#B9DCC3] bg-[#EAF5ED] px-3 py-1 text-sm text-[#315C42]">
               Language: {emergencyPreferences.language}
             </span>
           ) : null}
@@ -64,10 +64,10 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
       <div className="space-y-4">
         {visibility.show_medical_conditions && conditions.length > 0 ? (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#315C42]">Medical Conditions</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#108135]">Medical Conditions</p>
             <div className="flex flex-wrap gap-1.5">
               {conditions.map((condition) => (
-                <span key={condition} className="rounded-full border border-[#3B6B4E]/30 bg-[#EBF4EE] px-2.5 py-0.5 text-sm text-[#2d5c3d]">
+                <span key={condition} className="rounded-md border border-[#B9DCC3] bg-[#EAF5ED] px-2.5 py-1 text-sm text-[#315C42]">
                   {condition}
                 </span>
               ))}
@@ -77,7 +77,7 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
 
         {visibility.show_allergies ? (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#315C42]">Allergies</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#108135]">Allergies</p>
             {allergies.length === 0 ? (
               <p className="text-sm text-[#8A9A8D]">No allergies listed</p>
             ) : (
@@ -94,7 +94,7 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
 
         {visibility.show_medications ? (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#315C42]">Active Medications</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#108135]">Active Medications</p>
             {medications.length === 0 ? (
               <p className="text-sm text-[#8A9A8D]">No active medications</p>
             ) : (
@@ -102,7 +102,7 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
                 {medications.map((medication) => (
                   <li
                     key={`${medication.name}-${medication.dosage ?? ''}-${medication.frequency ?? ''}`}
-                    className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-sm"
+                    className="rounded-lg border border-[#E7EEE9] bg-[#F8FBF9] px-3 py-2 text-sm"
                   >
                     <p className="font-semibold text-[#1A2E22]">{medication.name}</p>
                     <p className="text-[#5C6D5F]">
@@ -121,10 +121,10 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
 
         {hasEmergencyContact ? (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#315C42]">Emergency Contacts</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#108135]">Emergency Contacts</p>
             <div className="space-y-2">
               {emergencyContacts.map((contact, index) => (
-                <div key={`${contact.name ?? 'contact'}-${contact.phone ?? index}`} className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-sm">
+                <div key={`${contact.name ?? 'contact'}-${contact.phone ?? index}`} className="rounded-lg border border-[#E7EEE9] bg-[#F8FBF9] px-3 py-2 text-sm">
                   {contact.name ? (
                     <p className="font-semibold text-[#1A2E22]">
                       {contact.name}
@@ -140,14 +140,14 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
 
         {visibility.show_medical_directives ? (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#315C42]">Medical Directive</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#108135]">Medical Directive</p>
             <div className="space-y-2">
               {medicalDirectives.map((directive) => (
-                <div key={directive.category} className="flex items-center justify-between gap-3 rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-sm">
+                <div key={directive.category} className="flex items-center justify-between gap-3 rounded-lg border border-[#E7EEE9] bg-[#F8FBF9] px-3 py-2 text-sm">
                   <p className="font-semibold text-[#1A2E22]">{directive.label}</p>
                   <span
                     className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      directive.available ? 'bg-[#EBF4EE] text-[#3B6B4E]' : 'bg-white text-[#8A9A8D]'
+                      directive.available ? 'bg-[#EAF5ED] text-[#108135]' : 'bg-white text-[#8A9A8D]'
                     }`}
                   >
                     {directive.available ? 'Available' : 'Not Available'}
@@ -160,8 +160,8 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
 
         {hasPreferredHospital ? (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#315C42]">Preferred Hospital</p>
-            <div className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-sm">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#108135]">Preferred Hospital</p>
+            <div className="rounded-lg border border-[#E7EEE9] bg-[#F8FBF9] px-3 py-2 text-sm">
               {emergencyPreferences.preferred_hospital_name ? (
                 <p className="font-semibold text-[#1A2E22]">{emergencyPreferences.preferred_hospital_name}</p>
               ) : null}
@@ -174,8 +174,8 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
 
         {hasPreferredLanguage ? (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#315C42]">Preferred Language</p>
-            <div className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-sm">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#108135]">Preferred Language</p>
+            <div className="rounded-lg border border-[#E7EEE9] bg-[#F8FBF9] px-3 py-2 text-sm">
               <p className="font-semibold text-[#1A2E22]">{emergencyPreferences.language}</p>
             </div>
           </div>
@@ -183,8 +183,8 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
 
         {visibility.show_primary_care_doctor && profile.primary_care_doctor ? (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#315C42]">Primary Care Doctor</p>
-            <div className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-sm">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#108135]">Primary Care Doctor</p>
+            <div className="rounded-lg border border-[#E7EEE9] bg-[#F8FBF9] px-3 py-2 text-sm">
               <p className="font-semibold text-[#1A2E22]">{profile.primary_care_doctor}</p>
               {profile.primary_care_doctor_phone ? <p className="text-[#5C6D5F]">{profile.primary_care_doctor_phone}</p> : null}
             </div>
@@ -193,8 +193,8 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
 
         {visibility.show_insurance && profile.insurance_provider ? (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#315C42]">Insurance</p>
-            <div className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] px-3 py-2 text-sm">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#108135]">Insurance</p>
+            <div className="rounded-lg border border-[#E7EEE9] bg-[#F8FBF9] px-3 py-2 text-sm">
               <p className="font-semibold text-[#1A2E22]">{profile.insurance_provider}</p>
               {profile.insurance_policy_number ? <p className="text-[#5C6D5F]">Policy: {profile.insurance_policy_number}</p> : null}
             </div>
@@ -203,8 +203,8 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
 
         {visibility.show_pinned_notes && profile.pinned_notes ? (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#315C42]">Notes</p>
-            <p className="rounded-xl border border-[#E8B86D]/40 bg-[#FEF7E8] px-3 py-2 text-sm text-[#5C6D5F]">{profile.pinned_notes}</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#108135]">Notes</p>
+            <p className="rounded-lg border border-[#DDE7E1] bg-[#F8FBF9] px-3 py-2 text-sm text-[#52675C]">{profile.pinned_notes}</p>
           </div>
         ) : null}
 
@@ -222,7 +222,7 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
         ) : null}
       </div>
 
-      <div className="mt-4 border-t border-[#E8E0D8] pt-3">
+      <div className="mt-5 border-t border-[#E7EEE9] pt-4">
         <p className="text-center text-xs text-[#8A9A8D]">For emergencies call 911 · Powered by Welluna</p>
       </div>
     </div>

@@ -1,6 +1,83 @@
 import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { getAppointmentErrorMessage } from '@/lib/appointments';
 import { appointmentRoutes } from '@/lib/routes';
-import { appointmentsOverviewData, type AppointmentOverviewItem, type PreviousVisitItem } from './appointments-overview-data';
+import { useUpdateAppointmentMutation } from '@/store/api/appointmentsApi';
+import type { Appointment } from '@/types/appointments';
+import type { AppointmentStatus } from '@/types/appointments';
+import { appointmentOverviewStaticData } from './appointments-overview-data';
+import { StatusDropdown } from './appointments-table';
+
+type OverviewValue = {
+  value: string;
+  isStatic?: boolean;
+};
+
+type AppointmentOverviewItem = {
+  appointment: Appointment;
+  id: string;
+  doctorName: OverviewValue;
+  specialty: OverviewValue;
+  clinic: OverviewValue;
+  dateLabel: OverviewValue;
+  timeLabel: OverviewValue;
+  status: AppointmentStatus;
+  caregiverName: OverviewValue;
+  avatarClassName: string;
+};
+
+type PreviousVisitItem = {
+  id: string;
+  dateLabel: OverviewValue;
+  doctorName: OverviewValue;
+  specialty: OverviewValue;
+  clinic: OverviewValue;
+  status: 'upcoming' | 'completed';
+};
+
+function StaticValue({ value }: { value: OverviewValue }) {
+  return (
+    <>
+      {value.value}
+      {value.isStatic ? <strong className="ml-1 font-bold text-[#078834]">Static</strong> : null}
+    </>
+  );
+}
+
+function formatDateLabel(appointment: Appointment): OverviewValue {
+  const dateValue = appointment.appointmentDay ? new Date(`${appointment.appointmentDay}T12:00:00`) : new Date(appointment.appointmentDate);
+  if (Number.isNaN(dateValue.getTime())) return { value: 'Date not listed', isStatic: true };
+  return { value: new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(dateValue) };
+}
+
+function formatTimeLabel(appointment: Appointment): OverviewValue {
+  if (!appointment.appointmentTime) return { value: 'Time not listed', isStatic: true };
+  const [hours, minutes] = appointment.appointmentTime.split(':').map(Number);
+  const dateValue = new Date(2000, 0, 1, hours, minutes);
+  if (Number.isNaN(dateValue.getTime())) return { value: 'Time not listed', isStatic: true };
+  return { value: new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(dateValue) };
+}
+
+function toOverviewAppointment(appointment: Appointment, index: number): AppointmentOverviewItem {
+  return {
+    appointment,
+    id: appointment.id,
+    doctorName: appointment.doctorName ? { value: appointment.doctorName } : { value: 'Doctor not listed', isStatic: true },
+    specialty: appointment.specialty ? { value: appointment.specialty } : { value: 'Specialty not listed', isStatic: true },
+    clinic: appointment.location ? { value: appointment.location } : { value: appointmentOverviewStaticData.defaultClinic, isStatic: true },
+    dateLabel: formatDateLabel(appointment),
+    timeLabel: formatTimeLabel(appointment),
+    status: appointment.status,
+    caregiverName: { value: appointmentOverviewStaticData.caregiverName, isStatic: true },
+    avatarClassName: ['bg-[#D9C9B8]', 'bg-[#D6E8E0]', 'bg-[#D9E2EA]'][index % 3],
+  };
+}
+
+function toPreviousVisit(appointment: Appointment, index: number): PreviousVisitItem {
+  const overview = toOverviewAppointment(appointment, index);
+  return { id: overview.id, dateLabel: overview.dateLabel, doctorName: overview.doctorName, specialty: overview.specialty, clinic: overview.clinic, status: 'completed' };
+}
 
 function CalendarIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
@@ -71,18 +148,28 @@ function StatusBadge({ status }: { status: AppointmentOverviewItem['status'] }) 
   );
 }
 
-function AppointmentCard({ appointment }: { appointment: AppointmentOverviewItem }) {
+function AppointmentCard({
+  appointment,
+  canEdit,
+  isUpdatingStatus,
+  onStatusChange,
+}: {
+  appointment: AppointmentOverviewItem;
+  canEdit: boolean;
+  isUpdatingStatus: boolean;
+  onStatusChange: (appointment: Appointment, status: Extract<AppointmentStatus, 'completed' | 'cancelled'>) => void;
+}) {
   return (
     <article className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
       <div className="grid gap-6 min-[1180px]:grid-cols-2">
         <div className="flex items-center gap-4">
-          <DoctorAvatar name={appointment.doctorName} className={appointment.avatarClassName} />
+          <DoctorAvatar name={appointment.doctorName.value} className={appointment.avatarClassName} />
           <div>
-            <h3 className="text-base font-bold text-[#1A2E22]">{appointment.doctorName}</h3>
-            <p className="mt-1 text-base font-medium text-[#078834]">{appointment.specialty}</p>
+            <h3 className="text-base font-bold text-[#1A2E22]"><StaticValue value={appointment.doctorName} /></h3>
+            <p className="mt-1 text-base font-medium text-[#078834]"><StaticValue value={appointment.specialty} /></p>
             <p className="mt-2 flex items-center gap-2 text-sm text-[#1A2E22]">
               <LocationIcon />
-              {appointment.clinic}
+              <StaticValue value={appointment.clinic} />
             </p>
           </div>
         </div>
@@ -90,14 +177,18 @@ function AppointmentCard({ appointment }: { appointment: AppointmentOverviewItem
         <div className="border-t border-[#DCE8E0] pt-5 min-[1180px]:border-l min-[1180px]:border-t-0 min-[1180px]:pl-10 min-[1180px]:pt-0.5">
           <p className="flex items-center gap-3 text-sm font-medium text-[#1A2E22]">
             <CalendarIcon />
-            {appointment.dateLabel}
+            <StaticValue value={appointment.dateLabel} />
           </p>
           <p className="mt-4 flex items-center gap-3 text-sm font-medium text-[#1A2E22]">
             <ClockIcon />
-            {appointment.timeLabel}
+            <StaticValue value={appointment.timeLabel} />
           </p>
           <div className="mt-5">
-            <StatusBadge status={appointment.status} />
+            {canEdit ? (
+              <StatusDropdown appointment={appointment.appointment} disabled={isUpdatingStatus} onChange={onStatusChange} variant="new-layout" />
+            ) : (
+              <StatusBadge status={appointment.status === 'completed' ? 'completed' : 'upcoming'} />
+            )}
           </div>
         </div>
       </div>
@@ -110,7 +201,7 @@ function AppointmentCard({ appointment }: { appointment: AppointmentOverviewItem
             </span>
             <div>
               <p className="text-sm font-bold text-[#1A2E22]">Assigned Caregiver</p>
-              <p className="mt-1 text-sm text-[#8A9590]">{appointment.caregiverName}</p>
+              <p className="mt-1 text-sm text-[#8A9590]"><StaticValue value={appointment.caregiverName} /></p>
             </div>
           </div>
           <Link
@@ -126,24 +217,23 @@ function AppointmentCard({ appointment }: { appointment: AppointmentOverviewItem
   );
 }
 
-function NextAppointmentCard() {
-  const appointment = appointmentsOverviewData.nextAppointment;
+function NextAppointmentCard({ appointment }: { appointment: AppointmentOverviewItem }) {
 
   return (
     <aside className="rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
       <h2 className="text-lg font-bold text-[#078834]">Next Appointment</h2>
       <div className="mt-8 flex items-center gap-4">
-        <DoctorAvatar name={appointment.doctorName} className={appointment.avatarClassName} size="medium" />
+        <DoctorAvatar name={appointment.doctorName.value} className={appointment.avatarClassName} size="medium" />
         <div>
-          <p className="text-lg font-bold text-[#1A2E22]">{appointment.doctorName}</p>
-          <p className="mt-2 text-base font-medium text-[#078834]">{appointment.specialty}</p>
+          <p className="text-lg font-bold text-[#1A2E22]"><StaticValue value={appointment.doctorName} /></p>
+          <p className="mt-2 text-base font-medium text-[#078834]"><StaticValue value={appointment.specialty} /></p>
         </div>
       </div>
 
       <div className="mt-8 space-y-5 text-sm font-medium text-[#1A2E22]">
-        <p className="flex items-center gap-3"><CalendarIcon className="h-5 w-5" />{appointment.dateLabel}</p>
-        <p className="flex items-center gap-3"><ClockIcon className="h-5 w-5" />{appointment.timeLabel}</p>
-        <p className="flex items-center gap-3"><LocationIcon className="h-5 w-5" />{appointment.clinic}</p>
+        <p className="flex items-center gap-3"><CalendarIcon className="h-5 w-5" /><StaticValue value={appointment.dateLabel} /></p>
+        <p className="flex items-center gap-3"><ClockIcon className="h-5 w-5" /><StaticValue value={appointment.timeLabel} /></p>
+        <p className="flex items-center gap-3"><LocationIcon className="h-5 w-5" /><StaticValue value={appointment.clinic} /></p>
       </div>
 
       <div className="mt-8 flex items-center gap-3">
@@ -152,7 +242,7 @@ function NextAppointmentCard() {
         </span>
         <div>
           <p className="text-sm font-bold text-[#1A2E22]">Assigned Caregiver</p>
-          <p className="mt-1 text-sm text-[#8A9590]">{appointment.caregiverName}</p>
+          <p className="mt-1 text-sm text-[#8A9590]"><StaticValue value={appointment.caregiverName} /></p>
         </div>
       </div>
 
@@ -173,10 +263,10 @@ function ChecklistCard() {
     <aside className="rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
       <h2 className="text-lg font-bold text-[#078834]">Appointment Checklist</h2>
       <div className="mt-6 space-y-4">
-        {appointmentsOverviewData.checklist.map((item) => (
+        {appointmentOverviewStaticData.checklist.map((item) => (
           <label key={item} className="flex items-center gap-3 text-sm font-medium text-[#1A2E22]">
             <input type="checkbox" className="h-4 w-4 rounded border-[#C7D1CB] text-[#078834] focus:ring-[#078834]/20" />
-            {item}
+            {item} <strong className="font-bold text-[#078834]">Static</strong>
           </label>
         ))}
       </div>
@@ -189,8 +279,8 @@ function FamilyNotesCard() {
     <aside className="rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
       <h2 className="text-lg font-bold text-[#078834]">Family Notes</h2>
       <ul className="mt-6 list-disc space-y-3 pl-5 text-sm font-medium text-[#1A2E22]">
-        {appointmentsOverviewData.familyNotes.map((note) => (
-          <li key={note}>{note}</li>
+        {appointmentOverviewStaticData.familyNotes.map((note) => (
+          <li key={note}>{note} <strong className="font-bold text-[#078834]">Static</strong></li>
         ))}
       </ul>
     </aside>
@@ -202,27 +292,27 @@ function PreviousVisitRow({ visit }: { visit: PreviousVisitItem }) {
     <div className="grid min-h-[72px] gap-4 border-t border-[#DCE8E0] py-4 text-sm text-[#1A2E22] md:grid-cols-[190px_minmax(220px,1fr)] xl:grid-cols-[190px_minmax(220px,1fr)_190px_95px] xl:items-center xl:py-0">
       <p className="flex items-center gap-3 font-medium">
         <CalendarIcon className="h-5 w-5" />
-        {visit.dateLabel}
+        <StaticValue value={visit.dateLabel} />
       </p>
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[#EEF8F1] text-[#078834]">
           <UserIcon />
         </span>
         <div>
-          <p className="font-bold">{visit.doctorName}</p>
-          <p className="mt-1 text-[#8A9590]">{visit.specialty}</p>
+            <p className="font-bold"><StaticValue value={visit.doctorName} /></p>
+            <p className="mt-1 text-[#8A9590]"><StaticValue value={visit.specialty} /></p>
         </div>
       </div>
       <p className="flex items-center gap-3 font-medium">
         <LocationIcon className="h-5 w-5" />
-        {visit.clinic}
+        <StaticValue value={visit.clinic} />
       </p>
       <StatusBadge status={visit.status} />
     </div>
   );
 }
 
-function PreviousVisitsCard() {
+function PreviousVisitsCard({ visits }: { visits: PreviousVisitItem[] }) {
   return (
     <section className="overflow-hidden rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
       <div className="flex items-center justify-between">
@@ -230,7 +320,7 @@ function PreviousVisitsCard() {
         <button type="button" className="text-sm font-medium text-[#078834]">View All</button>
       </div>
       <div className="mt-6">
-        {appointmentsOverviewData.previousVisits.map((visit) => (
+        {visits.map((visit) => (
           <PreviousVisitRow key={visit.id} visit={visit} />
         ))}
       </div>
@@ -238,7 +328,52 @@ function PreviousVisitsCard() {
   );
 }
 
-export function AppointmentsOverview({ createHref, canEdit = true }: { createHref?: string; canEdit?: boolean }) {
+export function AppointmentsOverview({
+  createHref,
+  canEdit = true,
+  appointments = [],
+  isLoading = false,
+  isError = false,
+}: {
+  createHref?: string;
+  canEdit?: boolean;
+  appointments?: Appointment[];
+  isLoading?: boolean;
+  isError?: boolean;
+}) {
+  const [updateAppointment] = useUpdateAppointmentMutation();
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+
+  const upcomingAppointments = useMemo(
+    () =>
+      appointments
+        .filter((appointment) => appointment.status === 'upcoming' || appointment.status === 'pending')
+        .sort((left, right) => new Date(left.appointmentDate).getTime() - new Date(right.appointmentDate).getTime())
+        .map(toOverviewAppointment),
+    [appointments],
+  );
+  const previousVisits = useMemo(
+    () =>
+      appointments
+        .filter((appointment) => appointment.status === 'completed')
+        .sort((left, right) => new Date(right.appointmentDate).getTime() - new Date(left.appointmentDate).getTime())
+        .slice(0, 4)
+        .map(toPreviousVisit),
+    [appointments],
+  );
+
+  async function handleStatusChange(appointment: Appointment, status: Extract<AppointmentStatus, 'completed' | 'cancelled'>) {
+    setUpdatingStatusId(appointment.id);
+    try {
+      await updateAppointment({ appointmentId: appointment.id, data: { status } }).unwrap();
+      toast.success(`Appointment marked ${status}.`);
+    } catch (error) {
+      toast.error(getAppointmentErrorMessage(error, 'Could not update appointment status.'));
+    } finally {
+      setUpdatingStatusId(null);
+    }
+  }
+
   return (
     <section className="w-full pb-10 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -261,11 +396,24 @@ export function AppointmentsOverview({ createHref, canEdit = true }: { createHre
 
       <div className="mt-7">
         <h2 className="text-[24px] font-bold leading-tight tracking-[-0.01em] text-[#1A2E22]">Upcoming Appointments</h2>
-        <div className="mt-6 space-y-3">
-          {appointmentsOverviewData.upcomingAppointments.map((appointment) => (
-            <AppointmentCard key={appointment.id} appointment={appointment} />
-          ))}
-          <PreviousVisitsCard />
+        <div className="mt-6">
+          {isError ? <p className="rounded-xl border border-[#F4B8C0] bg-[#FFF0F2] p-4 text-sm text-[#A9293D]">We could not load appointments right now.</p> : null}
+          {isLoading ? <p className="rounded-xl border border-[#DCE8E0] bg-white p-4 text-sm text-[#789087]">Loading appointments...</p> : null}
+          {!isLoading && !isError && upcomingAppointments.length === 0 ? <p className="rounded-xl border border-[#DCE8E0] bg-white p-6 text-sm text-[#789087]">No upcoming appointments.</p> : null}
+          {!isLoading && !isError && upcomingAppointments.length ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {upcomingAppointments.map((appointment) => (
+                <AppointmentCard
+                  key={appointment.id}
+                  appointment={appointment}
+                  canEdit={canEdit}
+                  isUpdatingStatus={updatingStatusId === appointment.id}
+                  onStatusChange={handleStatusChange}
+                />
+              ))}
+            </div>
+          ) : null}
+          {!isLoading && !isError && previousVisits.length ? <div className="mt-6"><PreviousVisitsCard visits={previousVisits} /></div> : null}
         </div>
       </div>
 

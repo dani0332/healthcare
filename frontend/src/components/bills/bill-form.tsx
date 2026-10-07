@@ -127,9 +127,9 @@ export function BillForm({ profileId, idPrefix, variant = 'default', isSaving = 
   const [notes, setNotes] = useState(bill?.notes ?? '');
 
   const fieldClass = variant === 'locked'
-    ? 'h-12 w-full rounded-lg border border-[#DCE8E0] bg-white px-3 py-2.5 text-sm text-[#20362C] outline-none placeholder:text-[#8A9A8D] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15'
+    ? 'min-h-[48px] w-full rounded-lg border border-[#DCE8E0] bg-white px-4 py-3 text-sm leading-6 text-[#20362C] outline-none placeholder:text-[#8A9A8D] transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15'
     : 'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
-  const selectClass = `${fieldClass} pr-11`;
+  const selectClass = variant === 'locked' ? fieldClass : `${fieldClass} pr-11`;
   const labelClass = `mb-1 block text-sm font-medium ${variant === 'locked' ? 'text-[#20362C]' : 'text-[#2d4a38]'}`;
   const fieldId = (name: string) => `${idPrefix ? `${idPrefix}-` : ''}bill-${name}`;
   const isEdit = Boolean(bill);
@@ -235,7 +235,7 @@ export function BillForm({ profileId, idPrefix, variant = 'default', isSaving = 
           rows={3}
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
-          className={`${fieldClass} resize-y`}
+          className={`${fieldClass} min-h-[120px] resize-y`}
           placeholder="Optional reminders or account numbers (avoid sensitive data when possible)."
         />
       </div>

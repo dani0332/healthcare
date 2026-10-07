@@ -14,22 +14,22 @@ import type { ContactRecord } from '@/types/contacts';
 import type { Todo, TodoPriority, TodoStatus } from '@/types/todos';
 
 const fieldClass =
-  'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
+  'w-full rounded-lg border border-[#DCE8E0] bg-white px-3 py-2.5 text-sm text-[#20362C] outline-none placeholder:text-[#789087] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/20';
 
 const PRIORITIES: TodoPriority[] = ['low', 'medium', 'high'];
 const STATUSES: TodoStatus[] = ['pending', 'in_progress', 'completed', 'cancelled'];
 
 const PRIORITY_BUTTON_CLASSES: Record<TodoPriority, string> = {
-  low: 'bg-[#3B6B4E] text-white shadow-sm',
-  medium: 'bg-[#3B6B4E] text-white shadow-sm',
-  high: 'bg-[#3B6B4E] text-white shadow-sm',
+  low: 'bg-[#108135] text-white',
+  medium: 'bg-[#108135] text-white',
+  high: 'bg-[#108135] text-white',
 };
 
 const STATUS_BUTTON_CLASSES: Record<TodoStatus, string> = {
-  pending: 'bg-[#3B6B4E] text-white shadow-sm',
-  in_progress: 'bg-[#3B6B4E] text-white shadow-sm',
-  completed: 'bg-[#3B6B4E] text-white shadow-sm',
-  cancelled: 'bg-[#3B6B4E] text-white shadow-sm',
+  pending: 'bg-[#108135] text-white',
+  in_progress: 'bg-[#108135] text-white',
+  completed: 'bg-[#108135] text-white',
+  cancelled: 'bg-[#108135] text-white',
 };
 
 type TodoFormMode = 'create' | 'edit';
@@ -294,14 +294,14 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
   }
 
   if (mode === 'create') {
-    const labelClass = 'mb-1.5 block text-sm font-medium text-[#2d4a38]';
+    const labelClass = 'mb-1.5 block text-sm font-medium text-[#20362C]';
     return (
       <form onSubmit={handleSubmit} className="space-y-6">
         <div><label className={labelClass} htmlFor="todo-title">Task title <span className="text-[#b85a2c]">*</span></label><input id="todo-title" value={state.title} onChange={(event) => setField('title', event.target.value)} className={fieldClass} placeholder="e.g. Schedule cardiology appointment" required /></div>
         <div><label className={labelClass} htmlFor="todo-description">Description</label><textarea id="todo-description" rows={4} value={state.description} onChange={(event) => setField('description', event.target.value)} className={fieldClass} placeholder="Additional details or instructions..." /></div>
         <div>
           <p className={labelClass}>Priority</p>
-          <div className="flex gap-2">{PRIORITIES.map((priority) => <button key={priority} type="button" onClick={() => setField('priority', priority)} className={`rounded-full border px-5 py-2 text-sm font-semibold transition ${state.priority === priority ? `${PRIORITY_BUTTON_CLASSES[priority]} border-[#3B6B4E]` : 'border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'}`}>{TODO_PRIORITY_LABELS[priority]}</button>)}</div>
+          <div className="flex flex-wrap gap-2">{PRIORITIES.map((priority) => <button key={priority} type="button" onClick={() => setField('priority', priority)} className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${state.priority === priority ? `${PRIORITY_BUTTON_CLASSES[priority]} border-[#108135]` : 'border-[#B8D9C2] bg-white text-[#108135] hover:bg-[#F1F8F3]'}`}>{TODO_PRIORITY_LABELS[priority]}</button>)}</div>
         </div>
         <div><label className={labelClass} htmlFor="todo-due-date">Due date</label><input id="todo-due-date" type="date" value={state.dueDate} onChange={(event) => setField('dueDate', event.target.value)} className={fieldClass} /></div>
         <div>
@@ -348,8 +348,8 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
           </select>
           <p className="mt-1 text-xs text-[#8A9A8D]">Shows Medical category contacts from the Contacts module.</p>
         </div>
-        <div className="flex items-center gap-3"><button type="button" role="switch" aria-checked={state.notifyOnComplete} onClick={() => setField('notifyOnComplete', !state.notifyOnComplete)} className={`relative h-6 w-11 rounded-full ${state.notifyOnComplete ? 'bg-[#3B6B4E]' : 'bg-[#E8E0D8]'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${state.notifyOnComplete ? 'left-5' : 'left-0.5'}`} /></button><span className="text-sm text-[#5C6D5F]">Notify when completed</span></div>
-        <div className="flex justify-end gap-3 border-t border-[#E8E0D8] pt-5"><button type="button" onClick={onSaved} className="rounded-full border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F]">Cancel</button><button type="submit" disabled={busy} className="rounded-full bg-[#3B6B4E] px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Saving...' : 'Add task'}</button></div>
+        <div className="flex items-center gap-3"><button type="button" role="switch" aria-checked={state.notifyOnComplete} onClick={() => setField('notifyOnComplete', !state.notifyOnComplete)} className={`relative h-6 w-11 rounded-full ${state.notifyOnComplete ? 'bg-[#108135]' : 'bg-[#DCE8E0]'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${state.notifyOnComplete ? 'left-5' : 'left-0.5'}`} /></button><span className="text-sm text-[#5C6D5F]">Notify when completed</span></div>
+        <div className="flex justify-end gap-3 border-t border-[#DCE8E0] pt-5"><button type="button" onClick={onSaved} className="rounded-lg border border-[#DCE8E0] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F1F8F3]">Cancel</button><button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-[#108135] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60"><span aria-hidden className="text-lg font-semibold leading-none">+</span>{busy ? 'Saving...' : 'Add task'}</button></div>
       </form>
     );
   }

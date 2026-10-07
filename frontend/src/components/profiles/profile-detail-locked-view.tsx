@@ -144,15 +144,12 @@ export function ProfileDetailLockedView({ profileId }: Props) {
               <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-[#30453A]">
                 <p className="flex items-center gap-2"><Icon name="calendar" className="h-4 w-4 text-[#108135]" />72 Years</p>
                 <p className="flex items-center gap-2"><Icon name="user" className="h-4 w-4 text-[#108135]" />Male</p>
-                <p className="flex items-center gap-2"><Icon name="phone" className="h-4 w-4 text-[#108135]" />(555) 225-0198</p>
-                <p className="flex min-w-0 items-center gap-2"><Icon name="pin" className="h-4 w-4 shrink-0 text-[#108135]" /><span className="truncate">123 Health St., Cityville, TX 12345</span></p>
               </div>
             </div>
           </div>
           <div className="grid gap-3 border-t border-[#EDF2EF] pt-5 text-sm sm:grid-cols-3 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
             <div className="flex items-center justify-between gap-4 sm:block"><p className="flex items-center gap-2 font-semibold text-[#20362C]"><span className="h-1.5 w-1.5 rounded-full bg-[#108135]" />Blood Group</p><p className="mt-1 font-semibold text-[#20362C] sm:pl-3.5">O+ (Positive)</p></div>
             <div className="flex items-center justify-between gap-4 sm:block"><p className="flex items-center gap-2 font-semibold text-[#20362C]"><span className="h-1.5 w-1.5 rounded-full bg-[#108135]" />Allergies</p><a href="#allergies" className="font-semibold text-[#108135] underline underline-offset-2 sm:mt-1 sm:block sm:pl-3.5">See details</a></div>
-            <div className="flex items-center justify-between gap-4 sm:block"><p className="flex items-center gap-2 font-semibold text-[#20362C]"><span className="h-1.5 w-1.5 rounded-full bg-[#108135]" />Language</p><p className="mt-1 font-semibold text-[#20362C] sm:pl-3.5">English</p></div>
           </div>
         </div>
       </Card>
@@ -172,10 +169,6 @@ export function ProfileDetailLockedView({ profileId }: Props) {
                 ['Date of Birth', 'Nov 10, 1952'],
                 ['Age', '72 Years'],
                 ['Gender', 'Male'],
-                ['Height', '5\' 8\" (172 cm)'],
-                ['Weight', '72 kg (158 lbs)'],
-                ['Lives With', 'Wife'],
-                ['Exercise', 'Light Walk Daily'],
               ].map(([label, value]) => <div key={label} className="flex items-center justify-between gap-4"><dt className="text-[#30453A]">{label}</dt><dd className="text-right font-semibold text-[#20362C]">{value}</dd></div>)}
             </dl>
             <Link href={profileRoutes.edit(profileId)} className="mt-auto inline-flex min-h-11 items-center justify-center rounded-lg border border-[#108135] px-4 text-sm font-semibold text-[#108135] transition hover:bg-[#F1F8F3]">Edit Information</Link>

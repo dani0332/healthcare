@@ -24,7 +24,6 @@ type Props = {
   totalDueThisMonth: number;
   paidThisMonthTotal: number;
   overdueCount: number;
-  totalOutstanding: number;
   isLoading: boolean;
   isFetching: boolean;
   isError: boolean;
@@ -35,18 +34,17 @@ type Props = {
   onEditBill: (bill: BillRecord) => void;
 }
 
-function SummaryIcon({ kind }: { kind: 'paid' | 'overdue' | 'due' | 'total' }) {
+function SummaryIcon({ kind }: { kind: 'paid' | 'overdue' | 'due' }) {
   const assets = {
     paid: '/images/dashboard/paid_icon.svg',
     overdue: '/images/dashboard/Overdue.svg',
     due: '/images/dashboard/Duethismonth.svg',
-    total: '/images/dashboard/Totaloutstanding.svg',
   };
   return <img src={assets[kind]} alt="" aria-hidden="true" className="h-[62px] w-[62px] shrink-0" />;
 }
 
-function SummaryCard({ kind, label, value, detail }: { kind: 'paid' | 'overdue' | 'due' | 'total'; label: string; value: string; detail: string }) {
-  return <article className="flex min-h-[118px] items-center justify-between gap-4 rounded-[12px] border border-[#DCE8E0] bg-white px-4 py-4 sm:px-5"><div className="min-w-0"><p className={`text-[11px] font-bold uppercase tracking-[0.08em] ${kind === 'overdue' ? 'text-[#D9344A]' : kind === 'due' ? 'text-[#4772C9]' : kind === 'total' ? 'text-[#E27724]' : 'text-[#108135]'}`}>{label}</p><p className="mt-1 text-[26px] font-semibold leading-8 tracking-[-0.02em] text-[#20362C]">{value}</p><p className="mt-1 text-[11px] text-[#62776C]">{detail}</p></div><SummaryIcon kind={kind} /></article>;
+function SummaryCard({ kind, label, value, detail }: { kind: 'paid' | 'overdue' | 'due'; label: string; value: string; detail: string }) {
+  return <article className="flex min-h-[118px] items-center justify-between gap-4 rounded-[12px] border border-[#DCE8E0] bg-white px-4 py-4 sm:px-5"><div className="min-w-0"><p className={`text-[11px] font-bold uppercase tracking-[0.08em] ${kind === 'overdue' ? 'text-[#D9344A]' : kind === 'due' ? 'text-[#4772C9]' : 'text-[#108135]'}`}>{label}</p><p className="mt-1 text-[26px] font-semibold leading-8 tracking-[-0.02em] text-[#20362C]">{value}</p><p className="mt-1 text-[11px] text-[#62776C]">{detail}</p></div><SummaryIcon kind={kind} /></article>;
 }
 
 export function BillsLockedLayout({
@@ -57,7 +55,6 @@ export function BillsLockedLayout({
   totalDueThisMonth,
   paidThisMonthTotal,
   overdueCount,
-  totalOutstanding,
   isLoading,
   isFetching,
   isError,
@@ -74,7 +71,7 @@ export function BillsLockedLayout({
     <section className="space-y-6 rounded-[14px] bg-white p-4 sm:p-6 lg:p-7">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div><h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-[#20362C] sm:text-[36px]">Bills</h1><p className="mt-1 text-[16px] text-[#789086]">Track and manage your medical and care-related bills in one place.</p></div>
-        <div className="flex flex-wrap gap-3"><a href="#new-bill" className="inline-flex h-12 items-center gap-2 rounded-lg border border-[#20362C] bg-white px-5 text-sm font-semibold text-[#20362C] transition hover:bg-[#F3F8F4]"><svg className="h-5 w-5 text-[#108135]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4M5 14v5h14v-5" strokeLinecap="round" strokeLinejoin="round" /></svg>Upload Bill</a><a href={addBillHref} className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#108135] px-5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"><svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" strokeLinecap="round" /></svg>Add Bill</a></div>
+        <div className="flex flex-wrap gap-3"><a href="#new-bill" className="inline-flex h-12 items-center gap-2 rounded-lg border border-[#20362C] bg-white px-5 text-sm font-semibold text-[#20362C] transition hover:bg-[#F3F8F4]"><svg className="h-5 w-5 text-[#108135]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4M5 14v5h14v-5" strokeLinecap="round" strokeLinejoin="round" /></svg>Upload Bill</a><a href={addBillHref} className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"><svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 5v14M5 12h14" strokeLinecap="round" /></svg>Add Bill</a></div>
       </div>
 
       <div className="flex gap-7 overflow-x-auto border-b border-[#DCE8E0] text-sm font-medium text-[#20362C]"><span className="shrink-0 border-b-2 border-[#108135] pb-3 font-semibold text-[#108135]">Overview</span><span className="shrink-0 pb-3">All Bills</span><span className="shrink-0 pb-3">Recurring Bills</span><span className="shrink-0 pb-3">Payment History</span></div>
@@ -82,9 +79,9 @@ export function BillsLockedLayout({
       {profiles.length > 1 ? <div className="flex flex-wrap gap-2">{profiles.map((profile) => <button key={profile.id} type="button" onClick={() => onSelectProfile(profile.id)} className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${profile.id === activeProfile?.id ? 'border-[#108135] bg-[#108135] text-white' : 'border-[#DCE8E0] bg-white text-[#315C42] hover:bg-[#EAF5ED]'}`}>{profile.fullName}</button>)}</div> : null}
 
       {isError ? <p className="rounded-lg border border-[#F4B8C0] bg-[#FFF0F2] px-4 py-3 text-sm text-[#A9293D]">We could not load bills. Please refresh and try again.</p> : <>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><SummaryCard kind="paid" label="Paid this month" value={formatBillCurrency(paidThisMonthTotal)} detail="Paid bills this month" /><SummaryCard kind="overdue" label="Overdue" value={String(overdueCount)} detail="Bills need your attention" /><SummaryCard kind="due" label="Due this month" value={formatBillCurrency(totalDueThisMonth)} detail={`Across ${bills.filter((bill) => bill.status !== 'paid').length} outstanding bills`} /><SummaryCard kind="total" label="Total outstanding" value={formatBillCurrency(totalOutstanding)} detail="Across all open bills" /></div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><SummaryCard kind="paid" label="Paid this month" value={formatBillCurrency(paidThisMonthTotal)} detail="Paid bills this month" /><SummaryCard kind="overdue" label="Overdue" value={String(overdueCount)} detail="Bills need your attention" /><SummaryCard kind="due" label="Due this month" value={formatBillCurrency(totalDueThisMonth)} detail={`Across ${bills.filter((bill) => bill.status !== 'paid').length} outstanding bills`} /></div>
 
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(420px,1.15fr)]">
+        <div className="grid items-start gap-5 [&>article:first-child]:order-2 [&>article:last-child]:order-1 xl:grid-cols-[minmax(0,1fr)_minmax(420px,1.15fr)]">
           <article className="rounded-[12px] border border-[#DCE8E0] bg-white p-4 sm:p-5"><h2 className="text-[17px] font-semibold text-[#20362C]">Totals by Category</h2><p className="mt-1 text-[13px] text-[#789086]">Summary of your outstanding bills by category.</p><div className="mt-5 overflow-x-auto rounded-lg border border-[#E4ECE7]"><table className="w-full min-w-[440px] text-left text-[12px]"><thead className="bg-[#F5F7F6] text-[10px] font-bold uppercase tracking-[0.08em] text-[#20362C]"><tr><th className="px-3 py-3">Category</th><th className="px-3 py-3 text-right">Bills</th><th className="px-3 py-3 text-right">Outstanding</th></tr></thead><tbody className="divide-y divide-[#E5EDE8]">{categoryTotals.length ? categoryTotals.map((entry) => <tr key={entry.category}><td className="px-3 py-3 font-medium text-[#20362C]">{entry.label}</td><td className="px-3 py-3 text-right text-[#52675C]">{entry.count}</td><td className={`px-3 py-3 text-right font-semibold ${entry.outstanding > 0 ? 'text-[#D9344A]' : 'text-[#20362C]'}`}>{formatBillCurrency(entry.outstanding)}</td></tr>) : <tr><td colSpan={3} className="px-3 py-6 text-center text-[#789086]">No categories yet.</td></tr>}</tbody></table></div><a href="#new-bill" className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#108135] text-sm font-semibold text-[#108135] transition hover:bg-[#EAF5ED]"><svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" strokeLinecap="round" /></svg>View All Bills</a></article>
 
           <article id="new-bill" className="rounded-[12px] border border-[#DCE8E0] bg-white p-4 sm:p-5"><h2 className="text-[17px] font-semibold text-[#20362C]">Add a Bill</h2><p className="mt-1 text-[13px] text-[#789086]">Add a bill record, due date and payment details.</p>{activeProfile ? <div className="mt-5"><BillForm profileId={activeProfile.id} idPrefix="locked-bill" variant="locked" isSaving={isCreating} onSubmit={onCreateBill} /></div> : null}</article>

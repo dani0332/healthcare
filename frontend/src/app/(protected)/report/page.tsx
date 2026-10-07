@@ -16,8 +16,8 @@ import type { Vital, VitalType } from '@/types/vitals';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm print:border-[#d8d0c8] print:shadow-none">
-      <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">{title}</h2>
+    <section className="rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6 print:border-[#DCE8E0] print:shadow-none">
+      <h2 className="font-display text-lg font-medium tracking-[-0.02em] text-[#1A2E22]">{title}</h2>
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -61,56 +61,63 @@ export default function ReportPage() {
 
   if (!profileId && !profilesLoading) {
     return (
-      <main className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Health report</p>
-        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1A2E22]">Create a profile first</h1>
-        <p className="mt-3 text-sm text-[#5C6D5F]">Reports are generated from care profile data.</p>
-        <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white">
+      <main className="space-y-6">
+        <header className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
+          <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Health Report</h1>
+          <p className="text-sm leading-7 text-[#5C6D5F]">Reports are generated from care profile data.</p>
+        </header>
+        <section className="rounded-2xl border border-[#DCE8E0] bg-white p-5 text-sm text-[#5C6D5F] sm:p-6">
+          Create a care profile to generate a report.
+          <div>
+            <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-lg bg-[#108135] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#0B722F]">
           Create care profile
-        </Link>
+            </Link>
+          </div>
+        </section>
       </main>
     );
   }
 
   return (
     <main className="space-y-6 print:bg-white">
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] print:border-0 print:p-0 print:shadow-none">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Welluna health report</p>
-            <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1A2E22]">{profileName}</h1>
-            <p className="mt-2 text-sm text-[#5C6D5F]">Generated {formatDisplayDateTime(new Date())}</p>
-          </div>
+      <header className="flex flex-wrap items-end justify-between gap-4 print:mb-6">
+        <div className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
+          <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Health Report</h1>
+          <p className="text-sm leading-7 text-[#5C6D5F]">
+            Report for {profileName} · Generated {formatDisplayDateTime(new Date())}
+          </p>
+        </div>
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white print:hidden"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#108135] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#0B722F] print:hidden"
           >
             Print / save PDF
           </button>
-        </div>
-      </section>
+      </header>
 
       {loading ? (
-        <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 text-sm text-[#5C6D5F]">Loading report data...</section>
+        <section className="rounded-2xl border border-[#DCE8E0] bg-white p-6 text-sm text-[#5C6D5F]">Loading report data...</section>
       ) : (
         <>
           <Section title="Profile summary">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-[#8A9A8D]">Relationship</dt>
+                <dt className="text-[#789087]">Relationship</dt>
                 <dd className="font-medium text-[#1A2E22]">{profile?.isSelf ? 'Self' : profile?.relationship ?? 'Not set'}</dd>
               </div>
               <div>
-                <dt className="text-[#8A9A8D]">Date of birth</dt>
+                <dt className="text-[#789087]">Date of birth</dt>
                 <dd className="font-medium text-[#1A2E22]">{formatDisplayDate(profile?.dateOfBirth ?? null)}</dd>
               </div>
               <div>
-                <dt className="text-[#8A9A8D]">Primary doctor</dt>
+                <dt className="text-[#789087]">Primary doctor</dt>
                 <dd className="font-medium text-[#1A2E22]">{profile?.primaryCareDoctor ?? 'Not set'}</dd>
               </div>
               <div>
-                <dt className="text-[#8A9A8D]">Emergency contact</dt>
+                <dt className="text-[#789087]">Emergency contact</dt>
                 <dd className="font-medium text-[#1A2E22]">{profile?.emergencyContactName ?? 'Not set'}</dd>
               </div>
             </dl>
@@ -122,7 +129,7 @@ export default function ReportPage() {
             ) : (
               <ul className="space-y-3">
                 {medications.map((medication) => (
-                  <li key={medication.id} className="rounded-xl border border-[#E8E0D8] bg-[#fbf8f4] p-3 text-sm">
+                  <li key={medication.id} className="rounded-xl border border-[#DCE8E0] bg-[#F1F8F3] p-3 text-sm">
                     <p className="font-semibold text-[#1A2E22]">{medication.name}</p>
                     <p className="mt-1 text-[#5C6D5F]">{[medication.dosage, medication.frequency].filter(Boolean).join(' - ') || 'No dosage details'}</p>
                     {medication.notes ? <p className="mt-1 text-[#5C6D5F]">{medication.notes}</p> : null}
@@ -141,14 +148,14 @@ export default function ReportPage() {
                   const sectionVitals = getVitalsForSection(vitalItems, section);
 
                   return (
-                    <section key={section.type} className="rounded-xl border border-[#E8E0D8] bg-[#fbf8f4] p-3 print:break-inside-avoid">
+                    <section key={section.type} className="rounded-xl border border-[#DCE8E0] bg-[#F1F8F3] p-3 print:break-inside-avoid">
                       <h3 className="font-semibold text-[#1A2E22]">{section.label}</h3>
                       {sectionVitals.length === 0 ? (
-                        <p className="mt-2 text-[#8A9A8D]">No readings recorded.</p>
+                        <p className="mt-2 text-[#789087]">No readings recorded.</p>
                       ) : (
                         <ul className="mt-2 space-y-2">
                           {sectionVitals.map((vital) => (
-                            <li key={vital.id} className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-2">
+                            <li key={vital.id} className="rounded-lg border border-[#DCE8E0] bg-white px-3 py-2">
                               <div className="flex flex-wrap justify-between gap-2">
                                 <span className="font-semibold text-[#1A2E22]">{vital.displayValue}</span>
                                 <span className="text-[#5C6D5F]">{formatDisplayDateTime(vital.measuredAt)}</span>
@@ -171,7 +178,7 @@ export default function ReportPage() {
             ) : (
               <ul className="space-y-2 text-sm">
                 {symptoms.map((symptom) => (
-                  <li key={symptom.id} className="rounded-xl border border-[#E8E0D8] bg-[#fbf8f4] p-3">
+                    <li key={symptom.id} className="rounded-xl border border-[#DCE8E0] bg-[#F1F8F3] p-3">
                     <div className="flex flex-wrap justify-between gap-2">
                       <p className="font-semibold text-[#1A2E22]">{symptom.symptom}</p>
                       <p className="text-[#5C6D5F]">Severity {symptom.severity ?? 0}/10</p>

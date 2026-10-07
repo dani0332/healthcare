@@ -217,14 +217,14 @@ export function QrCardPageClient() {
       </section>
 
       {previewOpen && qrCard ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A2E22]/55 px-4 py-6" role="dialog" aria-modal="true" aria-label="QR card preview">
-          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-4 shadow-[0_24px_70px_rgba(26,46,34,0.28)] sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#20362C]/55 px-4 py-6" role="dialog" aria-modal="true" aria-label="QR card preview">
+          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#DDE7E1] bg-[#F8FBF9] p-4 shadow-[0_24px_70px_rgba(32,54,44,0.24)] sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1A2E22]">Card preview</h2>
+              <h2 className="text-2xl font-semibold tracking-[-0.02em] text-[#1F3328]">Card preview</h2>
               <button
                 type="button"
                 onClick={() => setPreviewOpen(false)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E0D8] bg-white text-[#315C42] transition hover:bg-[#EBF4EE]"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#DDE7E1] bg-white text-[#315C42] transition hover:bg-[#EAF5ED] focus:outline-none focus:ring-2 focus:ring-[#108135]/20"
                 aria-label="Close preview"
               >
                 <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>

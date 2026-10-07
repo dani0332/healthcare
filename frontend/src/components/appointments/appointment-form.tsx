@@ -8,6 +8,7 @@ import { buildAppointmentTimestamp, getAppointmentErrorMessage, splitAppointment
 import { appointmentRoutes } from '@/lib/routes';
 import { useCreateAppointmentMutation, useUpdateAppointmentMutation } from '@/store/api/appointmentsApi';
 import type { Appointment } from '@/types/appointments';
+import { ThemedSelect } from '@/components/shared/themed-select';
 import { SpecialtyCombobox } from './specialty-combobox';
 
 const fieldClass =
@@ -15,11 +16,18 @@ const fieldClass =
 const createFieldClass =
   'w-full rounded-lg border border-[#DCE8E0] bg-white px-4 py-3 text-sm leading-6 text-[#1A2E22] outline-none placeholder:text-[#789087] transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15';
 
+const dummyContactOptions = [
+  { value: 'maria-cannon', label: 'Maria Cannon · Primary contact (Static)' },
+  { value: 'james-cannon', label: 'James Cannon · Family contact (Static)' },
+  { value: 'city-heart-center', label: 'City Heart Center · Clinic contact (Static)' },
+];
+
 type AppointmentFormMode = 'create' | 'edit';
 
 type AppointmentEditorState = {
   title: string;
   doctorName: string;
+  contact: string;
   specialty: string;
   specialtyId: string | null;
   location: string;
@@ -41,6 +49,7 @@ function buildInitialState(appointment?: Appointment): AppointmentEditorState {
   return {
     title: appointment?.title ?? '',
     doctorName: appointment?.doctorName ?? '',
+    contact: '',
     specialty: appointment?.specialty ?? '',
     specialtyId: appointment?.specialtyId ?? null,
     location: appointment?.location ?? '',
@@ -184,6 +193,21 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
           <div className="grid gap-5 sm:grid-cols-2">
             <div><label className={labelClass} htmlFor="appointment-doctor">Doctor name</label><input id="appointment-doctor" value={state.doctorName} onChange={(event) => setField('doctorName', event.target.value)} className={createFieldClass} placeholder="e.g. Dr. Sarah Chen" /></div>
             <div><label className={labelClass} htmlFor="appointment-specialty">Specialty</label><SpecialtyCombobox id="appointment-specialty" value={state.specialty} selectedId={state.specialtyId} onChange={(name, id) => setState((current) => ({ ...current, specialty: name, specialtyId: id }))} disabled={busy} inputClassName={createFieldClass} /></div>
+          </div>
+          <div>
+            <span className={labelClass}>Contact</span>
+            <ThemedSelect
+              id="appointment-contact"
+              ariaLabel="Select contact"
+              value={state.contact}
+              options={dummyContactOptions}
+              onChange={(value) => setField('contact', value)}
+              variant="field"
+              menuWidth={360}
+              placeholder="Select a contact"
+              className="border-[#DCE8E0] !bg-white text-[#1A2E22] hover:border-[#108135] hover:!bg-white focus:ring-[#108135]/15"
+            />
+            <p className="mt-1 text-xs text-[#789087]">Demo contacts for this form (Static).</p>
           </div>
         </section>
         <section className="space-y-4 border-t border-[#DCE8E0] pt-6">

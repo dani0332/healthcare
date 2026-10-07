@@ -2,12 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { CheckinForm } from '@/components/checkin/checkin-form';
-import { LockedCheckinOverview } from '@/components/checkin/locked-checkin-overview';
 import { EmptyCheckin } from '@/components/empty-states/empty-checkin';
 import { addDaysToDateKey, formatLocalDateKey, getFeelingOption, moodColor } from '@/lib/checkins';
-import { authRoutes, profileRoutes } from '@/lib/routes';
+import { profileRoutes } from '@/lib/routes';
 import { useGetCheckinsQuery } from '@/store/api/checkinsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -24,7 +23,6 @@ function formatCheckinLabel(value: string | null | undefined, fallback = '-') {
 }
 
 export default function CheckinPage() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const authInitialized = useAppSelector(selectAuthInitialized);
@@ -56,11 +54,6 @@ export default function CheckinPage() {
     profiles?.[0]?.id ??
     undefined;
   const activeProfileName = activeProfile?.label ?? profiles?.find((profile) => profile.id === resolvedProfileId)?.fullName ?? 'them';
-
-  function handleSelectProfile(profileId: string) {
-    dispatch(setActiveProfileId(profileId));
-    router.replace(`/checkin?profileId=${encodeURIComponent(profileId)}`, { scroll: false });
-  }
 
   const todayYmd = formatLocalDateKey(new Date());
   const start7 = addDaysToDateKey(todayYmd, -6);
@@ -96,14 +89,14 @@ export default function CheckinPage() {
 
   if (!isProfilesLoading && (profiles?.length ?? 0) === 0) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <div className="rounded-[1.35rem] border border-dashed border-[#e6ddd3] bg-[#fbf8f4] p-6">
+      <section className="rounded-2xl border border-[#DCE8E0] bg-white p-6">
+        <div className="rounded-xl border border-dashed border-[#DCE8E0] bg-[#F7FAF8] p-6">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Profiles required</p>
           <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">Create a care profile first</h2>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
             Daily check-ins are attached to care profiles, not directly to the account. Create a profile first, then return here to start tracking wellbeing.
           </p>
-          <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]">
+          <Link href={profileRoutes.create} className="mt-5 inline-flex rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]">
             Create care profile
           </Link>
         </div>
@@ -112,51 +105,24 @@ export default function CheckinPage() {
   }
 
   return (
-    <main className="space-y-8">
-      {!isLoading && resolvedProfileId ? <LockedCheckinOverview profileId={resolvedProfileId} profileName={activeProfileName} checkinDate={todayYmd} todayRow={todayRow} /> : null}
-
-      <div className="border-t border-[#E8E0D8] pt-12">
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
-        <Link href={authRoutes.dashboard} className="text-sm font-medium text-[#315C42] hover:underline">
-          Dashboard
-        </Link>
-        <header className="mt-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Daily</p>
-          <h1 className="font-display text-3xl font-medium text-[#1A2E22]">Daily Check-in for {activeProfileName}</h1>
-        </header>
-        {(profiles?.length ?? 0) > 1 ? (
-          <div className="mt-6 flex flex-wrap gap-2">
-            {profiles?.map((profile) => {
-              const isActive = profile.id === resolvedProfileId;
-              return (
-                <button
-                  key={profile.id}
-                  type="button"
-                  onClick={() => handleSelectProfile(profile.id)}
-                  className={[
-                    'rounded-full border px-4 py-2 text-sm font-semibold transition',
-                    isActive
-                      ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#2d6a4f]'
-                      : 'border-[#e8e0d8] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]',
-                  ].join(' ')}
-                >
-                  {profile.fullName}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-      </section>
+    <main className="space-y-6">
+      <header className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#108135]">Welluna</p>
+        <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Caregiver Check-in</h1>
+        <p className="text-sm leading-7 text-[#5C6D5F]">
+          Stay updated with daily check-ins, health observations, and care notes from your caregiver.
+        </p>
+      </header>
 
       {isLoading ? (
-        <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+        <section className="rounded-2xl border border-[#DCE8E0] bg-white p-6 text-sm text-[#5C6D5F]">
           Loading check-in details...
         </section>
       ) : resolvedProfileId ? (
-        <>
+        <div className="grid items-start gap-6 lg:grid-cols-2">
           <CheckinForm profileId={resolvedProfileId} elderName={activeProfileName} checkinDate={todayYmd} existing={todayRow} />
 
-          <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
+          <section className="overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
             <h2 className="font-display text-lg text-[#1A2E22]">Last 7 days</h2>
             <div className="mt-4 overflow-x-auto">
               {history.length === 0 ? (
@@ -165,7 +131,7 @@ export default function CheckinPage() {
                 </div>
               ) : (
                 <table className="w-full min-w-[860px] text-left text-sm">
-                  <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
+                  <thead className="border-b border-[#DCE8E0] bg-[#F3F8F4] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
                     <tr>
                       <th className="px-5 py-3">Date</th>
                       <th className="px-4 py-3">Feeling</th>
@@ -176,17 +142,17 @@ export default function CheckinPage() {
                       <th className="px-5 py-3">Notes</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E8E0D8]">
+                  <tbody className="divide-y divide-[#DCE8E0]">
                     {history.map((item) => {
                       const feeling = getFeelingOption(item.feelingScore);
 
                       return (
-                        <tr key={item.checkinDate} className="hover:bg-[#FDF8F4]">
+                        <tr key={item.checkinDate} className="hover:bg-[#F6FAF7]">
                           <td className="px-5 py-4 font-medium text-[#1A2E22]">{item.checkinDate}</td>
                           <td className="px-4 py-4">
                             <span className="inline-flex items-center gap-2">
                               <span
-                                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] text-xl"
+                                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE8E0] bg-[#F1F8F3] text-xl"
                                 aria-hidden
                               >
                                 {feeling.emoji}
@@ -211,9 +177,8 @@ export default function CheckinPage() {
               )}
             </div>
           </section>
-        </>
+        </div>
       ) : null}
-      </div>
     </main>
   );
 }

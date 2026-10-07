@@ -63,7 +63,7 @@ export function VitalsReadingsTable({ type, vitals, onEdit, onDelete, isDeleting
               const note = stripExpectedVitalNote(vital.notes);
               const expected = isExpectedVitalReading(vital.notes);
               return (
-              <tr key={vital.id} className="align-top transition-colors hover:bg-[#FDF8F4]">
+              <tr key={vital.id} className="align-top cursor-default transition-colors hover:bg-[#FDF8F4]">
                 <td className="whitespace-nowrap px-5 py-4 font-medium text-[#1A2E22]">{formatVitalDateTime(vital.measuredAt)}</td>
                 <td className="whitespace-nowrap px-4 py-4 font-semibold text-[#1A2E22]">
                   {vital.displayValue}

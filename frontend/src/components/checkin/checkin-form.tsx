@@ -66,9 +66,9 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-8">
+    <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
       {error ? (
-        <p className="rounded-xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p>
+        <p className="rounded-lg border border-[#C45C4A]/30 bg-[#FFF8F6] px-3 py-2 text-sm text-[#7A3D32]">{error}</p>
       ) : null}
 
       <section>
@@ -79,10 +79,10 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               key={item.score}
               type="button"
               onClick={() => setFeeling(item.score)}
-              className={`flex h-[52px] w-[52px] items-center justify-center rounded-2xl border-2 text-[28px] transition-all sm:h-14 sm:w-14 sm:text-[32px] ${
+              className={`flex h-[52px] w-[52px] items-center justify-center rounded-lg border-2 text-[28px] transition-all sm:h-14 sm:w-14 sm:text-[32px] ${
                 feeling === item.score
-                  ? 'border-[#3B6B4E] bg-[#EBF4EE] shadow-md ring-2 ring-[#3B6B4E]/30'
-                  : 'border-[#3B6B4E]/35 bg-white hover:border-[#3B6B4E]'
+                  ? 'border-[#108135] bg-[#EAF5ED] ring-2 ring-[#108135]/20'
+                  : 'border-[#DCE8E0] bg-white hover:border-[#108135]'
               }`}
               aria-label={item.label}
             >
@@ -100,8 +100,8 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               key={value}
               type="button"
               onClick={() => setMeds(value)}
-              className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
-                meds === value ? 'bg-[#3B6B4E] text-white shadow-sm' : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
+              className={`rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors ${
+                meds === value ? 'bg-[#108135] text-white' : 'border border-[#B8D9C2] bg-white text-[#108135] hover:bg-[#F1F8F3]'
               }`}
             >
               {value}
@@ -118,8 +118,8 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               key={value}
               type="button"
               onClick={() => setAppetite(value.toLowerCase() as CheckinAppetite)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold ${
-                appetite === value.toLowerCase() ? 'bg-[#3B6B4E] text-white shadow-sm' : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
+              className={`rounded-lg px-4 py-2 text-sm font-semibold ${
+                appetite === value.toLowerCase() ? 'bg-[#108135] text-white' : 'border border-[#B8D9C2] bg-white text-[#108135] hover:bg-[#F1F8F3]'
               }`}
             >
               {value}
@@ -136,8 +136,8 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               key={value}
               type="button"
               onClick={() => setSleep(value.toLowerCase() as CheckinQuality)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold ${
-                sleep === value.toLowerCase() ? 'bg-[#3B6B4E] text-white shadow-sm' : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
+              className={`rounded-lg px-4 py-2 text-sm font-semibold ${
+                sleep === value.toLowerCase() ? 'bg-[#108135] text-white' : 'border border-[#B8D9C2] bg-white text-[#108135] hover:bg-[#F1F8F3]'
               }`}
             >
               {value}
@@ -154,10 +154,10 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
               key={item.value}
               type="button"
               onClick={() => setMood(item.value)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold ${
+              className={`rounded-lg px-4 py-2 text-sm font-semibold ${
                 mood === item.value
-                  ? 'border border-[#3B6B4E] bg-[#3B6B4E] text-white shadow-sm'
-                  : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
+                  ? 'border border-[#108135] bg-[#108135] text-white'
+                  : 'border border-[#B8D9C2] bg-white text-[#108135] hover:bg-[#F1F8F3]'
               }`}
             >
               {item.label}
@@ -175,7 +175,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
           rows={4}
-          className="mt-2 w-full rounded-2xl border border-[#E8E0D8] bg-[#FDF8F4] px-4 py-3 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E]"
+          className="mt-2 w-full rounded-lg border border-[#DCE8E0] bg-white px-4 py-3 text-sm text-[#20362C] outline-none focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/20"
           placeholder="A sweet moment, a concern, or something to share with family..."
         />
       </section>
@@ -183,7 +183,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
       <button
         type="submit"
         disabled={upsertState.isLoading}
-        className="w-full rounded-2xl bg-[#3B6B4E] py-3.5 text-base font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-60"
+        className="w-full rounded-lg bg-[#108135] py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {upsertState.isLoading ? 'Saving...' : hasExisting ? 'Update check-in' : "Save today's check-in"}
       </button>

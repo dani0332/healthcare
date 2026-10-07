@@ -62,14 +62,16 @@ type StatusDropdownProps = {
   appointment: Appointment;
   disabled: boolean;
   onChange: (appointment: Appointment, status: Extract<AppointmentStatus, 'completed' | 'cancelled'>) => void;
+  variant?: 'default' | 'new-layout';
 };
 
-function StatusDropdown({ appointment, disabled, onChange }: StatusDropdownProps) {
+export function StatusDropdown({ appointment, disabled, onChange, variant = 'default' }: StatusDropdownProps) {
   const [open, setOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<{ left: number; top: number; width: number } | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const selectedValue = appointment.status === 'completed' || appointment.status === 'cancelled' ? appointment.status : '';
+  const isNewLayout = variant === 'new-layout';
 
   useEffect(() => {
     if (!open) return;
@@ -132,12 +134,16 @@ function StatusDropdown({ appointment, disabled, onChange }: StatusDropdownProps
         type="button"
         disabled={disabled}
         onClick={() => setOpen((value) => !value)}
-        className={`inline-flex min-h-[36px] w-full items-center justify-between gap-2 rounded-full border px-4 py-1.5 text-left text-xs font-semibold shadow-sm outline-none transition hover:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/30 disabled:cursor-wait disabled:opacity-70 ${editableStatusClass(appointment.status)}`}
+        className={`inline-flex min-h-[36px] w-full items-center justify-between gap-2 border px-4 py-1.5 text-left text-xs font-semibold shadow-sm outline-none transition disabled:cursor-wait disabled:opacity-70 ${
+          isNewLayout
+            ? 'rounded-lg border-[#DCE8E0] bg-white text-[#1A2E22] hover:border-[#108135] focus:ring-2 focus:ring-[#108135]/20'
+            : `rounded-full hover:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/30 ${editableStatusClass(appointment.status)}`
+        }`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Update status for ${appointment.title}`}
       >
-        <span>{statusLabel(appointment.status)}</span>
+        <span>{isNewLayout && !selectedValue ? 'Mark status' : statusLabel(appointment.status)}</span>
         <svg className={`h-4 w-4 shrink-0 text-current transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
           <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

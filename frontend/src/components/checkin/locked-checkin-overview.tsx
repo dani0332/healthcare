@@ -4,18 +4,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { FEELING_OPTIONS, getCheckinErrorMessage } from '@/lib/checkins';
 import { useUpsertCheckinMutation } from '@/store/api/checkinsApi';
 import type { Checkin, CheckinAppetite, CheckinMood, CheckinQuality } from '@/types/checkins';
-import { lockedCheckinHistory, lockedCheckinSummary } from './locked-checkin-data';
+import { lockedCheckinHistory } from './locked-checkin-data';
 
 type Props = { profileId: string; profileName: string; checkinDate: string; todayRow: Checkin | null };
 const levels = ['Poor', 'Fair', 'Good', 'Excellent'] as const;
 const moods: { label: string; value: Exclude<CheckinMood, 'content'> }[] = [
   { label: 'Sad', value: 'sad' }, { label: 'Anxious', value: 'anxious' }, { label: 'Neutral', value: 'neutral' }, { label: 'Calm', value: 'calm' }, { label: 'Happy', value: 'happy' },
 ];
-
-function SummaryIcon({ type }: { type: string }) {
-  const path = type === 'pill' ? <><rect x="5" y="8" width="14" height="8" rx="4" transform="rotate(-45 12 12)" /><path d="m9 9 6 6" /></> : type === 'vitals' ? <><path d="M3 12h4l2-5 4 10 2-5h6" /><path d="M12 21S4 16 4 9a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 7-8 12-8 12Z" /></> : type === 'people' ? <><circle cx="9" cy="8" r="3" /><circle cx="16" cy="10" r="2.5" /><path d="M3 20c.5-4 2.5-6 6-6s5.5 2 6 6M14 15c3 0 5 1.5 6 4" /></> : <><rect x="5" y="4" width="14" height="16" rx="2" /><path d="M8 2v4M16 2v4M5 9h14M9 13h.01M13 13h.01M9 16h.01" /></>;
-  return <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{path}</svg>;
-}
 
 function Choice({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return <button type="button" onClick={onClick} className={`rounded-full border px-4 py-1.5 text-xs font-medium transition ${selected ? 'border-[#0B8738] bg-[#0B8738] text-white' : 'border-[#D9E3DD] bg-white text-[#1A2E22] hover:border-[#0B8738]'}`}>{label}</button>;
@@ -46,7 +41,6 @@ export function LockedCheckinOverview({ profileId, profileName, checkinDate, tod
   return <section aria-labelledby="locked-checkin-title" className="pb-12">
     <h1 id="locked-checkin-title" className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Caregiver Check-in</h1>
     <p className="mt-2 text-lg leading-7 text-[#789087]">Stay updated with daily check-ins, health observations, and care notes from your caregiver.</p>
-    <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">{lockedCheckinSummary.map((item) => <div key={`${item.label}-${item.icon}`} className="flex min-h-[110px] items-center gap-4 rounded-xl border border-[#DDE7E1] bg-white p-5"><span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-[#EFF7F1] text-[#0B8738]"><SummaryIcon type={item.icon} /></span><div className="min-w-0"><p className="text-xs text-[#1A2E22]">{item.label}</p><p className="mt-1 truncate text-sm font-semibold text-[#1A2E22]">{item.value}</p><p className="mt-1 truncate text-xs text-[#789087]">{item.detail}</p></div></div>)}</div>
     <div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <form onSubmit={submit} className="rounded-xl border border-[#DDE7E1] bg-white p-6 sm:p-7">
         <h2 className="text-lg font-semibold text-[#1A2E22]">Today’s Check-in</h2><p className="mt-1 text-sm text-[#789087]">How is {profileName} doing today?</p>

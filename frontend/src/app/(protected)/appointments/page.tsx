@@ -104,6 +104,9 @@ export default function AppointmentsPage() {
       <AppointmentsOverview
         createHref={profileId ? `${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}` : undefined}
         canEdit={canEdit}
+        appointments={appointments}
+        isLoading={appointmentsLoading || appointmentsFetching}
+        isError={appointmentsError}
       />
 
       <section className="mt-12 w-full pb-12">

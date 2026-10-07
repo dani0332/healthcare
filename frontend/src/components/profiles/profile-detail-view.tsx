@@ -265,10 +265,6 @@ export function ProfileDetailView({ profile }: Props) {
                 <p className="mt-1">{profile.preferredHospitalName ?? 'Not set'}</p>
                 {profile.preferredHospitalLocation ? <p className="text-xs text-[#8A9A8D]">{profile.preferredHospitalLocation}</p> : null}
               </div>
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Preferred language</p>
-                <p className="mt-1">{profile.preferredLanguage ?? 'Not set'}</p>
-              </div>
             </div>
           </article>
 

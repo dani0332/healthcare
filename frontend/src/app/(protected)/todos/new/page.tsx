@@ -27,8 +27,7 @@ export default function NewTodoPage() {
       <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Add task</h1>
       <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Coordinate the next care task and keep everyone aligned.</p>
 
-      <section className="mt-8 rounded-2xl border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-sm sm:p-8">
-        <div className="mb-8 h-1 w-16 rounded-full bg-[#F2A97E]" />
+      <section className="mt-8 rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
         {resolvedProfileId ? (
           <TodoForm mode="create" profileId={resolvedProfileId} profileName={resolvedProfileName} />
         ) : isError ? (
