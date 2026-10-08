@@ -50,6 +50,7 @@ const navItems: NavItem[] = [
   { href: authRoutes.inviteCaregiver, label: 'Invite Caregiver', hint: 'Invite caregivers to your care circle', section: 'Caregivers' },
   { href: caregiverGuideRoutes.list, label: 'Caregiver Guide', hint: 'Caregiver checklist and resources', section: 'Caregivers' },
   { href: preventiveCareRoutes.list, label: 'Preventive Care', hint: 'Screenings and due reminders', section: 'Caregivers' },
+  { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Messages, updates, and care notes', section: 'Caregivers' },
   { href: authRoutes.report, label: 'Reports', hint: 'Care summaries and records', section: 'Settings' },
   { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads', section: 'Settings' },
   { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Settings' },
@@ -210,7 +211,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }, [pathname]);
 
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
-  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname === todoRoutes.create || pathname.startsWith(appointmentRoutes.list) || pathname.startsWith(profileRoutes.list) || pathname.match(/^\/profiles\/[^/]+$/) !== null || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(billRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver) || pathname.startsWith(contactRoutes.list) || pathname.startsWith(qrRoutes.list) || pathname.startsWith(authRoutes.settings) || pathname.startsWith(authRoutes.report) || pathname.startsWith(symptomRoutes.list) || pathname.startsWith(circleRoutes.list);
+  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname === todoRoutes.create || pathname.startsWith(appointmentRoutes.list) || pathname.startsWith(profileRoutes.list) || pathname.match(/^\/profiles\/[^/]+$/) !== null || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(billRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver) || pathname.startsWith(contactRoutes.list) || pathname.startsWith(qrRoutes.list) || pathname.startsWith(authRoutes.settings) || pathname.startsWith(authRoutes.report) || pathname.startsWith(symptomRoutes.list) || pathname.startsWith(circleRoutes.list) || pathname.startsWith(careFeedRoutes.list);
 
   const handleSignOut = async () => {
     if (manualLogoutHandledRef.current) {

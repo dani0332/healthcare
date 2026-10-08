@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { EmptyCircle } from '@/components/empty-states/empty-circle';
-import { circleRoutes, profileRoutes } from '@/lib/routes';
+import { profileRoutes } from '@/lib/routes';
 import {
   useDeleteCircleMemberMutation,
   useGetCircleMembersQuery,
@@ -53,7 +53,6 @@ function statusLabel(status: string | null) {
 }
 
 export function CirclePageClient() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const authUser = useAppSelector(selectAuthUser);
@@ -110,11 +109,6 @@ export function CirclePageClient() {
         )),
   );
 
-  function handleSelectProfile(profileId: string) {
-    dispatch(setActiveProfileId(profileId));
-    router.replace(`${circleRoutes.list}?profileId=${encodeURIComponent(profileId)}`, { scroll: false });
-  }
-
   async function handleResendInvite(memberId: string, profileId: string) {
     setOpenActionMenuId(null);
 
@@ -152,7 +146,7 @@ export function CirclePageClient() {
 
   if (isProfilesLoading) {
     return (
-      <section className="rounded-2xl border border-[#DCE4DE] bg-white p-6 text-sm text-[#5C6D5F]">
+      <section className="rounded-[14px] border border-[#E1EAE5] bg-white p-6 text-sm text-[#5C6D5F]">
         Loading profiles...
       </section>
     );
@@ -160,7 +154,7 @@ export function CirclePageClient() {
 
   if (!profiles.length) {
     return (
-      <section className="rounded-2xl border border-[#DCE4DE] bg-white p-6">
+      <section className="rounded-[14px] border border-[#E1EAE5] bg-white p-6">
         <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1a2e22]">
           No profile selected yet
         </h2>
@@ -169,7 +163,7 @@ export function CirclePageClient() {
         </p>
         <Link
           href={profileRoutes.create}
-          className="mt-5 inline-flex rounded-lg bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
+          className="mt-5 inline-flex rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
         >
           Create profile
         </Link>
@@ -180,8 +174,7 @@ export function CirclePageClient() {
   return (
     <main className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
-        <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
+        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] text-[#20362C] sm:text-[36px]">
           {elderName}&apos;s Care circle
         </h1>
         <p className="text-sm leading-7 text-[#5c6d5f]">
@@ -189,8 +182,8 @@ export function CirclePageClient() {
         </p>
 
         {isOnboarding ? (
-          <div className="mt-6 rounded-2xl border border-[#EBF1FB] bg-[#EBF1FB] px-5 py-4">
-            <p className="text-sm font-semibold text-[#1A2E22]">Let&apos;s build your care circle</p>
+          <div className="mt-6 rounded-[14px] border border-[#DCE8E0] bg-[#F1F8F3] px-5 py-4">
+            <p className="text-sm font-semibold text-[#20362C]">Let&apos;s build your care circle</p>
             <p className="mt-1 text-sm text-[#5C6D5F]">
               You said family coordination was your biggest concern. Invite the people helping with care so everyone
               stays on the same page without the constant group texts.
@@ -198,32 +191,10 @@ export function CirclePageClient() {
           </div>
         ) : null}
 
-        {profiles.length > 1 ? (
-          <div className="mt-5 flex flex-wrap gap-2">
-            {profiles.map((profile) => {
-              const isActive = profile.id === activeProfile?.id;
-              return (
-                <button
-                  key={profile.id}
-                  type="button"
-                  onClick={() => handleSelectProfile(profile.id)}
-                  className={[
-                    'rounded-full border px-4 py-2 text-sm font-semibold transition',
-                    isActive
-                      ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#2d6a4f]'
-                      : 'border-[#e8e0d8] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]',
-                  ].join(' ')}
-                >
-                  {profile.fullName}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
       </header>
 
-      <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
-        <div className="mb-8 h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
+      <section className="rounded-[14px] border border-[#E1EAE5] bg-white p-5 sm:p-6">
+        <div className="mb-7 h-1 w-16 rounded-full bg-[#108135]" aria-hidden />
 
         <h3 className="text-lg font-semibold text-[#1a2e22]">Members</h3>
         {isError ? (
@@ -239,7 +210,7 @@ export function CirclePageClient() {
             {members.map((member) => (
               <li
                 key={member.id}
-                className="rounded-xl border border-[#DCE4DE] bg-white px-4 py-3"
+                className="rounded-[12px] border border-[#E1EAE5] bg-[#FBFCFB] px-4 py-3"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
@@ -267,7 +238,7 @@ export function CirclePageClient() {
                             setOpenRoleMenuId((current) => (current === member.id ? null : member.id));
                           }}
                           className={[
-                            'inline-flex min-h-[38px] min-w-[9rem] items-center justify-between gap-3 rounded-lg border px-4 py-1.5 text-sm font-semibold capitalize transition focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/30 disabled:cursor-not-allowed disabled:opacity-60',
+                            'inline-flex min-h-[38px] min-w-[9rem] items-center justify-between gap-3 rounded-lg border px-4 py-1.5 text-sm font-semibold capitalize transition focus:outline-none focus:ring-2 focus:ring-[#108135]/20 disabled:cursor-not-allowed disabled:opacity-60',
                             roleBadgeClass(member.role),
                           ].join(' ')}
                         >
@@ -275,7 +246,7 @@ export function CirclePageClient() {
                           <span
                             aria-hidden="true"
                             className={[
-                              'h-2.5 w-2.5 border-b-2 border-r-2 border-current transition-transform',
+                              'h-1.5 w-1.5 shrink-0 border-b border-r border-current transition-transform',
                               openRoleMenuId === member.id ? 'rotate-[225deg]' : 'rotate-45',
                             ].join(' ')}
                           />
@@ -284,7 +255,7 @@ export function CirclePageClient() {
                           <div
                             role="listbox"
                             aria-label={`Choose role for ${member.fullName}`}
-                            className="absolute right-0 top-[calc(100%+0.45rem)] z-30 w-full min-w-[9rem] overflow-hidden rounded-xl border border-[#DCE4DE] bg-white py-1.5 shadow-[0_12px_28px_rgba(26,46,34,0.12)]"
+                            className="absolute right-0 top-[calc(100%+0.45rem)] z-30 w-full min-w-[9rem] overflow-hidden rounded-[10px] border border-[#E1EAE5] bg-white py-1.5 shadow-[0_12px_28px_rgba(26,46,34,0.12)]"
                           >
                             {ROLE_OPTIONS.map((option) => {
                               const isSelected = option.value === member.role;
@@ -337,7 +308,7 @@ export function CirclePageClient() {
                             setOpenActionMenuId((current) => (current === member.id ? null : member.id));
                           }}
                           className={[
-                            'inline-flex min-h-[38px] min-w-[9rem] items-center justify-between gap-3 rounded-lg border px-4 py-1.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/30 disabled:cursor-not-allowed disabled:opacity-60',
+                            'inline-flex min-h-[38px] min-w-[9rem] items-center justify-between gap-3 rounded-lg border px-4 py-1.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#108135]/20 disabled:cursor-not-allowed disabled:opacity-60',
                             statusBadgeClass(member.status),
                           ].join(' ')}
                         >
@@ -345,7 +316,7 @@ export function CirclePageClient() {
                           <span
                             aria-hidden="true"
                             className={[
-                              'h-2.5 w-2.5 border-b-2 border-r-2 border-current transition-transform',
+                              'h-1.5 w-1.5 shrink-0 border-b border-r border-current transition-transform',
                               openActionMenuId === member.id ? 'rotate-[225deg]' : 'rotate-45',
                             ].join(' ')}
                           />
@@ -354,7 +325,7 @@ export function CirclePageClient() {
                           <div
                             role="menu"
                             aria-label={`Member actions for ${member.fullName}`}
-                            className="absolute right-0 top-[calc(100%+0.45rem)] z-30 w-full min-w-[11rem] overflow-hidden rounded-xl border border-[#DCE4DE] bg-white py-1.5 shadow-[0_12px_28px_rgba(26,46,34,0.12)]"
+                            className="absolute right-0 top-[calc(100%+0.45rem)] z-30 w-full min-w-[11rem] overflow-hidden rounded-[10px] border border-[#E1EAE5] bg-white py-1.5 shadow-[0_12px_28px_rgba(26,46,34,0.12)]"
                           >
                             <div className="px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">
                               Status
@@ -407,11 +378,11 @@ export function CirclePageClient() {
         )}
 
         {activeProfile && canManage ? (
-          <div className="mt-10 border-t border-[#DCE4DE] pt-8">
+          <div className="mt-10 border-t border-[#DCE8E0] pt-8">
             <button
               type="button"
               onClick={() => setInviteOpen(true)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#3B6B4E] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#108135] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
             >
               Invite member
             </button>
@@ -435,7 +406,7 @@ export function CirclePageClient() {
             if (event.target === event.currentTarget) setInviteOpen(false);
           }}
         >
-          <div className="max-h-full w-full max-w-xl overflow-y-auto rounded-2xl border border-[#DCE4DE] bg-white p-6 shadow-[0_18px_50px_rgba(26,46,34,0.18)] sm:p-8">
+          <div className="max-h-full w-full max-w-xl overflow-y-auto rounded-[14px] border border-[#E1EAE5] bg-white p-6 shadow-[0_18px_50px_rgba(26,46,34,0.18)] sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="invite-circle-title" className="font-display text-2xl text-[#1A2E22]">Invite care circle member</h2>
@@ -447,9 +418,11 @@ export function CirclePageClient() {
                 type="button"
                 aria-label="Close invitation dialog"
                 onClick={() => setInviteOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE4DE] text-xl text-[#5C6D5F] hover:bg-[#F3F8F4]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#DCE8E0] p-0 text-[#5C6D5F] transition hover:bg-[#F3F8F4]"
               >
-                &times;
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M6 6 18 18M18 6 6 18" strokeLinecap="round" />
+                </svg>
               </button>
             </div>
             <div className="mt-6">

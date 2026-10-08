@@ -561,7 +561,7 @@ export function InviteForm({ profileId, onSuccess, variant = 'default', showIntr
             <span
               aria-hidden="true"
               className={[
-                'h-2.5 w-2.5 shrink-0 border-b-2 border-r-2 border-[#315C42] transition-transform',
+                'h-1.5 w-1.5 shrink-0 border-b border-r border-[#315C42] transition-transform',
                 roleMenuOpen ? 'rotate-[225deg]' : 'rotate-45',
               ].join(' ')}
             />
@@ -570,7 +570,7 @@ export function InviteForm({ profileId, onSuccess, variant = 'default', showIntr
             <div
               role="listbox"
               aria-labelledby="invite-role-label"
-              className="absolute left-0 top-[calc(100%+0.45rem)] z-30 w-full overflow-hidden rounded-2xl border border-[#d8e5dc] bg-white py-1.5 shadow-[0_18px_35px_rgba(26,46,34,0.16)]"
+              className="absolute left-0 top-[calc(100%+0.45rem)] z-30 w-full overflow-hidden rounded-[10px] border border-[#E1EAE5] bg-white py-1.5 shadow-[0_18px_35px_rgba(26,46,34,0.16)]"
             >
               {ROLE_OPTIONS.map((option) => {
                 const isSelected = option.value === role;
@@ -607,7 +607,7 @@ export function InviteForm({ profileId, onSuccess, variant = 'default', showIntr
         <button
           type="submit"
           disabled={isLoading || selectedProfileIds.length === 0}
-          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#3B6B4E] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#108135] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           {isLoading ? (
             <span className="inline-flex items-center gap-2">

@@ -536,7 +536,7 @@ export function CareFeedPageClient() {
 
   if (isProfilesLoading) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <section className="rounded-xl border border-[#DDE7E1] bg-white p-5 text-sm text-[#789087]">
         Loading profiles...
       </section>
     );
@@ -544,8 +544,8 @@ export function CareFeedPageClient() {
 
   if (!profiles.length) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1a2e22]">
+      <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
+        <h2 className="text-[28px] font-bold leading-tight tracking-[-0.03em] text-[#1F3328]">
           No profile selected yet
         </h2>
         <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">
@@ -553,7 +553,7 @@ export function CareFeedPageClient() {
         </p>
         <Link
           href={profileRoutes.create}
-          className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
+          className="mt-5 inline-flex rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
         >
           Create profile
         </Link>
@@ -563,21 +563,20 @@ export function CareFeedPageClient() {
 
   return (
     <main className="space-y-6">
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
-        <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
+      <section className="rounded-xl border border-[#DDE7E1] bg-white px-5 py-5">
+        <h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em] text-[#1F3328]">
           {feed?.title ?? 'Care Feed'}
-        </h2>
-        <p className="mt-3 text-sm leading-7 text-[#5c6d5f]">
+        </h1>
+        <p className="mt-2 text-base text-[#789087]">
           Share updates and observations so everyone supporting this profile stays in sync.
         </p>
       </section>
 
       <div className="relative">
-        <section className="rounded-[1.75rem] border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
+        <section className="rounded-xl border border-[#DDE7E1] bg-white p-5 sm:p-6">
           <div className="mb-6 flex items-start justify-between gap-3">
             <div>
-              <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">Care Feed</h3>
+              <h3 className="text-base font-bold text-[#263A30]">Care Feed</h3>
               <p className="mt-1 text-sm text-[#5C6D5F]">Coordinate updates with your care circle in one threaded feed.</p>
             </div>
             {feed?.isAdmin ? (

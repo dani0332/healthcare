@@ -378,6 +378,7 @@ export function DashboardSummary() {
         name={firstName(caregiverName)}
         profileId={resolvedProfileId ?? ''}
         appointments={todayDashboardAppointments}
+        latestVital={vitalItems[0] ?? null}
       />
       <div className="overflow-hidden rounded-[1.75rem] border border-[#E8E0D8] bg-white shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <section className="flex items-end justify-between px-6 pb-5 pt-5 sm:px-8 sm:pt-7">

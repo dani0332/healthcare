@@ -1,9 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { appointmentRoutes, medicationRoutes, profileRoutes } from '@/lib/routes';
+import { appointmentRoutes, circleRoutes, medicationRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
+import { formatDisplayDateTime } from '@/lib/date';
+import { bloodTypeLabels, calcAge, formatDateLong, initialsFromName, profileGenderLabels, profileRelationshipLabels } from '@/lib/profiles';
+import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi';
+import { useGetCircleMembersQuery } from '@/store/api/circleApi';
+import { useGetDocumentsQuery } from '@/store/api/documentsApi';
+import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
+import type { CareProfile } from '@/types/profiles';
 
-type Props = { profileId: string };
+type Props = { profileId: string; profile: CareProfile | null };
 
 type IconName =
   | 'calendar'
@@ -92,39 +99,56 @@ function StatusBadge({ children, tone = 'green' }: { children: React.ReactNode; 
   return <span className={`inline-flex rounded-[4px] px-2.5 py-1 text-[11px] font-semibold leading-4 ${tones[tone]}`}>{children}</span>;
 }
 
-function SummaryRow({ icon, label, value, action }: { icon: IconName | 'pills'; label: string; value: string; action?: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-3">
+function SummaryRow({ icon, label, value, action, href }: { icon: IconName | 'pills'; label: string; value: string; action?: React.ReactNode; href?: string }) {
+  const content = (
+    <>
       <IconTile name={icon} />
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-semibold text-[#20362C]">{label}</p>
         <p className="text-[11px] text-[#71877D]">{value}</p>
       </div>
       {action ?? <span className="text-sm font-semibold text-[#20362C]">6</span>}
-    </div>
+    </>
   );
+
+  if (href) {
+    return <Link href={href} className="flex items-center gap-3 rounded-lg transition hover:bg-[#F7FBF8] focus:outline-none focus:ring-2 focus:ring-[#108135]/25">{content}</Link>;
+  }
+
+  return <div className="flex items-center gap-3">{content}</div>;
 }
 
-const conditions = [
-  { name: 'Diabetes Type 2', diagnosed: 'Diagnosed 2015', status: 'Controlled', tone: 'green' as const },
-  { name: 'Hypertension', diagnosed: 'Diagnosed 2018', status: 'Controlled', tone: 'green' as const },
-  { name: 'High Cholesterol', diagnosed: 'Diagnosed 2019', status: 'Monitoring', tone: 'amber' as const },
-];
+function circleRoleLabel(role: string) {
+  return role.charAt(0).toUpperCase() + role.slice(1);
+}
 
-const allergies = [
-  { name: 'Penicillin', detail: 'Rash' },
-  { name: 'Peanuts', detail: 'Anaphylaxis' },
-  { name: 'Pollen', detail: 'Sneezing' },
-  { name: 'Shellfish', detail: 'Hives' },
-];
+function circleStatusLabel(status: string) {
+  return status.charAt(0).toUpperCase() + status.slice(1);
+}
 
-const caregivers = [
-  { name: 'Sarah Johnson', role: 'Primary Caregiver', access: 'Full Access', tone: 'green' as const, initials: 'SJ' },
-  { name: 'John Smith', role: 'Caregiver', access: 'View Only', tone: 'blue' as const, initials: 'JS' },
-  { name: 'Emily Clark', role: 'Family Member', access: 'View Only', tone: 'blue' as const, initials: 'EC' },
-];
+export function ProfileDetailLockedView({ profileId, profile }: Props) {
+  const { data: medications } = useGetMedicationsQuery({ profileId, isActive: true }, { skip: !profile });
+  const { data: appointments } = useGetAppointmentsQuery({ profileId }, { skip: !profile });
+  const { data: documents } = useGetDocumentsQuery(profileId, { skip: !profile });
+  const { data: circleMembers } = useGetCircleMembersQuery(profileId, { skip: !profile });
+  const profileName = profile?.fullName?.trim() || 'Loading profile...';
+  const age = profile ? calcAge(profile.dateOfBirth) : null;
+  const relationship = profile
+    ? profile.isSelf
+      ? 'Primary Patient'
+      : profileRelationshipLabels[profile.relationship] ?? 'Care Profile'
+    : 'Loading...';
+  const gender = profile ? profileGenderLabels[profile.gender] : 'Loading...';
+  const bloodType = profile ? bloodTypeLabels[profile.bloodType] : 'Loading...';
+  const hasAllergies = Boolean(profile?.allergies.length);
+  const nextAppointment = (appointments ?? [])
+    .filter((appointment) => appointment.status !== 'cancelled' && new Date(appointment.appointmentDate).getTime() >= Date.now())
+    .sort((left, right) => new Date(left.appointmentDate).getTime() - new Date(right.appointmentDate).getTime())[0];
+  const activeMedicationCount = medications?.filter((medication) => medication.isActive).length ?? 0;
+  const documentCount = documents?.length ?? 0;
+  const careTeamCount = circleMembers?.length ?? 0;
+  const profileQuery = `?profileId=${encodeURIComponent(profileId)}`;
 
-export function ProfileDetailLockedView({ profileId }: Props) {
   return (
     <div className="w-full space-y-6 pb-8">
       <div>
@@ -133,42 +157,45 @@ export function ProfileDetailLockedView({ profileId }: Props) {
       </div>
 
       <Card className="p-5 sm:p-6">
-        <div className="grid gap-6 xl:grid-cols-[minmax(360px,1.25fr)_minmax(300px,0.85fr)] xl:items-center">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,0.85fr)] lg:items-center">
           <div className="flex min-w-0 items-center gap-4">
-            <div className="flex h-[82px] w-[82px] shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-[#EAF2EC] bg-[linear-gradient(145deg,#D9E9DE_0%,#7A9F87_100%)] text-2xl font-semibold text-white sm:h-[96px] sm:w-[96px]" aria-label="John Anderson avatar">JA</div>
+            <div className="flex h-[82px] w-[82px] shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-[#EAF2EC] bg-[linear-gradient(145deg,#D9E9DE_0%,#7A9F87_100%)] text-2xl font-semibold text-white sm:h-[96px] sm:w-[96px]" aria-label={`${profileName} avatar`}>
+              {profile?.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={profile.photoUrl} alt={profileName} className="h-full w-full object-cover" />
+              ) : profile ? initialsFromName(profileName) : '…'}
+            </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-[24px] font-semibold leading-8 tracking-[-0.02em] text-[#20362C]">John Anderson</h2>
-                <StatusBadge>Primary Patient</StatusBadge>
+                <h2 className="text-[24px] font-semibold leading-8 tracking-[-0.02em] text-[#20362C]">{profileName}</h2>
+                <StatusBadge>{relationship}</StatusBadge>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-[#30453A]">
-                <p className="flex items-center gap-2"><Icon name="calendar" className="h-4 w-4 text-[#108135]" />72 Years</p>
-                <p className="flex items-center gap-2"><Icon name="user" className="h-4 w-4 text-[#108135]" />Male</p>
+                <p className="flex items-center gap-2"><Icon name="calendar" className="h-4 w-4 text-[#108135]" />{age == null ? 'Age not provided' : `${age} Years`}</p>
+                <p className="flex items-center gap-2"><Icon name="user" className="h-4 w-4 text-[#108135]" />{gender}</p>
               </div>
             </div>
           </div>
-          <div className="grid gap-3 border-t border-[#EDF2EF] pt-5 text-sm sm:grid-cols-3 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
-            <div className="flex items-center justify-between gap-4 sm:block"><p className="flex items-center gap-2 font-semibold text-[#20362C]"><span className="h-1.5 w-1.5 rounded-full bg-[#108135]" />Blood Group</p><p className="mt-1 font-semibold text-[#20362C] sm:pl-3.5">O+ (Positive)</p></div>
-            <div className="flex items-center justify-between gap-4 sm:block"><p className="flex items-center gap-2 font-semibold text-[#20362C]"><span className="h-1.5 w-1.5 rounded-full bg-[#108135]" />Allergies</p><a href="#allergies" className="font-semibold text-[#108135] underline underline-offset-2 sm:mt-1 sm:block sm:pl-3.5">See details</a></div>
+          <div className="grid gap-3 border-t border-[#EDF2EF] pt-5 text-sm sm:grid-cols-2 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 lg:w-fit lg:justify-self-end">
+            <div className="flex items-center justify-between gap-4 sm:block"><p className="flex items-center gap-2 font-semibold text-[#20362C]"><span className="h-1.5 w-1.5 rounded-full bg-[#108135]" />Blood Group</p><p className="mt-1 whitespace-nowrap font-semibold text-[#20362C] sm:pl-3.5">{bloodType}</p></div>
+            <div className="flex items-center justify-between gap-4 sm:block"><p className="flex items-center gap-2 font-semibold text-[#20362C]"><span className="h-1.5 w-1.5 rounded-full bg-[#108135]" />Allergies</p>{hasAllergies ? <a href="#allergies" className="font-semibold text-[#108135] underline underline-offset-2 sm:mt-1 sm:block sm:pl-3.5">See details</a> : <span className="font-semibold text-[#5C6D5F] sm:mt-1 sm:block sm:pl-3.5">None recorded</span>}</div>
           </div>
         </div>
       </Card>
 
       <div className="flex gap-7 overflow-x-auto border-b border-[#DCE8E0]" role="tablist" aria-label="Patient profile sections">
         <button type="button" role="tab" aria-selected="true" className="shrink-0 border-b-2 border-[#108135] pb-3 text-sm font-semibold text-[#108135]">Overview</button>
-        <button type="button" role="tab" aria-selected="false" className="shrink-0 border-b-2 border-transparent pb-3 text-sm font-medium text-[#20362C] transition hover:border-[#9BC9A8] hover:text-[#108135]">Medical Conditions</button>
-        <button type="button" role="tab" aria-selected="false" className="shrink-0 border-b-2 border-transparent pb-3 text-sm font-medium text-[#20362C] transition hover:border-[#9BC9A8] hover:text-[#108135]">Medications</button>
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)_minmax(260px,0.88fr)]">
         <div className="grid items-stretch gap-5 lg:col-span-2 lg:grid-cols-2">
           <Card className="flex h-full flex-col">
-            <CardHeading title="About John" icon="user" />
+            <CardHeading title={profile ? `About ${profileName}` : 'About profile'} icon="user" />
             <dl className="mt-5 space-y-5 text-sm mb-5">
               {[
-                ['Date of Birth', 'Nov 10, 1952'],
-                ['Age', '72 Years'],
-                ['Gender', 'Male'],
+                ['Date of Birth', profile ? formatDateLong(profile.dateOfBirth) : 'Loading...'],
+                ['Age', profile ? (age == null ? 'Not provided' : `${age} Years`) : 'Loading...'],
+                ['Gender', profile ? gender : 'Loading...'],
               ].map(([label, value]) => <div key={label} className="flex items-center justify-between gap-4"><dt className="text-[#30453A]">{label}</dt><dd className="text-right font-semibold text-[#20362C]">{value}</dd></div>)}
             </dl>
             <Link href={profileRoutes.edit(profileId)} className="mt-auto inline-flex min-h-11 items-center justify-center rounded-lg border border-[#108135] px-4 text-sm font-semibold text-[#108135] transition hover:bg-[#F1F8F3]">Edit Information</Link>
@@ -177,7 +204,7 @@ export function ProfileDetailLockedView({ profileId }: Props) {
           <Card className="flex h-full flex-col">
             <CardHeading title="Medical Conditions" icon="heart" />
             <div className="mt-5 space-y-3">
-              {conditions.map((condition) => <div key={condition.name} className="flex items-center justify-between gap-3 rounded-lg border border-[#E1EAE5] p-3"><div className="min-w-0"><p className="font-semibold text-[#20362C]">{condition.name}</p><p className="mt-0.5 text-xs text-[#789086]">{condition.diagnosed}</p></div><StatusBadge tone={condition.tone}>{condition.status}</StatusBadge></div>)}
+              {!profile ? <p className="rounded-lg border border-[#E1EAE5] p-3 text-sm text-[#789086]">Loading profile...</p> : profile.medicalConditions.length > 0 ? profile.medicalConditions.map((condition) => <div key={condition} className="rounded-lg border border-[#E1EAE5] p-3"><p className="font-semibold text-[#20362C]">{condition}</p></div>) : <p className="rounded-lg border border-[#E1EAE5] p-3 text-sm text-[#789086]">No medical conditions recorded.</p>}
             </div>
             <button type="button" className="mt-auto inline-flex min-h-11 items-center justify-center rounded-lg border border-[#108135] px-4 text-sm font-semibold text-[#108135] transition hover:bg-[#F1F8F3]">View All Conditions</button>
           </Card>
@@ -185,7 +212,7 @@ export function ProfileDetailLockedView({ profileId }: Props) {
           <Card id="allergies" className="lg:col-span-2">
             <CardHeading title="Allergies" icon="heart" action={<button type="button" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#108135] hover:underline"><Icon name="plus" className="h-4 w-4" />Add Allergy</button>} />
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {allergies.map((allergy) => <div key={allergy.name} className="rounded-lg border border-[#E1EAE5] bg-[#FBFCFB] p-3"><p className="text-sm font-semibold text-[#20362C]">{allergy.name}</p><p className="mt-1 text-xs text-[#789086]">{allergy.detail}</p></div>)}
+              {!profile ? <p className="col-span-full rounded-lg border border-[#E1EAE5] p-3 text-sm text-[#789086]">Loading profile...</p> : profile.allergies.length > 0 ? profile.allergies.map((allergy) => <div key={allergy} className="rounded-lg border border-[#E1EAE5] bg-[#FBFCFB] p-3"><p className="text-sm font-semibold text-[#20362C]">{allergy}</p></div>) : <p className="col-span-full rounded-lg border border-[#E1EAE5] p-3 text-sm text-[#789086]">No allergies recorded.</p>}
             </div>
           </Card>
         </div>
@@ -194,19 +221,24 @@ export function ProfileDetailLockedView({ profileId }: Props) {
           <Card className="flex h-full flex-col">
             <CardHeading title="Quick Summary" />
             <div className="mt-5 space-y-4">
-              <SummaryRow icon="calendar" label="Next Appointment" value="May 20, 2026 • 10:30 AM" action={<Icon name="chevron" className="h-4 w-4 text-[#20362C]" />} />
-              <SummaryRow icon="pills" label="Active Medications" value="Current prescriptions" />
-              <SummaryRow icon="file" label="Reports" value="Available medical reports" action={<span className="text-sm font-semibold text-[#20362C]">12</span>} />
-              <SummaryRow icon="user" label="Care Team" value="Assigned caregivers" action={<span className="text-sm font-semibold text-[#20362C]">3</span>} />
+              <SummaryRow href={`${appointmentRoutes.list}${profileQuery}`} icon="calendar" label="Next Appointment" value={nextAppointment ? formatDisplayDateTime(nextAppointment.appointmentDate) : 'No upcoming appointments'} action={<Icon name="chevron" className="h-4 w-4 text-[#20362C]" />} />
+              <SummaryRow href={`${medicationRoutes.list}${profileQuery}`} icon="pills" label="Active Medications" value="Current prescriptions" action={<span className="text-sm font-semibold text-[#20362C]">{activeMedicationCount}</span>} />
+              <SummaryRow href={`${reportRoutes.list}${profileQuery}`} icon="file" label="Reports" value="Available medical reports" action={<span className="text-sm font-semibold text-[#20362C]">{documentCount}</span>} />
+              <SummaryRow href={`${circleRoutes.list}${profileQuery}`} icon="user" label="Care Team" value="Assigned caregivers" action={<span className="text-sm font-semibold text-[#20362C]">{careTeamCount}</span>} />
             </div>
           </Card>
 
           <Card>
-            <CardHeading title="Caregivers" action={<button type="button" className="text-sm font-semibold text-[#108135] hover:underline">View All</button>} />
+            <CardHeading title="Caregivers" action={<Link href={`${circleRoutes.list}${profileQuery}`} className="text-sm font-semibold text-[#108135] hover:underline">View All</Link>} />
             <div className="mt-5 space-y-4">
-              {caregivers.map((caregiver) => <div key={caregiver.name} className="flex items-center gap-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EAF5ED] text-xs font-semibold text-[#108135]">{caregiver.initials}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#20362C]">{caregiver.name}</p><p className="text-xs text-[#789086]">{caregiver.role}</p></div><StatusBadge tone={caregiver.tone}>{caregiver.access}</StatusBadge><Icon name="chevron" className="h-4 w-4 shrink-0 text-[#20362C]" /></div>)}
+              {!profile || !circleMembers ? <p className="rounded-lg border border-[#E1EAE5] p-3 text-sm text-[#789086]">Loading caregivers...</p> : circleMembers.length > 0 ? circleMembers.slice(0, 3).map((caregiver) => {
+                const caregiverName = caregiver.fullName?.trim() || caregiver.email;
+                const tone = caregiver.status === 'pending' ? 'amber' : caregiver.status === 'active' ? 'green' : 'blue';
+
+                return <Link key={caregiver.id} href={`${circleRoutes.list}${profileQuery}`} className="flex items-center gap-3 rounded-lg transition hover:bg-[#F7FBF8] focus:outline-none focus:ring-2 focus:ring-[#108135]/25"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EAF5ED] text-xs font-semibold text-[#108135]">{initialsFromName(caregiverName)}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#20362C]">{caregiverName}</p><p className="text-xs text-[#789086]">{circleRoleLabel(caregiver.role)}</p></div><StatusBadge tone={tone}>{circleStatusLabel(caregiver.status)}</StatusBadge><Icon name="chevron" className="h-4 w-4 shrink-0 text-[#20362C]" /></Link>;
+              }) : <p className="rounded-lg border border-[#E1EAE5] p-3 text-sm text-[#789086]">No caregivers added.</p>}
             </div>
-            <button type="button" className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#108135] text-sm font-semibold text-[#108135] transition hover:bg-[#F1F8F3]"><Icon name="plus" className="h-4 w-4" />Add Caregiver</button>
+            <Link href={`${circleRoutes.list}${profileQuery}`} className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#108135] text-sm font-semibold text-[#108135] transition hover:bg-[#F1F8F3]"><Icon name="plus" className="h-4 w-4" />Add Caregiver</Link>
           </Card>
         </aside>
       </div>

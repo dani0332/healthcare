@@ -53,6 +53,8 @@ export function ProfileSwitcher() {
   });
 
   const mappedProfiles = useMemo(() => mapProfilesToOptions(data), [data]);
+  const routeProfileId = /^\/profiles\/([^/]+)$/.exec(pathname)?.[1];
+  const routeSelectionId = routeProfileId ? decodeURIComponent(routeProfileId) : null;
 
   useEffect(() => {
     if (mappedProfiles.length === 0) {
@@ -71,6 +73,7 @@ export function ProfileSwitcher() {
 
     const nextProfileId = searchParams.get('profileId');
     const nextSelection =
+      mappedProfiles.find((profile) => profile.id === routeSelectionId) ??
       mappedProfiles.find((profile) => profile.id === nextProfileId) ??
       mappedProfiles.find((profile) => profile.id === activeProfileId) ??
       mappedProfiles[0] ??
@@ -81,12 +84,18 @@ export function ProfileSwitcher() {
     } else if (!activeProfileId && nextSelection) {
       dispatch(setActiveProfileId(nextSelection.id));
     }
-  }, [activeProfileId, dispatch, mappedProfiles, profiles, searchParams]);
+  }, [activeProfileId, dispatch, mappedProfiles, pathname, profiles, routeSelectionId, searchParams]);
 
   const activeProfile = profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null;
 
   const handleSelect = (profileId: string) => {
     dispatch(setActiveProfileId(profileId));
+
+    if (/^\/profiles\/[^/]+$/.test(pathname)) {
+      router.replace(profileRoutes.detail(profileId));
+      return;
+    }
+
     const next = new URLSearchParams(searchParams.toString());
     next.set('profileId', profileId);
     router.replace(`${pathname}?${next.toString()}`);

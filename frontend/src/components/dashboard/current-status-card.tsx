@@ -1,27 +1,24 @@
-import { useMemo } from 'react';
 import { useGetUpcomingDosesQuery } from '@/store/api/medicationsApi';
+import type { DashboardAppointment } from './dashboard-card-types';
 
 type Props = {
-  name: string;
   profileId: string;
-  data: {
-    summary: string;
-    detail: string;
-    appointmentTime: string;
-    medicationCount: number;
-  };
+  appointments: DashboardAppointment[];
 };
 
-export function CurrentStatusCard({ name, profileId, data }: Props) {
+export function CurrentStatusCard({ profileId, appointments }: Props) {
   const { data: upcomingData } = useGetUpcomingDosesQuery(
     { profileId, count: 20, includeMissed: true },
     { skip: !profileId },
   );
-  const dueMedicationCount = useMemo(() => {
-    const today = new Date();
-    const todayDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    return (upcomingData?.doses ?? []).filter((dose) => dose.scheduledAt?.slice(0, 10) === todayDate && !dose.isMissed).length;
-  }, [upcomingData]);
+  const today = new Date();
+  const todayDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const dueMedicationCount = (upcomingData?.doses ?? []).filter(
+    (dose) => dose.scheduledAt?.slice(0, 10) === todayDate && !dose.isMissed,
+  ).length;
+  const appointment = appointments[0] ?? null;
+  const appointmentCountLabel = `${appointments.length} appointment${appointments.length === 1 ? '' : 's'}`;
+  const medicationCountLabel = `${dueMedicationCount} medication${dueMedicationCount === 1 ? '' : 's'}`;
 
   return (
     <article className="rounded-2xl border border-[#DDEBE2] bg-[#F7FCF9] p-4 sm:p-6 2xl:col-span-5">
@@ -36,26 +33,38 @@ export function CurrentStatusCard({ name, profileId, data }: Props) {
       <div className="mt-6 grid gap-6 pt-5 md:grid-cols-2">
         <div>
           <p className="text-base font-bold text-[#16803B]">
-            {data.summary}
+            Let&apos;s stay on top of your medications today.
           </p>
           <p className="mt-4 text-base font-medium leading-[1.8] tracking-[-0.01em] whitespace-pre-line">
-            {data.detail}
+            {appointmentCountLabel} and{`\n`}
+            {medicationCountLabel} due today.
           </p>
         </div>
         <div className="border-l-0 pl-0 md:border-l md:pl-6">
           <p className="font-semibold">Upcoming Today</p>
-          <p className="mt-5 flex gap-3 text-sm">
-            <img
-              src="/images/dashboard/appointment-calendar.svg"
-              alt=""
-              className="h-7 w-7"
-            />
-            <span>
-              {data.appointmentTime}
-              <br />
-              Doctor Appointment
-            </span>
-          </p>
+          {appointment ? (
+            <p className="mt-5 flex gap-3 text-sm">
+              <img
+                src="/images/dashboard/appointment-calendar.svg"
+                alt=""
+                className="h-7 w-7"
+              />
+              <span>
+                {appointment.time}
+                <br />
+                {appointment.detail}
+              </span>
+            </p>
+          ) : (
+            <p className="mt-5 flex gap-3 text-sm text-[#789087]">
+              <img
+                src="/images/dashboard/appointment-calendar.svg"
+                alt=""
+                className="h-7 w-7 opacity-60"
+              />
+              <span>No appointments today</span>
+            </p>
+          )}
           <p className="mt-5 flex gap-3 text-sm">
             <img
               src="/images/dashboard/medication-green.svg"
@@ -63,7 +72,7 @@ export function CurrentStatusCard({ name, profileId, data }: Props) {
               className="h-7 w-7"
             />
             <span>
-              {dueMedicationCount} Medications
+              {dueMedicationCount} Medication{dueMedicationCount === 1 ? '' : 's'}
               <br />
               Due today
             </span>

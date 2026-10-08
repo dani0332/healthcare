@@ -15,7 +15,25 @@ import { ProfileTagInput } from './profile-tag-input';
 import type { BloodType, CareProfileEmergencyContact, CareProfileGender, CareProfileRelationship, CareSituation } from '@/types/profiles';
 
 const fieldClass =
-  'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
+  'w-full rounded-lg border border-[#DCE8E0] bg-white px-3 py-3 text-sm text-[#20362C] outline-none placeholder:text-[#789087] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15';
+const selectClass = `${fieldClass} appearance-none pr-10`;
+
+function SelectChevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6D5F]"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m5 7.5 5 5 5-5" />
+    </svg>
+  );
+}
 
 type SectionTitleProps = {
   title: string;
@@ -25,8 +43,8 @@ type SectionTitleProps = {
 function SectionTitle({ title, description }: SectionTitleProps) {
   return (
     <div>
-      <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">{title}</h3>
-      {description ? <p className="mt-1 text-xs text-[#5c6d5f]">{description}</p> : null}
+      <h3 className="font-display text-lg font-medium tracking-[-0.02em] text-[#1A2E22]">{title}</h3>
+      {description ? <p className="mt-1 text-xs text-[#789087]">{description}</p> : null}
     </div>
   );
 }
@@ -127,54 +145,24 @@ export function ProfileCreateForm() {
           description="Create a profile for the person you are caring for. You can refine everything later."
         />
 
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="fullName">
-            Full name
-          </label>
-          <input
-            id="fullName"
-            value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
-            className={fieldClass}
-            placeholder="e.g. Jordan Lee"
-            autoComplete="name"
-            required
-          />
-        </div>
-
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Is this profile for you?</p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSelf(true);
-                  setRelationship('self');
-                }}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  isSelf ? 'bg-[#3B6B4E] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
-                }`}
-              >
-                Yes
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSelf(false);
-                  setRelationship('other');
-                }}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  !isSelf ? 'bg-[#3B6B4E] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
-                }`}
-              >
-                No, this is someone I care for
-              </button>
-            </div>
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="fullName">
+              Full name
+            </label>
+            <input
+              id="fullName"
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. Jordan Lee"
+              autoComplete="name"
+              required
+            />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="dob">
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="dob">
               Date of birth
             </label>
             <input
@@ -187,69 +175,107 @@ export function ProfileCreateForm() {
           </div>
         </div>
 
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <p className="mb-2 block text-sm font-medium text-[#20362C]">Is this profile for you?</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSelf(true);
+                  setRelationship('self');
+                }}
+                className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
+                  isSelf ? 'bg-[#108135] text-white' : 'border border-[#DCE8E0] bg-white text-[#5C6D5F] hover:bg-[#F1F8F3]'
+                }`}
+              >
+                Yes
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSelf(false);
+                  setRelationship('other');
+                }}
+                className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
+                  !isSelf ? 'bg-[#108135] text-white' : 'border border-[#DCE8E0] bg-white text-[#5C6D5F] hover:bg-[#F1F8F3]'
+                }`}
+              >
+                No, this is someone I care for
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 block text-sm font-medium text-[#20362C]">Biological sex</p>
+            <div className="flex flex-wrap gap-2">
+              {profileGenderOptions.map((option) => {
+                const selected = gender === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setGender(option.value)}
+                    className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
+                      selected
+                        ? 'bg-[#108135] text-white'
+                        : 'border border-[#DCE8E0] bg-white text-[#5C6D5F] hover:bg-[#F1F8F3]'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
         {!isSelf ? (
           <div>
-            <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Relationship</p>
-            <select
-              value={relationship}
-              onChange={(event) => setRelationship(event.target.value as CareProfileRelationship)}
-              className={fieldClass}
-            >
-              {profileRelationshipOptions
-                .filter((option) => option.value !== 'self')
-                .map((option) => (
+            <p className="mb-2 block text-sm font-medium text-[#20362C]">Relationship</p>
+            <div className="relative">
+              <select
+                value={relationship}
+                onChange={(event) => setRelationship(event.target.value as CareProfileRelationship)}
+                className={selectClass}
+              >
+                {profileRelationshipOptions
+                  .filter((option) => option.value !== 'self')
+                  .map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+              </select>
+              <SelectChevron />
+            </div>
+          </div>
+        ) : null}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="bloodType">
+              Blood type
+            </label>
+            <div className="relative">
+              <select
+                id="bloodType"
+                value={bloodType}
+                onChange={(event) => setBloodType(event.target.value as BloodType)}
+                className={selectClass}
+              >
+                {bloodTypeOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
-            </select>
-          </div>
-        ) : null}
-
-        <div>
-          <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Biological sex</p>
-          <div className="flex flex-wrap gap-2">
-            {profileGenderOptions.map((option) => {
-              const selected = gender === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setGender(option.value)}
-                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                    selected
-                      ? 'bg-[#3B6B4E] text-white'
-                      : 'border border-[#E8E0D8] bg-white text-[#5C6D5F]'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="bloodType">
-              Blood type
-            </label>
-            <select
-              id="bloodType"
-              value={bloodType}
-              onChange={(event) => setBloodType(event.target.value as BloodType)}
-              className={fieldClass}
-            >
-              {bloodTypeOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              </select>
+              <SelectChevron />
+            </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="zipCode">
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="zipCode">
               ZIP code
             </label>
             <input
@@ -264,13 +290,13 @@ export function ProfileCreateForm() {
               maxLength={5}
               inputMode="numeric"
             />
-            {zipError ? <p className="mt-1 text-xs text-[#9b4336]">{zipError}</p> : null}
+            {zipError ? <p className="mt-1 text-xs text-[#7A3D32]">{zipError}</p> : null}
           </div>
         </div>
 
         <div>
-          <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Care situation</p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <p className="mb-2 block text-sm font-medium text-[#20362C]">Care situation</p>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {careSituationOptions.map((option) => {
               const selected = careSituation === option.value;
               return (
@@ -278,10 +304,10 @@ export function ProfileCreateForm() {
                   key={option.value}
                   type="button"
                   onClick={() => setCareSituation(option.value)}
-                  className={`rounded-2xl border px-4 py-3 text-left text-sm transition ${
+                className={`rounded-lg border px-4 py-3 text-left text-sm transition ${
                     selected
-                      ? 'border-[#3B6B4E] bg-[#3B6B4E] font-semibold text-white'
-                      : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'
+                      ? 'border-[#108135] bg-[#108135] font-semibold text-white'
+                      : 'border-[#DCE8E0] bg-white text-[#5C6D5F] hover:border-[#8CBD99] hover:bg-[#F1F8F3]'
                   }`}
                 >
                   {option.label}
@@ -292,7 +318,7 @@ export function ProfileCreateForm() {
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
         <SectionTitle title="Health information" description="Track the context that matters most for care coordination." />
 
         <ProfileTagInput
@@ -301,7 +327,8 @@ export function ProfileCreateForm() {
           values={medicalConditions}
           onChange={setMedicalConditions}
           placeholder="e.g. Type 2 diabetes"
-          accentClassName="bg-[#3B6B4E]"
+          accentClassName="bg-[#108135]"
+          variant="theme"
         />
 
         <ProfileTagInput
@@ -310,11 +337,12 @@ export function ProfileCreateForm() {
           values={allergies}
           onChange={setAllergies}
           placeholder="e.g. Penicillin"
-          accentClassName="bg-[#3B6B4E]"
+          accentClassName="bg-[#108135]"
+          variant="theme"
         />
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="notes">
+          <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="notes">
             Notes
           </label>
           <textarea
@@ -328,7 +356,7 @@ export function ProfileCreateForm() {
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
         <SectionTitle
           title="LunaTag™ details"
           description="These details are shown on LunaTag™ when the related visibility toggles are enabled."
@@ -336,7 +364,7 @@ export function ProfileCreateForm() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ecName">
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="ecName">
               Contact name
             </label>
             <input
@@ -348,7 +376,7 @@ export function ProfileCreateForm() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ecPhone">
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="ecPhone">
               Contact phone
             </label>
             <input
@@ -361,7 +389,7 @@ export function ProfileCreateForm() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="ecRel">
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="ecRel">
               Relationship
             </label>
             <input
@@ -376,7 +404,7 @@ export function ProfileCreateForm() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="preferredHospitalName">
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="preferredHospitalName">
               Preferred hospital name
             </label>
             <input
@@ -388,7 +416,7 @@ export function ProfileCreateForm() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="preferredHospitalLocation">
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="preferredHospitalLocation">
               Preferred hospital location
             </label>
             <input
@@ -400,7 +428,7 @@ export function ProfileCreateForm() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="preferredLanguage">
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="preferredLanguage">
               Preferred language
             </label>
             <input
@@ -413,16 +441,16 @@ export function ProfileCreateForm() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E8E0D8] bg-[#FDF8F4] p-4">
+        <div className="rounded-xl border border-[#DCE8E0] bg-[#F1F8F3] p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-[#2d4a38]">Additional emergency contacts</p>
-              <p className="mt-1 text-xs text-[#5c6d5f]">Add a second emergency number or more if first responders need alternates.</p>
+              <p className="text-sm font-semibold text-[#20362C]">Additional emergency contacts</p>
+              <p className="mt-1 text-xs text-[#789087]">Add a second emergency number or more if first responders need alternates.</p>
             </div>
             <button
               type="button"
               onClick={() => setAdditionalEmergencyContacts((current) => [...current, { name: '', phone: '', relationship: '' }])}
-              className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42]"
+              className="rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
             >
               Add contact
             </button>
@@ -430,12 +458,12 @@ export function ProfileCreateForm() {
 
           <div className="mt-4 space-y-4">
             {additionalEmergencyContacts.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#D8CFC4] bg-white px-4 py-3 text-sm text-[#5c6d5f]">
+              <p className="rounded-lg border border-dashed border-[#BFDCC7] bg-white px-4 py-3 text-sm text-[#789087]">
                 No additional contacts yet.
               </p>
             ) : (
               additionalEmergencyContacts.map((contact, index) => (
-                <div key={index} className="grid gap-3 rounded-xl border border-[#E8E0D8] bg-white p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                <div key={index} className="grid gap-3 rounded-lg border border-[#DCE8E0] bg-white p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
                   <input
                     value={contact.name}
                     onChange={(event) =>
@@ -470,7 +498,7 @@ export function ProfileCreateForm() {
                   <button
                     type="button"
                     onClick={() => setAdditionalEmergencyContacts((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-                    className="rounded-full border border-[#E8E0D8] px-4 py-2 text-sm font-semibold text-[#9B4336] transition hover:bg-[#FDF0E8]"
+                    className="rounded-lg border border-[#E4B4AD] px-4 py-2.5 text-sm font-semibold text-[#B45345] transition hover:bg-[#FDF4F2]"
                   >
                     Remove
                   </button>
@@ -481,12 +509,12 @@ export function ProfileCreateForm() {
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
         <SectionTitle title="Medical & insurance" description="Add the providers and coverage details you want easy access to." />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="pcd">
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="pcd">
               Primary care doctor
             </label>
             <input
@@ -498,7 +526,7 @@ export function ProfileCreateForm() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="pcdPhone">
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="pcdPhone">
               Doctor phone
             </label>
             <input
@@ -511,7 +539,7 @@ export function ProfileCreateForm() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="insProvider">
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="insProvider">
               Insurance provider
             </label>
             <input
@@ -523,7 +551,7 @@ export function ProfileCreateForm() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="insPolicy">
+            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="insPolicy">
               Policy number
             </label>
             <input
@@ -537,7 +565,7 @@ export function ProfileCreateForm() {
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
         <SectionTitle title="Pinned notes" description="A short high-priority note for the profile summary and future QR card." />
         <textarea
           rows={3}
@@ -548,14 +576,14 @@ export function ProfileCreateForm() {
         />
       </section>
 
-      <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-[#5c6d5f]">
+      <div className="flex flex-col gap-3 border-t border-[#DCE8E0] pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-[#789087]">
           Profile data is stored behind authenticated access and only visible to authorized account holders.
         </p>
         <button
           type="submit"
           disabled={isLoading}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isLoading ? 'Saving…' : 'Save care profile'}
         </button>

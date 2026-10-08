@@ -6,25 +6,25 @@ import { profileRoutes } from '@/lib/routes';
 
 export default function NewProfilePage() {
   return (
-    <div className="w-full">
-      <div className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
+    <main className="w-full space-y-6 pb-8 sm:pb-12">
+      <header className="space-y-2">
+        <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
           New care profile
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
+        <p className="max-w-2xl text-sm leading-7 text-[#5C6D5F]">
           Create a secure care profile with the details you need for everyday coordination, emergency access, and future medication tracking.
         </p>
+      </header>
 
-        <div className="mt-6 rounded-[1.5rem] border border-[#efe7de] bg-[#fbf8f4] p-5">
-          <ProfileCreateForm />
-        </div>
+      <section className="rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
+        <ProfileCreateForm />
+      </section>
 
-        <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-          <Link href={profileRoutes.list} className="font-medium text-[#315C42] underline-offset-2 hover:underline">
-            Back to profiles
-          </Link>
-        </p>
-      </div>
-    </div>
+      <p className="text-center text-sm text-[#5C6D5F]">
+        <Link href={profileRoutes.list} className="font-semibold text-[#108135] underline-offset-2 hover:underline">
+          Back to profiles
+        </Link>
+      </p>
+    </main>
   );
 }

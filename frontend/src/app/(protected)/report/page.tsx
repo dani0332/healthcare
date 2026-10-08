@@ -63,7 +63,6 @@ export default function ReportPage() {
     return (
       <main className="space-y-6">
         <header className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
           <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Health Report</h1>
           <p className="text-sm leading-7 text-[#5C6D5F]">Reports are generated from care profile data.</p>
         </header>
@@ -83,7 +82,6 @@ export default function ReportPage() {
     <main className="space-y-6 print:bg-white">
       <header className="flex flex-wrap items-end justify-between gap-4 print:mb-6">
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
           <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Health Report</h1>
           <p className="text-sm leading-7 text-[#5C6D5F]">
             Report for {profileName} · Generated {formatDisplayDateTime(new Date())}

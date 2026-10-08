@@ -66,7 +66,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
+    <form onSubmit={handleSubmit} className="h-full space-y-6 rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
       {error ? (
         <p className="rounded-lg border border-[#C45C4A]/30 bg-[#FFF8F6] px-3 py-2 text-sm text-[#7A3D32]">{error}</p>
       ) : null}

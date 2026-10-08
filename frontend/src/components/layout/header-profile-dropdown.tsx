@@ -56,6 +56,8 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
   });
 
   const mappedProfiles = useMemo(() => mapProfilesToOptions(data), [data]);
+  const routeProfileId = /^\/profiles\/([^/]+)$/.exec(pathname)?.[1];
+  const routeSelectionId = routeProfileId ? decodeURIComponent(routeProfileId) : null;
 
   useEffect(() => {
     if (mappedProfiles.length === 0) {
@@ -74,6 +76,7 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
 
     const queryProfileId = searchParams.get('profileId');
     const nextSelection =
+      mappedProfiles.find((profile) => profile.id === routeSelectionId) ??
       mappedProfiles.find((profile) => profile.id === queryProfileId) ??
       mappedProfiles.find((profile) => profile.id === activeProfileId) ??
       mappedProfiles[0] ??
@@ -82,7 +85,7 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
     if (nextSelection && nextSelection.id !== activeProfileId) {
       dispatch(setActiveProfileId(nextSelection.id));
     }
-  }, [activeProfileId, dispatch, mappedProfiles, profiles, searchParams]);
+  }, [activeProfileId, dispatch, mappedProfiles, pathname, profiles, routeSelectionId, searchParams]);
 
   const activeProfile = profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null;
   const showLoading = isLoading || isFetching;
@@ -116,6 +119,12 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
 
     dispatch(setActiveProfileId(profileId));
     setIsOpen(false);
+
+    if (/^\/profiles\/[^/]+$/.test(pathname)) {
+      router.replace(profileRoutes.detail(profileId));
+      return;
+    }
+
     const next = new URLSearchParams(searchParams.toString());
 
     if (next.has('profileId')) {

@@ -140,7 +140,6 @@ export function QrCardPageClient() {
 
       <p className="mb-[-0.5rem] text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Old Layout</p>
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
           LunaTag™ for {qrCard?.elder_name ?? activeProfile?.fullName ?? 'Care profile'}
         </h1>

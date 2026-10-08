@@ -21,7 +21,7 @@ export default function ProfileDetailPage() {
   return (
     <div className="space-y-12">
       <section>
-        <ProfileDetailLockedView profileId={profileId} />
+        <ProfileDetailLockedView profileId={profileId} profile={profile ?? null} />
       </section>
 
       <section className="border-t border-[#DCE8E0] pt-10">

@@ -2,8 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { getApiErrorMessage } from '@/lib/api-client';
 import { useGetMeQuery, useGetUserPreferencesQuery, useUpdateUserPreferencesMutation } from '@/store/api/usersApi';
-import { useGetCurrentSubscriptionQuery } from '@/store/api/subscriptionApi';
+import { useCancelSubscriptionMutation, useGetCurrentSubscriptionQuery } from '@/store/api/subscriptionApi';
+import { useAppSelector } from '@/store/hooks';
+import { selectActiveProfileId } from '@/store/slices/profileSlice';
 import { profileRoutes } from '@/lib/routes';
 import { formatDisplayDate } from '@/lib/date';
 import type { AuthUser } from '@/types/auth';
@@ -33,6 +36,12 @@ function Value({ value, fallback, className = '' }: ValueProps) {
       {!hasValue ? <StaticMarker /> : null}
     </span>
   );
+}
+
+function DynamicValue({ value }: { value: string | null | undefined }) {
+  const normalizedValue = value?.trim();
+
+  return <span>{normalizedValue || 'Not provided'}</span>;
 }
 
 function IconBox({ symbol }: { symbol: string }) {
@@ -100,23 +109,21 @@ function relationshipLabel(profile: CareProfile | undefined) {
 function ProfileInformationCard({ user, profile }: { user: AuthUser | null; profile: CareProfile | undefined }) {
   const displayName = profile?.fullName || user?.fullName;
   const photoUrl = profile?.photoUrl;
-  const initials = (displayName || 'Nick Cannon').split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+  const initials = (displayName || 'Profile').split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
   const relationship = relationshipLabel(profile);
 
   return (
     <section className="rounded-xl border border-[#DDE7E1] bg-white">
       <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-5">
         <div><h2 className="text-base font-bold text-[#263A30]">Profile Information</h2><p className="mt-1 text-xs text-[#789087]">Manage your account, preferences, and security.</p></div>
-        {profile ? <Link href={profileRoutes.edit(profile.id)} className="inline-flex items-center rounded-lg border border-[#DDE7E1] px-3 py-2 text-xs font-semibold text-[#108135] hover:bg-[#F3F8F4]">♙ Edit Profile</Link> : <span className="text-xs font-bold text-[#108135]">Static</span>}
+        {profile ? <Link href={profileRoutes.edit(profile.id)} className="inline-flex items-center rounded-lg border border-[#DDE7E1] px-3 py-2 text-xs font-semibold text-[#108135] hover:bg-[#F3F8F4]">♙ Edit Profile</Link> : null}
       </div>
       <div className="flex flex-wrap items-center gap-5 px-5 pb-6">
         {photoUrl ? <img src={photoUrl} alt={displayName || 'Profile'} className="h-20 w-20 rounded-full object-cover" /> : <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#E8F3EB] text-xl font-semibold text-[#108135]"><span>{initials}</span><span className="sr-only">Static photo placeholder</span></div>}
         <div className="min-w-0 space-y-1.5 text-sm leading-5 text-[#43584B]">
-          <div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-bold text-[#263A30]"><Value value={displayName} fallback="Nick Cannon" /></h3><span className="rounded-md bg-[#E8F3EB] px-2 py-1 text-[11px] font-semibold text-[#108135]"><Value value={relationship} fallback="Primary Patient" /></span></div>
-          <p><DetailIcon src="/images/dashboard/email_v2.svg" alt="Email" /><Value value={user?.email} fallback="nick.cannon@email.com" /></p>
-          <p><DetailIcon src="/images/dashboard/phone_v2.svg" alt="Phone" /><Value value={profile?.emergencyContactPhone} fallback="(646) 201-5398" /></p>
-          <p><DetailIcon src="/images/dashboard/calendar_v2.svg" alt="Date of birth" /><Value value={formatLongDate(profile?.dateOfBirth)} fallback="May 16, 1966" /></p>
-          <p><DetailIcon src="/images/dashboard/location_v2.svg" alt="Location" /><Value value={profile?.zipCode ? `ZIP ${profile.zipCode}` : null} fallback="123 Health Blvd, Cityville, TX 32841, USA" /></p>
+          <div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-bold text-[#263A30]"><DynamicValue value={displayName} /></h3><span className="rounded-md bg-[#E8F3EB] px-2 py-1 text-[11px] font-semibold text-[#108135]"><DynamicValue value={relationship} /></span></div>
+          <p><DetailIcon src="/images/dashboard/email_v2.svg" alt="Email" /><DynamicValue value={user?.email} /></p>
+          <p><DetailIcon src="/images/dashboard/calendar_v2.svg" alt="Date of birth" /><DynamicValue value={formatLongDate(profile?.dateOfBirth)} /></p>
         </div>
       </div>
     </section>
@@ -125,16 +132,16 @@ function ProfileInformationCard({ user, profile }: { user: AuthUser | null; prof
 
 function AccountInformationCard({ user, profile }: { user: AuthUser | null; profile: CareProfile | undefined }) {
   const timezone = user?.timezone;
-  const rows = [
-    ['♙', 'Member Type', relationshipLabel(profile), 'Primary Patient'],
-    ['▣', 'Member Since', formatMonthYear(profile?.createdAt), 'March 2024'],
-    ['♢', 'Account Status', null, 'Active'],
-    ['◷', 'Last Login', null, 'Today, 8:45 AM'],
-    ['◎', 'Preferred Language', profile?.preferredLanguage, 'English'],
-    ['◎', 'Time Zone', timezone, 'UTC−06:00 Central Time (US & Canada)'],
-  ] as const;
+  const rows: Array<{ icon: string; label: string; value: string | null | undefined; fallback?: string; dynamic?: boolean }> = [
+    { icon: '♙', label: 'Member Type', value: relationshipLabel(profile), dynamic: true },
+    { icon: '▣', label: 'Member Since', value: formatMonthYear(profile?.createdAt), dynamic: true },
+    { icon: '♢', label: 'Account Status', value: null, fallback: 'Active' },
+    { icon: '◷', label: 'Last Login', value: null, fallback: 'Today, 8:45 AM' },
+    { icon: '◎', label: 'Preferred Language', value: profile?.preferredLanguage, dynamic: true },
+    { icon: '◎', label: 'Time Zone', value: timezone, fallback: 'Not provided', dynamic: false },
+  ];
 
-  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><SectionTitle>Account Information</SectionTitle><div className="divide-y divide-[#E7EEE9]">{rows.map(([icon, label, value, fallback]) => <div key={label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="text-[#108135]">{icon}</span>{label}</span><span className="text-right font-medium text-[#263A30]"><Value value={value} fallback={fallback} /></span></div>)}</div></section>;
+  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><SectionTitle>Account Information</SectionTitle><div className="divide-y divide-[#E7EEE9]">{rows.map(({ icon, label, value, fallback, dynamic }) => <div key={label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="text-[#108135]">{icon}</span>{label}</span><div className="min-w-0 text-right font-medium text-[#263A30]">{dynamic ? <DynamicValue value={value} /> : <Value value={value} fallback={fallback ?? 'Not provided'} />}</div></div>)}</div></section>;
 }
 
 type SecurityIconName = 'password' | 'mfa' | 'alerts' | 'sessions';
@@ -216,7 +223,7 @@ function NotificationPreferencesCard({ user }: { user: AuthUser | null }) {
       .catch(() => undefined);
   }
 
-  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="flex items-center justify-between gap-3 border-b border-[#DDE7E1] px-5 py-5"><h2 className="text-base font-bold text-[#263A30]">Notification Preferences</h2><button type="button" className="text-xs font-semibold text-[#108135]">Manage All</button></div><div className="divide-y divide-[#E7EEE9]">{rows.map(([icon, label, description, key]) => <div key={label} className="flex min-h-[69px] items-center justify-between gap-4 px-5 py-4"><div className="flex min-w-0 flex-1 items-center gap-3"><IconBox symbol={icon} /><div className="min-w-0"><p className="text-sm font-semibold text-[#263A30]">{label}</p><p className="line-clamp-2 text-xs leading-4 text-[#789087] xl:truncate xl:whitespace-nowrap">{description}</p></div></div><Toggle label={label} enabled={notificationSettings[key as NotificationSettingKey]} onClick={() => toggle(key as NotificationSettingKey)} /></div>)}</div></section>;
+  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="border-b border-[#DDE7E1] px-5 py-5"><h2 className="text-base font-bold text-[#263A30]">Notification Preferences</h2></div><div className="divide-y divide-[#E7EEE9]">{rows.map(([icon, label, description, key]) => <div key={label} className="flex min-h-[69px] items-center justify-between gap-4 px-5 py-4"><div className="flex min-w-0 flex-1 items-center gap-3"><IconBox symbol={icon} /><div className="min-w-0"><p className="text-sm font-semibold text-[#263A30]">{label}</p><p className="line-clamp-2 text-xs leading-4 text-[#789087] xl:truncate xl:whitespace-nowrap">{description}</p></div></div><Toggle label={label} enabled={notificationSettings[key as NotificationSettingKey]} onClick={() => toggle(key as NotificationSettingKey)} /></div>)}</div></section>;
 }
 
 function PreferencesCard() {
@@ -233,12 +240,25 @@ function PreferencesCard() {
 
 function SubscriptionCard({ user }: { user: AuthUser | null }) {
   const { data: subscription } = useGetCurrentSubscriptionQuery();
+  const [cancelSubscription, cancelState] = useCancelSubscriptionMutation();
   const planName = subscription?.plan_details?.name ?? (user?.plan ? user.plan.replace(/\b\w/g, (letter) => letter.toUpperCase()) : null);
-  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="flex items-center gap-3 border-b border-[#DDE7E1] bg-[#F4F6F5] px-5 py-4"><IconBox symbol="⊞" /><h2 className="text-base font-bold text-[#263A30]">Manage Subscriptions</h2></div><div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"><div><p className="text-sm font-semibold text-[#263A30]">Current Plan: <Value value={planName} fallback="Premium Plus" /></p><p className="mt-1 text-xs text-[#789087]">Manage your billing and subscription preferences.</p></div><Link href="/pricing" className="rounded-lg border border-[#108135] px-3 py-2 text-xs font-semibold text-[#108135] hover:bg-[#F3F8F4]">Manage Subscriptions</Link></div></section>;
+  const isFreePlan = (subscription?.plan ?? user?.plan ?? 'essential') === 'essential';
+  const hasScheduledCancellation = Boolean(subscription?.cancel_at_period_end);
+
+  const handleCancelSubscription = async () => {
+    if (!window.confirm('Cancel this subscription at the end of the current billing period?')) return;
+    await cancelSubscription().unwrap();
+  };
+
+  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="flex items-center gap-3 border-b border-[#DDE7E1] bg-[#F4F6F5] px-5 py-4"><IconBox symbol="⊞" /><h2 className="text-base font-bold text-[#263A30]">Manage Subscriptions</h2></div><div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"><div><p className="text-sm font-semibold text-[#263A30]">Current Plan: <Value value={planName} fallback="Premium Plus" /></p><p className="mt-1 text-xs text-[#789087]">Manage your billing and subscription preferences.</p>{hasScheduledCancellation ? <p className="mt-2 text-xs font-medium text-[#B56A2B]">Cancellation scheduled at the end of the current billing period.</p> : null}{cancelState.error ? <p className="mt-2 text-xs font-medium text-[#A32D2D]">{getApiErrorMessage(cancelState.error, 'Could not cancel subscription.')}</p> : null}</div><div className="flex flex-wrap items-center gap-2"><Link href="/pricing" className="rounded-lg border border-[#108135] px-3 py-2 text-xs font-semibold text-[#108135] hover:bg-[#F3F8F4]">Manage Subscriptions</Link><button type="button" disabled={isFreePlan || cancelState.isLoading || hasScheduledCancellation} onClick={() => void handleCancelSubscription()} title={isFreePlan ? 'Cancellation is available for paid subscriptions.' : undefined} className="rounded-lg border border-[#D7B8B2] px-3 py-2 text-xs font-semibold text-[#A32D2D] hover:bg-[#FEF5F4] disabled:cursor-not-allowed disabled:opacity-60">{hasScheduledCancellation ? 'Cancellation Scheduled' : cancelState.isLoading ? 'Cancelling...' : 'Cancel Subscription'}</button></div></div></section>;
 }
 
 export function SettingsNewLayout({ user, profiles }: SettingsNewLayoutProps) {
-  const profile = useMemo(() => profiles[0], [profiles]);
+  const activeProfileId = useAppSelector(selectActiveProfileId);
+  const profile = useMemo(
+    () => profiles.find((candidate) => candidate.id === activeProfileId) ?? profiles[0],
+    [activeProfileId, profiles],
+  );
   const { data: currentUser } = useGetMeQuery();
   const activeUser = currentUser ?? user;
 

@@ -46,7 +46,6 @@ export default function AskPage() {
   if (!activeProfile) {
     return (
       <main className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
           Ask about this care profile
         </h1>
@@ -63,7 +62,6 @@ export default function AskPage() {
 
   return (
     <main className="mx-auto w-full max-w-2xl">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
       <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">{pageTitle}</h1>
       <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
         Welluna AI uses your profile, medications, and appointments to give practical, plain-language guidance. It is not a substitute for a clinician.

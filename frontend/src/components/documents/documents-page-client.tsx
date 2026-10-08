@@ -157,7 +157,6 @@ export function DocumentsPageClient() {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-6 pb-12">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
         <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Your Documents</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">
           Store insurance cards, prescriptions, and other records securely. Downloads use a short-lived private link - file paths are never shown on this page.

@@ -7,9 +7,9 @@ export function EmptyCircle() {
 
   return (
     <div className="mt-4">
-      <div className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8]/60 px-6 py-8 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm" aria-hidden>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3B6B4E" strokeWidth="1.75">
+      <div className="rounded-[12px] border border-[#E1EAE5] bg-[#F7FBF8] px-6 py-8 text-center">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white shadow-sm" aria-hidden>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#108135" strokeWidth="1.75">
             <circle cx="9" cy="8" r="3" />
             <path d="M4 19v-1a4 4 0 014-4h2a4 4 0 014 4v1" strokeLinecap="round" />
             <circle cx="17" cy="9" r="2.5" />
@@ -27,7 +27,7 @@ export function EmptyCircle() {
           {roles.map((role) => (
             <div
               key={role.name}
-              className="flex items-center gap-3 rounded-xl border px-4 py-3"
+              className="flex items-center gap-3 rounded-[10px] border px-4 py-3"
               style={{ borderColor: role.border, backgroundColor: role.bg }}
             >
               <span

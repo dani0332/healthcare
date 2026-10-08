@@ -66,7 +66,6 @@ export default function AuditLogPage() {
             <span aria-hidden>&lt;</span>
             Back to settings
           </Link>
-          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
           <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">Audit Log</h1>
           <p className="mt-1 text-sm text-[#5C6D5F]">
             A record of actions taken in your account.

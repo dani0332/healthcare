@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+input[type="checkbox"] {
+  accent-color: #108135;
+}
+
 .welluna-card-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: #a7c8b0 #f7fbf8;

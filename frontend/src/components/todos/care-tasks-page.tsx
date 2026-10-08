@@ -33,7 +33,7 @@ const todoStatusOptions: ThemedSelectOption<TodoStatus>[] = [
 function statusSelectClass(overdue: boolean) {
   return overdue
     ? 'rounded-lg border-[#c45c4a]/45 bg-[#fdf4f2] text-[#9b4336] shadow-none hover:bg-[#fdf4f2]'
-    : 'rounded-lg border-[#C9DED0] bg-[#F3F8F4] text-[#315C42] shadow-none hover:bg-[#EBF4EE]';
+    : 'rounded-lg border-[#B8D9C2] bg-[#EEF7F0] text-[#108135] shadow-none hover:bg-[#F1F8F3]';
 }
 
 function TodoDueDate({ todo }: { todo: { dueDate: string | null; status: TodoStatus } }) {
@@ -99,15 +99,14 @@ function ExistingTodosWorkSection() {
     <main className="w-full space-y-6 pb-12">
       <header className="flex flex-wrap items-start justify-between gap-5">
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
-          <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Care Tasks</h1>
+          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] text-[#20362C] sm:text-[36px]">Care Tasks</h1>
           <p className="text-sm leading-7 text-[#5C6D5F]">Coordinate tasks across your care circle.</p>
         </div>
         <Link
           href={todoRoutes.create}
           className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[#108135] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
         >
-          <span aria-hidden className="text-base font-medium leading-none">+</span>
+          <span aria-hidden className="text-lg font-medium leading-none">+</span>
           Add task
         </Link>
       </header>
@@ -129,7 +128,7 @@ function ExistingTodosWorkSection() {
         ))}
       </div>
 
-      <section className="min-h-[265px] overflow-hidden rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
+      <section className="min-h-[265px] overflow-hidden rounded-[14px] border border-[#E1EAE5] bg-white p-5 sm:p-6">
         {profilesError ? (
           <p className="text-sm text-[#9B4336]">We could not load the active care profile. Please refresh and try again.</p>
         ) : profilesLoading || !profileId ? (
@@ -141,7 +140,7 @@ function ExistingTodosWorkSection() {
         ) : visibleTodos.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1050px] text-left text-sm">
-              <thead className="border-b border-[#DCE4DE] bg-[#F3F8F4] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
+              <thead className="border-b border-[#DCE8E0] bg-[#F1F8F3] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
                 <tr>
                   <th className="px-5 py-3">Task</th>
                   <th className="px-4 py-3">Profile</th>
@@ -153,7 +152,7 @@ function ExistingTodosWorkSection() {
                   <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DCE4DE]">
+              <tbody className="divide-y divide-[#E1EAE5]">
                 {visibleTodos.map((todo) => {
                   const overdue = isTodoOverdue(todo);
 
@@ -210,7 +209,7 @@ function ExistingTodosWorkSection() {
           <div className="flex min-h-[200px] flex-col items-center justify-center text-center">
             <p className="text-base text-[#5C6D5F]">No tasks yet.</p>
             <Link href={todoRoutes.create} className="mt-6 inline-flex items-center gap-1.5 rounded-lg bg-[#108135] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]">
-              <span aria-hidden className="text-base font-medium leading-none">+</span>
+              <span aria-hidden className="text-lg font-medium leading-none">+</span>
               Add first task
             </Link>
           </div>

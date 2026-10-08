@@ -44,7 +44,7 @@ function AppointmentRow({ item }: { item: DashboardAppointment }) {
 export function AppointmentsCard({ appointments }: Props) {
   return (
     <article className="flex h-full flex-col rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-6 2xl:col-span-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <img
             src="/images/dashboard/appointment-calendar.svg"
@@ -53,9 +53,6 @@ export function AppointmentsCard({ appointments }: Props) {
           />
           Today&apos;s Appointments
         </h2>
-        <Link href={appointmentRoutes.list} className="text-sm font-semibold text-[#16803B] hover:underline">
-          View All
-        </Link>
       </div>
       <div className="mt-6 space-y-4">
         {appointments.length > 0 ? (
@@ -66,14 +63,6 @@ export function AppointmentsCard({ appointments }: Props) {
             <p className="mt-1 text-sm text-[#789087]">Your next visit will appear here when it is scheduled for today.</p>
           </div>
         )}
-      </div>
-      <div className="mt-auto pt-6">
-        <Link
-          href={appointmentRoutes.list}
-          className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
-        >
-          View All Appointment
-        </Link>
       </div>
     </article>
   );

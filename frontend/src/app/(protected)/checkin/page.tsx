@@ -107,7 +107,6 @@ export default function CheckinPage() {
   return (
     <main className="space-y-6">
       <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#108135]">Welluna</p>
         <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Caregiver Check-in</h1>
         <p className="text-sm leading-7 text-[#5C6D5F]">
           Stay updated with daily check-ins, health observations, and care notes from your caregiver.
@@ -119,10 +118,10 @@ export default function CheckinPage() {
           Loading check-in details...
         </section>
       ) : resolvedProfileId ? (
-        <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="grid items-stretch gap-6 lg:grid-cols-2">
           <CheckinForm profileId={resolvedProfileId} elderName={activeProfileName} checkinDate={todayYmd} existing={todayRow} />
 
-          <section className="overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
+          <section className="h-full overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
             <h2 className="font-display text-lg text-[#1A2E22]">Last 7 days</h2>
             <div className="mt-4 overflow-x-auto">
               {history.length === 0 ? (

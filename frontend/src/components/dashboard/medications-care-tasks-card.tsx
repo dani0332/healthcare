@@ -170,9 +170,10 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
             Loading today&apos;s medications and care tasks...
           </p>
         ) : !tasksToRender.length ? (
-          <p className="py-8 text-center text-sm font-medium text-[#5C6D5F]">
-            No medications for today
-          </p>
+          <div className="rounded-xl border border-dashed border-[#D7E3DA] bg-[#FBFDFC] px-4 py-8 text-center">
+            <p className="text-sm font-semibold text-[#24352D]">No medications or care tasks scheduled for today</p>
+            <p className="mt-1 text-sm text-[#789087]">Today&apos;s medications and care tasks will appear here when they are scheduled.</p>
+          </div>
         ) : null}
         {tasksToRender.map((task) => (
           <div
