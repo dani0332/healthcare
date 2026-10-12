@@ -30,10 +30,20 @@ const todoStatusOptions: ThemedSelectOption<TodoStatus>[] = [
   { value: 'cancelled', label: TODO_STATUS_LABELS.cancelled },
 ];
 
-function statusSelectClass(overdue: boolean) {
-  return overdue
-    ? 'rounded-lg border-[#c45c4a]/45 bg-[#fdf4f2] text-[#9b4336] shadow-none hover:bg-[#fdf4f2]'
-    : 'rounded-lg border-[#B8D9C2] bg-[#EEF7F0] text-[#108135] shadow-none hover:bg-[#F1F8F3]';
+function statusSelectClass(status: TodoStatus) {
+  if (status === 'in_progress') {
+    return 'rounded-lg border-[#B8D9C2] bg-[#EBF4EE] text-[#2d6a4f] shadow-none hover:bg-[#F1F8F3]';
+  }
+
+  if (status === 'completed') {
+    return 'rounded-lg border-[#B8D9C2] bg-[#F1F8F3] text-[#315C42] shadow-none hover:bg-[#EBF4EE]';
+  }
+
+  if (status === 'cancelled') {
+    return 'rounded-lg border-[#DCE4DE] bg-[#F3F6F4] text-[#6F8178] shadow-none hover:bg-[#EEF3EF]';
+  }
+
+  return 'rounded-lg border-[#D8E5DC] bg-white text-[#5C6D5F] shadow-none hover:bg-[#F6FAF7]';
 }
 
 function TodoDueDate({ todo }: { todo: { dueDate: string | null; status: TodoStatus } }) {
@@ -138,7 +148,59 @@ function ExistingTodosWorkSection() {
         ) : isError ? (
           <p className="text-sm text-[#9B4336]">We could not load tasks right now.</p>
         ) : visibleTodos.length ? (
-          <div className="overflow-x-auto">
+          <>
+            <div className="space-y-3 xl:hidden">
+            {visibleTodos.map((todo) => {
+              const overdue = isTodoOverdue(todo);
+
+              return (
+                <article key={todo.id} className={`rounded-xl border p-4 ${overdue ? 'border-[#E8B8AF] bg-[#FFF8F6]' : 'border-[#E1EAE5] bg-[#FBFCFB]'}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link href={todoRoutes.detail(todo.id)} className={`font-semibold hover:underline ${overdue ? 'text-[#9b4336]' : 'text-[#1A2E22]'}`}>
+                          {todo.title}
+                        </Link>
+                        {overdue ? <span className="rounded-md bg-[#c45c4a] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white">Past due</span> : null}
+                      </div>
+                      {todo.description ? <p className="mt-1 line-clamp-2 text-xs text-[#8A9A8D]">{todo.description}</p> : null}
+                    </div>
+                    <TableActionsMenu
+                      label={`Actions for ${todo.title}`}
+                      items={[
+                        { label: 'Open task', href: todoRoutes.detail(todo.id) },
+                        { label: 'Edit', href: todoRoutes.edit(todo.id) },
+                        { label: 'Delete', onSelect: () => handleDelete(todo.id), disabled: deleteState.isLoading, destructive: true },
+                      ]}
+                    />
+                  </div>
+
+                  <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                    <div><dt className="text-xs text-[#8A9A8D]">Profile</dt><dd className="mt-0.5 text-[#5C6D5F]">{todo.profileName || '-'}</dd></div>
+                    <div><dt className="text-xs text-[#8A9A8D]">Priority</dt><dd className="mt-0.5 text-[#5C6D5F]">{TODO_PRIORITY_LABELS[todo.priority]}</dd></div>
+                    <div><dt className="text-xs text-[#8A9A8D]">Due date</dt><dd className="mt-0.5"><TodoDueDate todo={todo} /></dd></div>
+                    <div><dt className="text-xs text-[#8A9A8D]">Assigned to</dt><dd className="mt-0.5 text-[#5C6D5F]">{todo.assignedProfileName || todo.assignedToName || 'Unassigned'}</dd></div>
+                    <div><dt className="text-xs text-[#8A9A8D]">Medical contact</dt><dd className="mt-0.5 text-[#5C6D5F]">{todo.medicalContactName || '-'}</dd></div>
+                  </dl>
+
+                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#E1EAE5] pt-3">
+                    <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8A9A8D]">Status</span>
+                    <ThemedSelect
+                      ariaLabel={`Status for ${todo.title}`}
+                      value={todo.status}
+                      options={todoStatusOptions}
+                      disabled={updateState.isLoading}
+                      onChange={(status) => void handleStatusChange(todo.id, status)}
+                      className={statusSelectClass(todo.status)}
+                      menuWidth={180}
+                    />
+                  </div>
+                </article>
+              );
+            })}
+            </div>
+
+            <div className="hidden overflow-x-auto xl:block">
             <table className="w-full min-w-[1050px] text-left text-sm">
               <thead className="border-b border-[#DCE8E0] bg-[#F1F8F3] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
                 <tr>
@@ -185,7 +247,7 @@ function ExistingTodosWorkSection() {
                           options={todoStatusOptions}
                           disabled={updateState.isLoading}
                           onChange={(status) => void handleStatusChange(todo.id, status)}
-                          className={statusSelectClass(overdue)}
+                          className={statusSelectClass(todo.status)}
                           menuWidth={180}
                         />
                       </td>
@@ -204,7 +266,8 @@ function ExistingTodosWorkSection() {
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         ) : (
           <div className="flex min-h-[200px] flex-col items-center justify-center text-center">
             <p className="text-base text-[#5C6D5F]">No tasks yet.</p>

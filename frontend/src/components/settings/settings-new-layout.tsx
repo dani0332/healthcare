@@ -223,7 +223,7 @@ function NotificationPreferencesCard({ user }: { user: AuthUser | null }) {
       .catch(() => undefined);
   }
 
-  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="border-b border-[#DDE7E1] px-5 py-5"><h2 className="text-base font-bold text-[#263A30]">Notification Preferences</h2></div><div className="divide-y divide-[#E7EEE9]">{rows.map(([icon, label, description, key]) => <div key={label} className="flex min-h-[69px] items-center justify-between gap-4 px-5 py-4"><div className="flex min-w-0 flex-1 items-center gap-3"><IconBox symbol={icon} /><div className="min-w-0"><p className="text-sm font-semibold text-[#263A30]">{label}</p><p className="line-clamp-2 text-xs leading-4 text-[#789087] xl:truncate xl:whitespace-nowrap">{description}</p></div></div><Toggle label={label} enabled={notificationSettings[key as NotificationSettingKey]} onClick={() => toggle(key as NotificationSettingKey)} /></div>)}</div></section>;
+  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="border-b border-[#DDE7E1] px-5 py-5"><h2 className="text-base font-bold text-[#263A30]">Notification Preferences</h2></div><div className="divide-y divide-[#E7EEE9]">{rows.map(([icon, label, description, key]) => <div key={label} className="flex min-h-[69px] items-center justify-between gap-4 px-5 py-5"><div className="flex min-w-0 flex-1 items-center gap-3"><IconBox symbol={icon} /><div className="min-w-0"><p className="text-sm font-semibold text-[#263A30]">{label}</p><p className="line-clamp-2 text-xs leading-4 text-[#789087] xl:truncate xl:whitespace-nowrap">{description}</p></div></div><Toggle label={label} enabled={notificationSettings[key as NotificationSettingKey]} onClick={() => toggle(key as NotificationSettingKey)} /></div>)}</div></section>;
 }
 
 function PreferencesCard() {
@@ -235,7 +235,7 @@ function PreferencesCard() {
     ['weight', 'Weight Unit', 'kg (Kilograms)'],
   ];
 
-  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="border-b border-[#DDE7E1] px-5 py-5"><h2 className="text-base font-bold text-[#263A30]">Preferences</h2></div><div className="divide-y divide-[#E7EEE9]">{rows.map(([icon, label, value]) => <div key={label} className="flex items-center justify-between gap-3 px-5 py-3 text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="flex h-6 w-6 shrink-0 items-center justify-center text-[#108135]"><PreferenceIcon name={icon as PreferenceIconName} /></span>{label}</span><span className="flex items-center gap-3 text-right font-medium text-[#263A30]">{value} <StaticMarker /><ChevronIcon /></span></div>)}</div></section>;
+  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="border-b border-[#DDE7E1] px-5 py-5"><h2 className="text-base font-bold text-[#263A30]">Preferences</h2></div><div className="divide-y divide-[#E7EEE9]">{rows.map(([icon, label, value]) => <div key={label} className="flex items-center justify-between gap-3 px-5 py-[17px] text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="flex h-6 w-6 shrink-0 items-center justify-center text-[#108135]"><PreferenceIcon name={icon as PreferenceIconName} /></span>{label}</span><span className="flex items-center gap-3 text-right font-medium text-[#263A30]">{value} <StaticMarker /><ChevronIcon /></span></div>)}</div></section>;
 }
 
 function SubscriptionCard({ user }: { user: AuthUser | null }) {
@@ -265,8 +265,9 @@ export function SettingsNewLayout({ user, profiles }: SettingsNewLayoutProps) {
   return <section className="space-y-6">
     <div><h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em] text-[#1F3328]">Settings</h1><p className="mt-2 text-base text-[#789087]">Manage your account, preferences, and security.</p></div>
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_418px]">
-      <div className="space-y-6"><ProfileInformationCard user={activeUser} profile={profile} /><AccountInformationCard user={activeUser} profile={profile} /><SecurityCard user={activeUser} /><SubscriptionCard user={activeUser} /></div>
+      <div className="space-y-6"><ProfileInformationCard user={activeUser} profile={profile} /><AccountInformationCard user={activeUser} profile={profile} /><SecurityCard user={activeUser} /></div>
       <div className="space-y-6"><NotificationPreferencesCard user={activeUser} /><PreferencesCard /></div>
     </div>
+    <SubscriptionCard user={activeUser} />
   </section>;
 }

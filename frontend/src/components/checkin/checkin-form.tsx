@@ -66,33 +66,34 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
   }
 
   return (
-    <form onSubmit={handleSubmit} className="h-full space-y-6 rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
-      {error ? (
-        <p className="rounded-lg border border-[#C45C4A]/30 bg-[#FFF8F6] px-3 py-2 text-sm text-[#7A3D32]">{error}</p>
-      ) : null}
-
+    <div className="space-y-5">
       <section>
-        <h2 className="font-display text-lg text-[#1A2E22]">How is {elderName} feeling?</h2>
-        <div className="mt-4 flex flex-wrap justify-center gap-3 sm:justify-start">
+        <h2 className="font-display text-xl text-[#1A2E22]">How is {elderName} feeling?</h2>
+        <div className="mt-4 flex flex-wrap justify-start gap-3 px-1">
           {FEELING_OPTIONS.map((item) => (
             <button
               key={item.score}
               type="button"
               onClick={() => setFeeling(item.score)}
-              className={`flex h-[52px] w-[52px] items-center justify-center rounded-lg border-2 text-[28px] transition-all sm:h-14 sm:w-14 sm:text-[32px] ${
+              className={`group flex h-16 w-16 items-center justify-center rounded-xl border-2 text-[44px] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_18px_rgba(16,129,53,0.14)] sm:h-[72px] sm:w-[72px] sm:text-[50px] ${
                 feeling === item.score
                   ? 'border-[#108135] bg-[#EAF5ED] ring-2 ring-[#108135]/20'
                   : 'border-[#DCE8E0] bg-white hover:border-[#108135]'
               }`}
               aria-label={item.label}
             >
-              <span aria-hidden>{item.emoji}</span>
+              <span aria-hidden className="checkin-emoji transition-transform duration-200 group-hover:scale-110">{item.emoji}</span>
             </button>
           ))}
         </div>
       </section>
 
-      <section>
+      <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
+        {error ? (
+          <p className="rounded-lg border border-[#C45C4A]/30 bg-[#FFF8F6] px-3 py-2 text-sm text-[#7A3D32]">{error}</p>
+        ) : null}
+
+        <section>
         <h2 className="font-display text-lg text-[#1A2E22]">Medications taken today?</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {MED_TOGGLES.map((value) => (
@@ -180,13 +181,14 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
         />
       </section>
 
-      <button
-        type="submit"
-        disabled={upsertState.isLoading}
-        className="w-full rounded-lg bg-[#108135] py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {upsertState.isLoading ? 'Saving...' : hasExisting ? 'Update check-in' : "Save today's check-in"}
-      </button>
-    </form>
+        <button
+          type="submit"
+          disabled={upsertState.isLoading}
+          className="w-full rounded-lg bg-[#108135] py-3.5 text-base font-semibold text-white transition-colors hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {upsertState.isLoading ? 'Saving...' : hasExisting ? 'Update check-in' : "Save today's check-in"}
+        </button>
+      </form>
+    </div>
   );
 }

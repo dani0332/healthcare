@@ -49,7 +49,7 @@ export function getTodoStatusClasses(status: TodoStatus) {
     case 'pending':
       return 'bg-[#F3EEE8] text-[#5C6D5F] border border-[#E8E0D8]';
     case 'in_progress':
-      return 'bg-[#EBF4EE] text-[#2d5c3d] border border-[#3B6B4E]/25';
+      return 'bg-[#EBF4EE] text-[#2d6a4f] border border-[#B8D9C2]';
     case 'completed':
       return 'bg-[#F0EEF8] text-[#4a3d7a] border border-[#d8d2ea]';
     case 'cancelled':

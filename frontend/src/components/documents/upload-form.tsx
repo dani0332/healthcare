@@ -24,9 +24,10 @@ const CATEGORIES: { value: DocumentCategory; label: string }[] = [
 
 type Props = {
   profileId: string;
+  idPrefix?: string;
 };
 
-export function UploadForm({ profileId }: Props) {
+export function UploadForm({ profileId, idPrefix = 'doc' }: Props) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<DocumentCategory>('general');
@@ -43,6 +44,12 @@ export function UploadForm({ profileId }: Props) {
   const fieldClass =
     'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
   const labelClass = 'mb-1 block text-sm font-medium text-[#2d4a38]';
+  const fieldIds = {
+    name: `${idPrefix}-name`,
+    description: `${idPrefix}-desc`,
+    category: `${idPrefix}-category`,
+    file: `${idPrefix}-file`,
+  };
 
   const clearProgressTimer = () => {
     if (progressTimer.current) {
@@ -150,11 +157,11 @@ export function UploadForm({ profileId }: Props) {
       ) : null}
 
       <div>
-        <label className={labelClass} htmlFor="doc-name">
+        <label className={labelClass} htmlFor={fieldIds.name}>
           Document name <span className="text-[#b85a2c]">*</span>
         </label>
         <input
-          id="doc-name"
+          id={fieldIds.name}
           required
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -164,11 +171,11 @@ export function UploadForm({ profileId }: Props) {
       </div>
 
       <div>
-        <label className={labelClass} htmlFor="doc-desc">
+        <label className={labelClass} htmlFor={fieldIds.description}>
           Description
         </label>
         <input
-          id="doc-desc"
+          id={fieldIds.description}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           className={fieldClass}
@@ -177,11 +184,11 @@ export function UploadForm({ profileId }: Props) {
       </div>
 
       <div>
-        <label className={labelClass} htmlFor="doc-category">
+        <label className={labelClass} htmlFor={fieldIds.category}>
           Category <span className="text-[#b85a2c]">*</span>
         </label>
         <select
-          id="doc-category"
+          id={fieldIds.category}
           value={category}
           onChange={(event) => setCategory(event.target.value as DocumentCategory)}
           className={fieldClass}
@@ -195,11 +202,11 @@ export function UploadForm({ profileId }: Props) {
       </div>
 
       <div>
-        <label className={labelClass} htmlFor="doc-file">
+        <label className={labelClass} htmlFor={fieldIds.file}>
           File <span className="text-[#b85a2c]">*</span>
         </label>
         <label
-          htmlFor="doc-file"
+          htmlFor={fieldIds.file}
           onDragEnter={(event) => { event.preventDefault(); setIsDragging(true); }}
           onDragOver={(event) => event.preventDefault()}
           onDragLeave={(event) => {
@@ -207,7 +214,7 @@ export function UploadForm({ profileId }: Props) {
           }}
           onDrop={handleDrop}
           className={`flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-6 text-center transition ${
-            isDragging ? 'border-[#315C42] bg-[#EBF4EE]' : 'border-[#3B6B4E]/45 bg-[#FDF8F4] hover:bg-[#EBF4EE]/60'
+            isDragging ? 'border-[#315C42] bg-[#D7EBDD]' : 'border-[#3B6B4E]/45 bg-[#EBF4EE] hover:border-[#315C42] hover:bg-[#D7EBDD]'
           }`}
         >
           <span className="text-sm font-semibold text-[#2D5C3D]">Drop a document here or choose a file</span>
@@ -215,7 +222,7 @@ export function UploadForm({ profileId }: Props) {
         </label>
         <input
           ref={fileInputRef}
-          id="doc-file"
+          id={fieldIds.file}
           type="file"
           accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.txt,.csv,.doc,.docx"
           onChange={(event) => selectFile(event.target.files?.[0] ?? null)}

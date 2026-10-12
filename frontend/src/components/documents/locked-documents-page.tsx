@@ -1,11 +1,44 @@
 'use client';
+
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
+import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
+import { useGetProfilesQuery } from '@/store/api/profilesApi';
+import { useAppSelector } from '@/store/hooks';
+import { selectActiveProfileId } from '@/store/slices/profileSlice';
 import { lockedDocumentCategories, lockedDocuments, type LockedDocumentCategory, type LockedDocumentStatus } from './locked-documents-data';
 import { DocumentCategoryBadge } from './document-category-badge';
 import { DocumentStatusBadge } from './document-status-badge';
+import { UploadForm } from './upload-form';
 
-const tabs: Array<'All Items' | 'Reports' | 'Prescription' | 'Lab Results' | 'Imaging' | 'Other'> = ['All Items', 'Reports', 'Prescription', 'Lab Results', 'Imaging', 'Other'];
+const tabs: Array<'All Items' | 'Reports' | 'Prescription' | 'Lab Results' | 'Imaging' | 'Other'> = [
+  'All Items',
+  'Reports',
+  'Prescription',
+  'Lab Results',
+  'Imaging',
+  'Other',
+];
+
+type CategoryFilter = 'All Categories' | LockedDocumentCategory;
+type StatusFilter = 'All Statuses' | LockedDocumentStatus;
+type SortOrder = 'newest' | 'oldest';
+
+const categoryOptions: ThemedSelectOption<CategoryFilter>[] = [
+  { value: 'All Categories', label: 'All categories' },
+  ...lockedDocumentCategories.map(({ category }) => ({ value: category, label: category })),
+];
+
+const statusOptions: ThemedSelectOption<StatusFilter>[] = [
+  { value: 'All Statuses', label: 'All statuses' },
+  ...(['Normal', 'Active', 'Upcoming', 'Completed'] as const).map((status) => ({ value: status, label: status })),
+];
+
+const sortOptions: ThemedSelectOption<SortOrder>[] = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+];
+
 function FileIcon({ type }: { type: string }) {
   const icon = type === 'pdf' ? '/images/dashboard/pdf.svg' : type === 'doc' ? '/images/dashboard/doc.svg' : type === 'image' ? '/images/dashboard/jpg.svg' : null;
   const text = type === 'calendar' ? '▣' : null;
@@ -14,10 +47,164 @@ function FileIcon({ type }: { type: string }) {
   return <span className={`flex h-8 w-8 items-center justify-center rounded-md text-[9px] font-bold ${cls}`} aria-hidden>{icon ? <Image src={icon} alt="" width={18} height={18} /> : text}</span>;
 }
 
+function parseDocumentDate(value: string) {
+  const timestamp = new Date(value.replace('\n', ' ')).getTime();
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+}
+
 export function LockedDocumentsPage() {
-  const [tab, setTab] = useState<(typeof tabs)[number]>('All Items'); const [query, setQuery] = useState(''); const [category, setCategory] = useState<'All Categories' | LockedDocumentCategory>('All Categories'); const [status, setStatus] = useState<'All Statuses' | LockedDocumentStatus>('All Statuses'); const [page, setPage] = useState(1); const pageSize = 10;
-  const filtered = useMemo(() => lockedDocuments.filter((item) => (tab === 'All Items' || (tab === 'Reports' ? item.type === 'Report' : item.category === tab)) && (category === 'All Categories' || item.category === category) && (status === 'All Statuses' || item.status === status) && [item.name, item.provider, item.type].join(' ').toLowerCase().includes(query.toLowerCase())), [tab, category, status, query]);
-  const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize); const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const clear = () => { setTab('All Items'); setQuery(''); setCategory('All Categories'); setStatus('All Statuses'); setPage(1); };
-  return <section className="pb-12" aria-labelledby="locked-documents-title"><div className="flex flex-wrap items-start justify-between gap-5"><div><h1 id="locked-documents-title" className="text-[36px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Documents and Reports</h1><p className="mt-2 text-lg text-[#789087]">View and manage all health documents and reports in one place</p></div><div className="flex flex-wrap gap-3"><button type="button" className="inline-flex h-12 items-center gap-3 rounded-lg border border-[#1A2E22] bg-white px-5 text-sm font-semibold text-[#1A2E22]">↥&nbsp; Upload Document</button><button type="button" className="inline-flex h-12 items-center gap-3 rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white">＋ Add Document / Report</button></div></div><div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1fr)_268px]"><section className="rounded-xl border border-[#DDE7E1] bg-white p-6"><div className="flex overflow-x-auto border-b border-[#E7ECE9]">{tabs.map((item) => <button type="button" key={item} onClick={() => { setTab(item); setPage(1); }} className={`shrink-0 border-b-2 px-4 pb-4 text-sm ${tab === item ? 'border-[#0B8738] font-semibold text-[#0B8738]' : 'border-transparent text-[#1A2E22]'}`}>{item}</button>)}</div><div className="mt-5 flex flex-wrap justify-between gap-3"><label className="flex h-10 min-w-[260px] flex-1 items-center gap-3 rounded-lg border border-[#E2EAE5] px-4 text-[#0B8738]"><span>⌕</span><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} className="min-w-0 flex-1 text-sm text-[#1A2E22] outline-none placeholder:text-[#789087]" placeholder="Search documents and reports..." /></label><select className="h-10 rounded-lg border border-[#E2EAE5] bg-white px-3 text-sm" aria-label="Sort documents"><option>Sort: Newest First</option></select></div><div className="mt-5 overflow-x-auto rounded-xl border border-[#DDE7E1]"><table className="w-full min-w-[850px] text-left text-xs"><thead className="border-b border-[#DDE7E1] text-[#1A2E22]"><tr>{['Name','Category','Date','Provider / Source','Type','Status','Action'].map((heading) => <th key={heading} className="px-4 py-4 font-medium">{heading}</th>)}</tr></thead><tbody className="divide-y divide-[#E7ECE9]">{pageItems.map((item) => <tr key={item.id} className="hover:bg-[#FBFDFC]"><td className="px-4 py-5"><div className="flex items-center gap-3"><FileIcon type={item.file} /><span className="font-semibold text-[#1A2E22]">{item.name}</span></div></td><td className="px-4 py-5"><DocumentCategoryBadge category={item.category} /></td><td className="whitespace-pre-line px-4 py-5">{item.date}</td><td className="px-4 py-5">{item.provider}</td><td className="px-4 py-5">{item.type}</td><td className="px-4 py-5"><DocumentStatusBadge status={item.status} /></td><td className="px-4 py-5"><div className="flex gap-2"><button type="button" aria-label={`View ${item.name}`} className="rounded-md border border-[#E2EAE5] px-2 py-1">◉</button><button type="button" aria-label={`Download ${item.name}`} className="rounded-md border border-[#E2EAE5] px-2 py-1">⇩</button><button type="button" aria-label={`More actions for ${item.name}`} className="text-lg">⋮</button></div></td></tr>)}</tbody></table></div><div className="mt-5 flex items-center justify-between gap-3 text-sm text-[#789087]"><span>Showing {filtered.length ? (page - 1) * pageSize + 1 : 0} to {Math.min(page * pageSize, filtered.length)} of {filtered.length || 0} items</span><div className="flex gap-2"><button type="button" disabled={page === 1} onClick={() => setPage(page - 1)} className="h-8 w-8 rounded-md border border-[#DDE7E1] disabled:opacity-40">‹</button>{Array.from({ length: totalPages }, (_, i) => i + 1).map((number) => <button type="button" key={number} onClick={() => setPage(number)} className={`h-8 w-8 rounded-md border ${page === number ? 'border-[#0B8738] text-[#0B8738]' : 'border-[#DDE7E1]'}`}>{number}</button>)}<button type="button" disabled={page === totalPages} onClick={() => setPage(page + 1)} className="h-8 w-8 rounded-md border border-[#DDE7E1] disabled:opacity-40">›</button></div></div></section><aside className="space-y-5"><section className="rounded-xl border border-[#DDE7E1] bg-white p-5"><h2 className="font-semibold">Quick Actions</h2>{[['⇩','Upload Document','Add a new health document'],['▱','New Folder','Organize document'],['⌘','Upload Document','Share with caregiver or doctor']].map(([icon,title,detail]) => <button type="button" key={detail} className="mt-5 flex w-full items-center gap-3 text-left"><span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF7F1] text-xl text-[#0B8738]">{icon}</span><span><span className="block font-semibold">{title}</span><span className="block text-xs text-[#789087]">{detail}</span></span></button>)}</section><section className="rounded-xl border border-[#DDE7E1] bg-white p-5"><h2 className="font-semibold">Document Categories</h2>{lockedDocumentCategories.map(({ category: itemCategory, count }) => <button type="button" key={itemCategory} onClick={() => { setCategory(itemCategory); setPage(1); }} className="mt-4 flex w-full items-center justify-between text-left"><span className="font-semibold">{itemCategory}</span><span>{count}&nbsp; ›</span></button>)}<button type="button" onClick={() => setCategory('All Categories')} className="mt-5 w-full text-sm font-semibold text-[#0B8738]">View All Categories</button></section><section className="rounded-xl border border-[#DDE7E1] bg-white p-5"><div className="flex justify-between"><h2 className="font-semibold">Recent Items</h2><button type="button" className="text-sm font-semibold text-[#0B8738]">View All</button></div>{lockedDocuments.slice(0,4).map((item) => <div key={item.id} className="mt-4 flex items-center gap-2 border-b border-[#E7ECE9] pb-3 last:border-0"><FileIcon type={item.file} /><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{item.name}</p><p className="text-[11px] text-[#789087]">{item.date.split('\n')[0]}</p></div><DocumentStatusBadge status={item.status} /></div>)}</section><section className="rounded-xl border border-[#DDE7E1] bg-white p-5"><h2 className="font-semibold">Filters</h2><div className="mt-4 flex gap-2"><select value={category} onChange={(event) => { setCategory(event.target.value as typeof category); setPage(1); }} className="min-w-0 flex-1 rounded-md border border-[#DDE7E1] p-2 text-xs"><option>All Categories</option>{lockedDocumentCategories.map(({ category: item }) => <option key={item}>{item}</option>)}</select><select value={status} onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1); }} className="min-w-0 flex-1 rounded-md border border-[#DDE7E1] p-2 text-xs"><option>All Statuses</option>{(['Normal','Active','Upcoming','Completed'] as const).map((item) => <option key={item}>{item}</option>)}</select></div><button type="button" onClick={clear} className="mt-3 w-full rounded-md border border-[#DDE7E1] py-2 text-xs">↻ &nbsp; Clear Filters</button></section></aside></div></section>;
+  const activeProfileId = useAppSelector(selectActiveProfileId);
+  const { data: profiles = [] } = useGetProfilesQuery();
+  const activeProfile = useMemo(
+    () => profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null,
+    [activeProfileId, profiles],
+  );
+  const [tab, setTab] = useState<(typeof tabs)[number]>('All Items');
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<CategoryFilter>('All Categories');
+  const [status, setStatus] = useState<StatusFilter>('All Statuses');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
+  const [page, setPage] = useState(1);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const pageSize = 10;
+
+  const filtered = useMemo(() => {
+    const matching = lockedDocuments.filter((item) =>
+      (tab === 'All Items' || (tab === 'Reports' ? item.type === 'Report' : item.category === tab)) &&
+      (category === 'All Categories' || item.category === category) &&
+      (status === 'All Statuses' || item.status === status) &&
+      [item.name, item.provider, item.type].join(' ').toLowerCase().includes(query.toLowerCase()),
+    );
+
+    return [...matching].sort((left, right) => {
+      const difference = parseDocumentDate(left.date) - parseDocumentDate(right.date);
+      return sortOrder === 'newest' ? -difference : difference;
+    });
+  }, [tab, category, status, query, sortOrder]);
+
+  const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const hasActiveFilters = Boolean(query || tab !== 'All Items' || category !== 'All Categories' || status !== 'All Statuses' || sortOrder !== 'newest');
+
+  const clear = () => {
+    setTab('All Items');
+    setQuery('');
+    setCategory('All Categories');
+    setStatus('All Statuses');
+    setSortOrder('newest');
+    setPage(1);
+  };
+
+  return (
+    <section className="w-full pb-12" aria-labelledby="locked-documents-title">
+      <header className="flex flex-wrap items-start justify-between gap-5">
+        <div>
+          <h1 id="locked-documents-title" className="text-[36px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Documents and Reports</h1>
+          <p className="mt-2 text-lg text-[#789087]">View and manage all health documents and reports in one place</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => setUploadOpen(true)} className="inline-flex h-12 items-center gap-3 rounded-lg border border-[#B8D9C2] bg-white px-5 text-sm font-semibold text-[#315C42] transition hover:bg-[#F1F8F3]">↥&nbsp; Upload Document</button>
+          <button type="button" className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#108135] px-6 text-sm font-semibold text-white transition hover:bg-[#0B722F]"><span aria-hidden className="text-lg leading-none">+</span> Add Document / Report</button>
+        </div>
+      </header>
+
+      <section className="mt-7 w-full rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
+        <div className="flex overflow-x-auto border-b border-[#E7ECE9]">
+          {tabs.map((item) => (
+            <button
+              type="button"
+              key={item}
+              onClick={() => { setTab(item); setPage(1); }}
+              className={`shrink-0 border-b-2 px-4 pb-4 text-sm transition ${tab === item ? 'border-[#108135] font-semibold text-[#108135]' : 'border-transparent text-[#1A2E22] hover:text-[#315C42]'}`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <label className="flex h-11 min-w-[260px] flex-1 items-center gap-3 rounded-lg border border-[#DCE8E0] bg-white px-4 text-[#108135] transition focus-within:border-[#108135] focus-within:ring-2 focus-within:ring-[#108135]/15">
+            <span aria-hidden>⌕</span>
+            <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} className="min-w-0 flex-1 text-sm text-[#1A2E22] outline-none placeholder:text-[#789087]" placeholder="Search documents and reports..." />
+          </label>
+
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <span className="mr-1 text-xs font-semibold uppercase tracking-[0.08em] text-[#789087]">Filters</span>
+            <ThemedSelect ariaLabel="Filter documents by category" value={category} options={categoryOptions} onChange={(value) => { setCategory(value); setPage(1); }} className="min-h-[42px] min-w-[11rem] rounded-lg border-[#B8D9C2] bg-white text-[#315C42] hover:bg-[#F1F8F3]" menuWidth={260} chevronVariant="card" />
+            <ThemedSelect ariaLabel="Filter documents by status" value={status} options={statusOptions} onChange={(value) => { setStatus(value); setPage(1); }} className="min-h-[42px] min-w-[10rem] rounded-lg border-[#B8D9C2] bg-white text-[#315C42] hover:bg-[#F1F8F3]" menuWidth={190} chevronVariant="card" />
+            <ThemedSelect ariaLabel="Sort documents" value={sortOrder} options={sortOptions} onChange={(value) => { setSortOrder(value); setPage(1); }} className="min-h-[42px] min-w-[10rem] rounded-lg border-[#B8D9C2] bg-white text-[#315C42] hover:bg-[#F1F8F3]" menuWidth={170} chevronVariant="card" />
+            {hasActiveFilters ? <button type="button" onClick={clear} className="h-[42px] rounded-lg border border-[#DCE8E0] px-3 text-sm font-semibold text-[#315C42] transition hover:bg-[#F1F8F3]">Clear</button> : null}
+          </div>
+        </div>
+
+        <div className="mt-5 overflow-x-auto rounded-xl border border-[#DCE8E0]">
+          <table className="w-full min-w-[850px] text-left text-xs">
+            <thead className="border-b border-[#DCE8E0] bg-[#F1F8F3] text-[#1A2E22]"><tr>{['Name', 'Category', 'Date', 'Provider / Source', 'Type', 'Status', 'Action'].map((heading) => <th key={heading} className="px-4 py-4 font-semibold uppercase tracking-[0.06em]">{heading}</th>)}</tr></thead>
+            <tbody className="divide-y divide-[#E7ECE9]">
+              {pageItems.map((item) => (
+                <tr key={item.id} className="hover:bg-[#FBFDFC]">
+                  <td className="px-4 py-5"><div className="flex items-center gap-3"><FileIcon type={item.file} /><span className="font-semibold text-[#1A2E22]">{item.name}</span></div></td>
+                  <td className="px-4 py-5"><DocumentCategoryBadge category={item.category} /></td>
+                  <td className="whitespace-pre-line px-4 py-5 text-[#5C6D5F]">{item.date}</td>
+                  <td className="px-4 py-5 text-[#5C6D5F]">{item.provider}</td>
+                  <td className="px-4 py-5 text-[#5C6D5F]">{item.type}</td>
+                  <td className="px-4 py-5"><DocumentStatusBadge status={item.status} /></td>
+                  <td className="px-4 py-5"><div className="flex gap-2"><button type="button" aria-label={`View ${item.name}`} className="rounded-md border border-[#DCE8E0] px-2 py-1 text-[#315C42] transition hover:bg-[#F1F8F3]">◉</button><button type="button" aria-label={`Download ${item.name}`} className="rounded-md border border-[#DCE8E0] px-2 py-1 text-[#315C42] transition hover:bg-[#F1F8F3]">⇩</button><button type="button" aria-label={`More actions for ${item.name}`} className="px-1 text-lg text-[#5C6D5F]">⋮</button></div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="mt-5 flex flex-col gap-3 text-sm text-[#789087] sm:flex-row sm:items-center sm:justify-between">
+          <span>Showing {filtered.length ? (page - 1) * pageSize + 1 : 0} to {Math.min(page * pageSize, filtered.length)} of {filtered.length || 0} items</span>
+          <div className="flex gap-2">
+            <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)} className="h-8 w-8 rounded-md border border-[#DCE8E0] disabled:opacity-40">‹</button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((number) => <button type="button" key={number} onClick={() => setPage(number)} className={`h-8 w-8 rounded-md border ${page === number ? 'border-[#108135] bg-[#EBF4EE] font-semibold text-[#108135]' : 'border-[#DCE8E0] text-[#5C6D5F]'}`}>{number}</button>)}
+            <button type="button" disabled={page === totalPages} onClick={() => setPage(page + 1)} className="h-8 w-8 rounded-md border border-[#DCE8E0] disabled:opacity-40">›</button>
+          </div>
+        </div>
+      </section>
+
+      {uploadOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A2E22]/45 px-4 py-6 sm:py-8"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="documents-upload-dialog-title"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setUploadOpen(false);
+          }}
+        >
+          <div className="max-h-[calc(100vh-3rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#DCE8E0] bg-white p-5 shadow-[0_20px_55px_rgba(26,46,34,0.22)] sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#315C42]">Documents</p>
+                <h2 id="documents-upload-dialog-title" className="mt-1 text-2xl font-semibold text-[#1A2E22]">Upload document</h2>
+                <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">Add a new file to this profile&apos;s document vault.</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close upload dialog"
+                onClick={() => setUploadOpen(false)}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#DCE8E0] text-[#5C6D5F] transition hover:bg-[#F1F8F3]"
+              >
+                <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <path d="m5 5 10 10M15 5 5 15" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+
+            {activeProfile ? (
+              <div className="mt-6">
+                <UploadForm profileId={activeProfile.id} idPrefix="modal-doc" />
+              </div>
+            ) : (
+              <p className="mt-6 rounded-xl border border-[#F0C8C1] bg-[#FDF4F2] px-4 py-3 text-sm text-[#7A3D32]">We could not load the active care profile.</p>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
 }

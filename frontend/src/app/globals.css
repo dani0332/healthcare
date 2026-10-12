@@ -131,3 +131,19 @@ body {
 .font-nunito-sans {
   font-family: "Nunito Sans", var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
+
+@keyframes checkin-emoji-hover {
+  0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+  35% { transform: translateY(-5px) scale(1.12) rotate(-4deg); }
+  65% { transform: translateY(0) scale(1.06) rotate(4deg); }
+}
+
+.group:hover .checkin-emoji {
+  animation: checkin-emoji-hover 650ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .checkin-emoji {
+    animation: none;
+  }
+}
