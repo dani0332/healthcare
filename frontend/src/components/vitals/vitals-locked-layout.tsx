@@ -115,7 +115,7 @@ export function VitalsLockedLayout({
           </div>
           <p className="text-sm font-medium text-[#1A2E22]">↻ &nbsp;Last Updated: {formatTime(latestVitals[0]?.measuredAt ?? '')}</p>
         </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {snapshotOptions.map((option) => {
             const vital = option.type === 'respiration' ? undefined : latestForType(vitals, option.type);
             const reading = formatSnapshotValue(option.type, vital);

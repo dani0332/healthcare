@@ -6,7 +6,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { useCustomerAccess } from '@/providers/customer-access-provider';
-import { LanguageSwitcher } from './language-switcher';
 
 /**
  * The public header.
@@ -103,8 +102,6 @@ export function LandingNav() {
             </Link>
           ) : null}
 
-          <LanguageSwitcher className="border-l border-[#D9E3DD] pl-5" />
-
           {registrationEnabled ? (
             <Link
               href="/signup"
@@ -187,9 +184,6 @@ export function LandingNav() {
             </Link>
           ) : null}
 
-          <div className="mt-2 border-t border-[#e8e0d8] pt-3">
-            <LanguageSwitcher />
-          </div>
         </div>
       </div>
     </header>
