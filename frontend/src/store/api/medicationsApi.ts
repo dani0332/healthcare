@@ -254,6 +254,7 @@ export const {
   useCreateMedicationMutation,
   useDeleteMedicationMutation,
   useListProfileDosesQuery,
+  useLazyListProfileDosesQuery,
   useLazyGetMedicationDetailsQuery,
   useGetMedicationQuery,
   useGetMedicationFrequenciesQuery,

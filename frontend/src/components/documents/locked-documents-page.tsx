@@ -103,8 +103,7 @@ export function LockedDocumentsPage() {
           <p className="mt-2 text-lg text-[#789087]">View and manage all health documents and reports in one place</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => setUploadOpen(true)} className="inline-flex h-12 items-center gap-3 rounded-lg border border-[#B8D9C2] bg-white px-5 text-sm font-semibold text-[#315C42] transition hover:bg-[#F1F8F3]">↥&nbsp; Upload Document</button>
-          <button type="button" className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#108135] px-6 text-sm font-semibold text-white transition hover:bg-[#0B722F]"><span aria-hidden className="text-lg leading-none">+</span> Add Document / Report</button>
+          <button type="button" onClick={() => setUploadOpen(true)} className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#108135] px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0B722F] focus:outline-none focus:ring-2 focus:ring-[#108135]/25 focus:ring-offset-2"><span aria-hidden className="text-lg leading-none">↥</span> Upload Document</button>
         </div>
       </header>
 
@@ -149,7 +148,18 @@ export function LockedDocumentsPage() {
                   <td className="px-4 py-5 text-[#5C6D5F]">{item.provider}</td>
                   <td className="px-4 py-5 text-[#5C6D5F]">{item.type}</td>
                   <td className="px-4 py-5"><DocumentStatusBadge status={item.status} /></td>
-                  <td className="px-4 py-5"><div className="flex gap-2"><button type="button" aria-label={`View ${item.name}`} className="rounded-md border border-[#DCE8E0] px-2 py-1 text-[#315C42] transition hover:bg-[#F1F8F3]">◉</button><button type="button" aria-label={`Download ${item.name}`} className="rounded-md border border-[#DCE8E0] px-2 py-1 text-[#315C42] transition hover:bg-[#F1F8F3]">⇩</button><button type="button" aria-label={`More actions for ${item.name}`} className="px-1 text-lg text-[#5C6D5F]">⋮</button></div></td>
+                  <td className="px-4 py-5">
+                    <button
+                      type="button"
+                      aria-label={`Download ${item.name}`}
+                      title={`Download ${item.name}`}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE8E0] text-[#315C42] transition hover:border-[#B8D9C2] hover:bg-[#F1F8F3] focus:outline-none focus:ring-2 focus:ring-[#108135]/20"
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <path d="M10 3v9m0 0 3.25-3.25M10 12 6.75 8.75M4 15.5v1h12v-1" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

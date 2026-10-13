@@ -103,7 +103,8 @@ export function SidebarNav({ items, onNavigate, onSignOut }: SidebarNavProps) {
   const pathname = usePathname();
   const [openSection, setOpenSection] = useState<string | null>(null);
   const dashboardItem = items.find((item) => item.label === 'Dashboard') ?? null;
-  const primaryItems = items.filter((item) => !item.section && item.label !== 'Dashboard');
+  const primaryItems = items.filter((item) => !item.section && item.label !== 'Dashboard' && item.label !== 'Preventive Care');
+  const afterCaregiverItems = items.filter((item) => !item.section && item.label === 'Preventive Care');
   const settingsItems = items.filter((item) => item.section === 'Settings');
   const groupedSections = (['Daily Care', 'Caregivers'] as const).map((section) => ({
     section,
@@ -213,6 +214,9 @@ export function SidebarNav({ items, onNavigate, onSignOut }: SidebarNavProps) {
         ))}
         {groupedSections.map(({ section, items: sectionItems }) => (
           <li key={section}>{renderNestedGroup(section, sectionItems)}</li>
+        ))}
+        {afterCaregiverItems.map((item) => (
+          <li key={item.href}>{renderNavLink(item)}</li>
         ))}
         {settingsItems.map((item) => (
           <li key={item.href}>{renderNavLink(item)}</li>

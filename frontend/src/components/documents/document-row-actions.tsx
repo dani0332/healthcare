@@ -3,21 +3,17 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { useDeleteDocumentMutation } from '@/store/api/documentsApi';
-import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 import { apiClient, getApiErrorMessage, readApiMessage } from '@/lib/api-client';
 import { downloadTextPdf } from '@/lib/pdf-export';
 
 type Props = {
   documentId: string;
-  profileId: string;
 };
 
-export function DocumentRowActions({ documentId, profileId }: Props) {
+export function DocumentRowActions({ documentId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [isLoadingFile, setIsLoadingFile] = useState(false);
-  const [deleteDocument, { isLoading: isDeleting }] = useDeleteDocumentMutation();
-  const isBusy = isLoadingFile || isDeleting;
+  const isBusy = isLoadingFile;
 
   const fetchDocumentBlob = async (disposition: 'inline' | 'attachment') => {
     try {
@@ -48,45 +44,6 @@ export function DocumentRowActions({ documentId, profileId }: Props) {
     }
   };
 
-  const handleView = async () => {
-    setError(null);
-    setIsLoadingFile(true);
-    const viewWindow = window.open('', '_blank');
-
-    try {
-      if (!viewWindow) {
-        throw new Error('Please allow pop-ups for this site to view the document.');
-      }
-
-      viewWindow.opener = null;
-      writeDocumentWindowMessage(viewWindow, 'Opening document...', 'Your document is being prepared.');
-
-      const { blob, contentType, filename } = await fetchDocumentBlob('inline');
-      if (blob.size <= 0) {
-        throw new Error('This document appears to be empty.');
-      }
-
-      if (isPdfDocument(contentType || blob.type, filename)) {
-        const url = URL.createObjectURL(blob);
-        viewWindow.location.replace(url);
-        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      } else {
-        await writePrintableDocumentPreview(viewWindow, blob, contentType || blob.type, filename);
-      }
-
-      toast.success('Document opened.');
-    } catch (viewError) {
-      const message = getApiErrorMessage(viewError, 'We could not open this document. Please try again.');
-      if (viewWindow && !viewWindow.closed) {
-        writeDocumentWindowMessage(viewWindow, 'Could not open document', message);
-      }
-      setError(message);
-      toast.error(message);
-    } finally {
-      setIsLoadingFile(false);
-    }
-  };
-
   const handleDownload = async () => {
     setError(null);
     setIsLoadingFile(true);
@@ -108,26 +65,21 @@ export function DocumentRowActions({ documentId, profileId }: Props) {
     }
   };
 
-  const handleDelete = async () => {
-    if (!window.confirm('Delete this document? This cannot be undone.')) {
-      return;
-    }
-
-    setError(null);
-    try {
-      await deleteDocument({ documentId, profileId }).unwrap();
-      toast.success('Document deleted.');
-    } catch (deleteError) {
-      const message = getApiErrorMessage(deleteError, 'We could not delete this document. Please try again.');
-      setError(message);
-      toast.error(message);
-    }
-  };
-
   return (
     <div className="flex flex-col items-end gap-2">
       {error ? <p className="max-w-[220px] text-right text-xs text-[#9b4336]">{error}</p> : null}
-      <TableActionsMenu label="Document actions" items={[{ label: 'View', onSelect: handleView, disabled: isBusy }, { label: 'Download', onSelect: handleDownload, disabled: isBusy }, { label: 'Delete', onSelect: handleDelete, disabled: isBusy, destructive: true }]} />
+      <button
+        type="button"
+        onClick={handleDownload}
+        disabled={isBusy}
+        aria-label="Download document"
+        title="Download document"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE8E0] text-[#315C42] transition hover:border-[#B8D9C2] hover:bg-[#F1F8F3] focus:outline-none focus:ring-2 focus:ring-[#108135]/20 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <path d="M10 3v9m0 0 3.25-3.25M10 12 6.75 8.75M4 15.5v1h12v-1" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
     </div>
   );
 }

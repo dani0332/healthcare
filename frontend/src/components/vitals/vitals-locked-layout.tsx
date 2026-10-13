@@ -20,6 +20,7 @@ type Props = {
   onTypeChange: (type: VitalType) => void;
   onTrendRangeChange: (range: '30' | '90' | 'all') => void;
   onLogVital: () => void;
+  onPrint: () => void;
   onExport: () => void;
   onEdit: (vital: Vital) => void;
   onDelete: (vitalId: string) => void;
@@ -32,6 +33,7 @@ const snapshotOptions: Array<{ type: VitalType | 'respiration'; label: string; i
   { type: 'heart_rate', label: 'Heart Rate', icon: '/images/dashboard/HeartRate.svg' },
   { type: 'temperature', label: 'Temperature', icon: '/images/dashboard/Temperature.svg' },
   { type: 'spo2', label: 'Oxygen (SpO₂)', icon: '/images/dashboard/Oxygen.svg' },
+  { type: 'weight', label: 'Weight', icon: '/images/dashboard/Weight.svg' },
 ];
 
 function formatTime(value: string) {
@@ -54,6 +56,9 @@ function formatSnapshotValue(type: VitalType | 'respiration', vital: Vital | und
   if (type === 'temperature' && vital.temperatureValue != null) {
     return { value: String(vital.temperatureValue), unit: `°${vital.temperatureUnit ?? 'F'}` };
   }
+  if (type === 'weight' && vital.weightValue != null) {
+    return { value: String(vital.weightValue), unit: vital.weightUnit ?? 'lbs' };
+  }
   if ((type === 'spo2' || type === 'oxygen') && vital.oxygenSaturation != null) {
     return { value: String(vital.oxygenSaturation), unit: '%' };
   }
@@ -74,6 +79,7 @@ function getStatus(vital: Vital | undefined) {
 export function VitalsLockedLayout({
   vitals,
   onLogVital,
+  onPrint,
   onExport,
   onEdit,
   onDelete,
@@ -115,7 +121,7 @@ export function VitalsLockedLayout({
           </div>
           <p className="text-sm font-medium text-[#1A2E22]">↻ &nbsp;Last Updated: {formatTime(latestVitals[0]?.measuredAt ?? '')}</p>
         </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           {snapshotOptions.map((option) => {
             const vital = option.type === 'respiration' ? undefined : latestForType(vitals, option.type);
             const reading = formatSnapshotValue(option.type, vital);
@@ -146,7 +152,8 @@ export function VitalsLockedLayout({
               <p className="mt-1 text-sm text-[#7A9186]">All readings for {new Date(selectedDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={onExport} className="h-10 rounded-lg border border-[#DCE4DE] px-3 text-xs font-medium text-[#1A2E22]">↥&nbsp; Export</button>
+              <button type="button" onClick={onPrint} className="hidden h-10 rounded-lg border border-[#DCE4DE] px-3 text-xs font-medium text-[#1A2E22]">↥&nbsp; Print</button>
+              <button type="button" onClick={onExport} className="h-10 rounded-lg border border-[#DCE4DE] px-3 text-xs font-medium text-[#1A2E22] transition hover:bg-[#EBF4EE]">↥&nbsp; Export</button>
             </div>
           </div>
           <div className="mt-5 overflow-x-auto">
@@ -181,12 +188,14 @@ export function VitalsLockedLayout({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-xl font-semibold">Reference Ranges</h2><p className="mt-1 text-sm text-[#7A9186]">For adults</p></div>
         </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           {[
+            ['Blood Pressure', '< 120 / < 80', 'mmHg', '/images/dashboard/BloodPressure.svg'],
             ['Heart Rate', '60 - 100', 'bpm', '/images/dashboard/HeartRate.svg'],
             ['Blood Sugar', '70 - 140', 'mg/dL', '/images/dashboard/BloodSugar.svg'],
             ['Temperature', '97.0 - 99.5', '°F', '/images/dashboard/Temperature.svg'],
             ['Oxygen', '95 - 100', 'SpO₂', '/images/dashboard/Oxygen.svg'],
+            ['Weight', 'Personalized', 'range', '/images/dashboard/Weight.svg'],
           ].map(([label, value, unit, icon]) => (
             <div key={label} className="flex items-center gap-2 rounded-xl border border-[#DCE4DE] p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}

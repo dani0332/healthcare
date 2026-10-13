@@ -37,7 +37,7 @@ export function CookieConsentBanner() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[1000] px-4 sm:px-6 lg:px-8">
-      <div className="pointer-events-auto mx-auto max-w-5xl rounded-[1.5rem] border border-[#e8e0d8] bg-[#fffdfb] p-4 shadow-[0_18px_40px_rgba(26,46,34,0.14)] sm:p-5">
+      <div className="pointer-events-auto mx-auto max-w-5xl rounded-2xl border border-[#DCE8E0] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.14)] sm:p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
           <div className="min-w-0 space-y-1">
             <p className="text-sm font-bold text-[#1a2e22]">Essential cookies only</p>
@@ -55,14 +55,14 @@ export function CookieConsentBanner() {
             <button
               type="button"
               onClick={() => persistChoice('dismissed')}
-              className="inline-flex h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border border-[#e6ddd3] px-4 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3] focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/30 sm:px-5"
+              className="inline-flex h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-[#B8D9C2] px-4 text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE] focus:outline-none focus:ring-2 focus:ring-[#108135]/25 sm:px-5"
             >
               Reject
             </button>
             <button
               type="button"
               onClick={() => persistChoice('accepted')}
-              className="inline-flex h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-full bg-[#3B6B4E] px-4 text-sm font-semibold text-white transition hover:bg-[#315C42] focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/30 sm:px-5"
+              className="inline-flex h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-[#108135] px-4 text-sm font-semibold text-white transition hover:bg-[#0B722F] focus:outline-none focus:ring-2 focus:ring-[#108135]/25 sm:px-5"
             >
               Accept
             </button>
