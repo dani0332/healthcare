@@ -51,7 +51,7 @@ export function AppointmentsCard({ appointments }: Props) {
             alt=""
             className="h-6 w-6"
           />
-          Today&apos;s Appointments
+          Upcoming Appointments
         </h2>
       </div>
       <div className="mt-6 space-y-4">
