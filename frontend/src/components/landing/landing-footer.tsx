@@ -19,10 +19,11 @@ export function LandingFooter() {
     {
       title: t('company'),
       links: [
-        [t('about'), '/about'],
-        [t('blog'), '/#cta'],
-        [t('careers'), '/careers'],
-        [t('contact'), 'mailto:contact@getwelluna.com'],
+          [t('about'), '/about'],
+          [t('blog'), '/#cta'],
+          [t('careers'), '/careers'],
+          [t('faq'), '/faq'],
+          [t('contact'), '/contact'],
       ],
     },
     { title: t('legal'), links: [[t('privacyPolicy'), '/privacy'], [t('termsOfUse'), '/terms']] },

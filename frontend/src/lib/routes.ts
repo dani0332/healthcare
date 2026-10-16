@@ -16,6 +16,7 @@ export const authRoutes = {
   newProfile: '/profiles/new',
   appointments: '/appointments',
   careFeed: '/care-feed',
+  messages: '/messages',
   checkin: '/checkin',
   checkout: '/checkout',
   ask: '/ask',
@@ -165,6 +166,10 @@ export const checkoutRoutes = {
 export const careFeedRoutes = {
   list: authRoutes.careFeed,
   publicDetail: (slug: string) => `/circle/${encodeURIComponent(slug)}`,
+} as const;
+
+export const messageRoutes = {
+  list: authRoutes.messages,
 } as const;
 
 export const symptomRoutes = {

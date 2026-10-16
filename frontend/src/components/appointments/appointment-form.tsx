@@ -12,7 +12,7 @@ import { ThemedSelect } from '@/components/shared/themed-select';
 import { SpecialtyCombobox } from './specialty-combobox';
 
 const fieldClass =
-  'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
+  'w-full rounded-xl border border-[#DCE8E0] bg-white px-4 py-3 text-sm leading-6 text-[#1A2E22] outline-none transition placeholder:text-[#789087] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15';
 const createFieldClass =
   'w-full rounded-lg border border-[#DCE8E0] bg-white px-4 py-3 text-sm leading-6 text-[#1A2E22] outline-none placeholder:text-[#789087] transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15';
 
@@ -62,8 +62,8 @@ function buildInitialState(appointment?: Appointment): AppointmentEditorState {
 function SectionTitle({ title, description }: { title: string; description?: string }) {
   return (
     <div>
-      <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">{title}</h3>
-      {description ? <p className="mt-1 text-xs text-[#5c6d5f]">{description}</p> : null}
+      <h3 className="font-display text-lg font-medium text-[#1A2E22]">{title}</h3>
+      {description ? <p className="mt-1 text-sm leading-6 text-[#82958A]">{description}</p> : null}
     </div>
   );
 }
@@ -228,15 +228,15 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
-      <section className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-7">
+      <section className="space-y-5">
         <SectionTitle
           title="Visit details"
           description="Update the visit details in one place."
         />
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-title">
+            <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-title">
             Appointment title
           </label>
           <input
@@ -252,7 +252,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-doctor">
+            <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-doctor">
               Doctor name
             </label>
             <input
@@ -264,7 +264,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-specialty">
+            <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-specialty">
               Specialty
             </label>
             <SpecialtyCombobox
@@ -278,11 +278,11 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+      <section className="space-y-5 border-t border-[#DCE8E0] pt-7">
         <SectionTitle title="Time & place" description="Capture the location and exact time so the care circle can prepare." />
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-location">
+          <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-location">
             Location
           </label>
           <input
@@ -296,7 +296,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-date">
+            <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-date">
               Date
             </label>
             <input
@@ -309,7 +309,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-time">
+            <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-time">
               Time
             </label>
             <input
@@ -323,11 +323,11 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+      <section className="space-y-5 border-t border-[#DCE8E0] pt-7">
         <SectionTitle title="Preparation notes" description="Keep anything the care team should bring or remember in one place." />
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-notes">
+          <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-notes">
             Notes
           </label>
           <textarea
@@ -341,11 +341,11 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
         </div>
       </section>
 
-      <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-t border-[#DCE8E0] pt-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs text-[#5c6d5f]">Appointment details stay connected to the selected care profile.</p>
+          <p className="text-sm leading-6 text-[#82958A]">Appointment details stay connected to the selected care profile.</p>
           {mode === 'edit' && hasUnsavedChanges && !busy ? (
-            <p className="mt-1 text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
+            <p className="mt-1 text-xs font-medium text-[#A65D2A]">You have unsaved changes.</p>
           ) : null}
         </div>
 
@@ -353,7 +353,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
           {mode === 'edit' && appointment ? (
             <Link
               href={appointmentRoutes.detail(appointment.id)}
-              className="rounded-full border border-[#e6ddd3] bg-white px-5 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[#B8D9C2] bg-white px-4 py-2.5 text-sm font-semibold text-[#315C42] transition hover:border-[#108135] hover:bg-[#F1F8F3]"
             >
               Back to appointment
             </Link>
@@ -361,7 +361,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[42px] items-center justify-center rounded-lg bg-[#108135] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? 'Saving...' : 'Update appointment'}
           </button>

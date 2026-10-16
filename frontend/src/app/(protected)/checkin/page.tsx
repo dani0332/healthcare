@@ -106,12 +106,6 @@ export default function CheckinPage() {
 
   return (
     <main className="space-y-6">
-      <header className="space-y-2">
-        <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Caregiver Check-in</h1>
-        <p className="text-sm leading-7 text-[#5C6D5F]">
-          Stay updated with daily check-ins, health observations, and care notes from your caregiver.
-        </p>
-      </header>
 
       {isLoading ? (
         <section className="rounded-2xl border border-[#DCE8E0] bg-white p-6 text-sm text-[#5C6D5F]">
@@ -119,9 +113,7 @@ export default function CheckinPage() {
         </section>
       ) : resolvedProfileId ? (
         <div className="space-y-6">
-          <div className="lg:w-1/2">
-            <CheckinForm profileId={resolvedProfileId} elderName={activeProfileName} checkinDate={todayYmd} existing={todayRow} />
-          </div>
+          <CheckinForm profileId={resolvedProfileId} elderName={activeProfileName} checkinDate={todayYmd} existing={todayRow} />
 
           <section className="w-full overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
             <h2 className="font-display text-lg text-[#1A2E22]">Last 7 days</h2>

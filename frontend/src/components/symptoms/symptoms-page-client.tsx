@@ -14,6 +14,7 @@ import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/aut
 import { selectActiveProfile, selectActiveProfileId } from '@/store/slices/profileSlice';
 import type { SymptomEntry } from '@/types/symptoms';
 import { SymptomForm } from './symptom-form';
+import { SymptomsNewLayout } from './symptoms-new-layout';
 
 function formatWhen(iso: string) {
   const date = new Date(iso);
@@ -86,6 +87,7 @@ export function SymptomsPageClient() {
   const [filter, setFilter] = useState('');
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'table' | 'timeline'>('table');
+  const [layoutMode, setLayoutMode] = useState<'new' | 'old'>('new');
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | null>(null);
   const [entryError, setEntryError] = useState<string | null>(null);
   const filterMenuRef = useRef<HTMLDivElement | null>(null);
@@ -223,10 +225,30 @@ export function SymptomsPageClient() {
 
   return (
     <main className="space-y-6">
-      <header className="space-y-2">
-        <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Symptoms for {profileName}</h1>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Symptoms</h1>
+          <p className="text-sm leading-7 text-[#789087]">Manage your account, preferences, and security.</p>
+        </div>
+        <div className="inline-flex rounded-lg border border-[#DCE8E0] bg-white p-1" role="tablist" aria-label="Symptoms layout">
+          <button type="button" role="tab" aria-selected={layoutMode === 'new'} onClick={() => setLayoutMode('new')} className={`rounded-md px-3 py-2 text-xs font-semibold transition ${layoutMode === 'new' ? 'bg-[#108135] text-white' : 'text-[#5C6D5F] hover:bg-[#F1F8F3] hover:text-[#1A2E22]'}`}>New layout</button>
+          <button type="button" role="tab" aria-selected={layoutMode === 'old'} onClick={() => setLayoutMode('old')} className={`rounded-md px-3 py-2 text-xs font-semibold transition ${layoutMode === 'old' ? 'bg-[#108135] text-white' : 'text-[#5C6D5F] hover:bg-[#F1F8F3] hover:text-[#1A2E22]'}`}>Old layout</button>
+        </div>
       </header>
 
+      {selectedPhotoUrl ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80" onClick={() => setSelectedPhotoUrl(null)} role="presentation">
+          <button type="button" className="fixed right-4 top-4 z-[60] inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white text-[#1A2E22] shadow-lg transition hover:bg-[#F1F8F3] focus:outline-none focus:ring-2 focus:ring-[#108135]/20" onClick={(event) => { event.stopPropagation(); setSelectedPhotoUrl(null); }} aria-label="Close photo" title="Close">
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" /></svg>
+          </button>
+          <div className="flex max-h-full max-w-full items-center justify-center p-4" onClick={(event) => event.stopPropagation()}><img src={selectedPhotoUrl} alt="Symptom attachment" className="max-h-full max-w-full object-contain" /></div>
+        </div>
+      ) : null}
+
+      {layoutMode === 'new' ? (
+        resolvedProfileId ? <SymptomsNewLayout profileId={resolvedProfileId} profileName={profileName} symptoms={symptoms} isLoading={isLoading} isFetching={isFetching} isError={isError} filter={filter} onFilterChange={setFilter} onViewPhoto={handleViewPhoto} onDelete={handleDelete} photoIsLoading={photoUrlState.isFetching} deleteIsLoading={deleteState.isLoading} entryError={entryError} reportHref={`${reportRoutes.list}?profileId=${encodeURIComponent(resolvedProfileId)}`} onExport={() => downloadSymptomReport(profileName, flatRows)} /> : null
+      ) : (
+        <>
       {resolvedProfileId ? <SymptomForm profileId={resolvedProfileId} /> : null}
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#DCE8E0] bg-white p-4">
@@ -311,29 +333,6 @@ export function SymptomsPageClient() {
         <p className="rounded-xl border border-[#E4B4AD] bg-[#FDF4F2] px-3 py-3 text-sm text-[#7A3D32]">{entryError}</p>
       ) : null}
 
-      {selectedPhotoUrl ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80" onClick={() => setSelectedPhotoUrl(null)} role="presentation">
-          <button
-            type="button"
-            className="fixed right-4 top-4 z-[60] inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white text-[0px] text-[#1A2E22] shadow-lg backdrop-blur transition hover:bg-[#F1F8F3] focus:outline-none focus:ring-2 focus:ring-[#108135]/20"
-            onClick={(event) => {
-              event.stopPropagation();
-              setSelectedPhotoUrl(null);
-            }}
-            aria-label="Close photo"
-            title="Close"
-          >
-            <svg className="h-5 w-5 text-[#1A2E22]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
-              <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            ×
-          </button>
-          <div className="flex max-h-full max-w-full items-center justify-center p-4" onClick={(event) => event.stopPropagation()}>
-            <img src={selectedPhotoUrl} alt="Symptom attachment" className="max-h-full max-w-full object-contain" />
-          </div>
-        </div>
-      ) : null}
-
       {isLoading || isFetching ? (
         <section className="rounded-2xl border border-[#DCE8E0] bg-white p-6 text-sm text-[#5C6D5F]">
           Loading symptom journal...
@@ -391,6 +390,8 @@ export function SymptomsPageClient() {
             </section>
           ))}
         </div>
+      )}
+        </>
       )}
     </main>
   );

@@ -15,7 +15,7 @@ export default function EditAppointmentPage() {
 
   if (!appointmentId) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <section className="rounded-2xl border border-[#DCE8E0] bg-white p-5 shadow-[0_12px_28px_rgba(26,46,34,0.04)] sm:p-6">
         <p className="text-sm text-[#5c6d5f]">We could not find that appointment.</p>
       </section>
     );
@@ -23,7 +23,7 @@ export default function EditAppointmentPage() {
 
   if (isLoading) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <section className="rounded-2xl border border-[#DCE8E0] bg-white p-5 shadow-[0_12px_28px_rgba(26,46,34,0.04)] sm:p-6">
         <p className="text-sm text-[#5c6d5f]">Loading appointment...</p>
       </section>
     );
@@ -31,11 +31,11 @@ export default function EditAppointmentPage() {
 
   if (isError || !appointment) {
     return (
-      <section className="rounded-[1.75rem] border border-[#c45c4a]/30 bg-[#fdf4f2] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <section className="rounded-2xl border border-[#C45C4A]/25 bg-[#FFF8F6] p-5 shadow-[0_12px_28px_rgba(26,46,34,0.04)] sm:p-6">
         <p className="text-sm text-[#9b4336]">We could not load that appointment.</p>
         <Link
           href={appointmentRoutes.list}
-          className="mt-4 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
+          className="mt-4 inline-flex rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
         >
           Back to appointments
         </Link>
@@ -44,30 +44,39 @@ export default function EditAppointmentPage() {
   }
 
   return (
-    <div className="w-full">
-      <div className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-          Edit appointment
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
-          Update the visit details, doctor information, and preparation notes in one place.
-        </p>
+    <main className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#108135]">Appointment management</p>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.035em] text-[#102A1E]">Edit appointment</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#6C8175]">
+            Update the visit details, doctor information, and preparation notes in one place.
+          </p>
+        </div>
+        <Link
+          href={appointmentRoutes.detail(appointment.id)}
+          className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[#B8D9C2] bg-white px-4 py-2.5 text-sm font-semibold text-[#315C42] transition hover:border-[#108135] hover:bg-[#F1F8F3]"
+        >
+          Back to appointment
+        </Link>
+      </header>
 
-        <div className="mt-6 rounded-[1.5rem] border border-[#efe7de] bg-[#fbf8f4] p-5">
-          <AppointmentForm
-            mode="edit"
-            profileId={appointment.profileId}
-            profileName={appointment.profileName}
-            appointment={appointment}
-          />
+      <section className="rounded-2xl border border-[#DCE8E0] bg-white p-5 shadow-[0_12px_28px_rgba(26,46,34,0.04)] sm:p-7 lg:p-8">
+        <div className="mb-7 flex flex-col gap-2 border-b border-[#DCE8E0] pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#6C8175]">Visit details</p>
+            <h2 className="mt-1 font-display text-xl font-medium text-[#1A2E22]">{appointment.title}</h2>
+          </div>
+          <p className="text-sm text-[#82958A]">{appointment.profileName ?? 'Selected care profile'}</p>
         </div>
 
-        <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-          <Link href={appointmentRoutes.detail(appointment.id)} className="font-medium text-[#315C42] underline-offset-2 hover:underline">
-            Back to appointment
-          </Link>
-        </p>
-      </div>
-    </div>
+        <AppointmentForm
+          mode="edit"
+          profileId={appointment.profileId}
+          profileName={appointment.profileName}
+          appointment={appointment}
+        />
+      </section>
+    </main>
   );
 }

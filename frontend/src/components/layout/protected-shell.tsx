@@ -23,6 +23,7 @@ import {
   contactRoutes,
   documentRoutes,
   medicationRoutes,
+  messageRoutes,
   preventiveCareRoutes,
   profileRoutes,
   qrRoutes,
@@ -159,6 +160,10 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
       return 'Care Feed';
     }
 
+    if (pathname.startsWith(messageRoutes.list)) {
+      return 'Messages';
+    }
+
     if (pathname.startsWith(symptomRoutes.list)) {
       return 'Symptoms';
     }
@@ -210,7 +215,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }, [pathname]);
 
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
-  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname === todoRoutes.create || pathname.startsWith(appointmentRoutes.list) || pathname.startsWith(profileRoutes.list) || pathname.match(/^\/profiles\/[^/]+$/) !== null || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(billRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver) || pathname.startsWith(contactRoutes.list) || pathname.startsWith(qrRoutes.list) || pathname.startsWith(authRoutes.settings) || pathname.startsWith(authRoutes.report) || pathname.startsWith(symptomRoutes.list) || pathname.startsWith(circleRoutes.list) || pathname.startsWith(careFeedRoutes.list);
+  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname === todoRoutes.create || pathname.startsWith(appointmentRoutes.list) || pathname.startsWith(profileRoutes.list) || pathname.match(/^\/profiles\/[^/]+$/) !== null || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(billRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver) || pathname.startsWith(contactRoutes.list) || pathname.startsWith(qrRoutes.list) || pathname.startsWith(authRoutes.settings) || pathname.startsWith(authRoutes.report) || pathname.startsWith(symptomRoutes.list) || pathname.startsWith(circleRoutes.list) || pathname.startsWith(careFeedRoutes.list) || pathname.startsWith(messageRoutes.list);
 
   const handleSignOut = async () => {
     if (manualLogoutHandledRef.current) {
@@ -358,7 +363,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                     Luna Tag
                   </Link>
                   <Link
-                    href={careFeedRoutes.list}
+                    href={messageRoutes.list}
                     className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] text-[#1A2E22] shadow-sm shadow-[#1A2E22]/[0.02] transition hover:border-[#D7E5DA] hover:bg-white"
                     aria-label="Open messages"
                     title="Messages"

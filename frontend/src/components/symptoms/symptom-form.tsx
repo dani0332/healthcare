@@ -35,9 +35,10 @@ function severityHue(severity: number) {
 
 type SymptomFormProps = {
   profileId: string;
+  variant?: 'default' | 'new';
 };
 
-export function SymptomForm({ profileId }: SymptomFormProps) {
+export function SymptomForm({ profileId, variant = 'default' }: SymptomFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const symptomMenuRef = useRef<HTMLDivElement>(null);
   const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -54,6 +55,7 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const isNewLayout = variant === 'new';
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
@@ -94,6 +96,14 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
     ? SUGGESTIONS
     : SUGGESTIONS.filter((item) => item.toLowerCase().includes(normalizedSymptom));
   const symptomOptions = visibleSuggestions.length > 0 ? visibleSuggestions : SUGGESTIONS;
+  const occurredDate = occurredAt.slice(0, 10);
+  const occurredTime = occurredAt.slice(11, 16);
+
+  function updateOccurredPart(part: 'date' | 'time', value: string) {
+    const nextDate = part === 'date' ? value : occurredDate;
+    const nextTime = part === 'time' ? value : occurredTime;
+    setOccurredAt(`${nextDate}T${nextTime}`);
+  }
 
   function selectSymptom(value: string) {
     setSymptom(value);
@@ -193,8 +203,11 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
-      <h3 className="font-display text-lg font-medium tracking-[-0.02em] text-[#1A2E22]">Log a symptom</h3>
+    <form onSubmit={handleSubmit} className={`space-y-5 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6 ${isNewLayout ? 'xl:p-5' : ''}`}>
+      <div className="border-b border-[#E7EEE9] pb-4">
+        <h3 className="text-base font-bold text-[#263A30]">Log a Symptom</h3>
+        <p className="mt-1 text-xs text-[#789087]">Capture details about any symptom you’re experiencing.</p>
+      </div>
 
       {error ? (
         <p className="rounded-xl border border-[#E4B4AD] bg-[#FDF4F2] px-3 py-3 text-sm text-[#7A3D32]">{error}</p>
@@ -202,7 +215,7 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
 
       <div ref={symptomMenuRef} className="relative">
         <label className="text-sm font-medium text-[#2d4a38]" htmlFor="symptom-name">
-          Symptom
+          Symptom {isNewLayout ? <span aria-hidden="true">*</span> : null}
         </label>
         <input
           id="symptom-name"
@@ -218,7 +231,7 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
           aria-autocomplete="list"
           aria-expanded={symptomMenuOpen}
           aria-controls="symptom-suggestions"
-          placeholder="What did you notice?"
+          placeholder={isNewLayout ? 'Select or type a symptom' : 'What did you notice?'}
           className="mt-1 w-full rounded-lg border border-[#DCE8E0] bg-white px-3 py-2.5 pr-10 text-sm text-[#1A2E22] placeholder:text-[#789087] outline-none transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15"
         />
         <button
@@ -307,18 +320,23 @@ export function SymptomForm({ profileId }: SymptomFormProps) {
         />
       </div>
 
-      <div>
-        <label className="text-sm font-medium text-[#2d4a38]" htmlFor="symptom-occurred-at">
-          When it occurred
-        </label>
-        <input
-          id="symptom-occurred-at"
-          type="datetime-local"
-          value={occurredAt}
-          onChange={(event) => setOccurredAt(event.target.value)}
-          className="mt-1 w-full rounded-lg border border-[#DCE8E0] px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15"
-        />
-      </div>
+      {isNewLayout ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="text-sm font-medium text-[#2d4a38]" htmlFor="symptom-occurred-date">When it occurred <span aria-hidden="true">*</span></label>
+            <input id="symptom-occurred-date" type="date" value={occurredDate} onChange={(event) => updateOccurredPart('date', event.target.value)} className="mt-1 w-full rounded-lg border border-[#DCE8E0] px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15" />
+          </div>
+          <div>
+            <label className="text-sm font-medium text-[#2d4a38]" htmlFor="symptom-occurred-time">Time</label>
+            <input id="symptom-occurred-time" type="time" value={occurredTime} onChange={(event) => updateOccurredPart('time', event.target.value)} className="mt-1 w-full rounded-lg border border-[#DCE8E0] px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15" />
+          </div>
+        </div>
+      ) : (
+        <div>
+          <label className="text-sm font-medium text-[#2d4a38]" htmlFor="symptom-occurred-at">When it occurred</label>
+          <input id="symptom-occurred-at" type="datetime-local" value={occurredAt} onChange={(event) => setOccurredAt(event.target.value)} className="mt-1 w-full rounded-lg border border-[#DCE8E0] px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15" />
+        </div>
+      )}
 
       <div>
         <label className="text-sm font-medium text-[#2d4a38]" htmlFor="symptom-notes">
