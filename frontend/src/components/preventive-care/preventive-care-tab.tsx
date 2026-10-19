@@ -20,18 +20,18 @@ type ModalType = 'done' | 'snooze' | 'edit' | 'add' | null;
 
 function StatusBadge({ status }: { status: PreventiveCareStatus }) {
   if (status === 'overdue') {
-    return <span className="rounded-full border border-[#c45c4a]/35 bg-[#fdf4f2] px-2.5 py-0.5 text-xs font-semibold text-[#9b4336]">Overdue</span>;
+    return <span className="rounded-md border border-[#F0C8C1] bg-[#FFF0ED] px-2.5 py-1 text-xs font-semibold text-[#C45C4A]">Overdue</span>;
   }
   if (status === 'due-soon') {
-    return <span className="rounded-full border border-[#F2A97E]/50 bg-[#FDF0E8] px-2.5 py-0.5 text-xs font-semibold text-[#8b4a24]">Due soon</span>;
+    return <span className="rounded-md border border-[#F2C78F] bg-[#FFF5E7] px-2.5 py-1 text-xs font-semibold text-[#B06A2A]">Due soon</span>;
   }
   if (status === 'up-to-date') {
-    return <span className="rounded-full border border-[#3B6B4E]/45 bg-[#EBF4EE] px-2.5 py-0.5 text-xs font-semibold text-[#2d5c3d]">Up to date</span>;
+    return <span className="rounded-md border border-[#B8DDBF] bg-[#DDF2E2] px-2.5 py-1 text-xs font-semibold text-[#16803B]">Up to date</span>;
   }
   if (status === 'snoozed') {
-    return <span className="rounded-full border border-[#E8D5B7] bg-[#FBF3E8] px-2.5 py-0.5 text-xs font-semibold text-[#8a6842]">Snoozed</span>;
+    return <span className="rounded-md border border-[#E8D5B7] bg-[#FBF3E8] px-2.5 py-1 text-xs font-semibold text-[#8A6842]">Snoozed</span>;
   }
-  return <span className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-2.5 py-0.5 text-xs font-semibold text-[#8A9A8D]">Not recorded</span>;
+  return <span className="rounded-md border border-[#DCE8E0] bg-[#F3F8F4] px-2.5 py-1 text-xs font-semibold text-[#789087]">Not recorded</span>;
 }
 
 function formatDate(value: string | null) {
@@ -63,8 +63,6 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
   const [selectedItem, setSelectedItem] = useState<PreventiveCareItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [showUpToDate, setShowUpToDate] = useState(false);
-  const [showSnoozed, setShowSnoozed] = useState(false);
   const [disclaimerDismissed, setDisclaimerDismissed] = useState(false);
   const [isPending, setIsPending] = useState(false);
 
@@ -279,43 +277,35 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
   }
 
   const inputClass =
-    'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
-  const labelClass = 'mb-1 block text-sm font-medium text-[#2d4a38]';
+    'w-full rounded-lg border border-[#B8DDBF] bg-white px-3 py-2.5 text-sm text-[#1A2E22] shadow-sm outline-none ring-[#16803B]/20 placeholder:text-[#9AAEA1] focus:border-[#16803B] focus:ring-2';
+  const labelClass = 'mb-1 block text-sm font-medium text-[#365443]';
 
   const needsAttention = items.filter((item) => {
     const status = getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil);
     return status === 'overdue' || status === 'due-soon' || status === 'unknown';
   });
-  const upToDate = items.filter((item) => {
-    const status = getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil);
-    return status === 'up-to-date';
-  });
-  const snoozed = items.filter((item) => {
-    const status = getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil);
-    return status === 'snoozed';
-  });
-
+  const overdueCount = items.filter((item) => getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil) === 'overdue').length;
   return (
-    <div>
-      {successMsg ? <div className="mb-4 rounded-xl border border-[#3B6B4E]/40 bg-[#EBF4EE] px-4 py-3 text-sm font-medium text-[#2d5c3d]">✓ {successMsg}</div> : null}
+    <div className="space-y-5">
+      {successMsg ? <div className="rounded-xl border border-[#B8DDBF] bg-[#F0FAF2] px-4 py-3 text-sm font-medium text-[#16803B]">✓ {successMsg}</div> : null}
 
       {!disclaimerDismissed ? (
-        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-[#3B6B4E]/35 bg-[#EBF4EE] px-5 py-4">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#315C42" strokeWidth="1.9" className="mt-0.5 shrink-0" aria-hidden>
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 8v4M12 16h.01" strokeLinecap="round" />
+        <div className="flex items-start gap-3 rounded-2xl border border-[#D0E5D5] bg-[#EBF4EE] px-5 py-4 sm:px-6">
+          <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#16803B" strokeWidth="1.8" className="mt-0.5 shrink-0" aria-hidden>
+            <path d="M12 3.2 19 6v5.2c0 4.4-2.9 7.9-7 9.6-4.1-1.7-7-5.2-7-9.6V6l7-2.8Z" strokeLinejoin="round" />
+            <path d="m8.8 12.1 2.1 2.1 4.4-4.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-[#2d4a38]">For guidance only</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-[#315C42]">
-              These recommendations are general guidelines based on age and sex from USPSTF, CDC, and ACS sources. They are not a substitute for personalized medical advice. Always consult your doctor or care team before making health decisions.
+            <p className="text-sm font-semibold text-[#1A2E22]">Why preventive care matters</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-[#789087]">
+              Preventive care helps you stay healthy by detecting potential issues early, reducing the risk of serious illness, and supporting long-term well-being.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setDisclaimerDismissed(true)}
             aria-label="Dismiss disclaimer"
-            className="shrink-0 rounded-full p-1 text-[#315C42] transition-colors hover:bg-[#DDEFE4] hover:text-[#2d4a38]"
+            className="shrink-0 rounded-lg p-1 text-[#789087] transition-colors hover:bg-[#DDF2E2] hover:text-[#16803B]"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden>
               <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
@@ -324,125 +314,66 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
         </div>
       ) : null}
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-[#5C6D5F]">Track recurring health screenings and get reminders when they are due.</p>
+      <section className="overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white shadow-[0_12px_28px_rgba(26,46,34,0.05)]">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E8F0EA] px-5 py-5 sm:px-6">
+        <p className="text-sm font-medium text-[#789087]">Track your health, stay ahead, stay well.</p>
         <button
           type="button"
           onClick={openAdd}
-          className="inline-flex items-center gap-1.5 rounded-2xl bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#315C42]"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#16803B] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#0F6B31]"
         >
-          + Add screening
+          + Add Reminder
         </button>
       </div>
 
-      {error && !activeModal ? <p className="mb-4 rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p> : null}
+      {needsAttention.length > 0 ? (
+        <div className="flex items-center gap-2 border-b border-[#E8F0EA] bg-[#F4F6F5] px-5 py-3 sm:px-6">
+          <span className="h-3 w-3 rounded-full bg-[#E33B3B]" aria-hidden />
+          <p className="text-sm font-semibold text-[#365443]">
+            {overdueCount > 0 ? `${overdueCount} overdue ${overdueCount === 1 ? 'reminder' : 'reminders'}` : `${needsAttention.length} ${needsAttention.length === 1 ? 'reminder needs' : 'reminders need'} attention`}
+          </p>
+        </div>
+      ) : null}
+
+      {error && !activeModal ? <p className="mx-5 mt-4 rounded-lg border border-[#F0C8C1] bg-[#FFF8F6] px-3 py-2 text-sm text-[#C45C4A] sm:mx-6">{error}</p> : null}
 
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center">
-          <p className="text-[#5C6D5F]">No screenings added yet.</p>
+        <div className="px-6 py-12 text-center">
+          <p className="text-[#789087]">No screenings added yet.</p>
           <button
             type="button"
             onClick={openAdd}
-            className="mt-4 inline-flex rounded-2xl bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#315C42]"
+            className="mt-4 inline-flex rounded-lg bg-[#16803B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0F6B31]"
           >
             Add first screening
           </button>
         </div>
       ) : (
-        <div className="space-y-6">
-          {needsAttention.length > 0 ? (
-            <div>
-              <div className="mb-3 flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#c45c4a] text-[10px] font-bold text-white">{needsAttention.length}</span>
-                <h2 className="text-sm font-semibold text-[#1A2E22]">Needs attention</h2>
-              </div>
-              <div className="space-y-3">
-                {needsAttention.map((item) => (
-                  <ScreeningCard
-                    key={item.id}
-                    item={item}
-                    onDone={openDone}
-                    onEdit={openEdit}
-                    onSnooze={openSnooze}
-                    onDelete={handleDelete}
-                  />
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-[#3B6B4E]/30 bg-[#EBF4EE] px-5 py-4">
-              <p className="text-sm font-semibold text-[#2d5c3d]">✓ No screenings need attention</p>
-              <p className="mt-0.5 text-xs text-[#315C42]">Nothing needs attention right now.</p>
-            </div>
-          )}
-
-          {snoozed.length > 0 ? (
-            <div>
-              <button
-                type="button"
-                onClick={() => setShowSnoozed((current) => !current)}
-                className="flex w-full items-center justify-between rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]"
-              >
-                <span className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FBF3E8] text-[10px] font-bold text-[#8a6842]">{snoozed.length}</span>
-                  Snoozed
-                </span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" className={`transition-transform ${showSnoozed ? 'rotate-180' : ''}`} aria-hidden>
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </button>
-              {showSnoozed ? (
-                <div className="mt-3 space-y-3">
-                  {snoozed.map((item) => (
-                    <ScreeningCard
-                      key={item.id}
-                      item={item}
-                      compact
-                      onDone={openDone}
-                      onEdit={openEdit}
-                      onSnooze={openSnooze}
-                      onDelete={handleDelete}
-                    />
-                  ))}
-                </div>
-              ) : null}
+        <div className="divide-y divide-[#E8F0EA] px-5 sm:px-6">
+          {needsAttention.length === 0 ? (
+            <div className="px-0 py-6">
+              <p className="text-sm font-semibold text-[#16803B]">✓ No screenings need attention</p>
+              <p className="mt-0.5 text-xs text-[#789087]">Nothing needs attention right now.</p>
             </div>
           ) : null}
-
-          {upToDate.length > 0 ? (
-            <div>
-              <button
-                type="button"
-                onClick={() => setShowUpToDate((current) => !current)}
-                className="flex w-full items-center justify-between rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]"
-              >
-                <span className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#EBF4EE] text-[10px] font-bold text-[#2d5c3d]">{upToDate.length}</span>
-                  Up to date
-                </span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" className={`transition-transform ${showUpToDate ? 'rotate-180' : ''}`} aria-hidden>
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </button>
-              {showUpToDate ? (
-                <div className="mt-3 space-y-3">
-                  {upToDate.map((item) => (
-                    <ScreeningCard
-                      key={item.id}
-                      item={item}
-                      compact
-                      onDone={openDone}
-                      onEdit={openEdit}
-                      onSnooze={openSnooze}
-                      onDelete={handleDelete}
-                    />
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+          {items.map((item) => (
+            <ScreeningCard
+              key={item.id}
+              item={item}
+              onDone={openDone}
+              onEdit={openEdit}
+              onSnooze={openSnooze}
+              onDelete={handleDelete}
+            />
+          ))}
         </div>
       )}
+      {items.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8F0EA] px-0 py-4 text-xs text-[#789087]">
+          <span>Showing 1 to {items.length} of {items.length} reminders</span>
+        </div>
+      ) : null}
+      </section>
 
       {activeModal === 'done' && selectedItem ? (
         <ModalFrame modalRef={modalRef} onClose={closeModal}>
@@ -452,10 +383,10 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
             <label className={labelClass} htmlFor="done-date">Date completed</label>
             <input id="done-date" type="date" max={localDateInput()} value={doneDate} onChange={(event) => setDoneDate(event.target.value)} className={inputClass} />
           </div>
-          {error ? <p className="mt-3 rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p> : null}
+          {error ? <p className="mt-3 rounded-lg border border-[#F0C8C1] bg-[#FFF8F6] px-3 py-2 text-sm text-[#C45C4A]">{error}</p> : null}
           <div className="mt-6 flex justify-end gap-3">
-            <button type="button" onClick={closeModal} className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]">Cancel</button>
-            <button type="button" onClick={handleMarkDone} disabled={isPending || !doneDate} className="rounded-full bg-[#3B6B4E] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60">{isPending ? 'Saving...' : 'Confirm'}</button>
+            <button type="button" onClick={closeModal} className="rounded-lg border border-[#DCE8E0] bg-white px-4 py-2 text-sm font-semibold text-[#789087] transition hover:bg-[#F7FBF8]">Cancel</button>
+            <button type="button" onClick={handleMarkDone} disabled={isPending || !doneDate} className="rounded-lg bg-[#16803B] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#0F6B31] disabled:opacity-60">{isPending ? 'Saving...' : 'Confirm'}</button>
           </div>
         </ModalFrame>
       ) : null}
@@ -468,10 +399,10 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
             <label className={labelClass} htmlFor="snooze-date">Remind me on</label>
             <input id="snooze-date" type="date" min={localDateInput(1)} value={snoozeDate} onChange={(event) => setSnoozeDate(event.target.value)} className={inputClass} />
           </div>
-          {error ? <p className="mt-3 rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p> : null}
+          {error ? <p className="mt-3 rounded-lg border border-[#F0C8C1] bg-[#FFF8F6] px-3 py-2 text-sm text-[#C45C4A]">{error}</p> : null}
           <div className="mt-6 flex justify-end gap-3">
-            <button type="button" onClick={closeModal} className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]">Cancel</button>
-            <button type="button" onClick={handleSnooze} disabled={isPending || !snoozeDate} className="rounded-full bg-[#3B6B4E] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60">{isPending ? 'Saving...' : 'Snooze'}</button>
+            <button type="button" onClick={closeModal} className="rounded-lg border border-[#DCE8E0] bg-white px-4 py-2 text-sm font-semibold text-[#789087] transition hover:bg-[#F7FBF8]">Cancel</button>
+            <button type="button" onClick={handleSnooze} disabled={isPending || !snoozeDate} className="rounded-lg bg-[#16803B] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#0F6B31] disabled:opacity-60">{isPending ? 'Saving...' : 'Snooze'}</button>
           </div>
         </ModalFrame>
       ) : null}
@@ -509,10 +440,10 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
               <textarea id="edit-notes" rows={3} value={editNotes} onChange={(event) => setEditNotes(event.target.value)} className={inputClass} placeholder="Any additional notes..." />
             </div>
           </div>
-          {error ? <p className="mt-3 rounded-lg border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-2 text-sm text-[#7a3d32]">{error}</p> : null}
+          {error ? <p className="mt-3 rounded-lg border border-[#F0C8C1] bg-[#FFF8F6] px-3 py-2 text-sm text-[#C45C4A]">{error}</p> : null}
           <div className="mt-6 flex justify-end gap-3">
-            <button type="button" onClick={closeModal} className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]">Cancel</button>
-            <button type="button" onClick={handleUpsert} disabled={isPending} className="rounded-full bg-[#3B6B4E] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60">{isPending ? 'Saving...' : activeModal === 'add' ? 'Add screening' : 'Save changes'}</button>
+            <button type="button" onClick={closeModal} className="rounded-lg border border-[#DCE8E0] bg-white px-4 py-2 text-sm font-semibold text-[#789087] transition hover:bg-[#F7FBF8]">Cancel</button>
+            <button type="button" onClick={handleUpsert} disabled={isPending} className="rounded-lg bg-[#16803B] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#0F6B31] disabled:opacity-60">{isPending ? 'Saving...' : activeModal === 'add' ? 'Add screening' : 'Save changes'}</button>
           </div>
         </ModalFrame>
       ) : null}
@@ -536,12 +467,23 @@ function ModalFrame({
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
         ref={modalRef}
-        className={`relative border border-[#E8E0D8] bg-white p-9 shadow-xl ${wide ? 'max-h-[90vh] w-full max-w-[670px] overflow-y-auto' : 'w-full max-w-sm rounded-2xl'}`}
+        className={`relative w-full rounded-2xl border border-[#DCE8E0] bg-white p-6 shadow-[0_24px_60px_rgba(26,46,34,0.2)] ${wide ? 'max-h-[90vh] max-w-[670px] overflow-y-auto' : 'max-w-sm'}`}
       >
         {children}
       </div>
     </div>
   );
+}
+
+function getScreeningTone(careType: string) {
+  const name = careType.toLowerCase();
+  if (name.includes('flu') || name.includes('vaccine')) return { background: 'bg-[#FFF4E2]', color: 'text-[#E8A526]', icon: '✣' };
+  if (name.includes('diabetes') || name.includes('blood')) return { background: 'bg-[#E7F5FC]', color: 'text-[#20A4DF]', icon: '◊' };
+  if (name.includes('heart') || name.includes('physical')) return { background: 'bg-[#FFF0F0]', color: 'text-[#F04B5F]', icon: '♡' };
+  if (name.includes('bone')) return { background: 'bg-[#FFF4E2]', color: 'text-[#E8A526]', icon: '⌁' };
+  if (name.includes('hearing') || name.includes('lung') || name.includes('cancer')) return { background: 'bg-[#F3ECFF]', color: 'text-[#8E52E8]', icon: '◌' };
+  if (name.includes('dental')) return { background: 'bg-[#E6F6FA]', color: 'text-[#1C9EBA]', icon: '◇' };
+  return { background: 'bg-[#EBF4EE]', color: 'text-[#16803B]', icon: '◎' };
 }
 
 function ScreeningCard({
@@ -561,81 +503,38 @@ function ScreeningCard({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const status = getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil);
+  const tone = getScreeningTone(item.careType);
 
   return (
-    <article
-      className={`rounded-2xl border bg-white p-5 shadow-sm ${
-        status === 'overdue' ? 'border-[#c45c4a]/30' : status === 'due-soon' ? 'border-[#F2A97E]/40' : 'border-[#E8E0D8]'
-      }`}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-display text-lg text-[#1A2E22]">{item.careType}</h3>
-            <StatusBadge status={status} />
-            {item.snoozedUntil ? (
-              <span className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-2.5 py-0.5 text-xs text-[#8A9A8D]">
-                Snoozed until {formatDate(item.snoozedUntil)}
-              </span>
-            ) : null}
-          </div>
-
-          {!compact ? (
-            <dl className="mt-3 space-y-1 text-sm text-[#5C6D5F]">
-              <div className="flex gap-2">
-                <dt className="w-32 shrink-0">Last completed</dt>
-                <dd className="font-medium text-[#1A2E22]">{formatDate(item.lastCompletedDate) ?? 'Not recorded'}</dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="w-32 shrink-0">Recommended</dt>
-                <dd className="font-medium text-[#1A2E22]">{formatPreventiveCareInterval(item.recommendedIntervalMonths)}</dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="w-32 shrink-0">Next due</dt>
-                <dd className="font-medium text-[#1A2E22]">{formatDate(item.nextDueDate) ?? 'Set last completed date'}</dd>
-              </div>
-              {item.providerName ? (
-                <div className="flex gap-2">
-                  <dt className="w-32 shrink-0">Provider</dt>
-                  <dd className="font-medium text-[#1A2E22]">
-                    {item.providerName}
-                    {item.providerPhone ? (
-                      <span className="ml-2 text-[#315C42]">
-                        {item.providerPhone}
-                      </span>
-                    ) : null}
-                  </dd>
-                </div>
-              ) : null}
-              {item.providerAddress ? (
-                <div className="flex gap-2">
-                  <dt className="w-32 shrink-0">Address</dt>
-                  <dd className="font-medium text-[#1A2E22]">{item.providerAddress}</dd>
-                </div>
-              ) : null}
-              {item.notes ? (
-                <div className="flex gap-2">
-                  <dt className="w-32 shrink-0">Notes</dt>
-                  <dd className="text-[#5C6D5F]">{item.notes}</dd>
-                </div>
-              ) : null}
-              <div className="flex gap-2 pt-1">
-                <dt className="w-32 shrink-0 text-[#B0BAB4]">Guideline</dt>
-                <dd className="text-xs text-[#B0BAB4]">USPSTF · CDC · ACS</dd>
-              </div>
-            </dl>
-          ) : (
-            <p className="mt-1 text-sm text-[#5C6D5F]">
-              Next due: {formatDate(item.nextDueDate) ?? '—'} · {formatPreventiveCareInterval(item.recommendedIntervalMonths)}
-            </p>
-          )}
+    <article className="group py-5 sm:py-6">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[3.5rem_minmax(0,1.2fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-5">
+        <div className={`flex h-12 w-12 items-center justify-center rounded-xl text-2xl ${tone.background} ${tone.color}`} aria-hidden>
+          {tone.icon}
         </div>
 
-        <div className="relative flex shrink-0 items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-display text-base font-semibold text-[#1A2E22]">{item.careType}</h3>
+            {item.snoozedUntil ? <span className="text-xs text-[#789087]">Snoozed until {formatDate(item.snoozedUntil)}</span> : null}
+          </div>
+          <p className="mt-2 text-xs text-[#789087]">Last completed</p>
+          <p className="text-sm font-semibold text-[#365443]">{formatDate(item.lastCompletedDate) ?? 'Not recorded'}</p>
+        </div>
+
+        <div className="min-w-0">
+          <StatusBadge status={status} />
+          <p className="mt-2 text-xs text-[#789087]">Recommended</p>
+          <p className="text-sm font-semibold text-[#365443]">{formatPreventiveCareInterval(item.recommendedIntervalMonths)}</p>
+          <p className="mt-1 text-xs text-[#789087]">
+            {status === 'overdue' ? 'Due date: ' : 'Next date: '}{formatDate(item.nextDueDate) ?? 'Set last completed date'}
+          </p>
+        </div>
+
+        <div className="relative flex items-center gap-2 lg:justify-self-end">
           <button
             type="button"
             onClick={() => onDone(item)}
-            className="rounded-full border border-[#3B6B4E]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]"
+            className="rounded-lg border border-[#DCE8E0] bg-white px-4 py-2 text-xs font-semibold text-[#16803B] transition hover:border-[#B8DDBF] hover:bg-[#F0FAF2]"
           >
             Mark as done
           </button>
@@ -644,9 +543,9 @@ function ScreeningCard({
               type="button"
               onClick={() => setMenuOpen((current) => !current)}
               aria-label="More options"
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-[#E8E0D8] bg-white text-[#5C6D5F] transition hover:bg-[#F3EEE8]"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white text-[#789087] transition hover:bg-[#F7FBF8]"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                 <circle cx="5" cy="12" r="1.5" />
                 <circle cx="12" cy="12" r="1.5" />
                 <circle cx="19" cy="12" r="1.5" />
@@ -655,16 +554,10 @@ function ScreeningCard({
             {menuOpen ? (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} aria-hidden />
-                <div className="absolute right-0 z-20 mt-1 w-36 overflow-hidden rounded-xl border border-[#E8E0D8] bg-white shadow-lg">
-                  <button type="button" onClick={() => { setMenuOpen(false); onSnooze(item); }} className="w-full px-4 py-2.5 text-left text-sm text-[#5C6D5F] hover:bg-[#F3EEE8]">
-                    Snooze
-                  </button>
-                  <button type="button" onClick={() => { setMenuOpen(false); onEdit(item); }} className="w-full px-4 py-2.5 text-left text-sm text-[#5C6D5F] hover:bg-[#F3EEE8]">
-                    Edit
-                  </button>
-                  <button type="button" onClick={() => { setMenuOpen(false); onDelete(item); }} className="w-full px-4 py-2.5 text-left text-sm text-[#9b4336] hover:bg-[#fdf4f2]">
-                    Remove
-                  </button>
+                <div className="absolute right-0 z-20 mt-1 w-36 overflow-hidden rounded-lg border border-[#DCE8E0] bg-white shadow-lg">
+                  <button type="button" onClick={() => { setMenuOpen(false); onSnooze(item); }} className="w-full px-4 py-2.5 text-left text-sm text-[#789087] hover:bg-[#F7FBF8]">Snooze</button>
+                  <button type="button" onClick={() => { setMenuOpen(false); onEdit(item); }} className="w-full px-4 py-2.5 text-left text-sm text-[#789087] hover:bg-[#F7FBF8]">Edit</button>
+                  <button type="button" onClick={() => { setMenuOpen(false); onDelete(item); }} className="w-full px-4 py-2.5 text-left text-sm text-[#C45C4A] hover:bg-[#FFF8F6]">Remove</button>
                 </div>
               </>
             ) : null}
@@ -672,25 +565,27 @@ function ScreeningCard({
         </div>
       </div>
 
+      {!compact && (item.providerName || item.providerAddress || item.notes) ? (
+        <dl className="mt-4 grid gap-2 border-t border-[#E8F0EA] pt-3 text-xs text-[#789087] sm:grid-cols-2 lg:ml-[4.25rem]">
+          {item.providerName ? <div><dt className="font-medium text-[#9AAEA1]">Provider</dt><dd className="text-[#365443]">{item.providerName}{item.providerPhone ? ` · ${item.providerPhone}` : ''}</dd></div> : null}
+          {item.providerAddress ? <div><dt className="font-medium text-[#9AAEA1]">Address</dt><dd className="text-[#365443]">{item.providerAddress}</dd></div> : null}
+          {item.notes ? <div className="sm:col-span-2"><dt className="font-medium text-[#9AAEA1]">Notes</dt><dd className="text-[#365443]">{item.notes}</dd></div> : null}
+        </dl>
+      ) : null}
+
       {status === 'overdue' || status === 'due-soon' ? (
-        <div className="mt-4 rounded-xl border border-[#F2A97E]/40 bg-[#FDF0E8] px-4 py-3">
-          <p className="text-sm text-[#8b4a24]">
-            <span className="font-semibold">Time to schedule!</span>{' '}
+        <div className="mt-4 rounded-lg border border-[#F2C78F] bg-[#FFF5E7] px-4 py-3 lg:ml-[4.25rem]">
+          <p className="text-xs text-[#B06A2A]">
+            <span className="font-semibold">Time to schedule.</span>{' '}
             {item.providerName
               ? `${item.providerName} last saw this patient ${item.lastCompletedDate ? `on ${formatDate(item.lastCompletedDate)}` : 'at an unrecorded date'}.`
               : item.lastCompletedDate
                 ? `This patient was last seen on ${formatDate(item.lastCompletedDate)}.`
                 : 'This screening needs to be scheduled.'}
           </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => onSnooze(item)}
-              className="rounded-full border border-[#F2A97E]/50 bg-white px-4 py-1.5 text-xs font-semibold text-[#8b4a24] transition hover:bg-[#FDF0E8]"
-            >
-              Remind me later
-            </button>
-          </div>
+          <button type="button" onClick={() => onSnooze(item)} className="mt-2 rounded-lg border border-[#F2C78F] bg-white px-3 py-1.5 text-xs font-semibold text-[#B06A2A] transition hover:bg-[#FFF0D8]">
+            Remind me later
+          </button>
         </div>
       ) : null}
     </article>

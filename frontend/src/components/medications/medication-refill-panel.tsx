@@ -68,27 +68,27 @@ export function MedicationRefillPanel({ medication }: Props) {
   }
 
   return (
-    <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Refill Status</p>
+    <section className="rounded-2xl border border-[#DCE8E0] bg-white p-5 shadow-[0_12px_28px_rgba(26,46,34,0.04)] sm:p-6">
+      <p className="text-sm font-semibold text-[#1A2E22]">Refill Status</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1a2e22]">
+        <p className="text-2xl font-semibold tracking-[-0.03em] text-[#1A2E22]">
           {formatRefillStatus(medication.refillDate)}
         </p>
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${getRefillToneClasses(refillTone)}`}>
+        <span className={`rounded-md px-3 py-1 text-xs font-semibold ${getRefillToneClasses(refillTone)}`}>
           {medication.refillDate ? formatDisplayDate(`${medication.refillDate}T00:00:00`) : 'Not scheduled'}
         </span>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-[1.2rem] bg-[#fbf8f4] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Refills remaining</p>
-          <p className="mt-2 text-xl font-semibold text-[#1a2e22]">
+        <div className="rounded-xl border border-[#E8F0EA] bg-[#F7FBF8] p-4">
+          <p className="text-xs font-medium text-[#16803B]">Refills remaining</p>
+          <p className="mt-2 text-lg font-semibold text-[#1A2E22]">
             {medication.refillsRemaining != null ? medication.refillsRemaining : 'Unknown'}
           </p>
         </div>
-        <div className="rounded-[1.2rem] bg-[#fbf8f4] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Current status</p>
-          <p className="mt-2 text-xl font-semibold text-[#1a2e22]">
+        <div className="rounded-xl border border-[#E8F0EA] bg-[#F7FBF8] p-4">
+          <p className="text-xs font-medium text-[#16803B]">Current status</p>
+          <p className="mt-2 text-lg font-semibold text-[#1A2E22]">
             {medication.refillsRemaining === 0 ? 'Contact prescriber' : medication.isActive ? 'Medication is active' : 'Medication is inactive'}
           </p>
         </div>
@@ -102,14 +102,14 @@ export function MedicationRefillPanel({ medication }: Props) {
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
-          className="rounded-full border border-[#3B6B4E] bg-white px-4 py-2 text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]"
+          className="rounded-lg border border-[#9FC8AA] bg-white px-4 py-2 text-sm font-semibold text-[#16803B] transition hover:bg-[#F3F8F4]"
         >
           {open ? 'Hide refill editor' : 'Mark as refilled'}
         </button>
       </div>
 
       {open ? (
-        <div className="mt-4 rounded-[1.35rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
+        <div className="mt-4 rounded-xl border border-[#DCE8E0] bg-[#F7FBF8] p-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="refill-date">
@@ -145,7 +145,7 @@ export function MedicationRefillPanel({ medication }: Props) {
               type="button"
               onClick={handleSave}
               disabled={updateState.isLoading}
-              className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60"
+              className="rounded-lg bg-[#16803B] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0D6D2D] disabled:opacity-60"
             >
               {updateState.isLoading ? 'Saving…' : 'Save refill update'}
             </button>

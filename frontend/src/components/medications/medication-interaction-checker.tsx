@@ -95,14 +95,14 @@ export function MedicationInteractionChecker({ medications, onlyForMedicationId 
   if (medications.length < 2) return null;
 
   return (
-    <section className="bg-white" aria-labelledby="interaction-check-heading">
-      <h2 id="interaction-check-heading" className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl font-medium text-[#1A2E22]">
+    <section aria-labelledby="interaction-check-heading">
+      <h2 id="interaction-check-heading" className="text-2xl font-semibold tracking-[-0.03em] text-[#1A2E22]">
         Drug Interaction Check
       </h2>
 
-      <div className="mt-4 rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm sm:p-6">
+      <div className="mt-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 shadow-[0_12px_28px_rgba(26,46,34,0.04)] sm:p-6">
         {result.isLoading ? (
-          <div className="flex items-center gap-3 rounded-2xl border border-[#E8E0D8] bg-[#F3EEE8] p-5 text-sm text-[#5C6D5F]">
+          <div className="flex items-center gap-3 rounded-xl border border-[#E8F0EA] bg-[#F7FBF8] p-5 text-sm text-[#5C6D5F]">
             <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-[#3B6B4E] border-t-transparent" aria-hidden />
             Checking for drug interactions...
           </div>
@@ -111,7 +111,7 @@ export function MedicationInteractionChecker({ medications, onlyForMedicationId 
             Interaction check temporarily unavailable. Please consult your pharmacist.
           </p>
         ) : warnings.length === 0 ? (
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#3B6B4E]/45 bg-[#EBF4EE] px-4 py-2 text-sm font-semibold text-[#2d5c3d]">
+          <div className="inline-flex items-center gap-2 rounded-md border border-[#9FC8AA] bg-[#EBF4EE] px-4 py-2 text-sm font-semibold text-[#16803B]">
             <span aria-hidden>OK</span>
             No known interactions detected
           </div>

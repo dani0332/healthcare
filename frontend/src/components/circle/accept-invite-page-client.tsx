@@ -145,47 +145,61 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
   const canClearWrongSession = Boolean(token && session?.authenticated && invitePreview?.status === 'ready' && isWrongAccount);
 
   return (
-    <main className="min-h-screen bg-[#F3EEE8] px-4 py-12 sm:px-6">
-      <div className="mx-auto w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm sm:p-8">
-        <BrandLogo ariaLabel="Welluna home" priority imageClassName="w-[170px]" />
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F7FBF8] px-4 py-8 text-[#1A2E22] sm:px-6 sm:py-12 lg:py-16">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-[#3B6B4E]" aria-hidden />
+      <div className="relative w-full max-w-2xl">
+        <div className="mb-5 flex items-center justify-between gap-4 px-1 sm:mb-6">
+          <BrandLogo ariaLabel="Welluna home" priority imageClassName="w-[174px] sm:w-[184px]" />
+          <span className="hidden rounded-full border border-[#C9DED0] bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#315C42] sm:inline-flex">
+            Care circle
+          </span>
+        </div>
 
-        <h1 className="mt-6 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1A2E22]">
-          Care circle invitation
-        </h1>
-        <p className="mt-2 text-sm text-[#5C6D5F]">
+        <div className="rounded-2xl border border-[#DCE8E0] border-t-4 border-t-[#3B6B4E] bg-white px-5 py-7 shadow-[0_18px_50px_rgba(26,46,34,0.08)] sm:px-8 sm:py-9 lg:px-10 lg:py-10">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#315C42]">You&apos;re invited</p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-[#1A2E22] sm:text-4xl">
+            Care circle invitation
+          </h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-[#5C6D5F] sm:text-base">
           This invitation expires in 48 hours. Sign in or create a Welluna account with the email that received this
           invitation to join the care circle.
-        </p>
+          </p>
 
         {!token ? (
-          <p className="mt-5 text-sm text-[#7a3d32]">This invite link is missing a token. Please use the full link from your email.</p>
+          <p className="mt-7 rounded-xl border border-[#C45C4A]/25 bg-[#FFF8F6] px-4 py-3 text-sm leading-6 text-[#7A3D32]" role="alert">
+            This invite link is missing a token. Please use the full link from your email.
+          </p>
         ) : hasAcceptedInvite ? (
-          <p className="mt-6 text-sm text-[#5C6D5F]">Invitation accepted. Taking you to your dashboard...</p>
+          <p className="mt-7 rounded-xl border border-[#C9DED0] bg-[#F3F8F4] px-4 py-3 text-sm leading-6 text-[#315C42]" role="status">
+            Invitation accepted. Taking you to your dashboard...
+          </p>
         ) : isCheckingInvite ? (
-          <p className="mt-6 text-sm text-[#5C6D5F]">Checking your secure session...</p>
+          <p className="mt-7 rounded-xl border border-[#DCE8E0] bg-[#F7FBF8] px-4 py-3 text-sm leading-6 text-[#5C6D5F]" role="status">
+            Checking your secure session...
+          </p>
         ) : invitePreviewMessage || inviteUnavailableMessage ? (
-          <div className="mt-6 rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]" role="alert">
+          <div className="mt-7 rounded-xl border border-[#C45C4A]/25 bg-[#FFF8F6] px-4 py-3 text-sm leading-6 text-[#7A3D32]" role="alert">
             {invitePreviewMessage ?? inviteUnavailableMessage}
           </div>
         ) : needsAuthForInvite || !session?.authenticated ? (
-          <div className="mt-6">
+          <div className="mt-8 border-t border-[#E8F0EA] pt-6">
             {needsAuthForInvite || showAuthChoices ? (
               <>
-                <p className="text-sm text-[#1A2E22]">Use the email address this invitation was sent to.</p>
-                <p className="mt-2 text-xs leading-5 text-[#5C6D5F]">
+                <p className="text-sm font-semibold text-[#1A2E22]">Continue with the invited email address</p>
+                <p className="mt-2 max-w-xl text-sm leading-6 text-[#5C6D5F]">
                   If you do not have a Welluna account yet, create one and verify your email. The invitation will be
                   accepted automatically after verification.
                 </p>
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                   <Link
                     href={loginHref}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42] focus:outline-none focus:ring-4 focus:ring-[#3B6B4E]/20"
                   >
                     Sign in
                   </Link>
                   <Link
                     href={signupHref}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#3B6B4E] bg-white px-5 py-2.5 text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]"
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#9FC8AA] bg-white px-5 py-2.5 text-sm font-semibold text-[#315C42] transition hover:bg-[#F3F8F4] focus:outline-none focus:ring-4 focus:ring-[#3B6B4E]/15"
                   >
                     Create account
                   </Link>
@@ -195,23 +209,23 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
               <button
                 type="button"
                 onClick={handleAccept}
-                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42] focus:outline-none focus:ring-4 focus:ring-[#3B6B4E]/20 sm:w-auto"
               >
                 Accept invitation
               </button>
             )}
           </div>
         ) : (
-          <div className="mt-6 space-y-4">
+          <div className="mt-8 space-y-5 border-t border-[#E8F0EA] pt-6">
             {displayedError ? (
-              <div className="rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]" role="alert">
+              <div className="rounded-xl border border-[#C45C4A]/25 bg-[#FFF8F6] px-4 py-3 text-sm leading-6 text-[#7A3D32]" role="alert">
                 <p>{displayedError}</p>
               </div>
             ) : null}
             {canAcceptInvite || canClearWrongSession ? (
               <>
                 {canAcceptInvite ? (
-                  <label className="flex items-start gap-3 rounded-2xl border border-[#E8E0D8] bg-[#FFFDFB] px-4 py-3 text-sm leading-6 text-[#5C6D5F]">
+                  <label className="flex items-start gap-3 rounded-xl border border-[#DCE8E0] bg-[#F7FBF8] px-4 py-3.5 text-sm leading-6 text-[#5C6D5F]">
                     <input
                       type="checkbox"
                       checked={termsAccepted}
@@ -221,7 +235,7 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
                           setError(null);
                         }
                       }}
-                      className="mt-1 h-4 w-4 rounded border-[#C9D8CC] text-[#315C42] focus:ring-[#3B6B4E]"
+                      className="mt-1 h-4 w-4 rounded border-[#9FC8AA] text-[#315C42] focus:ring-[#3B6B4E]"
                     />
                     <span>
                       I have reviewed and agree to the{' '}
@@ -236,7 +250,7 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
                   type="button"
                   disabled={isAccepting || acceptTermsState.isLoading || logoutState.isLoading}
                   onClick={handleAccept}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60 sm:w-auto"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42] focus:outline-none focus:ring-4 focus:ring-[#3B6B4E]/20 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                 >
                   {isAccepting || acceptTermsState.isLoading || logoutState.isLoading ? 'Please wait...' : 'Accept invitation'}
                 </button>
@@ -244,6 +258,7 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
             ) : null}
           </div>
         )}
+        </div>
       </div>
     </main>
   );

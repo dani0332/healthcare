@@ -134,11 +134,11 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
   }
 
   return (
-    <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+    <section className="rounded-2xl border border-[#DCE8E0] bg-white p-5 shadow-[0_12px_28px_rgba(26,46,34,0.04)] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Dose tracker xx</p>
-          <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
+          <p className="text-sm font-medium text-[#789087]">Dose Tracker</p>
+          <h3 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-[#1A2E22]">
             {medicationName}
           </h3>
           <p className="mt-1 text-sm text-[#5c6d5f]">
@@ -148,15 +148,15 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
         <button
           type="button"
           onClick={() => { setSelectedDoseId(null); setShowModal(true); }}
-          className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42]"
+          className="rounded-lg bg-[#16803B] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0D6D2D]"
         >
           Mark as taken
         </button>
       </div>
 
       {slots.length > 0 ? (
-        <div className="mt-4 rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] p-3">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">Today&apos;s Schedule</p>
+        <div className="mt-4 rounded-xl border border-[#E8F0EA] bg-[#F7FBF8] p-3">
+          <p className="mb-3 text-sm font-medium text-[#5C6D5F]">Today&apos;s Schedule</p>
           <ul className="space-y-2">
             {slots.map((slotTime, index) => {
               const dose = doses[index] ?? null;
@@ -189,7 +189,7 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
                       type="button"
                       onClick={() => handleUndo(dose.id)}
                       disabled={undoState.isLoading}
-                      className="rounded-full border border-[#c45c4a]/30 bg-white px-2.5 py-1 text-xs font-semibold text-[#9b4336] transition hover:bg-[#fdf4f2] disabled:opacity-50"
+                      className="rounded-md border border-[#E8B8AE] bg-white px-2.5 py-1 text-xs font-semibold text-[#C45C4A] transition hover:bg-[#FFF0ED] disabled:opacity-50"
                     >
                       Delete
                     </button>
@@ -198,7 +198,7 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
                       type="button"
                       onClick={() => { setSelectedDoseId(scheduledDoseId); setShowModal(true); }}
                       disabled={recordState.isLoading}
-                      className="rounded-full border border-[#3B6B4E]/40 bg-white px-2.5 py-1 text-xs font-semibold text-[#315C42] transition hover:bg-[#EBF4EE] disabled:opacity-50"
+                      className="rounded-md border border-[#9FC8AA] bg-white px-2.5 py-1 text-xs font-semibold text-[#16803B] transition hover:bg-[#F3F8F4] disabled:opacity-50"
                     >
                       Log
                     </button>
@@ -209,8 +209,8 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
           </ul>
         </div>
       ) : (
-        <div className="mt-4 rounded-[1.25rem] border border-[#efe7de] bg-[#fbf8f4] p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Today&apos;s doses</p>
+        <div className="mt-4 rounded-xl border border-[#E8F0EA] bg-[#F7FBF8] p-4">
+          <p className="text-sm font-medium text-[#5C6D5F]">Today&apos;s doses</p>
           {doses.length > 0 ? (
             <ul className="mt-3 space-y-2">
               {doses.map((dose, index) => (
@@ -219,7 +219,7 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#315C42]">{index + 1}</span>
                     <span>{formatTime(dose.takenAt)}</span>
                   </div>
-                  <button type="button" onClick={() => handleUndo(dose.id)} disabled={undoState.isLoading} className="rounded-full border border-[#c45c4a]/25 bg-white px-3 py-1 text-xs font-semibold text-[#9b4336]">
+                  <button type="button" onClick={() => handleUndo(dose.id)} disabled={undoState.isLoading} className="rounded-md border border-[#E8B8AE] bg-white px-3 py-1 text-xs font-semibold text-[#C45C4A]">
                     Delete
                   </button>
                 </li>
@@ -233,8 +233,8 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
 
       {showModal ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a2e22]/45 px-4 py-8 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_24px_60px_rgba(26,46,34,0.2)]">
-            <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">Record dose</h3>
+          <div className="w-full max-w-md rounded-2xl border border-[#DCE8E0] bg-white p-6 shadow-[0_24px_60px_rgba(26,46,34,0.2)]">
+            <h3 className="text-2xl font-semibold tracking-[-0.03em] text-[#1A2E22]">Record dose</h3>
             <p className="mt-2 text-sm text-[#5c6d5f]">Confirm the time this dose was taken.</p>
             <label className="mt-4 block text-sm font-medium text-[#2d4a38]" htmlFor={`dose-${medicationId}`}>
               Time taken
@@ -244,7 +244,7 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
               type="datetime-local"
               value={dateTimeValue}
               onChange={(event) => setDateTimeValue(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2 disabled:cursor-not-allowed disabled:border-[#DDE7E1] disabled:bg-[#F3EEE8] disabled:text-[#9AA79E] disabled:opacity-70"
+              className="mt-1 w-full rounded-lg border border-[#9FC8AA] bg-white px-3 py-2.5 text-sm text-[#1A2E22] shadow-sm outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2 disabled:cursor-not-allowed disabled:border-[#DDE7E1] disabled:bg-[#F7FBF8] disabled:text-[#9AA79E] disabled:opacity-70"
               disabled={isSkipped}
             />
 
@@ -258,7 +258,7 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
               disabled={isSkipped}
               rows={3}
               placeholder="Add a note about this dose"
-              className="mt-1 w-full resize-none rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2 disabled:cursor-not-allowed disabled:border-[#DDE7E1] disabled:bg-[#F3EEE8] disabled:text-[#9AA79E] disabled:placeholder:text-[#9AA79E] disabled:opacity-70"
+              className="mt-1 w-full resize-none rounded-lg border border-[#9FC8AA] bg-white px-3 py-2.5 text-sm text-[#1A2E22] shadow-sm outline-none placeholder:text-[#8A9A8D] focus:border-[#3B6B4E] focus:ring-2 disabled:cursor-not-allowed disabled:border-[#DDE7E1] disabled:bg-[#F7FBF8] disabled:text-[#9AA79E] disabled:placeholder:text-[#9AA79E] disabled:opacity-70"
             />
 
             <label className="mt-4 flex items-center gap-2 text-sm font-medium text-[#2d4a38]">
@@ -299,7 +299,7 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
                   setSkipReason('');
                   setSelectedDoseId(null);
                 }}
-                className="rounded-full border border-[#e6ddd3] px-4 py-2 text-sm font-semibold text-[#5c6d5f]"
+                className="rounded-lg border border-[#DCE8E0] px-4 py-2 text-sm font-semibold text-[#5C6D5F]"
               >
                 Cancel
               </button>
@@ -307,7 +307,7 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
                 type="button"
                 onClick={() => submitDose(confirmExtraDose)}
                 disabled={recordState.isLoading}
-                className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white"
+                className="rounded-lg bg-[#16803B] px-4 py-2 text-sm font-semibold text-white"
               >
                 {recordState.isLoading ? 'Saving…' : confirmExtraDose ? 'Record another dose' : 'Confirm'}
               </button>
