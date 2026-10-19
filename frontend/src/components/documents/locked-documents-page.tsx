@@ -3,13 +3,9 @@
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
-import { useGetProfilesQuery } from '@/store/api/profilesApi';
-import { useAppSelector } from '@/store/hooks';
-import { selectActiveProfileId } from '@/store/slices/profileSlice';
 import { lockedDocumentCategories, lockedDocuments, type LockedDocumentCategory, type LockedDocumentStatus } from './locked-documents-data';
 import { DocumentCategoryBadge } from './document-category-badge';
 import { DocumentStatusBadge } from './document-status-badge';
-import { UploadForm } from './upload-form';
 
 const tabs: Array<'All Items' | 'Reports' | 'Prescription' | 'Lab Results' | 'Imaging' | 'Other'> = [
   'All Items',
@@ -53,19 +49,12 @@ function parseDocumentDate(value: string) {
 }
 
 export function LockedDocumentsPage() {
-  const activeProfileId = useAppSelector(selectActiveProfileId);
-  const { data: profiles = [] } = useGetProfilesQuery();
-  const activeProfile = useMemo(
-    () => profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null,
-    [activeProfileId, profiles],
-  );
   const [tab, setTab] = useState<(typeof tabs)[number]>('All Items');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('All Categories');
   const [status, setStatus] = useState<StatusFilter>('All Statuses');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [page, setPage] = useState(1);
-  const [uploadOpen, setUploadOpen] = useState(false);
   const pageSize = 10;
 
   const filtered = useMemo(() => {
@@ -103,7 +92,7 @@ export function LockedDocumentsPage() {
           <p className="mt-2 text-lg text-[#789087]">View and manage all health documents and reports in one place</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={() => setUploadOpen(true)} className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#108135] px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0B722F] focus:outline-none focus:ring-2 focus:ring-[#108135]/25 focus:ring-offset-2"><span aria-hidden className="text-lg leading-none">↥</span> Upload Document</button>
+          <button type="button" className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#108135] px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0B722F] focus:outline-none focus:ring-2 focus:ring-[#108135]/25 focus:ring-offset-2"><span aria-hidden className="text-lg leading-none">↥</span> Upload Document</button>
         </div>
       </header>
 
@@ -176,45 +165,6 @@ export function LockedDocumentsPage() {
         </div>
       </section>
 
-      {uploadOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A2E22]/45 px-4 py-6 sm:py-8"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="documents-upload-dialog-title"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setUploadOpen(false);
-          }}
-        >
-          <div className="max-h-[calc(100vh-3rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#DCE8E0] bg-white p-5 shadow-[0_20px_55px_rgba(26,46,34,0.22)] sm:p-7">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#315C42]">Documents</p>
-                <h2 id="documents-upload-dialog-title" className="mt-1 text-2xl font-semibold text-[#1A2E22]">Upload document</h2>
-                <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">Add a new file to this profile&apos;s document vault.</p>
-              </div>
-              <button
-                type="button"
-                aria-label="Close upload dialog"
-                onClick={() => setUploadOpen(false)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#DCE8E0] text-[#5C6D5F] transition hover:bg-[#F1F8F3]"
-              >
-                <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="m5 5 10 10M15 5 5 15" strokeLinecap="round" />
-                </svg>
-              </button>
-            </div>
-
-            {activeProfile ? (
-              <div className="mt-6">
-                <UploadForm profileId={activeProfile.id} idPrefix="modal-doc" />
-              </div>
-            ) : (
-              <p className="mt-6 rounded-xl border border-[#F0C8C1] bg-[#FDF4F2] px-4 py-3 text-sm text-[#7A3D32]">We could not load the active care profile.</p>
-            )}
-          </div>
-        </div>
-      ) : null}
     </section>
   );
 }

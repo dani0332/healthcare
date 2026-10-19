@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { formatMedicationTime } from '@/lib/medication-time';
 import {
   useGetTodayDoseCountQuery,
   useGetDosesQuery,
@@ -28,35 +29,10 @@ function getMaxDailyDoses(frequency: string | null) {
   return 1;
 }
 
-function getScheduledTimes(frequency: string | null): string[] {
-  if (!frequency) return [];
-  const value = frequency.toLowerCase().trim();
-  if (value === 'once daily' || value.includes('once')) return ['09:00'];
-  if (value === 'twice daily' || value === 'bid' || value.includes('twice')) return ['09:00', '21:00'];
-  if (value === 'three times daily' || value === 'tid' || value.includes('three')) return ['08:00', '14:00', '20:00'];
-  if (value === 'four times daily' || value === 'qid' || value.includes('four')) return ['08:00', '12:00', '16:00', '20:00'];
-  return [];
-}
-
 function toLocalDateTimeInput(value?: string | null) {
   const date = value ? new Date(value) : new Date();
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
   return local.toISOString().slice(0, 16);
-}
-
-function formatTime(value: string | null) {
-  if (!value) return 'Unknown time';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-}
-
-function getDoseIdForSlot(doses: MedicationDose[], slotTime: string, slotIndex: number) {
-  const slotDoses = doses
-    .filter((dose) => dose.scheduledAt && !dose.takenAt && !dose.skipped)
-    .sort((first, second) => first.scheduledAt!.localeCompare(second.scheduledAt!));
-  const exactMatch = slotDoses.find((dose) => dose.scheduledAt!.slice(11, 16) === slotTime);
-  return exactMatch?.id ?? slotDoses[slotIndex]?.id ?? null;
 }
 
 export function MedicationDoseTracker({ medicationId, medicationName, frequency }: Props) {
@@ -72,13 +48,16 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
   const { data: countData } = useGetTodayDoseCountQuery({ medicationId });
   const { data: dosesData } = useGetDosesQuery({ medicationId });
 
-  // `/doses` now returns every state, not just taken ones. This component still assumes
-  // every row it receives was logged — it counts them, and pairs them to slots by position.
-  // Filtering here keeps today's behaviour exactly while that rewrite is pending; drop the
-  // filter and use `scheduledAt` for real slot binding when it happens.
+  // Keep actioned rows for the dose count and ad-hoc history. Scheduled rows below are
+  // rendered directly from their backend `scheduledAt` values, including pending/missed rows.
   const doses = (dosesData?.doses ?? []).filter((dose) => dose.takenAt !== null || dose.skipped);
   const dailyLimit = useMemo(() => getMaxDailyDoses(frequency), [frequency]);
-  const slots = useMemo(() => getScheduledTimes(frequency), [frequency]);
+  const scheduledDoses = useMemo(
+    () => [...(dosesData?.doses ?? [])]
+      .filter((dose) => dose.scheduledAt !== null)
+      .sort((first, second) => first.scheduledAt!.localeCompare(second.scheduledAt!)),
+    [dosesData?.doses],
+  );
 
   async function submitDose(force = false) {
     try {
@@ -154,37 +133,31 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
         </button>
       </div>
 
-      {slots.length > 0 ? (
+      {scheduledDoses.length > 0 ? (
         <div className="mt-4 rounded-xl border border-[#E8F0EA] bg-[#F7FBF8] p-3">
           <p className="mb-3 text-sm font-medium text-[#5C6D5F]">Today&apos;s Schedule</p>
           <ul className="space-y-2">
-            {slots.map((slotTime, index) => {
-              const dose = doses[index] ?? null;
-              const scheduledDoseId = getDoseIdForSlot(dosesData?.doses ?? [], slotTime, index);
-              const [hours, minutes] = slotTime.split(':').map(Number);
-              const slotDate = new Date();
-              slotDate.setHours(hours ?? 0, minutes ?? 0, 0, 0);
-              const label = slotDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-              const isPast = slotDate.getTime() < Date.now();
+            {scheduledDoses.map((dose) => {
+              const isActioned = dose.takenAt !== null || dose.skipped;
 
               return (
-                <li key={slotTime} className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2">
+                <li key={dose.id} className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2">
                   <div className="flex items-center gap-2.5">
-                    {dose ? (
+                    {isActioned ? (
                       <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${dose.skipped ? 'border border-[#C9A66B] bg-[#FDF4E3] text-[#8B6A32]' : 'bg-[#3B6B4E] text-white'}`}>{dose.skipped ? '—' : 'OK'}</span>
                     ) : (
-                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${isPast ? 'border-[#c45c4a] bg-[#fdf4f2]' : 'border-[#E8E0D8] bg-white'}`} />
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${dose.isMissed ? 'border-[#c45c4a] bg-[#fdf4f2]' : 'border-[#E8E0D8] bg-white'}`} />
                     )}
                     <div>
-                      <p className="text-sm font-medium text-[#1A2E22]">{label}</p>
-                      {dose ? (
-                        <p className="text-xs text-[#5C6D5F]">{dose.skipped ? `Skipped${dose.skipReason ? `: ${dose.skipReason}` : ''}` : `Taken at ${formatTime(dose.takenAt)}`}</p>
+                      <p className="text-sm font-medium text-[#1A2E22]">{formatMedicationTime(dose.scheduledAt)}</p>
+                      {isActioned ? (
+                        <p className="text-xs text-[#5C6D5F]">{dose.skipped ? `Skipped${dose.skipReason ? `: ${dose.skipReason}` : ''}` : `Taken at ${formatMedicationTime(dose.takenAt)}`}</p>
                       ) : (
-                        <p className={`text-xs ${isPast ? 'text-[#c45c4a]' : 'text-[#8A9A8D]'}`}>{isPast ? 'Missed' : 'Pending'}</p>
+                        <p className={`text-xs ${dose.isMissed ? 'text-[#c45c4a]' : 'text-[#8A9A8D]'}`}>{dose.isMissed ? 'Missed' : 'Pending'}</p>
                       )}
                     </div>
                   </div>
-                  {dose ? (
+                  {isActioned ? (
                     <button
                       type="button"
                       onClick={() => handleUndo(dose.id)}
@@ -196,7 +169,7 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
                   ) : (
                     <button
                       type="button"
-                      onClick={() => { setSelectedDoseId(scheduledDoseId); setShowModal(true); }}
+                      onClick={() => { setSelectedDoseId(dose.id); setShowModal(true); }}
                       disabled={recordState.isLoading}
                       className="rounded-md border border-[#9FC8AA] bg-white px-2.5 py-1 text-xs font-semibold text-[#16803B] transition hover:bg-[#F3F8F4] disabled:opacity-50"
                     >
@@ -217,7 +190,7 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
                 <li key={dose.id} className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2">
                   <div className="flex items-center gap-2 text-sm text-[#1A2E22]">
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#315C42]">{index + 1}</span>
-                    <span>{formatTime(dose.takenAt)}</span>
+                    <span>{formatMedicationTime(dose.takenAt)}</span>
                   </div>
                   <button type="button" onClick={() => handleUndo(dose.id)} disabled={undoState.isLoading} className="rounded-md border border-[#E8B8AE] bg-white px-3 py-1 text-xs font-semibold text-[#C45C4A]">
                     Delete

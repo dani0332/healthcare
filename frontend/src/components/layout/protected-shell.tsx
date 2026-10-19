@@ -398,7 +398,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
           >
             <div className="flex w-full max-w-none flex-col gap-6 [&>*]:w-full [&>*]:max-w-none">
               {isResolvingSession ? (
-                <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+                <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 text-sm text-[#5C6D5F] sm:p-6">
                   Checking your secure session...
                 </section>
               ) : (

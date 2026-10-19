@@ -74,16 +74,46 @@ function isWordDocument(fileType: string | null, name: string) {
   return normalizedType.includes('msword') || normalizedType.includes('wordprocessingml') || /\.docx?$/i.test(name);
 }
 
+function isCsv(fileType: string | null, name: string) {
+  const normalizedType = (fileType ?? '').toLowerCase();
+  return normalizedType.includes('csv') || /\.csv$/i.test(name);
+}
+
+function isTextDocument(fileType: string | null, name: string) {
+  const normalizedType = (fileType ?? '').toLowerCase();
+  return normalizedType.startsWith('text/') || /\.txt$/i.test(name);
+}
+
 function FileIcon({ document }: { document: CareDocument }) {
   const pdf = isPdf(document.fileType, document.name);
   const image = !pdf && isImage(document.fileType, document.name);
   const wordDocument = !pdf && !image && isWordDocument(document.fileType, document.name);
-  const icon = pdf ? '/images/dashboard/pdf.svg' : image ? '/images/dashboard/jpg.svg' : wordDocument ? '/images/dashboard/doc.svg' : '/images/dashboard/documents.svg';
+  const csv = !pdf && !image && !wordDocument && isCsv(document.fileType, document.name);
+  const textDocument = !pdf && !image && !wordDocument && !csv && isTextDocument(document.fileType, document.name);
+  const icon = pdf
+    ? '/images/dashboard/pdf.svg'
+    : image
+      ? '/images/dashboard/jpg.svg'
+      : wordDocument
+        ? '/images/dashboard/doc.svg'
+        : csv
+          ? '/images/dashboard/csv.svg'
+          : textDocument
+            ? '/images/dashboard/txt.svg'
+            : '/images/dashboard/documents.svg';
 
   return (
     <span
       className={`flex size-11 shrink-0 items-center justify-center rounded-lg border ${
-        pdf ? 'border-[#c45c4a]/30 bg-[#fdf4f2]' : image ? 'border-[#3B6B4E]/40 bg-[#3B6B4E]/12' : 'border-[#3B6B4E]/30 bg-[#3B6B4E]/8'
+        pdf
+          ? 'border-[#c45c4a]/30 bg-[#fdf4f2]'
+          : image
+            ? 'border-[#3B6B4E]/40 bg-[#3B6B4E]/12'
+            : csv
+              ? 'border-[#1E8B78]/35 bg-[#1E8B78]/10'
+              : textDocument
+                ? 'border-[#3B6B4E]/30 bg-[#3B6B4E]/8'
+                : 'border-[#3B6B4E]/30 bg-[#3B6B4E]/8'
       }`}
       aria-hidden
     ><Image src={icon} alt="" width={18} height={18} /></span>

@@ -384,6 +384,8 @@ export default function VitalsPage() {
           onEdit={openEditModal}
           onDelete={handleDelete}
           isDeleting={deleteState.isLoading}
+          trend={trendForChart}
+          isTrendLoading={isLoading || isFetching}
         />
       </div>
       <div className="space-y-6 print:hidden">
@@ -487,7 +489,6 @@ export default function VitalsPage() {
             ))}
           </section>
 
-          <VitalsTrendChart type={selectedType} trend={trendForChart} isLoading={isLoading || isFetching} />
           <VitalReferenceRanges type={selectedType} />
 
           {isLoading || isFetching ? (

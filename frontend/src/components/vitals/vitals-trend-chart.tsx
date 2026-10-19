@@ -146,7 +146,7 @@ function getReadingLabel(type: VitalType, point: Vital, value: number | null) {
 export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
   if (isLoading) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 text-sm text-[#5C6D5F] sm:p-6">
         Loading trend chart...
       </section>
     );
@@ -154,12 +154,12 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
 
   if (!trend || trend.points.length < 2) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Trend chart</p>
-        <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
+      <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#108135]">Trend chart</p>
+        <h2 className="mt-2 text-xl font-semibold text-[#1A2E22]">
           {getVitalTypeLabel(type)} trend
         </h2>
-        <p className="mt-3 text-sm leading-7 text-[#5c6d5f]">
+        <p className="mt-3 text-sm leading-7 text-[#5C6D5F]">
           Add at least two readings to unlock the trend line for this vital type.
         </p>
       </section>
@@ -190,12 +190,12 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
     .map((point, pointIndex) => ({ ...point, pointIndex }));
   if (data.length < 2) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Trend chart</p>
-        <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
+      <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#108135]">Trend chart</p>
+        <h2 className="mt-2 text-xl font-semibold text-[#1A2E22]">
           {getVitalTypeLabel(type)} trend
         </h2>
-        <p className="mt-3 text-sm leading-7 text-[#5c6d5f]">
+        <p className="mt-3 text-sm leading-7 text-[#5C6D5F]">
           Add at least two readings to unlock the trend line for this vital type.
         </p>
       </section>
@@ -209,15 +209,15 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
   const xDomain: [number, number] = data.length <= 1 ? [0, 1] : [data[0]?.pointIndex ?? 0, data[data.length - 1]?.pointIndex ?? data.length - 1];
 
   return (
-    <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+    <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Trend chart</p>
-          <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#108135]">Trend chart</p>
+          <h2 className="mt-2 text-xl font-semibold text-[#1A2E22]">
             {getVitalTypeLabel(type)} trend
           </h2>
         </div>
-        <div className="rounded-full bg-[#fbf8f4] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#8b7d6d]">
+        <div className="rounded-full bg-[#EBF4EE] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#315C42]">
           {trend.summary?.trendDirection ?? 'steady'}
         </div>
       </div>
@@ -225,7 +225,7 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
       <div className="mt-6 h-[320px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data}>
-            <CartesianGrid stroke="#efe7de" strokeDasharray="3 3" />
+            <CartesianGrid stroke="#E7EEE9" strokeDasharray="3 3" />
             <XAxis
               dataKey="pointIndex"
               type="number"
@@ -233,13 +233,13 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
               ticks={xTicks}
               interval={0}
               tickFormatter={(value) => data.find((point) => point.pointIndex === value)?.label ?? ''}
-              stroke="#8b7d6d"
+              stroke="#7A9186"
               tickLine={false}
               axisLine={false}
             />
-            <YAxis domain={[yMin, yMax]} stroke="#8b7d6d" tickLine={false} axisLine={false} />
+            <YAxis domain={[yMin, yMax]} stroke="#7A9186" tickLine={false} axisLine={false} />
             {chartConfig.bandLow != null && chartConfig.bandHigh != null ? (
-              <ReferenceArea y1={chartConfig.bandLow} y2={chartConfig.bandHigh} fill="#3B6B4E" fillOpacity={0.11} strokeOpacity={0} />
+              <ReferenceArea y1={chartConfig.bandLow} y2={chartConfig.bandHigh} fill="#108135" fillOpacity={0.11} strokeOpacity={0} />
             ) : null}
             <Tooltip
               labelFormatter={(_, payload) => {
@@ -256,7 +256,7 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
               connectNulls
               type="linear"
               dataKey="value"
-              stroke="#1A2E22"
+              stroke="#315C42"
               strokeOpacity={0.35}
               strokeWidth={2.5}
               dot={renderClassificationDot}

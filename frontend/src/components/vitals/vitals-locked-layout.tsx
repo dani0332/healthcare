@@ -2,8 +2,9 @@
 
 import { useMemo } from 'react';
 import { getVitalDisplayClassification, getVitalDotClass, getVitalTypeLabel, stripExpectedVitalNote } from '@/lib/vitals';
-import type { Vital, VitalType } from '@/types/vitals';
+import type { Vital, VitalTrendResponse, VitalType } from '@/types/vitals';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
+import { VitalsTrendChart } from './vitals-trend-chart';
 
 type ProfileChoice = {
   id: string;
@@ -25,6 +26,8 @@ type Props = {
   onEdit: (vital: Vital) => void;
   onDelete: (vitalId: string) => void;
   isDeleting?: boolean;
+  trend?: VitalTrendResponse;
+  isTrendLoading?: boolean;
 };
 
 const snapshotOptions: Array<{ type: VitalType | 'respiration'; label: string; icon: string }> = [
@@ -78,12 +81,15 @@ function getStatus(vital: Vital | undefined) {
 
 export function VitalsLockedLayout({
   vitals,
+  selectedType,
   onLogVital,
   onPrint,
   onExport,
   onEdit,
   onDelete,
   isDeleting = false,
+  trend,
+  isTrendLoading = false,
 }: Props) {
   const selectedDate = new Date().toISOString().slice(0, 10);
 
@@ -145,7 +151,8 @@ export function VitalsLockedLayout({
         </div>
       </section>
 
-      <section className="min-w-0 rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="min-w-0 rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h2 className="text-xl font-semibold">Today&apos;s Recorded Vitals</h2>
@@ -182,7 +189,10 @@ export function VitalsLockedLayout({
           <div className="mt-5 border-t border-[#DCE4DE] pt-4 text-center">
             <a href="#vitals-history" className="inline-flex text-sm font-semibold text-[#108135] hover:underline">View All Vitals</a>
           </div>
-      </section>
+        </section>
+
+        <VitalsTrendChart type={selectedType} trend={trend} isLoading={isTrendLoading} />
+      </div>
 
       <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

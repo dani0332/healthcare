@@ -14,10 +14,7 @@ import {
   useGetUpcomingDosesQuery,
 } from "@/store/api/medicationsApi";
 import { useGetTodosQuery } from "@/store/api/todosApi";
-
-import dayjs from 'dayjs';
-import customParseFormat from 'dayjs/plugin/customParseFormat';
-dayjs.extend(customParseFormat);
+import { formatMedicationTime } from "@/lib/medication-time";
 
 const statuses: TaskStatus[] = ["Pending", "Missed", "Completed", "Skipped"];
 const tone: Record<TaskStatus, string> = {
@@ -71,7 +68,7 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
       return {
         id: dose.id,
         medicationId: dose.medicationId,
-        time: dose.scheduledAt ? dayjs(dose.scheduledAt, 'YYYY-MM-DDTHH:mm:ss').format('h:mm A') : 'Time unavailable',
+        time: formatMedicationTime(dose.scheduledAt),
         title: dose.medicationName ?? medication?.name ?? 'Medication',
         detail: medication?.notes ?? dose.notes ?? 'Dose details unavailable',
         icon: 'pills.svg',
