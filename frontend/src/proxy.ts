@@ -86,29 +86,45 @@ function createContentSecurityPolicy(nonce: string) {
 const intlMiddleware = createIntlMiddleware(routing);
 
 /**
- * Paths the locale router must not touch.
+ * The only paths the locale router may touch.
  *
- * The admin console, the authenticated app, and the API are English-only — only the public
- * marketing site is translated. Without this list, `/admin` would be read as a locale
- * segment and `/es/dashboard` would become a real URL for a page that has no Spanish.
+ * An allow-list, not an exclusion list. The first version listed what to *skip* and derived
+ * it from `protectedPrefixes`, which silently missed `/checkout` — that route is not in that
+ * array, so the locale router claimed it, rewrote it to a page that does not exist under
+ * `[locale]`, and served a 404 on the paid checkout page.
+ *
+ * Inverting it makes the failure mode safe. Anything not listed here is left alone, so a new
+ * route is never swallowed. Forgetting to add a genuinely public page means it renders in
+ * English only — visibly wrong, trivially fixed — instead of disappearing.
+ *
+ * These mirror the directories under `app/[locale]/(public)`. They have to stay in step:
+ * a page added there and not added here simply never serves Spanish.
  */
-const NON_LOCALISED_PREFIXES = [
-  '/admin',
-  '/api',
-  '/auth',
-  '/accept-invite',
-  '/emergency',
-  '/circle',
-  '/login',
-  '/signup',
-  '/mfa',
-  '/forgot-password',
-  '/reset-password',
-  ...protectedPrefixes,
+const LOCALISED_PATHS = [
+  '/',
+  '/about',
+  '/accessibility',
+  '/baa',
+  '/careers',
+  '/hipaa',
+  '/pricing',
+  '/privacy',
+  '/security',
+  '/terms',
 ];
 
+/** Strips a leading `/es` so `/es/pricing` is matched as `/pricing`. */
+function withoutLocalePrefix(pathname: string) {
+  for (const locale of routing.locales) {
+    if (pathname === `/${locale}`) return '/';
+    if (pathname.startsWith(`/${locale}/`)) return pathname.slice(locale.length + 1);
+  }
+  return pathname;
+}
+
 function isLocalisedPath(pathname: string) {
-  return !matchesPrefix(pathname, NON_LOCALISED_PREFIXES);
+  const path = withoutLocalePrefix(pathname);
+  return LOCALISED_PATHS.some((allowed) => path === allowed || (allowed !== '/' && path.startsWith(`${allowed}/`)));
 }
 
 export function proxy(request: NextRequest) {
