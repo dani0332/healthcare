@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import 'reflect-metadata';
 import './common/extensions/query-builder.extension';
-import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import compression from 'compression';
@@ -176,9 +176,14 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { cors: false, rawBody: true });
   const publicBaseUrl = describePublicBaseUrl();
 
-  app.setGlobalPrefix('api/v1', {
-    exclude: [{ path: 'subscriptions/webhook', method: RequestMethod.POST }],
-  });
+  // The Stripe webhook is deliberately NOT excluded from this prefix.
+  //
+  // It used to be, which made it unreachable: the backend sits behind the Next.js app, whose
+  // proxy forwards `/api/v1/*` and nothing else, so a route outside that prefix has no public
+  // path to it at all. Stripe posted every event to /api/v1/subscriptions/webhook, Nest had
+  // it mapped at /subscriptions/webhook, and all of them 404'd — payments succeeded in Stripe
+  // while no subscription was ever activated here, with nothing in the logs to say so.
+  app.setGlobalPrefix('api/v1');
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.getHttpAdapter().getInstance().get('/api/emergency/:token', (request: Request, response: Response) => {
     const token = String(request.params.token ?? '').trim();
