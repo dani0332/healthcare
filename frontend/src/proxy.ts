@@ -66,12 +66,20 @@ function createContentSecurityPolicy(nonce: string) {
     "object-src 'none'",
     "frame-ancestors 'self'",
     "form-action 'self'",
-    `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com${isDevelopment ? " http: 'unsafe-eval'" : ''}`,
+    // js.stripe.com is allow-listed by host rather than carried on the nonce: the embedded
+    // checkout component injects the tag itself at runtime, so there is no server render to
+    // attach a nonce to. Stripe also refuses to run from a copy, so self-hosting it is not
+    // an option — the host has to be trusted directly.
+    `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com https://js.stripe.com${isDevelopment ? " http: 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data: https:",
-    `connect-src 'self' https: wss:${isDevelopment ? ' http: ws:' : ''}`,
-    "frame-src 'self' https://challenges.cloudflare.com",
+    // api.stripe.com is already covered by the blanket `https:` below, but named explicitly
+    // so that tightening this directive later cannot silently break payments.
+    `connect-src 'self' https://api.stripe.com https: wss:${isDevelopment ? ' http: ws:' : ''}`,
+    // Embedded checkout renders inside a Stripe iframe, and 3-D Secure challenges come back
+    // through hooks.stripe.com. Allowing the script without these gets a blank payment box.
+    "frame-src 'self' https://challenges.cloudflare.com https://js.stripe.com https://hooks.stripe.com",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
   ];
