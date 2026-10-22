@@ -39,6 +39,25 @@ export const ENTITLEMENT_ENFORCEMENT_FLAG = 'entitlement_enforcement';
  * makes every account behave as unlimited, which is the safe direction to fail: a bad limit
  * should degrade to "nobody is blocked", never to "paying customers are locked out".
  */
+/**
+ * Identifies which allowance was exhausted, so the web app can offer the right upgrade
+ * rather than a generic error.
+ */
+export type EntitlementFeature = 'profiles' | 'circle_members' | 'medications' | 'storage';
+
+/** Marks a 403 as "your plan does not cover this" rather than "you may not do this". */
+export const PLAN_LIMIT_ERROR_CODE = 'plan_limit_reached';
+
+export type PlanLimitPayload = {
+  code: typeof PLAN_LIMIT_ERROR_CODE;
+  feature: EntitlementFeature;
+  /** What the plan allows. Null means unlimited, and never produces a denial. */
+  limit: number | null;
+  /** What they are using now, so the dialog can say "3 of 3 used" without a second call. */
+  current: number;
+  message: string;
+};
+
 @Injectable()
 export class EntitlementsService {
   private readonly logger = new Logger(EntitlementsService.name);
@@ -127,8 +146,20 @@ export class EntitlementsService {
     return Number(row?.total ?? 0);
   }
 
-  private deny(message: string): never {
-    throw new ForbiddenException(message);
+  /**
+   * Refuses with a payload the client can act on.
+   *
+   * A bare `ForbiddenException` is indistinguishable from "you are not allowed to touch this
+   * profile", so the web app could only ever show a generic error — which is why hitting a
+   * plan limit felt like a bug rather than an invitation to upgrade. The `code` is what lets
+   * the UI open the upgrade dialog instead, and `feature` is what lets it name the right one.
+   *
+   * The human-readable `message` stays first in the payload so anything rendering errors
+   * generically still shows something sensible.
+   */
+  private deny(feature: EntitlementFeature, limit: number | null, current: number, message: string): never {
+    const payload: PlanLimitPayload = { code: PLAN_LIMIT_ERROR_CODE, feature, limit, current, message };
+    throw new ForbiddenException(payload);
   }
 
   async assertCanCreateProfile(userId: string) {
@@ -141,6 +172,9 @@ export class EntitlementsService {
 
     if (existing >= limits.maxProfiles) {
       this.deny(
+        'profiles',
+        limits.maxProfiles,
+        existing,
         `Your plan includes ${limits.maxProfiles} care profile${limits.maxProfiles === 1 ? '' : 's'}. Upgrade to add another.`,
       );
     }
@@ -167,6 +201,9 @@ export class EntitlementsService {
 
     if (existing + addingCount > limits.maxCircleMembersPerProfile) {
       this.deny(
+        'circle_members',
+        limits.maxCircleMembersPerProfile,
+        existing,
         `This care profile's plan allows ${limits.maxCircleMembersPerProfile} circle member${
           limits.maxCircleMembersPerProfile === 1 ? '' : 's'
         }. Upgrade the plan or remove a member first.`,
@@ -187,6 +224,9 @@ export class EntitlementsService {
 
     if (existing >= limits.maxMedicationsPerProfile) {
       this.deny(
+        'medications',
+        limits.maxMedicationsPerProfile,
+        existing,
         `Your plan tracks ${limits.maxMedicationsPerProfile} medication${
           limits.maxMedicationsPerProfile === 1 ? '' : 's'
         } per profile. Upgrade for unlimited medications.`,
@@ -212,7 +252,12 @@ export class EntitlementsService {
 
     if (used + incomingBytes > limits.storageBytes) {
       const allowanceMb = Math.round(limits.storageBytes / (1024 * 1024));
-      this.deny(`This would exceed your ${allowanceMb} MB of storage. Delete a file or upgrade your plan.`);
+      this.deny(
+        'storage',
+        allowanceMb,
+        Math.round(used / (1024 * 1024)),
+        `This would exceed your ${allowanceMb} MB of storage. Delete a file or upgrade your plan.`,
+      );
     }
   }
 

@@ -13,6 +13,7 @@ import {
 } from '@/lib/profiles';
 import { ProfileTagInput } from './profile-tag-input';
 import type { BloodType, CareProfileEmergencyContact, CareProfileGender, CareProfileRelationship, CareSituation } from '@/types/profiles';
+import { usePlanLimit } from '@/components/subscription/plan-limit-dialog';
 
 const fieldClass =
   'w-full rounded-lg border border-[#DCE8E0] bg-white px-3 py-3 text-sm text-[#20362C] outline-none placeholder:text-[#789087] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15';
@@ -60,6 +61,7 @@ function cleanEmergencyContacts(contacts: CareProfileEmergencyContact[]) {
 }
 
 export function ProfileCreateForm() {
+  const planLimit = usePlanLimit();
   const router = useRouter();
   const [createProfile, { isLoading }] = useCreateProfileMutation();
   const [fullName, setFullName] = useState('');
@@ -133,6 +135,13 @@ export function ProfileCreateForm() {
       toast.success('Care profile created.');
       router.push(profileRoutes.edit(profile.id));
     } catch (error) {
+      // A plan limit is not an error — it is the product working as sold, and the moment
+      // someone is most likely to upgrade. The dialog handles it; a red toast would say
+      // "something broke" about the one refusal that should say "here is what you get".
+      if (planLimit.handle(error)) {
+        return;
+      }
+
       toast.error(error instanceof Error ? error.message : 'Could not create profile.');
     }
   }
