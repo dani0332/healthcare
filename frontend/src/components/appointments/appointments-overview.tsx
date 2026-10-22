@@ -8,6 +8,7 @@ import type { Appointment } from '@/types/appointments';
 import type { AppointmentStatus } from '@/types/appointments';
 import { appointmentOverviewStaticData } from './appointments-overview-data';
 import { StatusDropdown } from './appointments-table';
+import { RescheduleDialog } from './reschedule-dialog';
 
 type OverviewValue = {
   value: string;
@@ -34,6 +35,8 @@ type PreviousVisitItem = {
   specialty: OverviewValue;
   clinic: OverviewValue;
   status: 'upcoming' | 'completed';
+  /** The row the item was built from, so Reschedule has the real appointment to act on. */
+  source: Appointment;
 };
 
 function StaticValue({ value }: { value: OverviewValue }) {
@@ -76,7 +79,7 @@ function toOverviewAppointment(appointment: Appointment, index: number): Appoint
 
 function toPreviousVisit(appointment: Appointment, index: number): PreviousVisitItem {
   const overview = toOverviewAppointment(appointment, index);
-  return { id: overview.id, dateLabel: overview.dateLabel, doctorName: overview.doctorName, specialty: overview.specialty, clinic: overview.clinic, status: 'completed' };
+  return { id: overview.id, dateLabel: overview.dateLabel, doctorName: overview.doctorName, specialty: overview.specialty, clinic: overview.clinic, status: 'completed', source: appointment };
 }
 
 function CalendarIcon({ className = 'h-4 w-4' }: { className?: string }) {
@@ -287,9 +290,9 @@ function FamilyNotesCard() {
   );
 }
 
-function PreviousVisitRow({ visit }: { visit: PreviousVisitItem }) {
+function PreviousVisitRow({ visit, onReschedule }: { visit: PreviousVisitItem; onReschedule: (appointment: Appointment) => void }) {
   return (
-    <div className="grid min-h-[72px] gap-4 border-t border-[#DCE8E0] py-4 text-sm text-[#1A2E22] md:grid-cols-[190px_minmax(220px,1fr)] xl:grid-cols-[190px_minmax(220px,1fr)_190px_95px] xl:items-center xl:py-0">
+    <div className="grid min-h-[72px] gap-4 border-t border-[#DCE8E0] py-4 text-sm text-[#1A2E22] md:grid-cols-[190px_minmax(220px,1fr)] xl:grid-cols-[190px_minmax(220px,1fr)_190px_95px_120px] xl:items-center xl:py-0">
       <p className="flex items-center gap-3 font-medium">
         <CalendarIcon className="h-5 w-5" />
         <StaticValue value={visit.dateLabel} />
@@ -308,20 +311,27 @@ function PreviousVisitRow({ visit }: { visit: PreviousVisitItem }) {
         <StaticValue value={visit.clinic} />
       </p>
       <StatusBadge status={visit.status} />
+      <button
+        type="button"
+        onClick={() => onReschedule(visit.source)}
+        className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#108135] px-3 py-2 text-xs font-semibold text-[#108135] transition hover:bg-[#F1F8F3]"
+      >
+        Reschedule
+      </button>
     </div>
   );
 }
 
-function PreviousVisitsCard({ visits }: { visits: PreviousVisitItem[] }) {
+function PreviousVisitsCard({ visits, onReschedule }: { visits: PreviousVisitItem[]; onReschedule: (appointment: Appointment) => void }) {
   return (
     <section className="overflow-hidden rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold text-[#1A2E22]">Pervious Visits</h2>
+        <h2 className="text-lg font-bold text-[#1A2E22]">Previous Visits</h2>
         <button type="button" className="text-sm font-medium text-[#078834]">View All</button>
       </div>
       <div className="mt-6">
         {visits.map((visit) => (
-          <PreviousVisitRow key={visit.id} visit={visit} />
+          <PreviousVisitRow key={visit.id} visit={visit} onReschedule={onReschedule} />
         ))}
       </div>
     </section>
@@ -343,11 +353,23 @@ export function AppointmentsOverview({
 }) {
   const [updateAppointment] = useUpdateAppointmentMutation();
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  const [reschedulingAppointment, setReschedulingAppointment] = useState<Appointment | null>(null);
+
+  // An appointment belongs in Previous Visits once its date has passed, regardless of the
+  // status anyone remembered to set. Filtering on `completed` alone left yesterday's
+  // appointment sitting in Upcoming indefinitely, which is the thing being fixed here.
+  const hasPassed = (appointment: Appointment) => {
+    const at = new Date(appointment.appointmentDate).getTime();
+    return Number.isFinite(at) && at < Date.now();
+  };
 
   const upcomingAppointments = useMemo(
     () =>
       appointments
-        .filter((appointment) => appointment.status === 'upcoming' || appointment.status === 'pending')
+        .filter(
+          (appointment) =>
+            (appointment.status === 'upcoming' || appointment.status === 'pending') && !hasPassed(appointment),
+        )
         .sort((left, right) => new Date(left.appointmentDate).getTime() - new Date(right.appointmentDate).getTime())
         .map(toOverviewAppointment),
     [appointments],
@@ -355,7 +377,7 @@ export function AppointmentsOverview({
   const previousVisits = useMemo(
     () =>
       appointments
-        .filter((appointment) => appointment.status === 'completed')
+        .filter((appointment) => appointment.status === 'completed' || appointment.status === 'cancelled' || hasPassed(appointment))
         .sort((left, right) => new Date(right.appointmentDate).getTime() - new Date(left.appointmentDate).getTime())
         .slice(0, 4)
         .map(toPreviousVisit),
@@ -413,10 +435,13 @@ export function AppointmentsOverview({
               ))}
             </div>
           ) : null}
-          {!isLoading && !isError && previousVisits.length ? <div className="mt-6"><PreviousVisitsCard visits={previousVisits} /></div> : null}
+          {!isLoading && !isError && previousVisits.length ? <div className="mt-6"><PreviousVisitsCard visits={previousVisits} onReschedule={setReschedulingAppointment} /></div> : null}
         </div>
       </div>
 
+      {reschedulingAppointment ? (
+        <RescheduleDialog appointment={reschedulingAppointment} onClose={() => setReschedulingAppointment(null)} />
+      ) : null}
     </section>
   );
 }

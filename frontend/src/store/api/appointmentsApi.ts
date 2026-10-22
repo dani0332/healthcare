@@ -77,6 +77,24 @@ export const appointmentsApi = createApi({
         { type: 'Appointments', id: arg.appointmentId },
       ],
     }),
+    /**
+     * Its own endpoint rather than a date-only update: the server also returns the
+     * appointment to `upcoming` and re-arms its reminder, so the two are not interchangeable.
+     */
+    rescheduleAppointment: builder.mutation<Appointment, { appointmentId: string; appointmentDate: string; reason?: string }>({
+      query: ({ appointmentId, ...data }) => ({
+        url: `/appointments/${encodeURIComponent(appointmentId)}/reschedule`,
+        method: 'PATCH',
+        data,
+      }),
+      // UPCOMING matters as much as LIST here: a rescheduled appointment moves between the
+      // two lists, so refreshing only one leaves it showing in both or neither.
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'Appointments', id: 'LIST' },
+        { type: 'Appointments', id: 'UPCOMING' },
+        { type: 'Appointments', id: arg.appointmentId },
+      ],
+    }),
     uploadAppointmentAttachment: builder.mutation<Appointment, { appointmentId: string; file: File }>({
       query: ({ appointmentId, file }) => {
         const formData = new FormData();
@@ -117,4 +135,5 @@ export const {
   useSearchAppointmentSpecialtiesQuery,
   useUploadAppointmentAttachmentMutation,
   useUpdateAppointmentMutation,
+  useRescheduleAppointmentMutation,
 } = appointmentsApi;

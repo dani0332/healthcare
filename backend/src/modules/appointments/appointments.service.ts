@@ -8,6 +8,7 @@ import { BufferedUploadFile } from '../storage/types';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { ListAppointmentsQueryDto } from './dto/list-appointments-query.dto';
 import { UpcomingAppointmentsQueryDto } from './dto/upcoming-appointments-query.dto';
+import { RescheduleAppointmentDto } from './dto/reschedule-appointment.dto';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto';
 import { AppointmentReminderService } from './appointment-reminder.service';
 import { AppointmentEntity } from './entities/appointment.entity';
@@ -272,6 +273,64 @@ export class AppointmentsService {
     });
 
     return mapAppointmentEntity(hydrated, this.storageService);
+  }
+
+  /**
+   * Moves an appointment to a new date and puts it back in the upcoming list.
+   *
+   * Separate from `updateAppointment` because rescheduling has rules a generic field edit
+   * does not: the appointment returns to `upcoming` whatever it was before, the reminder is
+   * re-armed so the new date actually notifies, and the old date is preserved in the audit
+   * trail. Editing the date through the generic path would silently leave a past appointment
+   * marked completed, sitting in the wrong list with its reminder already spent.
+   *
+   * Cancelled appointments can be rescheduled too — "we cancelled, let us rebook" is the
+   * common case, and forcing the user to recreate the appointment loses its history and
+   * attachments.
+   */
+  async rescheduleAppointment(
+    ownerId: string,
+    appointmentId: string,
+    dto: RescheduleAppointmentDto,
+    context: AppointmentAuditContext,
+  ) {
+    const appointment = await this.requireWritableAppointment(ownerId, appointmentId);
+    const previousDate = appointment.appointmentDate;
+    const nextDate = parseIsoDate(dto.appointmentDate, 'appointmentDate');
+
+    if (previousDate && nextDate.getTime() === previousDate.getTime()) {
+      throw new BadRequestException('Pick a different date and time to reschedule to.');
+    }
+
+    appointment.appointmentDate = nextDate;
+    appointment.status = AppointmentStatus.UPCOMING;
+    // Re-armed deliberately: the reminder for the old date has already been spent, and
+    // without this the new date would never notify anyone.
+    appointment.reminderSent = false;
+
+    if (dto.reason) {
+      const stamp = previousDate ? previousDate.toISOString() : 'an earlier date';
+      const note = `Rescheduled from ${stamp}: ${dto.reason}`;
+      appointment.notes = appointment.notes ? `${appointment.notes}
+
+${note}` : note;
+    }
+
+    const saved = await this.appointmentRepository.save(appointment);
+
+    await this.logAudit(context, {
+      action: 'reschedule_appointment',
+      resourceType: 'appointment',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: {
+        from: previousDate?.toISOString() ?? null,
+        to: saved.appointmentDate?.toISOString() ?? null,
+        reason: dto.reason ?? null,
+      },
+    });
+
+    return mapAppointmentEntity(saved, this.storageService);
   }
 
   async uploadAppointmentAttachment(ownerId: string, appointmentId: string, file: BufferedUploadFile | undefined, context: AppointmentAuditContext) {

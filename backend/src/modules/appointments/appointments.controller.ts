@@ -10,6 +10,7 @@ import { AppointmentsService } from './appointments.service';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { ListAppointmentsQueryDto } from './dto/list-appointments-query.dto';
 import { UpcomingAppointmentsQueryDto } from './dto/upcoming-appointments-query.dto';
+import { RescheduleAppointmentDto } from './dto/reschedule-appointment.dto';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto';
 import { SearchSpecialtiesDto } from './dto/search-specialties.dto';
 
@@ -90,6 +91,27 @@ export class AppointmentsController {
     @Req() request: Request,
   ) {
     return this.appointmentsService.uploadAppointmentAttachment(user.id, id, file, {
+      userId: user.id,
+      userEmail: user.email,
+      userFullName: user.fullName,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  /**
+   * Its own route rather than a PATCH of the date, because rescheduling also returns the
+   * appointment to `upcoming` and re-arms its reminder — rules a generic field edit has no
+   * business applying.
+   */
+  @Patch(':id/reschedule')
+  rescheduleAppointment(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @Body() dto: RescheduleAppointmentDto,
+    @Req() request: Request,
+  ) {
+    return this.appointmentsService.rescheduleAppointment(user.id, id, dto, {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
