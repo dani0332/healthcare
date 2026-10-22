@@ -44,6 +44,55 @@ type Props = {
   medication?: Medication;
 };
 
+/** Local-date `YYYY-MM-DD`. `toISOString` would shift the day for anyone behind UTC. */
+function toDateInputValue(value: Date) {
+  const month = `${value.getMonth() + 1}`.padStart(2, '0');
+  const day = `${value.getDate()}`.padStart(2, '0');
+  return `${value.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * Steps a date-input value by whole days.
+ *
+ * Built from the parts rather than by adding milliseconds, so a course that crosses a
+ * daylight-saving boundary still lands on the right calendar day.
+ */
+function addDaysToDateInput(value: string, days: number) {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return value;
+  const next = new Date(year, month - 1, day);
+  next.setDate(next.getDate() + days);
+  return toDateInputValue(next);
+}
+
+/**
+ * How many calendar days a course covers, counting both ends — a course that starts and
+ * ends on the same day is one day long.
+ *
+ * Inclusive on purpose, and it has to be: the form sends the end date at 23:59:59, so the
+ * server sees a span of (days - 1) + 0.99999. Counting exclusively would make a "30 days"
+ * preset land at 30.99 days on the server and be refused by any frequency capped at 30.
+ * Inclusive counting makes each preset fit its cap exactly.
+ */
+function courseLength(start: string, end: string) {
+  if (!start || !end) return null;
+  const [sy, sm, sd] = start.split('-').map(Number);
+  const [ey, em, ed] = end.split('-').map(Number);
+  if (!sy || !sm || !sd || !ey || !em || !ed) return null;
+  const from = new Date(sy, sm - 1, sd);
+  const to = new Date(ey, em - 1, ed);
+  // Rounded, not truncated: an hour of daylight-saving drift must not turn 30 days into 29.
+  return Math.round((to.getTime() - from.getTime()) / 86400000) + 1;
+}
+
+const DURATION_PRESETS = [
+  { days: 7, label: '7 days' },
+  { days: 14, label: '14 days' },
+  { days: 30, label: '30 days' },
+  { days: 60, label: '60 days' },
+  { days: 90, label: '90 days' },
+] as const;
+
 function localDateToDateTime(value: string, endOfDay = false) {
   if (!value) return undefined;
 
@@ -69,15 +118,6 @@ function buildInitialState(medication?: Medication): MedicationEditorState {
     isActive: medication?.isActive ?? true,
     needsReview: medication?.needsReview ?? false,
   };
-}
-
-function SectionTitle({ title, description }: { title: string; description?: string }) {
-  return (
-    <div>
-      <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">{title}</h3>
-      {description ? <p className="mt-1 text-xs text-[#5c6d5f]">{description}</p> : null}
-    </div>
-  );
 }
 
 export function MedicationForm({ mode, profileId, profileName, medication }: Props) {
@@ -301,369 +341,424 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
     }
   }
 
-  if (mode === 'create') {
-    const labelClass = 'mb-1.5 block text-sm font-medium text-[#2d4a38]';
-    return (
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div>
-          <label className={labelClass} htmlFor="med-name">Medication name <span className="text-[#b85a2c]">*</span></label>
-          <MedicationNameCombobox id="med-name" value={state.name} onChange={setMedicationName} onSelected={handleMedicationSelected} disabled={busy} className={fieldClass} />
-        </div>
+  // --- Course length ----------------------------------------------------
+  //
+  // The form used to demand both dates be typed in. A 30-day course is the unit
+  // prescriptions are written and dispensed in, and counting thirty days forward on a
+  // calendar is exactly the step people get wrong — so the common lengths are one press,
+  // and the dates stay editable for everything else.
+  const selectedFrequency = useMemo(
+    () => frequencyOptions.find((option) => option.key === selectedFrequencyKey) ?? null,
+    [frequencyOptions, selectedFrequencyKey],
+  );
+  // The server refuses an `end_at` further than this past `start_at`, per frequency, to keep
+  // one schedule under roughly 150 generated rows. Showing the cap beats a rejected save.
+  const maxScheduleDays = selectedFrequency?.schedulable ? selectedFrequency.maxScheduleDays : null;
 
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div>
-            <label className={labelClass} htmlFor="med-dosage">Dosage</label>
-            <input id="med-dosage" value={state.dosage} onChange={(event) => setField('dosage', event.target.value)} className={fieldClass} placeholder="e.g. 10 mg" />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="med-frequency">Frequency</label>
-            <ThemedSelect
-              id="med-frequency"
-              ariaLabel="Frequency"
-              value={state.frequency}
-              options={frequencySelectOptions}
-              onChange={(value) => setField('frequency', value)}
-              disabled={busy}
-              variant="field"
-              placeholder="Select frequency..."
-              className={fieldClass}
-              menuWidth={320}
-            />
-          </div>
-        </div>
+  const [durationMode, setDurationMode] = useState<number | 'custom'>(() =>
+    // An existing medication's dates may or may not line up with a preset; whichever it is,
+    // deriving it means the chip that is highlighted always matches the dates shown.
+    medication ? 'custom' : 30,
+  );
 
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div>
-            <label className={labelClass} htmlFor="med-doctor">Prescribing doctor</label>
-            <input id="med-doctor" value={state.prescribingDoctor} onChange={(event) => setField('prescribingDoctor', event.target.value)} className={fieldClass} placeholder="Dr. name" />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="med-pharmacy">Pharmacy</label>
-            <input id="med-pharmacy" value={state.pharmacy} onChange={(event) => setField('pharmacy', event.target.value)} className={fieldClass} placeholder="Pharmacy name" />
-          </div>
-        </div>
+  const courseDays = useMemo(() => courseLength(state.startDate, state.endDate), [state.endDate, state.startDate]);
 
-        <div>
-          <label className={labelClass} htmlFor="med-refill-date">Refill date</label>
-          <input id="med-refill-date" type="date" value={state.refillDate} onChange={(event) => setField('refillDate', event.target.value)} className={fieldClass} />
-        </div>
+  /** The highlighted preset, or null when the dates do not match one. */
+  const activeDurationDays = useMemo(() => {
+    if (durationMode === 'custom') return courseDays !== null && DURATION_PRESETS.some((preset) => preset.days === courseDays) ? courseDays : null;
+    return durationMode;
+  }, [courseDays, durationMode]);
 
-        <div>
-          <label className={labelClass} htmlFor="med-refills-remaining">Refills remaining</label>
-          <input id="med-refills-remaining" type="number" min={0} max={99} step={1} value={state.refillsRemaining} onChange={(event) => setField('refillsRemaining', event.target.value)} className={fieldClass} placeholder="e.g. 3" />
-          <p className="mt-1 text-xs text-[#5C6D5F]">How many refills are left on this prescription</p>
-        </div>
-
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div>
-          <label className={labelClass} htmlFor="med-start-date">Start date <span className="text-[#b85a2c]">*</span></label>
-          <input id="med-start-date" type="date" required value={state.startDate} onChange={(event) => setField('startDate', event.target.value)} className={fieldClass} />
-          </div>
-          <div>
-          <label className={labelClass} htmlFor="med-end-date">End date <span className="text-[#b85a2c]">*</span></label>
-          <input id="med-end-date" type="date" required value={state.endDate} onChange={(event) => setField('endDate', event.target.value)} className={fieldClass} />
-          </div>
-        </div>
-
-        <div>
-          <label className={labelClass} htmlFor="med-prescription-number">Rx # (Prescription #)</label>
-          <input
-            id="med-prescription-number"
-            value={state.prescriptionNumber}
-            onChange={(event) => setField('prescriptionNumber', event.target.value)}
-            className={fieldClass}
-            placeholder="e.g. RX-123456"
-            maxLength={120}
-          />
-          <p className="mt-1 text-xs text-[#5C6D5F]">Optional prescription number from the pharmacy label.</p>
-        </div>
-
-        <div>
-          <label className={labelClass} htmlFor="med-uses">Uses</label>
-          {medicationDetailsState.isFetching ? <p className="mb-1 text-xs text-[#5C6D5F]">Loading FDA medication details...</p> : null}
-          <textarea id="med-uses" rows={3} value={state.uses} readOnly className={readOnlyFieldClass} placeholder={unavailableDetails.uses ? unavailableMedicationDetailsPlaceholder : ''} />
-        </div>
-
-        <div>
-          <label className={labelClass} htmlFor="med-side-effects">Side effects</label>
-          <textarea id="med-side-effects" rows={3} value={state.sideEffects} readOnly className={readOnlyFieldClass} placeholder={unavailableDetails.sideEffects ? unavailableMedicationDetailsPlaceholder : ''} />
-        </div>
-
-        <div className="flex flex-col gap-4 border-t border-[#DCE8E0] pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-sm text-sm leading-5 text-[#5C6D5F]">Fields marked with <span className="text-[#b85a2c]">*</span> are required. You can edit or add a photo later from your records.</p>
-          <button type="submit" disabled={busy} className="inline-flex min-h-[52px] min-w-[150px] items-center justify-center rounded-lg bg-[#108135] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Saving...' : 'Save medication'}</button>
-        </div>
-      </form>
-    );
+  function applyDuration(days: number) {
+    setDurationMode(days);
+    // Today, if no start date has been chosen yet: a duration with nothing to count from
+    // would otherwise silently do nothing.
+    const start = state.startDate || toDateInputValue(new Date());
+    setState((current) => ({ ...current, startDate: start, endDate: addDaysToDateInput(start, days - 1) }));
   }
 
+  function handleStartDateChange(value: string) {
+    setState((current) => ({
+      ...current,
+      startDate: value,
+      // Moving the start of a fixed-length course moves its end with it. Under a custom
+      // length the end date is the thing that was chosen, so it stays put.
+      endDate: typeof durationMode === 'number' && value ? addDaysToDateInput(value, durationMode - 1) : current.endDate,
+    }));
+  }
+
+  // A frequency change can put the course past that frequency's cap — switching a 90-day
+  // course from daily to four-times-daily, for instance. Shortening it silently would throw
+  // away a date the user chose, so the warning under the end date says so instead and the
+  // server has the final word.
+
+  const labelClass = 'mb-1.5 block text-sm font-medium text-[#2d4a38]';
+  const hintClass = 'mt-1.5 text-xs leading-5 text-[#5C6D5F]';
+  const isEdit = mode === 'edit';
+
+  // One form for both modes. Create and edit were two blocks of markup in two different
+  // visual languages, and the create branch was missing the Notes field even though its
+  // payload already sent `notes` — so a note typed on import could never be edited there.
+  // The headings and labels are the ones that were already in use; only the shell changed.
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
-      <section className="space-y-4">
-        <SectionTitle
-          title="Medication basics"
-          description="Update the medication details in one place."
-        />
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <section className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
+        <h2 className="text-lg font-bold text-[#1A2E22]">Medication basics</h2>
+        <p className="mt-1 text-sm text-[#789087]">What it is, how much, and how often.</p>
 
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-name">
-            Medication name
-          </label>
-          <MedicationNameCombobox
-            id="med-name"
-            value={state.name}
-            onChange={setMedicationName}
-            onSelected={handleMedicationSelected}
-            disabled={busy}
-            className={fieldClass}
-          />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 space-y-5">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-dosage">
-              Dosage
+            <label className={labelClass} htmlFor="med-name">
+              Medication name <span className="text-[#b85a2c]">*</span>
             </label>
-            <input
-              id="med-dosage"
-              value={state.dosage}
-              onChange={(event) => setField('dosage', event.target.value)}
-              className={fieldClass}
-              placeholder="e.g. 500 mg"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-frequency">
-              Frequency
-            </label>
-            <ThemedSelect
-              id="med-frequency"
-              ariaLabel="Frequency"
-              value={selectedFrequencyKey}
-              options={frequencySelectOptions}
-              onChange={(value) => setField('frequency', value)}
+            <MedicationNameCombobox
+              id="med-name"
+              value={state.name}
+              onChange={setMedicationName}
+              onSelected={handleMedicationSelected}
               disabled={busy}
-              variant="field"
-              placeholder="Select frequency..."
               className={fieldClass}
-              menuWidth={320}
             />
           </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label className={labelClass} htmlFor="med-dosage">
+                Dosage
+              </label>
+              <input
+                id="med-dosage"
+                value={state.dosage}
+                onChange={(event) => setField('dosage', event.target.value)}
+                className={fieldClass}
+                placeholder="e.g. 10 mg"
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="med-frequency">
+                Frequency
+              </label>
+              <ThemedSelect
+                id="med-frequency"
+                ariaLabel="Frequency"
+                value={selectedFrequencyKey}
+                options={frequencySelectOptions}
+                onChange={(value) => setField('frequency', value)}
+                disabled={busy}
+                variant="field"
+                placeholder="Select frequency..."
+                className={fieldClass}
+                menuWidth={320}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
+        <h2 className="text-lg font-bold text-[#1A2E22]">Course length</h2>
+        <p className="mt-1 text-sm text-[#789087]">
+          Doses are scheduled between these two dates, so the length of the course is what decides how many
+          reminders exist.
+        </p>
+
+        <div className="mt-5">
+          <p className={labelClass}>Duration</p>
+          {/* A 30-day course is how prescriptions are actually written and dispensed, and
+              counting 30 days forward on a calendar is exactly the step people get wrong.
+              Custom stays available for anything these do not cover. */}
+          <div className="flex flex-wrap gap-2">
+            {DURATION_PRESETS.map((preset) => {
+              const allowed = maxScheduleDays === null || preset.days <= maxScheduleDays;
+              return (
+                <button
+                  key={preset.days}
+                  type="button"
+                  aria-pressed={activeDurationDays === preset.days}
+                  disabled={!allowed}
+                  title={allowed ? undefined : `${selectedFrequency?.label ?? 'This frequency'} can be scheduled for at most ${maxScheduleDays} days.`}
+                  onClick={() => applyDuration(preset.days)}
+                  className={`inline-flex min-h-10 items-center rounded-lg border px-4 text-sm font-semibold transition ${
+                    activeDurationDays === preset.days
+                      ? 'border-[#0B8738] bg-[#0B8738] text-white'
+                      : 'border-[#B8D9C2] bg-white text-[#0B8738] hover:bg-[#F1F8F3]'
+                  } disabled:cursor-not-allowed disabled:border-[#DCE8E0] disabled:bg-[#F6FAF7] disabled:text-[#A7B5AC]`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              aria-pressed={activeDurationDays === null}
+              onClick={() => setDurationMode('custom')}
+              className={`inline-flex min-h-10 items-center rounded-lg border px-4 text-sm font-semibold transition ${
+                activeDurationDays === null
+                  ? 'border-[#0B8738] bg-[#0B8738] text-white'
+                  : 'border-[#B8D9C2] bg-white text-[#0B8738] hover:bg-[#F1F8F3]'
+              }`}
+            >
+              Custom
+            </button>
+          </div>
+          {maxScheduleDays !== null ? (
+            <p className={hintClass}>
+              {selectedFrequency?.label} can be scheduled up to {maxScheduleDays} days at a time. Extend the end date
+              later to carry on.
+            </p>
+          ) : selectedFrequency && !selectedFrequency.schedulable ? (
+            <p className={hintClass}>
+              {selectedFrequency.label} doses are recorded as they happen, so no reminders are generated for this
+              course.
+            </p>
+          ) : (
+            <p className={hintClass}>Pick a length, or set the dates yourself.</p>
+          )}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-start-date">
+            <label className={labelClass} htmlFor="med-start-date">
               Start date <span className="text-[#b85a2c]">*</span>
             </label>
-              <input
-                id="med-start-date"
-                type="date"
-                required
-                value={state.startDate}
-              onChange={(event) => setField('startDate', event.target.value)}
+            <input
+              id="med-start-date"
+              type="date"
+              required
+              value={state.startDate}
+              onChange={(event) => handleStartDateChange(event.target.value)}
               className={fieldClass}
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-end-date">
+            <label className={labelClass} htmlFor="med-end-date">
               End date <span className="text-[#b85a2c]">*</span>
             </label>
-              <input
-                id="med-end-date"
-                type="date"
-                required
-                value={state.endDate}
-              onChange={(event) => setField('endDate', event.target.value)}
-              className={fieldClass}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
-        <SectionTitle title="Care team & refill planning" description="Keep the doctor, pharmacy, and refill details easy to review." />
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-doctor">
-              Prescribing doctor
-            </label>
             <input
-              id="med-doctor"
-              value={state.prescribingDoctor}
-              onChange={(event) => setField('prescribingDoctor', event.target.value)}
-              className={fieldClass}
-              placeholder="e.g. Dr. Sarah Chen"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-pharmacy">
-              Pharmacy
-            </label>
-            <input
-              id="med-pharmacy"
-              value={state.pharmacy}
-              onChange={(event) => setField('pharmacy', event.target.value)}
-              className={fieldClass}
-              placeholder="e.g. CVS Main Street"
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-refill-date">
-              Refill date
-            </label>
-            <input
-              id="med-refill-date"
+              id="med-end-date"
               type="date"
-              value={state.refillDate}
-              onChange={(event) => setField('refillDate', event.target.value)}
+              required
+              value={state.endDate}
+              min={state.startDate || undefined}
+              onChange={(event) => {
+                // Typing an end date is itself a choice of custom length; leaving the
+                // preset highlighted would claim a duration the dates no longer match.
+                setDurationMode('custom');
+                setField('endDate', event.target.value);
+              }}
               className={fieldClass}
             />
+            {courseDays !== null ? (
+              <p className={hintClass}>
+                {courseDays} day{courseDays === 1 ? '' : 's'}
+                {maxScheduleDays !== null && courseDays > maxScheduleDays
+                  ? ` — longer than the ${maxScheduleDays} days ${selectedFrequency?.label ?? 'this frequency'} allows`
+                  : ''}
+              </p>
+            ) : null}
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-refills-remaining">
-              Refills remaining
-            </label>
-            <input
-              id="med-refills-remaining"
-              type="number"
-              min={0}
-              max={99}
-              step={1}
-              value={state.refillsRemaining}
-              onChange={(event) => setField('refillsRemaining', event.target.value)}
-              className={fieldClass}
-              placeholder="e.g. 3"
-            />
-            <p className="mt-1 text-xs text-[#5C6D5F]">Track the number of refills left on the prescription.</p>
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-prescription-number">
-            Rx # (Prescription #)
-          </label>
-          <input
-            id="med-prescription-number"
-            value={state.prescriptionNumber}
-            onChange={(event) => setField('prescriptionNumber', event.target.value)}
-            className={fieldClass}
-            placeholder="e.g. RX-123456"
-            maxLength={120}
-          />
-          <p className="mt-1 text-xs text-[#5C6D5F]">Optional prescription number from the pharmacy label.</p>
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
-        <SectionTitle title="Notes for caregivers" description="Capture what the medication is for and any side effects worth watching." />
+      <section className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
+        <h2 className="text-lg font-bold text-[#1A2E22]">Care team &amp; refill planning</h2>
+        <p className="mt-1 text-sm text-[#789087]">Keep the doctor, pharmacy, and refill details easy to review.</p>
 
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-uses">
-            Uses
-          </label>
-          {medicationDetailsState.isFetching ? <p className="mb-1 text-xs text-[#5C6D5F]">Loading FDA medication details...</p> : null}
-          <textarea
-            id="med-uses"
-            rows={4}
-            value={state.uses}
-            readOnly
-            className={readOnlyFieldClass}
-            placeholder={unavailableDetails.uses ? unavailableMedicationDetailsPlaceholder : ''}
-          />
-        </div>
+        <div className="mt-5 space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label className={labelClass} htmlFor="med-doctor">
+                Prescribing doctor
+              </label>
+              <input
+                id="med-doctor"
+                value={state.prescribingDoctor}
+                onChange={(event) => setField('prescribingDoctor', event.target.value)}
+                className={fieldClass}
+                placeholder="Doctor name"
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="med-pharmacy">
+                Pharmacy
+              </label>
+              <input
+                id="med-pharmacy"
+                value={state.pharmacy}
+                onChange={(event) => setField('pharmacy', event.target.value)}
+                className={fieldClass}
+                placeholder="Pharmacy name"
+              />
+            </div>
+          </div>
 
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-side-effects">
-            Side effects
-          </label>
-          <textarea
-            id="med-side-effects"
-            rows={4}
-            value={state.sideEffects}
-            readOnly
-            className={readOnlyFieldClass}
-            placeholder={unavailableDetails.sideEffects ? unavailableMedicationDetailsPlaceholder : ''}
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="med-notes">
-            Notes
-          </label>
-          <textarea
-            id="med-notes"
-            rows={4}
-            value={state.notes}
-            onChange={(event) => setField('notes', event.target.value)}
-            className={fieldClass}
-            placeholder="Imported notes, handling instructions, or caregiver context..."
-          />
-        </div>
-      </section>
-
-      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
-        <SectionTitle title="Status" description="Inactive medications stay in the record but will not appear as currently active." />
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Medication status</p>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { label: 'Active', value: true },
-                { label: 'Inactive', value: false },
-              ].map((option) => {
-                const selected = state.isActive === option.value;
-                return (
-                  <button
-                    key={option.label}
-                    type="button"
-                    onClick={() => setField('isActive', option.value)}
-                    className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                      selected ? 'bg-[#108135] text-white' : 'border border-[#DCE8E0] bg-white text-[#5C6D5F] hover:border-[#8CBD99] hover:bg-[#F4F8F5]'
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label className={labelClass} htmlFor="med-refill-date">
+                Refill date
+              </label>
+              <input
+                id="med-refill-date"
+                type="date"
+                value={state.refillDate}
+                onChange={(event) => setField('refillDate', event.target.value)}
+                className={fieldClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="med-refills-remaining">
+                Refills remaining
+              </label>
+              <input
+                id="med-refills-remaining"
+                type="number"
+                min={0}
+                max={99}
+                step={1}
+                value={state.refillsRemaining}
+                onChange={(event) => setField('refillsRemaining', event.target.value)}
+                className={fieldClass}
+                placeholder="e.g. 3"
+              />
+              <p className={hintClass}>How many refills are left on this prescription</p>
             </div>
           </div>
 
           <div>
-            <p className="mb-2 block text-sm font-medium text-[#2d4a38]">Review marker</p>
-            <button
-              type="button"
-              onClick={() => setField('needsReview', !state.needsReview)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                state.needsReview
-                  ? 'bg-[#108135] text-white'
-                  : 'border border-[#DCE8E0] bg-white text-[#5C6D5F] hover:border-[#8CBD99] hover:bg-[#F4F8F5]'
-              }`}
-            >
-              {state.needsReview ? 'Needs follow-up' : 'No review flag'}
-            </button>
+            <label className={labelClass} htmlFor="med-prescription-number">
+              Rx # (Prescription #)
+            </label>
+            <input
+              id="med-prescription-number"
+              value={state.prescriptionNumber}
+              onChange={(event) => setField('prescriptionNumber', event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. RX-123456"
+              maxLength={120}
+            />
+            <p className={hintClass}>Optional prescription number from the pharmacy label.</p>
           </div>
         </div>
       </section>
 
-      <div className="flex flex-col gap-3 border-t border-[#DCE8E0] pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <section className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
+        <h2 className="text-lg font-bold text-[#1A2E22]">Notes for caregivers</h2>
+        <p className="mt-1 text-sm text-[#789087]">
+          Capture what the medication is for and any side effects worth watching.
+        </p>
+
+        <div className="mt-5 space-y-5">
+          <div>
+            <label className={labelClass} htmlFor="med-uses">
+              Uses
+            </label>
+            {medicationDetailsState.isFetching ? (
+              <p className="mb-1.5 text-xs text-[#5C6D5F]">Loading FDA medication details...</p>
+            ) : null}
+            <textarea
+              id="med-uses"
+              rows={4}
+              value={state.uses}
+              readOnly
+              className={readOnlyFieldClass}
+              placeholder={unavailableDetails.uses ? unavailableMedicationDetailsPlaceholder : ''}
+            />
+          </div>
+
+          <div>
+            <label className={labelClass} htmlFor="med-side-effects">
+              Side effects
+            </label>
+            <textarea
+              id="med-side-effects"
+              rows={4}
+              value={state.sideEffects}
+              readOnly
+              className={readOnlyFieldClass}
+              placeholder={unavailableDetails.sideEffects ? unavailableMedicationDetailsPlaceholder : ''}
+            />
+          </div>
+
+          <div>
+            <label className={labelClass} htmlFor="med-notes">
+              Notes
+            </label>
+            <textarea
+              id="med-notes"
+              rows={4}
+              value={state.notes}
+              onChange={(event) => setField('notes', event.target.value)}
+              className={fieldClass}
+              placeholder="Imported notes, handling instructions, or caregiver context..."
+            />
+          </div>
+        </div>
+      </section>
+
+      {isEdit ? (
+        <section className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
+          <h2 className="text-lg font-bold text-[#1A2E22]">Status</h2>
+          <p className="mt-1 text-sm text-[#789087]">
+            Inactive medications stay in the record but will not appear as currently active.
+          </p>
+
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            <div>
+              <p className={labelClass}>Medication status</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { label: 'Active', value: true },
+                  { label: 'Inactive', value: false },
+                ].map((option) => (
+                  <button
+                    key={option.label}
+                    type="button"
+                    aria-pressed={state.isActive === option.value}
+                    onClick={() => setField('isActive', option.value)}
+                    className={`inline-flex min-h-10 items-center rounded-lg border px-4 text-sm font-semibold transition ${
+                      state.isActive === option.value
+                        ? 'border-[#0B8738] bg-[#0B8738] text-white'
+                        : 'border-[#B8D9C2] bg-white text-[#0B8738] hover:bg-[#F1F8F3]'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className={labelClass}>Review marker</p>
+              <button
+                type="button"
+                aria-pressed={state.needsReview}
+                onClick={() => setField('needsReview', !state.needsReview)}
+                className={`inline-flex min-h-10 items-center rounded-lg border px-4 text-sm font-semibold transition ${
+                  state.needsReview
+                    ? 'border-[#0B8738] bg-[#0B8738] text-white'
+                    : 'border-[#B8D9C2] bg-white text-[#0B8738] hover:bg-[#F1F8F3]'
+                }`}
+              >
+                {state.needsReview ? 'Needs follow-up' : 'No review flag'}
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs text-[#5c6d5f]">Medication details stay connected to the selected care profile.</p>
-          {mode === 'edit' && hasUnsavedChanges && !busy ? (
+          {isEdit && hasUnsavedChanges && !busy ? (
             <p className="mt-1 text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
           ) : null}
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {mode === 'edit' && medication ? (
+          {isEdit && medication ? (
             <Link
               href={medicationRoutes.detail(medication.id)}
-              className="rounded-lg border border-[#DCE8E0] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F] transition hover:border-[#8CBD99] hover:bg-[#F4F8F5]"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white px-5 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F1F8F3]"
             >
               Back to medication
             </Link>
@@ -671,9 +766,9 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#108135] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy ? 'Saving...' : 'Update medication'}
+            {busy ? 'Saving...' : isEdit ? 'Update medication' : 'Add medication'}
           </button>
         </div>
       </div>

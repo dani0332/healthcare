@@ -91,6 +91,52 @@ describe('resolveScheduleWindow', () => {
     ).not.toThrow();
   });
 
+  /**
+   * A 30-day course is the unit prescriptions are written and dispensed in, and the
+   * medication form offers it as a one-press duration for every frequency.
+   *
+   * These two tests pin the interaction that makes that work. The form sends the end date
+   * at 23:59:59 so the final day's doses are included, which means a course counted
+   * exclusively — start, plus thirty days — reaches the server as a span of 30.99 days and
+   * is refused by the two frequencies capped at 30. The form therefore counts inclusively:
+   * a 30-day course ends on day 30, not on day 31.
+   */
+  describe('a 30-day course', () => {
+    const everySchedulableFrequency = [
+      'Once daily',
+      'Twice daily',
+      'Three times daily',
+      'Four times daily',
+      'Every morning',
+      'Every evening',
+      'Every night',
+      'Every 8 hours',
+      'Every 6 hours',
+      'Weekly',
+      'Monthly',
+    ];
+
+    it.each(everySchedulableFrequency)('is accepted for %s', (frequency) => {
+      // Day 1 through day 30 inclusive, ending at the close of the final day.
+      const start = todayAt('00:00:00');
+      const end = `${new Date(Date.now() + 29 * 86_400_000).toISOString().slice(0, 10)}T23:59:59+00:00`;
+
+      expect(() => resolveScheduleWindow({ startAt: start, endAt: end }, NO_WINDOW, frequency, ZONE)).not.toThrow();
+    });
+
+    it('is refused when counted exclusively, for a frequency capped at 30 days', () => {
+      // Thirty days *after* the start, ending at 23:59:59 — 30.99 days of span. This is
+      // the mistake the inclusive convention exists to avoid; if this ever stops throwing,
+      // the cap moved and the form's presets should be revisited.
+      const start = todayAt('00:00:00');
+      const end = `${new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)}T23:59:59+00:00`;
+
+      expect(() => resolveScheduleWindow({ startAt: start, endAt: end }, NO_WINDOW, 'Four times daily', ZONE)).toThrow(
+        BadRequestException,
+      );
+    });
+  });
+
   it('refuses a schedule on an as-needed medication', () => {
     expect(() =>
       resolveScheduleWindow({ startAt: todayAt('00:00:00'), endAt: daysFromToday(10) }, NO_WINDOW, 'As needed', ZONE),

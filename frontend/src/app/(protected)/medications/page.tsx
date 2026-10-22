@@ -3,6 +3,12 @@
 import { LockedMedicationsOverview } from '@/components/medications/locked-medications-overview';
 import { MedicationsTable } from '@/components/medications/medications-table';
 import { MedicationDoseHistoryTable } from '@/components/medications/medication-dose-history-table';
+import {
+  SkeletonAnnounce,
+  SkeletonList,
+  SkeletonPageHeader,
+  SkeletonStatTiles,
+} from '@/components/shared/skeleton';
 import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppSelector } from '@/store/hooks';
@@ -13,19 +19,26 @@ export default function MedicationsPage() {
   const authInitialized = useAppSelector(selectAuthInitialized);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const activeProfileId = useAppSelector(selectActiveProfileId);
-  const { data: profiles, isLoading: profilesLoading } = useGetProfilesQuery(undefined, { skip: !authInitialized || !isAuthenticated });
+  const { data: profiles, isLoading: profilesLoading } = useGetProfilesQuery(undefined, {
+    skip: !authInitialized || !isAuthenticated,
+  });
   const profileId = activeProfileId ?? profiles?.[0]?.id;
   const profile = profiles?.find((item) => item.id === profileId);
-  const { data: medications, isLoading, isFetching, isError } = useGetMedicationsQuery(
-    profileId ? { profileId } : undefined,
-    { skip: !authInitialized || !isAuthenticated || !profileId },
-  );
+  const {
+    data: medications,
+    isLoading,
+    isFetching,
+    isError,
+  } = useGetMedicationsQuery(profileId ? { profileId } : undefined, {
+    skip: !authInitialized || !isAuthenticated || !profileId,
+  });
 
   const canEdit = profile?.canEdit ?? true;
+  const ready = !profilesLoading && profileId && !isLoading && !isFetching && !isError;
 
   return (
     <main className="mx-auto w-full pb-10">
-      {!profilesLoading && profileId && !isLoading && !isFetching && !isError ? (
+      {ready ? (
         <>
           <LockedMedicationsOverview medications={medications ?? []} profileId={profileId} canEdit={canEdit} />
           <MedicationDoseHistoryTable profileId={profileId} />
@@ -36,8 +49,20 @@ export default function MedicationsPage() {
             canEdit={canEdit}
           />
         </>
-      ) : null}
-
+      ) : isError ? (
+        <p className="rounded-xl border border-[#F4B8C0] bg-[#FFF0F2] p-4 text-sm text-[#A9293D]">
+          We could not load medications right now. Refresh the page or try again shortly.
+        </p>
+      ) : (
+        /* The page used to render nothing at all until everything had resolved, so it read
+           as broken rather than as loading. */
+        <div className="space-y-6">
+          <SkeletonAnnounce label="Loading medications" />
+          <SkeletonPageHeader />
+          <SkeletonStatTiles count={4} />
+          <SkeletonList count={5} withAvatar={false} />
+        </div>
+      )}
     </main>
   );
 }
