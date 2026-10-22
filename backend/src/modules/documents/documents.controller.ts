@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -20,6 +21,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { BufferedUploadFile } from '../storage/types';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
+import { UpdateDocumentDto } from './dto/update-document.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
 import { DocumentsService } from './documents.service';
 
@@ -89,6 +91,44 @@ export class DocumentsController {
     response.setHeader('Content-Length', file.contentLength);
     response.setHeader('Content-Disposition', `${contentDisposition}; filename="${file.filename.replace(/"/g, '')}"`);
     response.send(file.buffer);
+  }
+
+  @Patch(':id')
+  updateDocument(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateDocumentDto,
+    @Req() request: Request,
+  ) {
+    return this.documentsService.updateDocument(user.id, id, dto, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip ?? null,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  /**
+   * Replace the stored file, keeping the document's identity and its place in the chart.
+   *
+   * A POST rather than a PUT: this is multipart, and the same 10MB interceptor limit as the
+   * original upload has to apply.
+   */
+  @Post(':id/file')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } }))
+  replaceDocumentFile(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @UploadedFile() file: BufferedUploadFile | undefined,
+    @Req() request: Request,
+  ) {
+    return this.documentsService.replaceDocumentFile(user.id, id, file, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: request.ip ?? null,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
   }
 
   @Delete(':id')

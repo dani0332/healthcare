@@ -1,33 +1,58 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 import { apiClient, getApiErrorMessage, readApiMessage } from '@/lib/api-client';
-import { downloadTextPdf } from '@/lib/pdf-export';
+import { useDeleteDocumentMutation, useReplaceDocumentFileMutation } from '@/store/api/documentsApi';
+import type { CareDocument } from '@/types/documents';
+import { DocumentEditDialog } from './document-edit-dialog';
 
 type Props = {
-  documentId: string;
+  document: CareDocument;
+  canEdit: boolean;
 };
 
-export function DocumentRowActions({ documentId }: Props) {
-  const [error, setError] = useState<string | null>(null);
+/**
+ * Everything you can do to one document.
+ *
+ * This used to offer a single button — Download — which converted whatever the file was
+ * into a PDF. Opening a scan to look at it, correcting a name, swapping an unreadable
+ * upload, and removing a file that should not be in the record all had no route through
+ * the interface at all, although three of the four already existed on the server.
+ *
+ * The file is fetched as a blob through the API client rather than linked directly, because
+ * the download route needs the bearer token and object storage is private.
+ */
+export function DocumentRowActions({ document: careDocument, canEdit }: Props) {
   const [isLoadingFile, setIsLoadingFile] = useState(false);
-  const isBusy = isLoadingFile;
+  const [editOpen, setEditOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(false);
+  const replaceInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchDocumentBlob = async (disposition: 'inline' | 'attachment') => {
+  const [deleteDocument, deleteState] = useDeleteDocumentMutation();
+  const [replaceFile, replaceState] = useReplaceDocumentFileMutation();
+
+  const fetchDocumentBlob = async () => {
     try {
-      const response = await apiClient.get<Blob>(`/documents/${encodeURIComponent(documentId)}/download`, {
-        params: { disposition },
+      const response = await apiClient.get<Blob>(`/documents/${encodeURIComponent(careDocument.id)}/download`, {
+        params: { disposition: 'inline' },
         responseType: 'blob',
       });
 
       return {
         blob: response.data,
-        contentType: response.headers['content-type'],
-        filename: getFilenameFromContentDisposition(response.headers['content-disposition']) ?? 'welluna-document',
+        contentType: response.headers['content-type'] as string | undefined,
+        filename:
+          getFilenameFromContentDisposition(response.headers['content-disposition']) ??
+          careDocument.name ??
+          'welluna-document',
       };
     } catch (fileError) {
+      // An error response on a blob request arrives as a Blob, so the server's message has
+      // to be read out of it or every failure reads as a generic network error.
       if (axios.isAxiosError(fileError) && fileError.response?.data instanceof Blob) {
         const text = await fileError.response.data.text();
         try {
@@ -44,216 +69,143 @@ export function DocumentRowActions({ documentId }: Props) {
     }
   };
 
-  const handleDownload = async () => {
-    setError(null);
+  /** Opens the file in a new tab, as itself. */
+  const handleView = async () => {
     setIsLoadingFile(true);
-
     try {
-      const { blob, contentType, filename } = await fetchDocumentBlob('inline');
-      if (blob.size <= 0) {
-        throw new Error('This document appears to be empty.');
-      }
+      const { blob, contentType } = await fetchDocumentBlob();
+      if (blob.size <= 0) throw new Error('This document appears to be empty.');
 
-      await downloadDocumentAsPdf(blob, contentType || blob.type, filename);
-      toast.success('Document PDF download started.');
-    } catch (downloadError) {
-      const message = getApiErrorMessage(downloadError, 'We could not download this document. Please try again.');
-      setError(message);
-      toast.error(message);
+      // Re-typed from the response: a blob with no type opens as a download in some
+      // browsers even when it is a PDF.
+      const typed = contentType ? new Blob([blob], { type: contentType.split(';')[0]?.trim() }) : blob;
+      const url = URL.createObjectURL(typed);
+      const opened = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!opened) {
+        toast.error('Your browser blocked the preview. Allow pop-ups for this site, or download instead.');
+      }
+      // Long enough for the new tab to have read it; revoking immediately leaves a blank
+      // tab in Safari.
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'We could not open this document. Please try again.'));
     } finally {
       setIsLoadingFile(false);
     }
   };
 
+  /** Saves the file as it was uploaded, under its own name and extension. */
+  const handleDownload = async () => {
+    setIsLoadingFile(true);
+    try {
+      const { blob, filename } = await fetchDocumentBlob();
+      if (blob.size <= 0) throw new Error('This document appears to be empty.');
+
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.rel = 'noopener noreferrer';
+      window.document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success('Download started.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'We could not download this document. Please try again.'));
+    } finally {
+      setIsLoadingFile(false);
+    }
+  };
+
+  const handleReplaceSelected = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      await replaceFile({ documentId: careDocument.id, profileId: careDocument.profileId, file }).unwrap();
+      toast.success('File replaced.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'We could not replace this file.'));
+    } finally {
+      // Cleared so choosing the same file again still fires a change event.
+      if (replaceInputRef.current) replaceInputRef.current.value = '';
+    }
+  };
+
+  const handleDelete = async () => {
+    try {
+      await deleteDocument({ documentId: careDocument.id, profileId: careDocument.profileId }).unwrap();
+      toast.success('Document deleted.');
+      setPendingDelete(false);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'We could not delete this document.'));
+    }
+  };
+
+  const busy = isLoadingFile || replaceState.isLoading || deleteState.isLoading;
+
   return (
-    <div className="flex flex-col items-end gap-2">
-      {error ? <p className="max-w-[220px] text-right text-xs text-[#9b4336]">{error}</p> : null}
+    <div className="flex items-center justify-end gap-2">
       <button
         type="button"
-        onClick={handleDownload}
-        disabled={isBusy}
-        aria-label="Download document"
-        title="Download document"
+        onClick={() => void handleView()}
+        disabled={busy}
+        aria-label={`Open ${careDocument.name}`}
+        title="Open"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE8E0] text-[#315C42] transition hover:border-[#B8D9C2] hover:bg-[#F1F8F3] focus:outline-none focus:ring-2 focus:ring-[#108135]/20 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <path d="M1.8 10S4.6 4.8 10 4.8 18.2 10 18.2 10 15.4 15.2 10 15.2 1.8 10 1.8 10Z" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="10" cy="10" r="2.4" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        onClick={() => void handleDownload()}
+        disabled={busy}
+        aria-label={`Download ${careDocument.name}`}
+        title="Download"
         className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE8E0] text-[#315C42] transition hover:border-[#B8D9C2] hover:bg-[#F1F8F3] focus:outline-none focus:ring-2 focus:ring-[#108135]/20 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
           <path d="M10 3v9m0 0 3.25-3.25M10 12 6.75 8.75M4 15.5v1h12v-1" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
+
+      {canEdit ? (
+        <>
+          <TableActionsMenu
+            label={`More actions for ${careDocument.name}`}
+            items={[
+              { label: 'Edit details', onSelect: () => setEditOpen(true) },
+              { label: 'Replace file', onSelect: () => replaceInputRef.current?.click(), disabled: replaceState.isLoading },
+              { label: 'Delete', onSelect: () => setPendingDelete(true), destructive: true },
+            ]}
+          />
+          <input
+            ref={replaceInputRef}
+            type="file"
+            className="hidden"
+            aria-hidden
+            tabIndex={-1}
+            onChange={(event) => void handleReplaceSelected(event.target.files?.[0])}
+          />
+        </>
+      ) : null}
+
+      {editOpen ? <DocumentEditDialog document={careDocument} onClose={() => setEditOpen(false)} /> : null}
+
+      {pendingDelete ? (
+        <ConfirmDialog
+          title="Delete this document?"
+          body={`"${careDocument.name}" will be removed from this care profile's records, and the stored file will be deleted. This cannot be undone.`}
+          confirmLabel="Delete document"
+          isPending={deleteState.isLoading}
+          onConfirm={() => void handleDelete()}
+          onCancel={() => setPendingDelete(false)}
+        />
+      ) : null}
     </div>
   );
-}
-
-function isPdfDocument(contentType: unknown, filename: string) {
-  const type = typeof contentType === 'string' ? contentType.toLowerCase().split(';')[0]?.trim() : '';
-  const lowerFilename = filename.toLowerCase();
-
-  return type === 'application/pdf' || lowerFilename.endsWith('.pdf');
-}
-
-function isImageDocument(contentType: unknown, filename: string) {
-  const type = typeof contentType === 'string' ? contentType.toLowerCase().split(';')[0]?.trim() : '';
-  const lowerFilename = filename.toLowerCase();
-
-  return (
-    type.startsWith('image/') ||
-    lowerFilename.endsWith('.png') ||
-    lowerFilename.endsWith('.jpg') ||
-    lowerFilename.endsWith('.jpeg') ||
-    lowerFilename.endsWith('.gif') ||
-    lowerFilename.endsWith('.webp')
-  );
-}
-
-function isTextDocument(contentType: unknown, filename: string) {
-  const type = typeof contentType === 'string' ? contentType.toLowerCase().split(';')[0]?.trim() : '';
-  const lowerFilename = filename.toLowerCase();
-
-  return type.startsWith('text/') || lowerFilename.endsWith('.txt') || lowerFilename.endsWith('.csv');
-}
-
-async function writePrintableDocumentPreview(targetWindow: Window, blob: Blob, contentType: unknown, filename: string) {
-  let contentHtml = '';
-
-  if (isImageDocument(contentType, filename)) {
-    const dataUrl = await blobToDataUrl(blob);
-    contentHtml = `<div class="image-frame"><img src="${escapeHtml(dataUrl)}" alt="${escapeHtml(filename)}"></div>`;
-  } else if (isTextDocument(contentType, filename)) {
-    const text = await blob.text();
-    contentHtml = `<pre>${escapeHtml(text)}</pre>`;
-  } else {
-    contentHtml = `<div class="notice"><p>This file type cannot be previewed directly in the browser.</p><p>A PDF summary is shown here so it can still be saved or printed as PDF.</p></div>`;
-  }
-
-  targetWindow.document.open();
-  targetWindow.document.write(`<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escapeHtml(pdfFilename(filename))}</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #f9f6f2; color: #1a2e22; font-family: Arial, Helvetica, sans-serif; }
-    header { border-bottom: 1px solid #e8e0d8; background: #fff; padding: 20px 28px; }
-    main { max-width: 920px; margin: 24px auto; border: 1px solid #e8e0d8; border-radius: 18px; background: #fff; padding: 28px; box-shadow: 0 18px 40px rgba(26,46,34,0.1); }
-    h1 { margin: 0; font-size: 22px; line-height: 1.25; }
-    .meta { margin: 6px 0 0; color: #5c6d5f; font-size: 12px; }
-    pre { margin: 0; max-width: 100%; overflow-wrap: anywhere; white-space: pre-wrap; color: #1a2e22; font: 12px/1.55 Consolas, Monaco, monospace; }
-    .image-frame { text-align: center; }
-    img { max-width: 100%; height: auto; border: 1px solid #e8e0d8; border-radius: 12px; }
-    .notice { border: 1px solid #e8e0d8; border-radius: 14px; background: #fbf8f4; padding: 18px; color: #5c6d5f; line-height: 1.55; }
-    @media print {
-      body { background: #fff; }
-      header { padding: 0 0 14px; }
-      main { margin: 0; max-width: none; border: 0; border-radius: 0; box-shadow: none; padding: 18px 0 0; }
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <h1>${escapeHtml(filename)}</h1>
-    <p class="meta">Welluna document preview</p>
-  </header>
-  <main>${contentHtml}</main>
-</body>
-</html>`);
-  targetWindow.document.close();
-}
-
-async function downloadDocumentAsPdf(blob: Blob, contentType: unknown, filename: string) {
-  if (isPdfDocument(contentType, filename)) {
-    const url = URL.createObjectURL(blob);
-    downloadBlob(url, pdfFilename(filename));
-    URL.revokeObjectURL(url);
-    return;
-  }
-
-  if (isTextDocument(contentType, filename)) {
-    const text = await blob.text();
-    downloadTextPdf(
-      {
-        title: filename,
-        subtitle: `Generated ${new Date().toLocaleString()} by Welluna`,
-        lines: text.split(/\r?\n/),
-      },
-      pdfFilename(filename),
-    );
-    return;
-  }
-
-  downloadTextPdf(
-    {
-      title: filename,
-      subtitle: `Generated ${new Date().toLocaleString()} by Welluna`,
-      lines: [
-        'This document type cannot be converted into a text PDF in the browser.',
-        '',
-        `Original filename: ${filename}`,
-        `Content type: ${typeof contentType === 'string' ? contentType : 'unknown'}`,
-        `File size: ${blob.size} bytes`,
-      ],
-    },
-    pdfFilename(filename),
-  );
-}
-
-function blobToDataUrl(blob: Blob) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ''));
-    reader.onerror = () => reject(reader.error ?? new Error('Could not read document.'));
-    reader.readAsDataURL(blob);
-  });
-}
-
-function pdfFilename(filename: string) {
-  const base = filename.replace(/\.[^.]+$/, '').trim() || 'welluna-document';
-  return `${base}.pdf`;
-}
-
-function downloadBlob(url: string, filename: string) {
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.rel = 'noopener noreferrer';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-}
-
-function writeDocumentWindowMessage(targetWindow: Window, title: string, message: string) {
-  targetWindow.document.open();
-  targetWindow.document.write(`<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escapeHtml(title)}</title>
-  <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f9f6f2; color: #1a2e22; font-family: Arial, Helvetica, sans-serif; }
-    main { width: min(520px, calc(100vw - 32px)); border: 1px solid #e8e0d8; border-radius: 18px; background: #fff; padding: 28px; box-shadow: 0 18px 40px rgba(26,46,34,0.1); }
-    h1 { margin: 0; font-size: 22px; }
-    p { margin: 10px 0 0; color: #5c6d5f; line-height: 1.5; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>${escapeHtml(title)}</h1>
-    <p>${escapeHtml(message)}</p>
-  </main>
-</body>
-</html>`);
-  targetWindow.document.close();
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 function getFilenameFromContentDisposition(contentDisposition: unknown) {

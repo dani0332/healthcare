@@ -25,9 +25,11 @@ const CATEGORIES: { value: DocumentCategory; label: string }[] = [
 type Props = {
   profileId: string;
   idPrefix?: string;
+  /** Called after a successful upload, so the page can close the panel it opened. */
+  onUploaded?: () => void;
 };
 
-export function UploadForm({ profileId, idPrefix = 'doc' }: Props) {
+export function UploadForm({ profileId, idPrefix = 'doc', onUploaded }: Props) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<DocumentCategory>('general');
@@ -136,6 +138,9 @@ export function UploadForm({ profileId, idPrefix = 'doc' }: Props) {
         clearTimeout(successTimer.current);
       }
       successTimer.current = setTimeout(() => setSuccessMessage(null), 3000);
+      // After the fields are cleared, so a page that unmounts this form on the callback
+      // does not leave a half-reset one behind if it is reopened.
+      onUploaded?.();
     } catch (uploadError) {
       clearProgressTimer();
       setProgress(0);

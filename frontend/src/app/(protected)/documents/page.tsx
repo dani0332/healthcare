@@ -1,5 +1,5 @@
-import { LockedDocumentsPage } from '@/components/documents/locked-documents-page';
+import { DocumentsPageClient } from '@/components/documents/documents-page-client';
 
 export default function DocumentsPage() {
-  return <LockedDocumentsPage />;
+  return <DocumentsPageClient />;
 }
