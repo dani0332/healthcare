@@ -12,7 +12,6 @@ import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import { EmptyBills } from '@/components/empty-states/empty-bills';
-import { BillsTable } from './bills-table';
 import { BillForm } from './bill-form';
 import { BillsLockedLayout } from './bills-locked-layout';
 import type { BillCreateInput, BillRecord } from '@/types/bills';
@@ -170,120 +169,6 @@ export function BillsPageClient() {
         onSelectProfile={handleSelectProfile}
         onEditBill={setEditingBill}
       />
-
-      <section id="old-bills" className="border-t border-[#DCE8E0] pt-10">
-        <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Old Layout</p>
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">{elderName}&apos;s Bills</h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">Stay ahead of premiums, utilities, and care-related expenses in one calm place.</p>
-
-        {profiles.length > 1 ? (
-          <div className="mt-6 flex flex-wrap gap-2">
-            {profiles.map((profile) => {
-              const isActive = profile.id === activeProfile?.id;
-              return (
-                <button
-                  key={profile.id}
-                  type="button"
-                  onClick={() => handleSelectProfile(profile.id)}
-                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                    isActive ? 'border-[#3B6B4E] bg-[#3B6B4E] text-white shadow-sm' : 'border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
-                  }`}
-                >
-                  {profile.fullName}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-      </section>
-
-      <section className="rounded-[1.75rem] border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
-          <a
-            href={addBillHref}
-            className="inline-flex items-center justify-center rounded-lg bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#315C42]"
-          >
-            Add bill
-          </a>
-        </div>
-
-        {isError ? (
-          <p className="rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">We could not load bills. Please refresh and try again.</p>
-        ) : (
-          <>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-xl border border-[#3B6B4E]/30 bg-white px-4 py-4 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#315C42]">Due this month</p>
-                <p className="mt-1 text-2xl font-bold text-[#1a2e22]">{formatBillCurrency(totalDueThisMonth)}</p>
-                <p className="mt-1 text-xs text-[#5c6d5f]">Unpaid bills with a due date this month</p>
-              </div>
-              <div className="rounded-xl border border-[#c45c4a]/35 bg-[#fdf4f2] px-4 py-4 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#9b4336]">Overdue</p>
-                <p className="mt-1 text-2xl font-bold text-[#7a3d32]">{overdue.length}</p>
-                <p className="mt-1 text-xs text-[#7a3d32]">Needs attention</p>
-              </div>
-              <div className="rounded-xl border border-[#F2A97E]/40 bg-[#F2A97E]/12 px-4 py-4 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#8b4a24]">Paid this month</p>
-                <p className="mt-1 text-2xl font-bold text-[#1a2e22]">{paidThisMonthCount}</p>
-                <p className="mt-1 text-xs text-[#5c6d5f]">Bills marked paid (by paid date)</p>
-              </div>
-            </div>
-
-            {categoryTotals.length > 0 ? (
-              <div className="mt-6 overflow-hidden rounded-xl border border-[#E8E0D8] bg-white shadow-sm">
-                <div className="border-b border-[#E8E0D8] px-5 py-4">
-                  <h2 className="font-semibold text-[#1A2E22]">Totals by category</h2>
-                  <p className="mt-1 text-xs text-[#5C6D5F]">A summary of tracked and outstanding care expenses.</p>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[520px] text-left text-sm">
-                    <thead className="bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
-                      <tr><th className="px-5 py-3">Category</th><th className="px-4 py-3">Bills</th><th className="px-4 py-3">Total</th><th className="px-5 py-3">Outstanding</th></tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E8E0D8]">
-                      {categoryTotals.map((entry) => (
-                        <tr key={entry.category}>
-                          <td className="px-5 py-3 font-semibold text-[#1A2E22]">{entry.label}</td>
-                          <td className="px-4 py-3 text-[#5C6D5F]">{entry.count}</td>
-                          <td className="px-4 py-3 text-[#1A2E22]">{formatBillCurrency(entry.total)}</td>
-                          <td className="px-5 py-3 font-semibold text-[#8B4A24]">{formatBillCurrency(entry.outstanding)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            ) : null}
-
-            <div id="add-bill" ref={formRef} className="scroll-mt-8 mt-10 rounded-xl border border-[#3B6B4E]/20 bg-white/90 p-5 shadow-sm">
-              <h2 className="text-lg font-semibold text-[#1a2e22]">Add a bill</h2>
-              <p className="mt-1 text-sm text-[#5c6d5f]">Amount is optional; you can still track due dates.</p>
-              <div className="mt-4">
-                {activeProfile ? <BillForm profileId={activeProfile.id} idPrefix="legacy-bill" isSaving={isCreating} onSubmit={handleCreateBill} /> : null}
-              </div>
-            </div>
-
-            <div className="mt-10 space-y-10">
-              {isLoading || isFetching ? (
-                <div className="rounded-xl border border-[#E8E0D8] bg-white px-6 py-10 text-center text-[#5C6D5F]">Loading bills...</div>
-              ) : bills.length === 0 ? (
-                <EmptyBills scrollToForm={addBillHref} />
-              ) : (
-                <BillsTable bills={bills} onEditBill={setEditingBill} />
-              )}
-            </div>
-          </>
-        )}
-
-        <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-          <Link href={authRoutes.dashboard} className="font-medium text-[#315C42] underline-offset-2 hover:underline">
-            Back to dashboard
-          </Link>
-        </p>
-      </section>
-      </section>
 
       {editingBill ? (
         <div

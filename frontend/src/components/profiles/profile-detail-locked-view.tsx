@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { appointmentRoutes, circleRoutes, medicationRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
+import { appointmentRoutes, billRoutes, circleRoutes, medicationRoutes, profileRoutes, qrRoutes, reportRoutes } from '@/lib/routes';
 import { formatDisplayDateTime } from '@/lib/date';
 import { bloodTypeLabels, calcAge, formatDateLong, initialsFromName, profileGenderLabels, profileRelationshipLabels } from '@/lib/profiles';
 import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi';
@@ -217,6 +217,61 @@ export function ProfileDetailLockedView({ profileId, profile }: Props) {
           </Card>
         </div>
 
+          <Card className="lg:col-span-2 border-[#108135]/25 bg-[#F1F8F3]">
+            <CardHeading title="Emergency Information" icon="heart" />
+            <div className="mt-5 grid gap-5 md:grid-cols-2">
+              <div>
+                <p className="text-sm font-semibold text-[#20362C]">Critical allergies</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {!profile ? (
+                    <span className="text-sm text-[#789086]">Loading...</span>
+                  ) : profile.allergies.length > 0 ? (
+                    profile.allergies.map((allergy) => (
+                      <span
+                        key={allergy}
+                        className="rounded-full border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-1 text-xs font-semibold text-[#9b4336]"
+                      >
+                        {allergy}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-sm text-[#789086]">No allergies recorded</span>
+                  )}
+                </div>
+
+                <p className="mt-5 text-sm font-semibold text-[#20362C]">Emergency contact</p>
+                {profile?.emergencyContactName || profile?.emergencyContactPhone ? (
+                  <p className="mt-1 text-sm text-[#30453A]">
+                    {profile.emergencyContactName ?? 'Name not recorded'}
+                    {profile.emergencyContactPhone ? (
+                      <>
+                        {' · '}
+                        <a href={`tel:${profile.emergencyContactPhone}`} className="font-semibold text-[#108135] hover:underline">
+                          {profile.emergencyContactPhone}
+                        </a>
+                      </>
+                    ) : null}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-sm text-[#789086]">No emergency contact recorded</p>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-[#108135]/25 bg-white p-4">
+                <p className="text-sm leading-6 text-[#30453A]">
+                  First responders can scan the LunaTag for instant access to this information, without needing an
+                  account.
+                </p>
+                <Link
+                  href={`${qrRoutes.list}${profileQuery}`}
+                  className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#108135] px-4 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
+                >
+                  Set up LunaTag
+                </Link>
+              </div>
+            </div>
+          </Card>
+
         <aside className="grid items-start gap-5">
           <Card className="flex h-full flex-col">
             <CardHeading title="Quick Summary" />
@@ -225,6 +280,7 @@ export function ProfileDetailLockedView({ profileId, profile }: Props) {
               <SummaryRow href={`${medicationRoutes.list}${profileQuery}`} icon="pills" label="Active Medications" value="Current prescriptions" action={<span className="text-sm font-semibold text-[#20362C]">{activeMedicationCount}</span>} />
               <SummaryRow href={`${reportRoutes.list}${profileQuery}`} icon="file" label="Reports" value="Available medical reports" action={<span className="text-sm font-semibold text-[#20362C]">{documentCount}</span>} />
               <SummaryRow href={`${circleRoutes.list}${profileQuery}`} icon="user" label="Care Team" value="Assigned caregivers" action={<span className="text-sm font-semibold text-[#20362C]">{careTeamCount}</span>} />
+              <SummaryRow href={`${billRoutes.list}${profileQuery}`} icon="file" label="Bills & Insurance" value="Premiums and care expenses" action={<Icon name="chevron" className="h-4 w-4 text-[#20362C]" />} />
             </div>
           </Card>
 
