@@ -17,6 +17,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request, Response } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { BufferedUploadFile } from '../storage/types';
@@ -41,7 +42,7 @@ export class DocumentsController {
     return this.documentsService.listDocuments(user.id, query, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -58,7 +59,7 @@ export class DocumentsController {
     return this.documentsService.uploadDocument(user.id, dto, file, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -72,7 +73,7 @@ export class DocumentsController {
     return this.documentsService.getDownloadUrl(user.id, id, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -103,7 +104,7 @@ export class DocumentsController {
     return this.documentsService.updateDocument(user.id, id, dto, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -126,7 +127,7 @@ export class DocumentsController {
     return this.documentsService.replaceDocumentFile(user.id, id, file, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -140,7 +141,7 @@ export class DocumentsController {
     return this.documentsService.deleteDocument(user.id, id, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }

@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Query, Req,
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentAdmin } from '../../common/decorators/current-admin.decorator';
 import { RequirePermissions } from '../../common/decorators/roles.decorator';
 import { AdminPermissionsGuard } from '../../common/guards/roles.guard';
@@ -30,7 +31,7 @@ export class WaitlistAdminController {
       adminUserId: admin.id,
       adminEmail: admin.email,
       adminFullName: admin.fullName,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: (request.headers['user-agent'] as string | undefined) ?? null,
     };
   }

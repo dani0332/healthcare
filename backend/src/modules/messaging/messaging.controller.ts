@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import {
@@ -37,7 +38,7 @@ export class MessagingController {
 
   private context(request: Request) {
     return {
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: (request.headers['user-agent'] as string | undefined) ?? null,
     };
   }

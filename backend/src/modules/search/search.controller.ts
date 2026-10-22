@@ -2,6 +2,7 @@ import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { SearchQueryDto } from './dto/search-query.dto';
@@ -19,7 +20,7 @@ export class SearchController {
     return this.searchService.globalSearch(user.id, query.q, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }

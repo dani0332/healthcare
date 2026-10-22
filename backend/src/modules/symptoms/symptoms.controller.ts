@@ -16,6 +16,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { BufferedUploadFile } from '../storage/types';
@@ -37,7 +38,7 @@ export class SymptomsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -48,7 +49,7 @@ export class SymptomsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -59,7 +60,7 @@ export class SymptomsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -75,7 +76,7 @@ export class SymptomsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -86,7 +87,7 @@ export class SymptomsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -104,7 +105,7 @@ export class SymptomsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -120,7 +121,7 @@ export class SymptomsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -131,7 +132,7 @@ export class SymptomsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }

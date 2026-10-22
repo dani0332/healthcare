@@ -9,6 +9,7 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Request, Response } from 'express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { resolveClientIp } from './common/request-ip';
 import { AppModule } from './app.module';
 import { getEnvironment } from './config/environment';
 
@@ -84,18 +85,21 @@ function parseRateLimitNumber(name: string, fallback: number, minimum: number) {
   return Number.isFinite(value) && value >= minimum ? value : fallback;
 }
 
+/**
+ * The rate limiter's bucket key.
+ *
+ * This used to read the leftmost `X-Forwarded-For` entry directly, which is forgeable:
+ * Cloudflare *appends* the connecting address to that header rather than replacing it, so a
+ * client sending `X-Forwarded-For: 1.2.3.4` arrives here as `1.2.3.4, <their real address>`
+ * and the leftmost entry is whatever they chose. Rotating that prefix gave a fresh bucket on
+ * every request, which is the entire limit defeated.
+ *
+ * `resolveClientIp` prefers `CF-Connecting-IP`, which Cloudflare overwrites and a client
+ * therefore cannot set. Falling back to the socket keeps a direct request limited rather
+ * than unlimited.
+ */
 function getClientIp(request: Request) {
-  const forwardedFor = request.headers['x-forwarded-for'];
-
-  if (typeof forwardedFor === 'string' && forwardedFor.trim()) {
-    return forwardedFor.split(',')[0]?.trim() || 'unknown';
-  }
-
-  if (Array.isArray(forwardedFor) && forwardedFor[0]) {
-    return forwardedFor[0].split(',')[0]?.trim() || 'unknown';
-  }
-
-  return request.ip || request.socket.remoteAddress || 'unknown';
+  return resolveClientIp(request) || request.socket.remoteAddress || 'unknown';
 }
 
 function cleanupRateLimitBuckets(now: number, cleanupIntervalMs: number) {

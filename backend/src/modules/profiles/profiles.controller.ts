@@ -16,6 +16,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import {
   ALLOWED_PROFILE_PHOTO_MIME_TYPES,
@@ -39,7 +40,7 @@ export class ProfilesController {
     return this.profilesService.listProfiles(user.id, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     }, user.fullName);
   }
@@ -53,7 +54,7 @@ export class ProfilesController {
     return this.profilesService.createProfile(user.id, dto, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -67,7 +68,7 @@ export class ProfilesController {
     return this.profilesService.getProfile(user.id, id, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -82,7 +83,7 @@ export class ProfilesController {
     return this.profilesService.updateProfile(user.id, id, dto, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -96,7 +97,7 @@ export class ProfilesController {
     return this.profilesService.deleteProfile(user.id, id, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -125,7 +126,7 @@ export class ProfilesController {
     return this.profilesService.uploadProfilePhoto(user.id, id, file, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -139,7 +140,7 @@ export class ProfilesController {
     return this.profilesService.deleteProfilePhoto(user.id, id, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }

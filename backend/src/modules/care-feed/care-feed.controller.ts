@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuard
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { CareFeedService } from './care-feed.service';
@@ -18,7 +19,7 @@ function requestContext(request: Request, user?: AuthSessionUser | null) {
     userId: user?.id ?? null,
     userEmail: user?.email ?? null,
     userFullName: user?.fullName ?? null,
-    ipAddress: request.ip ?? null,
+    ipAddress: resolveClientIp(request),
     userAgent: request.headers['user-agent'] ?? null,
   };
 }

@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { getEnvironment } from '../../config/environment';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CustomerAccessGuard, RequireCustomerAccess } from '../../common/guards/customer-access.guard';
@@ -84,7 +85,7 @@ export class AuthController {
   )
   @Post('register')
   register(@Body() dto: RegisterDto, @Req() request: Request) {
-    return this.authService.register(dto, request.ip);
+    return this.authService.register(dto, resolveClientIp(request) ?? undefined);
   }
 
   /**
@@ -97,7 +98,7 @@ export class AuthController {
   async login(@Req() request: Request, @Body() dto: LoginDto, @Res({ passthrough: true }) response: Response) {
     this.clearMfaChallengeCookie(response);
     this.clearLoginVerificationCookie(response);
-    const result = await this.authService.login(request.user as UserEntity, dto, request.ip);
+    const result = await this.authService.login(request.user as UserEntity, dto, resolveClientIp(request) ?? undefined);
 
     if (result.mfaChallengeRequired) {
       const challenge = await this.authSessionService.issueChallengeToken((request.user as UserEntity).id, 'login_mfa');
@@ -132,7 +133,7 @@ export class AuthController {
         userName: actor.fullName,
         action: 'login',
         resourceType: 'auth',
-        ipAddress: request.ip,
+        ipAddress: resolveClientIp(request),
         userAgent: request.headers['user-agent'] ?? null,
       });
     }
@@ -149,7 +150,7 @@ export class AuthController {
       userName: user.fullName,
       action: 'logout',
       resourceType: 'auth',
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
     const result = await this.authService.logout({
@@ -228,7 +229,7 @@ export class AuthController {
       userName: user.fullName,
       action: 'password_changed',
       resourceType: 'auth',
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
     return this.formatResponse(result);
@@ -259,7 +260,7 @@ export class AuthController {
 
   @Post('verify-login')
   async verifyLogin(@Body() dto: VerifyLoginDto, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    const result = await this.authService.verifyLoginChallenge(dto, request.ip);
+    const result = await this.authService.verifyLoginChallenge(dto, resolveClientIp(request) ?? undefined);
     this.clearMfaChallengeCookie(response);
     this.clearLoginVerificationCookie(response);
 
@@ -283,7 +284,7 @@ export class AuthController {
         userName: result.user?.fullName ?? null,
         action: 'login',
         resourceType: 'auth',
-        ipAddress: request.ip,
+        ipAddress: resolveClientIp(request),
         userAgent: request.headers['user-agent'] ?? null,
       });
     }
@@ -314,7 +315,7 @@ export class AuthController {
     }
 
     const challenge = await this.authSessionService.verifyChallengeToken(challengeToken, 'login_mfa');
-    const result = await this.authService.verifyLoginMfaChallenge(challenge.sub, dto, request.ip);
+    const result = await this.authService.verifyLoginMfaChallenge(challenge.sub, dto, resolveClientIp(request) ?? undefined);
     this.clearMfaChallengeCookie(response);
 
     if (result.loginChallengeRequired) {
@@ -341,7 +342,7 @@ export class AuthController {
         userName: result.user?.fullName ?? null,
         action: 'login',
         resourceType: 'auth',
-        ipAddress: request.ip,
+        ipAddress: resolveClientIp(request),
         userAgent: request.headers['user-agent'] ?? null,
       });
     }

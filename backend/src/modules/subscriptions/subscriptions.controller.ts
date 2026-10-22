@@ -2,6 +2,7 @@ import { Body, Controller, Get, Headers, Patch, Post, RawBodyRequest, Req, UseGu
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { CreateCheckoutSessionDto } from './dto/create-checkout-session.dto';
@@ -18,7 +19,7 @@ export class SubscriptionsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     };
   }
@@ -36,7 +37,7 @@ export class SubscriptionsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -49,7 +50,7 @@ export class SubscriptionsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -62,7 +63,7 @@ export class SubscriptionsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -75,7 +76,7 @@ export class SubscriptionsController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }

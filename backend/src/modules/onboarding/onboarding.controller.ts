@@ -2,6 +2,7 @@ import { Body, Controller, Get, Patch, Post, Req, UseGuards } from '@nestjs/comm
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { CompleteOnboardingDto } from './dto/complete-onboarding.dto';
@@ -27,6 +28,6 @@ export class OnboardingController {
 
   @Post('complete')
   complete(@CurrentUser() user: AuthSessionUser, @Body() dto: CompleteOnboardingDto, @Req() request: Request) {
-    return this.onboardingService.completeOnboarding(user.id, dto, request.ip, request.headers['user-agent'] ?? null);
+    return this.onboardingService.completeOnboarding(user.id, dto, resolveClientIp(request), request.headers['user-agent'] ?? null);
   }
 }
