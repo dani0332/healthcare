@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { appointmentRoutes } from "@/lib/routes";
 import type { DashboardAppointment } from "./dashboard-card-types";
-type Props = { appointments: DashboardAppointment[] };
+type Props = { appointments: DashboardAppointment[]; days: number };
 function AppointmentRow({ item }: { item: DashboardAppointment }) {
   return (
     <div className="rounded-xl border border-[#E5E7EB] p-4 sm:p-5">
@@ -41,10 +41,10 @@ function AppointmentRow({ item }: { item: DashboardAppointment }) {
     </div>
   );
 }
-export function AppointmentsCard({ appointments }: Props) {
+export function AppointmentsCard({ appointments, days }: Props) {
   return (
     <article className="flex h-full flex-col rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-6 2xl:col-span-4">
-      <div className="flex items-center">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <img
             src="/images/dashboard/appointment-calendar.svg"
@@ -53,17 +53,30 @@ export function AppointmentsCard({ appointments }: Props) {
           />
           Upcoming Appointments
         </h2>
+        {/* The window is stated rather than implied: an empty card means nothing is booked
+            for the next week, not that nothing is booked at all. */}
+        <span className="text-sm font-medium text-[#789087]">Next {days} days</span>
       </div>
-      <div className="mt-6 space-y-4">
+      {/* A week holds more rows than a day did, so the list scrolls inside the card instead
+          of stretching the grid row it shares with the other three. */}
+      <div className={`mt-6 min-h-0 flex-1 space-y-4 ${appointments.length > 0 ? "welluna-card-scrollbar max-h-[352px] overflow-y-auto pr-1" : ""}`}>
         {appointments.length > 0 ? (
-          appointments.map((appointment) => <AppointmentRow key={appointment.id ?? `${appointment.time}-${appointment.title}`} item={appointment} />)
+          appointments.map((appointment) => <AppointmentRow key={appointment.id ?? `${appointment.date ?? ""}-${appointment.time}-${appointment.title}`} item={appointment} />)
         ) : (
           <div className="rounded-xl border border-dashed border-[#D7E3DA] bg-[#FBFDFC] px-4 py-8 text-center">
-            <p className="text-sm font-semibold text-[#24352D]">No appointments scheduled for today</p>
-            <p className="mt-1 text-sm text-[#789087]">Your next visit will appear here when it is scheduled for today.</p>
+            <p className="text-sm font-semibold text-[#24352D]">No appointments in the next {days} days</p>
+            <p className="mt-1 text-sm text-[#789087]">Visits scheduled for the week ahead will appear here.</p>
           </div>
         )}
       </div>
+      {appointments.length > 0 ? (
+        <Link
+          href={appointmentRoutes.list}
+          className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
+        >
+          View All Appointments
+        </Link>
+      ) : null}
     </article>
   );
 }

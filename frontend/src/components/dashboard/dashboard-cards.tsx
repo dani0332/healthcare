@@ -8,12 +8,18 @@ import type { Vital } from "@/types/vitals";
 export function DashboardPhase3({
   name,
   profileId,
-  appointments,
+  todayAppointments,
+  upcomingAppointments,
+  upcomingDays,
   latestVital,
 }: {
   name: string;
   profileId: string;
-  appointments: DashboardAppointment[];
+  /** Today only — Today's Summary counts and describes this day, nothing further out. */
+  todayAppointments: DashboardAppointment[];
+  /** The next `upcomingDays` days, today included. */
+  upcomingAppointments: DashboardAppointment[];
+  upcomingDays: number;
   latestVital: Vital | null;
 }) {
   return (
@@ -27,9 +33,9 @@ export function DashboardPhase3({
         </p>
       </header>
       <section className="grid gap-6 2xl:grid-cols-10">
-        <CurrentStatusCard profileId={profileId} appointments={appointments} />
+        <CurrentStatusCard profileId={profileId} appointments={todayAppointments} />
         <LastVitalsCard profileId={profileId} vital={latestVital} />
-        <AppointmentsCard appointments={appointments} />
+        <AppointmentsCard appointments={upcomingAppointments} days={upcomingDays} />
         <MedicationsCareTasksCard profileId={profileId} />
       </section>
     </div>
