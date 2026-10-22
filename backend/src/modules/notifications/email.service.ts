@@ -49,6 +49,16 @@ type AppointmentReminderInput = {
   appointmentUrl: string;
 };
 
+type TrialEndingInput = {
+  to: string;
+  recipientName: string | null;
+  /** The stored plan key; capitalised for display by the sender. */
+  planName: string;
+  trialEndsAt: Date;
+  /** Where to review or cancel — their own settings page. */
+  billingUrl: string;
+};
+
 type LunaTagAccessInput = {
   to: string;
   recipientName: string | null;
@@ -528,6 +538,45 @@ export class EmailService {
    * scanned saw. There is deliberately no link to an authenticated screen, which keeps the email
    * useless to anyone who intercepts it, and the recovery step is plain text for the same reason.
    */
+  /**
+   * Warns a customer that a free trial is about to become a charge.
+   *
+   * Says the date, the plan, and what happens if they do nothing, because the complaint
+   * this exists to prevent is "I was charged and nobody told me". The link goes to their
+   * own settings, where the subscription can be changed or cancelled before the date.
+   */
+  async sendTrialEndingEmail(input: TrialEndingInput) {
+    const when = input.trialEndsAt.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    const recipientFirstName = firstName(input.recipientName);
+    const planLabel = input.planName.replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+    await this.deliver({
+      to: input.to,
+      name: input.recipientName,
+      link: input.billingUrl,
+      subject: `${this.env.appName} - Your free trial ends ${when}`,
+      heading: 'Your free trial is ending',
+      preheader: `Your ${planLabel} trial ends on ${when}.`,
+      greeting: recipientFirstName ? `Hi ${recipientFirstName},` : 'Hi,',
+      intro: `Your ${planLabel} free trial ends on ${when}. If you would like to carry on, there is nothing to do — your subscription will continue and billing starts that day.`,
+      actionText: 'Review your subscription',
+      footerNote: 'You can change or cancel your plan at any time before that date from your settings.',
+      sections: [
+        {
+          heading: 'If you would rather not continue',
+          body: 'Cancel from your settings before the trial ends and you will not be charged. Your care records stay in your account either way.',
+        },
+      ],
+      signOff: ['Take care,', 'The Welluna Team'],
+      legalNote: 'You received this because a free trial is active on this Welluna account.',
+    });
+  }
+
   async sendLunaTagAccessEmail(input: LunaTagAccessInput) {
     const profileFirstName = firstName(input.profileName) ?? input.profileName;
     const recipientFirstName = firstName(input.recipientName);

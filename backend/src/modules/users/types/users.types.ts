@@ -13,6 +13,7 @@ export interface UserProfileResponse {
   plan: UserPlan;
   preferences: UserPreferencesEntity | null;
   guideProgress: UserGuideProgressEntity | null;
+  lastLoginAt: Date | null;
   credentialsUpdatedAt: Date;
   deletionRequestedAt: Date | null;
   deletionDueAt: Date | null;

@@ -9,12 +9,16 @@ import { SubscriptionsController } from './subscriptions.controller';
 import { SubscriptionsService } from './subscriptions.service';
 import { StripeClient } from './stripe.client';
 import { PlatformConfigModule } from '../platform-config/platform-config.module';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { TrialReminderService } from './trial-reminder.service';
 
 @Module({
   imports: [
     // Supplies FeatureFlagsService for the subscription_checkout kill switch.
     // PlatformConfigModule is a leaf module, so this adds no transitive dependency.
     PlatformConfigModule,
+    // Supplies EmailService for the trial-ending reminder.
+    NotificationsModule,
     TypeOrmModule.forFeature([
       AuditLogEntity,
       SubscriptionEntity,
@@ -23,7 +27,7 @@ import { PlatformConfigModule } from '../platform-config/platform-config.module'
       UserEntity,
     ])],
   controllers: [SubscriptionsController],
-  providers: [SubscriptionsService, StripeClient],
+  providers: [SubscriptionsService, StripeClient, TrialReminderService],
   exports: [SubscriptionsService, StripeClient],
 })
 export class SubscriptionsModule {}

@@ -2,12 +2,20 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getApiErrorMessage } from '@/lib/api-client';
 import { useGetMeQuery, useGetUserPreferencesQuery, useUpdateUserPreferencesMutation } from '@/store/api/usersApi';
-import { useCancelSubscriptionMutation, useGetCurrentSubscriptionQuery } from '@/store/api/subscriptionApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId } from '@/store/slices/profileSlice';
-import { profileRoutes } from '@/lib/routes';
+import { authRoutes, profileRoutes } from '@/lib/routes';
+import { TrialEndingBanner } from '@/components/subscription/trial-ending-banner';
+import {
+  CareProfilesCard,
+  DisplayNameCard,
+  PlanUsageCard,
+  RecordsCard,
+  SubscriptionCard,
+} from './settings-cards';
+import { DeleteAccountSection } from './delete-account-section';
+import { PasswordForm } from './password-form';
 import { formatDisplayDate } from '@/lib/date';
 import type { AuthUser } from '@/types/auth';
 import type { CareProfile } from '@/types/profiles';
@@ -16,27 +24,6 @@ type SettingsNewLayoutProps = {
   user: AuthUser | null;
   profiles: CareProfile[];
 };
-
-type ValueProps = {
-  value: string | null | undefined;
-  fallback: string;
-  className?: string;
-};
-
-function StaticMarker() {
-  return <strong className="font-bold text-[#108135]">Static</strong>;
-}
-
-function Value({ value, fallback, className = '' }: ValueProps) {
-  const hasValue = Boolean(value?.trim());
-
-  return (
-    <span className={className}>
-      {hasValue ? value : fallback}{' '}
-      {!hasValue ? <StaticMarker /> : null}
-    </span>
-  );
-}
 
 function DynamicValue({ value }: { value: string | null | undefined }) {
   const normalizedValue = value?.trim();
@@ -119,7 +106,7 @@ function ProfileInformationCard({ user, profile }: { user: AuthUser | null; prof
         {profile ? <Link href={profileRoutes.edit(profile.id)} className="inline-flex items-center rounded-lg border border-[#DDE7E1] px-3 py-2 text-xs font-semibold text-[#108135] hover:bg-[#F3F8F4]">♙ Edit Profile</Link> : null}
       </div>
       <div className="flex flex-wrap items-center gap-5 px-5 pb-6">
-        {photoUrl ? <img src={photoUrl} alt={displayName || 'Profile'} className="h-20 w-20 rounded-full object-cover" /> : <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#E8F3EB] text-xl font-semibold text-[#108135]"><span>{initials}</span><span className="sr-only">Static photo placeholder</span></div>}
+        {photoUrl ? <img src={photoUrl} alt={displayName || 'Profile'} className="h-20 w-20 rounded-full object-cover" /> : <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#E8F3EB] text-xl font-semibold text-[#108135]"><span>{initials}</span></div>}
         <div className="min-w-0 space-y-1.5 text-sm leading-5 text-[#43584B]">
           <div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-bold text-[#263A30]"><DynamicValue value={displayName} /></h3><span className="rounded-md bg-[#E8F3EB] px-2 py-1 text-[11px] font-semibold text-[#108135]"><DynamicValue value={relationship} /></span></div>
           <p><DetailIcon src="/images/dashboard/email_v2.svg" alt="Email" /><DynamicValue value={user?.email} /></p>
@@ -130,18 +117,35 @@ function ProfileInformationCard({ user, profile }: { user: AuthUser | null; prof
   );
 }
 
+function formatDateTime(value: string | null | undefined) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
+}
+
 function AccountInformationCard({ user, profile }: { user: AuthUser | null; profile: CareProfile | undefined }) {
-  const timezone = user?.timezone;
-  const rows: Array<{ icon: string; label: string; value: string | null | undefined; fallback?: string; dynamic?: boolean }> = [
-    { icon: '♙', label: 'Member Type', value: relationshipLabel(profile), dynamic: true },
-    { icon: '▣', label: 'Member Since', value: formatMonthYear(profile?.createdAt), dynamic: true },
-    { icon: '♢', label: 'Account Status', value: null, fallback: 'Active' },
-    { icon: '◷', label: 'Last Login', value: null, fallback: 'Today, 8:45 AM' },
-    { icon: '◎', label: 'Preferred Language', value: profile?.preferredLanguage, dynamic: true },
-    { icon: '◎', label: 'Time Zone', value: timezone, fallback: 'Not provided', dynamic: false },
+  // Account Status read "Active" and Last Login read "Today, 8:45 AM" for everyone — both
+  // hardcoded. The status now follows whether deletion has been requested, and the login
+  // time comes from the account, which the API had but was not sending.
+  const accountStatus = user?.deletionRequestedAt ? 'Deletion scheduled' : 'Active';
+
+  const rows: Array<{ icon: string; label: string; value: string | null | undefined }> = [
+    { icon: '♙', label: 'Member Type', value: relationshipLabel(profile) },
+    { icon: '▣', label: 'Member Since', value: formatMonthYear(profile?.createdAt) },
+    { icon: '♢', label: 'Account Status', value: accountStatus },
+    { icon: '◷', label: 'Last Login', value: formatDateTime(user?.lastLoginAt) },
+    { icon: '◎', label: 'Preferred Language', value: profile?.preferredLanguage },
+    { icon: '◎', label: 'Time Zone', value: user?.timezone },
   ];
 
-  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><SectionTitle>Account Information</SectionTitle><div className="divide-y divide-[#E7EEE9]">{rows.map(({ icon, label, value, fallback, dynamic }) => <div key={label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="text-[#108135]">{icon}</span>{label}</span><div className="min-w-0 text-right font-medium text-[#263A30]">{dynamic ? <DynamicValue value={value} /> : <Value value={value} fallback={fallback ?? 'Not provided'} />}</div></div>)}</div></section>;
+  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><SectionTitle>Account Information</SectionTitle><div className="divide-y divide-[#E7EEE9]">{rows.map(({ icon, label, value }) => <div key={label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="text-[#108135]">{icon}</span>{label}</span><div className="min-w-0 text-right font-medium text-[#263A30]"><DynamicValue value={value} /></div></div>)}</div></section>;
 }
 
 type SecurityIconName = 'password' | 'mfa' | 'alerts' | 'sessions';
@@ -156,14 +160,6 @@ function SecurityIcon({ name }: { name: SecurityIconName }) {
   }
 
   return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="1.5" /><path strokeLinecap="round" strokeLinejoin="round" d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2" /></svg>;
-}
-
-function SecurityRow({ icon, label, value, action, staticValue = false, badge = false }: { icon: SecurityIconName; label: string; value: React.ReactNode; action: string; staticValue?: boolean; badge?: boolean }) {
-  return <div className="flex min-h-[58px] items-center justify-between gap-4 px-5 py-3 text-sm"><span className="flex min-w-0 items-center gap-3 text-[#43584B]"><span className="shrink-0 text-[#108135]"><SecurityIcon name={icon} /></span>{label}</span><div className="flex shrink-0 items-center gap-4"><span className={badge ? 'rounded-md bg-[#E8F3EB] px-2 py-1 text-xs font-semibold text-[#108135]' : 'font-medium text-[#263A30]'}>{value}{staticValue ? <> <StaticMarker /></> : null}</span><button type="button" className="rounded-lg border border-[#108135] px-3 py-1.5 text-xs font-semibold text-[#108135] transition hover:bg-[#F3F8F4]">{action}</button></div></div>;
-}
-
-function SecurityCard({ user }: { user: AuthUser | null }) {
-  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><SectionTitle>Security</SectionTitle><div className="divide-y divide-[#E7EEE9]"><SecurityRow icon="password" label="Password" value="••••••••" action="Change Password" staticValue /><SecurityRow icon="mfa" label="Two-Factor Authentication" value={user?.mfaEnabled ? 'Enabled' : 'Disabled'} action="Manage" badge={user?.mfaEnabled} /><SecurityRow icon="alerts" label="Login Alerts" value="Enabled" action="Manage" staticValue badge /><SecurityRow icon="sessions" label="Active Sessions" value="2 Active Sessions" action="View" staticValue /></div></section>;
 }
 
 const defaultNotificationSettings = {
@@ -226,31 +222,73 @@ function NotificationPreferencesCard({ user }: { user: AuthUser | null }) {
   return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="border-b border-[#DDE7E1] px-5 py-5"><h2 className="text-base font-bold text-[#263A30]">Notification Preferences</h2></div><div className="divide-y divide-[#E7EEE9]">{rows.map(([icon, label, description, key]) => <div key={label} className="flex min-h-[69px] items-center justify-between gap-4 px-5 py-5"><div className="flex min-w-0 flex-1 items-center gap-3"><IconBox symbol={icon} /><div className="min-w-0"><p className="text-sm font-semibold text-[#263A30]">{label}</p><p className="line-clamp-2 text-xs leading-4 text-[#789087] xl:truncate xl:whitespace-nowrap">{description}</p></div></div><Toggle label={label} enabled={notificationSettings[key as NotificationSettingKey]} onClick={() => toggle(key as NotificationSettingKey)} /></div>)}</div></section>;
 }
 
-function PreferencesCard() {
-  const rows = [
-    ['theme', 'Theme', 'Light'],
-    ['date', 'Date Format', 'MM/DD/YYYY'],
-    ['time', 'Time Format', '12-hour (AM/PM)'],
-    ['temperature', 'Temperature Unit', '°F (Fahrenheit)'],
-    ['weight', 'Weight Unit', 'kg (Kilograms)'],
-  ];
+function SecurityCard({ user }: { user: AuthUser | null }) {
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
-  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="border-b border-[#DDE7E1] px-5 py-5"><h2 className="text-base font-bold text-[#263A30]">Preferences</h2></div><div className="divide-y divide-[#E7EEE9]">{rows.map(([icon, label, value]) => <div key={label} className="flex items-center justify-between gap-3 px-5 py-[17px] text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="flex h-6 w-6 shrink-0 items-center justify-center text-[#108135]"><PreferenceIcon name={icon as PreferenceIconName} /></span>{label}</span><span className="flex items-center gap-3 text-right font-medium text-[#263A30]">{value} <StaticMarker /><ChevronIcon /></span></div>)}</div></section>;
-}
+  return (
+    <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white">
+      <SectionTitle>Security</SectionTitle>
+      <div className="divide-y divide-[#E7EEE9]">
+        <div className="flex min-h-[58px] flex-wrap items-center justify-between gap-4 px-5 py-3 text-sm">
+          <span className="flex min-w-0 items-center gap-3 text-[#43584B]">
+            <span className="shrink-0 text-[#108135]">
+              <SecurityIcon name="password" />
+            </span>
+            Password
+          </span>
+          <div className="flex shrink-0 items-center gap-4">
+            <span className="font-medium text-[#263A30]">••••••••</span>
+            <button
+              type="button"
+              aria-expanded={passwordOpen}
+              onClick={() => setPasswordOpen((open) => !open)}
+              className="rounded-lg border border-[#108135] px-3 py-1.5 text-xs font-semibold text-[#108135] transition hover:bg-[#F3F8F4]"
+            >
+              {passwordOpen ? 'Close' : 'Change Password'}
+            </button>
+          </div>
+        </div>
 
-function SubscriptionCard({ user }: { user: AuthUser | null }) {
-  const { data: subscription } = useGetCurrentSubscriptionQuery();
-  const [cancelSubscription, cancelState] = useCancelSubscriptionMutation();
-  const planName = subscription?.plan_details?.name ?? (user?.plan ? user.plan.replace(/\b\w/g, (letter) => letter.toUpperCase()) : null);
-  const isFreePlan = (subscription?.plan ?? user?.plan ?? 'essential') === 'essential';
-  const hasScheduledCancellation = Boolean(subscription?.cancel_at_period_end);
+        {/* The button used to do nothing at all: the working password form was on the old
+            panel further down the page, which is now gone. */}
+        {passwordOpen ? (
+          <div className="bg-[#FBFDFC] px-5 py-5">
+            <PasswordForm />
+          </div>
+        ) : null}
 
-  const handleCancelSubscription = async () => {
-    if (!window.confirm('Cancel this subscription at the end of the current billing period?')) return;
-    await cancelSubscription().unwrap();
-  };
+        <div className="flex min-h-[58px] flex-wrap items-center justify-between gap-4 px-5 py-3 text-sm">
+          <span className="flex min-w-0 items-center gap-3 text-[#43584B]">
+            <span className="shrink-0 text-[#108135]">
+              <SecurityIcon name="mfa" />
+            </span>
+            Two-Factor Authentication
+          </span>
+          <div className="flex shrink-0 items-center gap-4">
+            <span
+              className={
+                user?.mfaEnabled
+                  ? 'rounded-md bg-[#E8F3EB] px-2 py-1 text-xs font-semibold text-[#108135]'
+                  : 'font-medium text-[#263A30]'
+              }
+            >
+              {user?.mfaEnabled ? 'Enabled' : 'Disabled'}
+            </span>
+            <Link
+              href={`${authRoutes.userMfa}?from=settings`}
+              className="rounded-lg border border-[#108135] px-3 py-1.5 text-xs font-semibold text-[#108135] transition hover:bg-[#F3F8F4]"
+            >
+              {user?.mfaEnabled ? 'Manage' : 'Enable'}
+            </Link>
+          </div>
+        </div>
 
-  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="flex items-center gap-3 border-b border-[#DDE7E1] bg-[#F4F6F5] px-5 py-4"><IconBox symbol="⊞" /><h2 className="text-base font-bold text-[#263A30]">Manage Subscriptions</h2></div><div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"><div><p className="text-sm font-semibold text-[#263A30]">Current Plan: <Value value={planName} fallback="Premium Plus" /></p><p className="mt-1 text-xs text-[#789087]">Manage your billing and subscription preferences.</p>{hasScheduledCancellation ? <p className="mt-2 text-xs font-medium text-[#B56A2B]">Cancellation scheduled at the end of the current billing period.</p> : null}{cancelState.error ? <p className="mt-2 text-xs font-medium text-[#A32D2D]">{getApiErrorMessage(cancelState.error, 'Could not cancel subscription.')}</p> : null}</div><div className="flex flex-wrap items-center gap-2"><Link href="/pricing" className="rounded-lg border border-[#108135] px-3 py-2 text-xs font-semibold text-[#108135] hover:bg-[#F3F8F4]">Manage Subscriptions</Link><button type="button" disabled={isFreePlan || cancelState.isLoading || hasScheduledCancellation} onClick={() => void handleCancelSubscription()} title={isFreePlan ? 'Cancellation is available for paid subscriptions.' : undefined} className="rounded-lg border border-[#D7B8B2] px-3 py-2 text-xs font-semibold text-[#A32D2D] hover:bg-[#FEF5F4] disabled:cursor-not-allowed disabled:opacity-60">{hasScheduledCancellation ? 'Cancellation Scheduled' : cancelState.isLoading ? 'Cancelling...' : 'Cancel Subscription'}</button></div></div></section>;
+        {/* "Login Alerts" and "Active Sessions" rows used to sit here with hardcoded values
+            and buttons that did nothing. Nothing on the server backs either one, so they
+            are gone rather than claiming settings that do not exist. */}
+      </div>
+    </section>
+  );
 }
 
 export function SettingsNewLayout({ user, profiles }: SettingsNewLayoutProps) {
@@ -262,12 +300,40 @@ export function SettingsNewLayout({ user, profiles }: SettingsNewLayoutProps) {
   const { data: currentUser } = useGetMeQuery();
   const activeUser = currentUser ?? user;
 
-  return <section className="space-y-6">
-    <div><h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em] text-[#1F3328]">Settings</h1><p className="mt-2 text-base text-[#789087]">Manage your account, preferences, and security.</p></div>
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_418px]">
-      <div className="space-y-6"><ProfileInformationCard user={activeUser} profile={profile} /><AccountInformationCard user={activeUser} profile={profile} /><SecurityCard user={activeUser} /></div>
-      <div className="space-y-6"><NotificationPreferencesCard user={activeUser} /><PreferencesCard /></div>
-    </div>
-    <SubscriptionCard user={activeUser} />
-  </section>;
+  return (
+    <section className="space-y-6">
+      <div>
+        <h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em] text-[#1F3328]">Settings</h1>
+        <p className="mt-2 text-base text-[#789087]">Manage your account, preferences, and security.</p>
+      </div>
+
+      <TrialEndingBanner />
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_418px]">
+        <div className="space-y-6">
+          <ProfileInformationCard user={activeUser} profile={profile} />
+          <DisplayNameCard user={activeUser} />
+          <AccountInformationCard user={activeUser} profile={profile} />
+          <SecurityCard user={activeUser} />
+          <CareProfilesCard user={activeUser} profiles={profiles} />
+        </div>
+        <div className="space-y-6">
+          <NotificationPreferencesCard user={activeUser} />
+          <PlanUsageCard />
+          <RecordsCard />
+        </div>
+      </div>
+
+      <SubscriptionCard user={activeUser} />
+
+      <section className="overflow-hidden rounded-xl border border-[#D7B8B2] bg-white">
+        <div className="border-b border-[#D7B8B2] bg-[#FDF1EF] px-5 py-3 text-base font-bold text-[#9B4336]">
+          Danger zone
+        </div>
+        <div className="px-5 py-5">
+          <DeleteAccountSection />
+        </div>
+      </section>
+    </section>
+  );
 }

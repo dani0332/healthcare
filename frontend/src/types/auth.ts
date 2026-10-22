@@ -15,6 +15,8 @@ export type AuthUser = {
   plan: string;
   preferences: UserPreferences | null;
   guideProgress: UserGuideProgress | null;
+  /** Shown on Settings. Null until the account has signed in once. */
+  lastLoginAt?: string | null;
   credentialsUpdatedAt: string;
   deletionRequestedAt?: string | null;
   deletionDueAt?: string | null;

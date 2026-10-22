@@ -13,6 +13,9 @@ export function mapUserProfile(user: UserEntity): UserProfileResponse {
     plan: user.plan,
     preferences: user.preferences ?? null,
     guideProgress: user.guideProgress ?? null,
+    // Shown on the Settings page, which previously displayed a hardcoded
+    // "Today, 8:45 AM" because the real value was never sent to the client.
+    lastLoginAt: user.lastLoginAt ?? null,
     credentialsUpdatedAt: user.credentialsUpdatedAt,
     deletionRequestedAt: user.deletionRequestedAt,
     deletionDueAt: user.deletionDueAt,

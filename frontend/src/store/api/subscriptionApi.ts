@@ -5,6 +5,7 @@ import type {
   CreateCheckoutSessionInput,
   CreateCheckoutSessionResponse,
   SubscriptionPlan,
+  PlanUsageResponse,
   SubscriptionRecord,
   SubscriptionUpdateInput,
 } from '@/types/subscription';
@@ -34,7 +35,12 @@ export const subscriptionApi = createApi({
         method: 'PATCH',
         data,
       }),
-      invalidatesTags: [{ type: 'Subscription', id: 'CURRENT' }],
+      // Usage is invalidated too: changing plan changes the limits the usage is measured
+      // against, so a stale panel would show the old allowance.
+      invalidatesTags: [
+        { type: 'Subscription', id: 'CURRENT' },
+        { type: 'Subscription', id: 'USAGE' },
+      ],
     }),
     createCheckoutSession: builder.mutation<CreateCheckoutSessionResponse, CreateCheckoutSessionInput>({
       query: (data) => ({
@@ -42,6 +48,13 @@ export const subscriptionApi = createApi({
         method: 'POST',
         data,
       }),
+    }),
+    getPlanUsage: builder.query<PlanUsageResponse, void>({
+      query: () => ({
+        url: '/entitlements/usage',
+        method: 'GET',
+      }),
+      providesTags: [{ type: 'Subscription', id: 'USAGE' }],
     }),
     cancelSubscription: builder.mutation<SubscriptionRecord, void>({
       query: () => ({
@@ -55,6 +68,7 @@ export const subscriptionApi = createApi({
 
 export const {
   useCancelSubscriptionMutation,
+  useGetPlanUsageQuery,
   useCreateCheckoutSessionMutation,
   useGetCurrentSubscriptionQuery,
   useGetSubscriptionPlansQuery,

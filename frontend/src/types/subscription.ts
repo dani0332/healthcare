@@ -45,3 +45,30 @@ export type CreateCheckoutSessionResponse = {
   clientSecret: string;
   sessionId: string;
 };
+
+export type PlanLimits = {
+  maxProfiles: number | null;
+  maxCircleMembersPerProfile: number | null;
+  maxMedicationsPerProfile: number | null;
+  maxUpcomingAppointments: number | null;
+  vitalsHistoryDays: number | null;
+  storageBytes: number | null;
+  aiMonthlyMessages: number | null;
+};
+
+/**
+ * What the plan allows against what is used. `null` on a limit means unlimited.
+ *
+ * `enforced` reflects the platform kill switch: when it is off, limits are reported but not
+ * applied, so the UI must not claim a feature is blocked when nothing would block it.
+ */
+export type PlanUsageResponse = {
+  limits: PlanLimits;
+  usage: {
+    profiles: number;
+    medications: number;
+    documents: number;
+    storageBytes: number;
+  };
+  enforced: boolean;
+};

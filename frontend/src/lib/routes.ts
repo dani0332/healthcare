@@ -16,6 +16,7 @@ export const authRoutes = {
   newProfile: '/profiles/new',
   appointments: '/appointments',
   messages: '/messages',
+  auditLog: '/audit-log',
   checkin: '/checkin',
   checkout: '/checkout',
   ask: '/ask',

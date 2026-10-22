@@ -43,6 +43,15 @@ export class SubscriptionEntity {
   @Column({ name: 'cancel_at_period_end', type: 'boolean', default: false })
   cancelAtPeriodEnd!: boolean;
 
+  /**
+   * When the trial-ending reminder was sent. Null means it is still owed.
+   *
+   * A timestamp rather than a flag because "when were they told" is the question asked
+   * when a customer says they were charged without warning.
+   */
+  @Column({ name: 'trial_ending_notified_at', type: 'timestamptz', nullable: true })
+  trialEndingNotifiedAt!: Date | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 
