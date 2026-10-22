@@ -153,7 +153,7 @@ export function CirclePageClient() {
   if (!profiles.length) {
     return (
       <section className="rounded-[14px] border border-[#E1EAE5] bg-white p-6">
-        <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1a2e22]">
+        <h2 className="text-[22px] font-bold leading-tight text-[#1A2E22]">
           No profile selected yet
         </h2>
         <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">

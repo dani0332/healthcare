@@ -52,7 +52,6 @@ export function InviteCaregiverPageClient() {
       <section className="w-full min-w-0">
         <InviteForm
           profileId={activeProfile.id}
-          variant="locked"
           showIntro={false}
           onSuccess={() => router.push(circleRoutes.list)}
         />
