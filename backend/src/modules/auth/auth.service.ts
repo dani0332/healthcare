@@ -375,6 +375,53 @@ export class AuthService {
     };
   }
 
+  /**
+   * Sends a fresh email-verification code.
+   *
+   * Registration emailed a code and the verification screen offered no way to get another,
+   * so anyone whose code expired, or whose email simply did not arrive, was stuck on that
+   * screen. The only recovery was to go back and attempt to sign in, which quietly resends —
+   * a path no part of the interface mentioned.
+   *
+   * Shaped like `forgotPassword`: the same message comes back whether or not an account
+   * exists and whether or not it is already verified, so this cannot be used to discover
+   * which addresses are registered. The 60-second cooldown is the one shared with the
+   * sign-in code resend, which is what stops it being used to send mail at someone.
+   */
+  async resendEmailVerification(email: string): Promise<AuthResponsePayload> {
+    const generic: AuthResponsePayload = {
+      authenticated: false,
+      user: null,
+      pendingVerification: true,
+      message: 'If that account still needs verifying, a new code has been sent.',
+    };
+
+    const user = await this.usersService.findByEmail(normalizeEmail(email), { includeSensitive: true });
+    if (!user || user.emailVerified) {
+      return generic;
+    }
+
+    const latestToken = await this.usersService.findLatestSecurityToken(user.id, SecurityTokenPurpose.EMAIL_VERIFICATION);
+    if (latestToken && Date.now() - latestToken.createdAt.getTime() < this.verificationResendCooldownMs) {
+      // The one case worth being specific about: the caller is the account holder, waiting,
+      // and "please wait" is more use to them than the generic line.
+      throw new BadRequestException('Please wait 60 seconds before requesting another code.');
+    }
+
+    const verification = await this.buildEmailVerificationChallenge(user);
+    await this.deliverAuthEmailOrThrow(
+      'Resent email verification delivery',
+      'We could not resend your verification code right now. Please try again in a few minutes.',
+      () => this.emailService.sendVerificationEmail(user.email, user.fullName, verification.code, verification.link),
+    );
+
+    return {
+      ...generic,
+      debugToken: this.env.authDebugTokens ? verification.code : undefined,
+      debugLink: this.env.authDebugTokens ? verification.link : undefined,
+    };
+  }
+
   async forgotPassword(email: string): Promise<AuthResponsePayload> {
     const user = await this.usersService.findByEmail(normalizeEmail(email), { includeSensitive: true });
     if (!user) {

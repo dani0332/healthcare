@@ -12,7 +12,10 @@ export function PricingCards() {
   const [billing, setBilling] = useState<BillingPeriod>('annual');
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const { data } = useGetSubscriptionPlansQuery();
-  const plans = (data && data.length > 0 ? data : FALLBACK_SUBSCRIPTION_PLANS).filter((plan) => plan.key !== 'essential');
+  // Essential is included. Filtering it out left every button on this page pointing at
+  // checkout, so a visitor who did not want to enter card details had no route in at all —
+  // the free plan existed, new accounts default to it, and nothing offered it.
+  const plans = data && data.length > 0 ? data : FALLBACK_SUBSCRIPTION_PLANS;
 
   return (
     <div className="mt-16 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] sm:mt-20">
@@ -31,7 +34,7 @@ export function PricingCards() {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3 md:gap-6">
+      <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-4">
         {plans.map((plan) => {
           const price = getPlanPrice(plan, billing);
           const href = isAuthenticated
@@ -43,7 +46,7 @@ export function PricingCards() {
           return (
             <article
               key={plan.key}
-              className={`relative flex min-h-[680px] flex-col rounded-[14px] border bg-white p-6 shadow-[0_8px_26px_rgba(25,57,39,0.045)] transition hover:-translate-y-1 hover:shadow-[0_16px_35px_rgba(30,46,40,0.10)] sm:p-8 lg:min-h-[760px] lg:p-9 xl:min-h-[846px] ${
+              className={`relative flex min-h-[600px] flex-col rounded-[14px] border bg-white p-6 shadow-[0_8px_26px_rgba(25,57,39,0.045)] transition hover:-translate-y-1 hover:shadow-[0_16px_35px_rgba(30,46,40,0.10)] sm:p-8 lg:min-h-[680px] lg:p-8 ${
                 plan.highlighted ? 'border-[#108135]' : 'border-[#E1EAE4]'
               }`}
             >
@@ -52,7 +55,9 @@ export function PricingCards() {
                   {plan.name}
                 </h2>
                 <p className="mt-2 min-h-10 text-[14px] leading-[1.4] text-[#778E88] lg:text-[15px]">{plan.tagline}</p>
-                <p className="mt-2 text-[14px] font-medium text-[#6B9C7A]">14 Days Free Trial</p>
+                <p className="mt-2 text-[14px] font-medium text-[#6B9C7A]">
+                  {plan.key === 'essential' ? 'Free forever, no card needed' : '14 Days Free Trial'}
+                </p>
                 <div className="mt-8 flex items-baseline gap-1">
                   {price === 0 ? (
                     <span className="text-[32px] font-bold text-[#1E2E28]">Free</span>

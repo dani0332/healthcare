@@ -139,6 +139,13 @@ export const authApi = createApi({
         }
       },
     }),
+    resendVerification: builder.mutation<{ message?: string }, { email: string }>({
+      query: (data) => ({
+        url: '/auth/resend-verification',
+        method: 'POST',
+        data,
+      }),
+    }),
     forgotPassword: builder.mutation<{ message?: string }, ForgotPasswordFormValues>({
       query: (body) => ({
         url: '/auth/forgot-password',
@@ -213,6 +220,7 @@ export const authApi = createApi({
 export const {
   useChangePasswordMutation,
   useForgotPasswordMutation,
+  useResendVerificationMutation,
   useLoginMutation,
   useLogoutMutation,
   useMeQuery,
