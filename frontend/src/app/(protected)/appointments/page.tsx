@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import { AppointmentsCalendar } from '@/components/appointments/appointments-calendar';
 import { AppointmentsOverview } from '@/components/appointments/appointments-overview';
 import { AppointmentsTable } from '@/components/appointments/appointments-table';
 import { PreventiveCareTab } from '@/components/preventive-care/preventive-care-tab';
@@ -21,12 +22,12 @@ import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profil
 import type { Appointment } from '@/types/appointments';
 import type { TodoStatus } from '@/types/todos';
 
-type AppointmentTab = 'upcoming' | 'todos' | 'preventive';
+type AppointmentTab = 'upcoming' | 'calendar' | 'todos' | 'preventive';
 type AppointmentStatusFilter = 'all' | 'completed' | 'cancelled';
 type TodoFilter = 'all' | Exclude<TodoStatus, 'cancelled'>;
 
 function readTab(value: string | null): AppointmentTab {
-  return value === 'todos' || value === 'preventive' ? value : 'upcoming';
+  return value === 'calendar' || value === 'todos' || value === 'preventive' ? value : 'upcoming';
 }
 
 function tabHref(profileId: string, tab: AppointmentTab) {
@@ -120,7 +121,7 @@ export default function AppointmentsPage() {
       {profileId ? (
         <>
           <nav className="mt-8 flex gap-1 rounded-2xl border border-[#E8E0D8] bg-white p-1.5 shadow-sm">
-            {([['upcoming', 'Upcoming'], ['todos', 'To-Dos'], ['preventive', 'Preventive Care']] as const).map(([tab, label]) => <Link key={tab} href={tabHref(profileId, tab)} className={`flex-1 rounded-xl py-2.5 text-center text-sm font-semibold transition ${activeTab === tab ? 'bg-[#3B6B4E] text-white shadow-sm' : 'text-[#5C6D5F] hover:bg-[#F3EEE8]'}`}>{label}</Link>)}
+            {([['upcoming', 'Upcoming'], ['calendar', 'Calendar'], ['todos', 'To-Dos'], ['preventive', 'Preventive Care']] as const).map(([tab, label]) => <Link key={tab} href={tabHref(profileId, tab)} className={`flex-1 rounded-xl py-2.5 text-center text-sm font-semibold transition ${activeTab === tab ? 'bg-[#3B6B4E] text-white shadow-sm' : 'text-[#5C6D5F] hover:bg-[#F3EEE8]'}`}>{label}</Link>)}
           </nav>
 
           {activeTab === 'upcoming' ? (
@@ -163,6 +164,18 @@ export default function AppointmentsPage() {
               ) : (
                 <EmptyAppointments profileId={profileId} canEdit={canEdit} />
               )}
+            </section>
+          ) : null}
+
+          {activeTab === 'calendar' ? (
+            <section className="mt-5">
+              <AppointmentsCalendar
+                appointments={allAppointments}
+                profileId={profileId}
+                canEdit={canEdit}
+                isLoading={appointmentsLoading || appointmentsFetching}
+                isError={appointmentsError}
+              />
             </section>
           ) : null}
 
