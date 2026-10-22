@@ -19,19 +19,6 @@ const fieldClass =
 const PRIORITIES: TodoPriority[] = ['low', 'medium', 'high'];
 const STATUSES: TodoStatus[] = ['pending', 'in_progress', 'completed', 'cancelled'];
 
-const PRIORITY_BUTTON_CLASSES: Record<TodoPriority, string> = {
-  low: 'bg-[#108135] text-white',
-  medium: 'bg-[#108135] text-white',
-  high: 'bg-[#108135] text-white',
-};
-
-const STATUS_BUTTON_CLASSES: Record<TodoStatus, string> = {
-  pending: 'bg-[#108135] text-white',
-  in_progress: 'bg-[#108135] text-white',
-  completed: 'bg-[#108135] text-white',
-  cancelled: 'bg-[#108135] text-white',
-};
-
 type TodoFormMode = 'create' | 'edit';
 type AssigneeMode = 'unassigned' | 'circle' | 'manual';
 
@@ -74,15 +61,6 @@ function buildInitialState(todo?: Todo): TodoEditorState {
 function formatMedicalContactName(contact: ContactRecord) {
   const lastFirst = [contact.last_name, contact.first_name].map((value) => value?.trim()).filter(Boolean).join(', ');
   return lastFirst || contact.organization?.trim() || contact.email?.trim() || 'Medical contact';
-}
-
-function SectionTitle({ title, description }: { title: string; description?: string }) {
-  return (
-    <div>
-      <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">{title}</h3>
-      {description ? <p className="mt-1 text-xs text-[#5c6d5f]">{description}</p> : null}
-    </div>
-  );
 }
 
 export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props) {
@@ -293,121 +271,71 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
     }
   }
 
-  if (mode === 'create') {
-    const labelClass = 'mb-1.5 block text-sm font-medium text-[#20362C]';
-    return (
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div><label className={labelClass} htmlFor="todo-title">Task title <span className="text-[#b85a2c]">*</span></label><input id="todo-title" value={state.title} onChange={(event) => setField('title', event.target.value)} className={fieldClass} placeholder="e.g. Schedule cardiology appointment" required /></div>
-        <div><label className={labelClass} htmlFor="todo-description">Description</label><textarea id="todo-description" rows={4} value={state.description} onChange={(event) => setField('description', event.target.value)} className={fieldClass} placeholder="Additional details or instructions..." /></div>
-        <div>
-          <p className={labelClass}>Priority</p>
-          <div className="flex flex-wrap gap-2">{PRIORITIES.map((priority) => <button key={priority} type="button" onClick={() => setField('priority', priority)} className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${state.priority === priority ? `${PRIORITY_BUTTON_CLASSES[priority]} border-[#108135]` : 'border-[#B8D9C2] bg-white text-[#108135] hover:bg-[#F1F8F3]'}`}>{TODO_PRIORITY_LABELS[priority]}</button>)}</div>
-        </div>
-        <div><label className={labelClass} htmlFor="todo-due-date">Due date</label><input id="todo-due-date" type="date" value={state.dueDate} onChange={(event) => setField('dueDate', event.target.value)} className={fieldClass} /></div>
-        <div>
-          <label className={labelClass} htmlFor="todo-assigned-profile">Assign to care recipient</label>
-          <select id="todo-assigned-profile" value={state.assignedProfileId} onChange={(event) => handleAssignedProfileSelect(event.target.value)} className={fieldClass}>
-            <option value="">Select care recipient</option>
-            {editableProfiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}
-          </select>
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="todo-assignee">Assign caregiver</label>
-          <select id="todo-assignee" value={assigneeSelectValue} onChange={(event) => handleAssigneeSelect(event.target.value)} className={fieldClass}>
-            <option value="">Unassigned</option>
-            {activeCircleMembers.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.fullName}{member.role ? ` (${member.role})` : ''}
-              </option>
-            ))}
-            <option value="manual">Enter a name manually</option>
-          </select>
-          {showManualAssignee ? (
-            <div className="mt-3">
-              <label className={labelClass} htmlFor="todo-assignee-name">Caregiver name</label>
-              <input
-                id="todo-assignee-name"
-                value={state.assignedToName}
-                onChange={(event) => setState((current) => ({ ...current, assignedToName: event.target.value, assignedToEmail: '' }))}
-                className={fieldClass}
-                placeholder="e.g. Tammy Buckets"
-              />
-            </div>
-          ) : null}
-          <p className="mt-1 text-xs text-[#8A9A8D]">Choose someone from this profile&apos;s care circle or enter a caregiver name manually.</p>
-        </div>
-        <div>
-          <label className={labelClass} htmlFor="todo-medical-contact">Medical contact</label>
-          <select id="todo-medical-contact" value={state.medicalContactId} onChange={(event) => setField('medicalContactId', event.target.value)} className={fieldClass}>
-            <option value="">No medical contact</option>
-            {sortedMedicalContacts.map((contact) => (
-              <option key={contact.id} value={contact.id}>
-                {formatMedicalContactName(contact)}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-[#8A9A8D]">Shows Medical category contacts from the Contacts module.</p>
-        </div>
-        <div className="flex items-center gap-3"><button type="button" role="switch" aria-checked={state.notifyOnComplete} onClick={() => setField('notifyOnComplete', !state.notifyOnComplete)} className={`relative h-6 w-11 rounded-full ${state.notifyOnComplete ? 'bg-[#108135]' : 'bg-[#DCE8E0]'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${state.notifyOnComplete ? 'left-5' : 'left-0.5'}`} /></button><span className="text-sm text-[#5C6D5F]">Notify when completed</span></div>
-        <div className="flex justify-end gap-3 border-t border-[#DCE8E0] pt-5"><button type="button" onClick={onSaved} className="rounded-lg border border-[#DCE8E0] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F1F8F3]">Cancel</button><button type="submit" disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg bg-[#108135] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60"><span aria-hidden className="text-lg font-semibold leading-none">+</span>{busy ? 'Saving...' : 'Add task'}</button></div>
-      </form>
-    );
-  }
+  const labelClass = 'mb-1.5 block text-sm font-medium text-[#20362C]';
+  const hintClass = 'mt-1.5 text-xs leading-5 text-[#8A9A8D]';
+  const isEdit = mode === 'edit';
 
+  // One form for both modes. Create and edit used to be separate blocks of markup in two
+  // different visual languages — the edit page still had serif section headings, pill
+  // buttons, and the older palette — which is the mismatch this collapses. Mode now decides
+  // only what differs: whether status can be set, what the submit button says, and whether
+  // there is a task to navigate back to.
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
-      <section className="space-y-4">
-        <SectionTitle
-          title="Task details"
-          description="Update the task details, responsibility, and timeline in one place."
-        />
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <section className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
+        <h2 className="text-lg font-bold text-[#1A2E22]">Task details</h2>
+        <p className="mt-1 text-sm text-[#789087]">What needs doing, and anything the person doing it should know.</p>
 
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-title">
-            Task title
-          </label>
-          <input
-            id="todo-title"
-            value={state.title}
-            onChange={(event) => setField('title', event.target.value)}
-            className={fieldClass}
-            placeholder="e.g. Schedule cardiology follow-up"
-            autoComplete="off"
-            required
-          />
-        </div>
+        <div className="mt-5 space-y-5">
+          <div>
+            <label className={labelClass} htmlFor="todo-title">
+              Task title <span className="text-[#b85a2c]">*</span>
+            </label>
+            <input
+              id="todo-title"
+              value={state.title}
+              onChange={(event) => setField('title', event.target.value)}
+              className={fieldClass}
+              placeholder="e.g. Schedule cardiology follow-up"
+              autoComplete="off"
+              required
+            />
+          </div>
 
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-description">
-            Description
-          </label>
-          <textarea
-            id="todo-description"
-            rows={4}
-            value={state.description}
-            onChange={(event) => setField('description', event.target.value)}
-            className={fieldClass}
-            placeholder="Additional steps, notes, or context for the caregiver team..."
-          />
+          <div>
+            <label className={labelClass} htmlFor="todo-description">
+              Description
+            </label>
+            <textarea
+              id="todo-description"
+              rows={4}
+              value={state.description}
+              onChange={(event) => setField('description', event.target.value)}
+              className={fieldClass}
+              placeholder="Additional steps, notes, or context for the care team..."
+            />
+          </div>
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
-        <SectionTitle title="Priority & progress" description="Keep urgency visible so the right task is handled at the right time." />
+      <section className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
+        <h2 className="text-lg font-bold text-[#1A2E22]">Priority and timing</h2>
+        <p className="mt-1 text-sm text-[#789087]">Keep urgency visible so the right task is picked up first.</p>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
           <div>
-            <label className="mb-2 block text-sm font-medium text-[#2d4a38]">Priority</label>
+            <p className={labelClass}>Priority</p>
             <div className="flex flex-wrap gap-2">
               {PRIORITIES.map((priority) => (
                 <button
                   key={priority}
                   type="button"
+                  aria-pressed={state.priority === priority}
                   onClick={() => setField('priority', priority)}
-                  className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors border ${
+                  className={`inline-flex min-h-10 items-center rounded-lg border px-4 text-sm font-semibold transition ${
                     state.priority === priority
-                      ? `${PRIORITY_BUTTON_CLASSES[priority]} border-[#3B6B4E]`
-                      : 'border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
+                      ? 'border-[#0B8738] bg-[#0B8738] text-white'
+                      : 'border-[#B8D9C2] bg-white text-[#0B8738] hover:bg-[#F1F8F3]'
                   }`}
                 >
                   {TODO_PRIORITY_LABELS[priority]}
@@ -416,173 +344,181 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
             </div>
           </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-medium text-[#2d4a38]">Status</label>
-            <div className="flex flex-wrap gap-2">
-              {STATUSES.map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => setField('status', status)}
-                  className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors border ${
-                    state.status === status
-                      ? `${STATUS_BUTTON_CLASSES[status]} border-[#3B6B4E]`
-                      : 'border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
-                  }`}
-                >
-                  {TODO_STATUS_LABELS[status]}
-                </button>
-              ))}
+          {isEdit ? (
+            <div>
+              <p className={labelClass}>Status</p>
+              <div className="flex flex-wrap gap-2">
+                {STATUSES.map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    aria-pressed={state.status === status}
+                    onClick={() => setField('status', status)}
+                    className={`inline-flex min-h-10 items-center rounded-lg border px-4 text-sm font-semibold transition ${
+                      state.status === status
+                        ? 'border-[#0B8738] bg-[#0B8738] text-white'
+                        : 'border-[#B8D9C2] bg-white text-[#0B8738] hover:bg-[#F1F8F3]'
+                    }`}
+                  >
+                    {TODO_STATUS_LABELS[status]}
+                  </button>
+                ))}
+              </div>
             </div>
+          ) : null}
+
+          <div>
+            <label className={labelClass} htmlFor="todo-due-date">
+              Due date
+            </label>
+            <input
+              id="todo-due-date"
+              type="date"
+              value={state.dueDate}
+              onChange={(event) => setField('dueDate', event.target.value)}
+              className={fieldClass}
+            />
           </div>
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
-        <SectionTitle title="Assignment & timing" description="Record who owns the task and when it should be done." />
+      <section className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
+        <h2 className="text-lg font-bold text-[#1A2E22]">Who it is for, and who has it</h2>
+        <p className="mt-1 text-sm text-[#789087]">Tasks stay attached to a care profile so the whole circle sees them.</p>
 
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assigned-profile">
-            Assign to care recipient
-          </label>
-          <select
-            id="todo-assigned-profile"
-            value={state.assignedProfileId}
-            onChange={(event) => handleAssignedProfileSelect(event.target.value)}
-            className={fieldClass}
-          >
-            <option value="">Select care recipient</option>
-            {editableProfiles.map((profile) => (
-              <option key={profile.id} value={profile.id}>
-                {profile.fullName}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-[#8A9A8D]">
-            Tasks assigned to a care recipient also appear when that profile is selected.
-          </p>
-        </div>
+        <div className="mt-5 space-y-5">
+          <div>
+            <label className={labelClass} htmlFor="todo-assigned-profile">
+              Care recipient <span className="text-[#b85a2c]">*</span>
+            </label>
+            <select
+              id="todo-assigned-profile"
+              value={state.assignedProfileId}
+              onChange={(event) => handleAssignedProfileSelect(event.target.value)}
+              className={fieldClass}
+            >
+              <option value="">Select care recipient</option>
+              {editableProfiles.map((profile) => (
+                <option key={profile.id} value={profile.id}>
+                  {profile.fullName}
+                </option>
+              ))}
+            </select>
+            <p className={hintClass}>The task appears whenever this profile is the active one.</p>
+          </div>
 
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assignee">
-            Assign caregiver
-          </label>
-          <select
-            id="todo-assignee"
-            value={assigneeSelectValue}
-            onChange={(event) => handleAssigneeSelect(event.target.value)}
-            className={fieldClass}
-          >
-            <option value="">Unassigned</option>
-            {activeCircleMembers.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.fullName}{member.role ? ` (${member.role})` : ''}
-              </option>
-            ))}
-            <option value="manual">Enter a name manually</option>
-          </select>
-          {showManualAssignee ? (
-            <div className="mt-3 max-w-sm">
-              <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-assignee-name">
-                Caregiver name
-              </label>
-              <input
-                id="todo-assignee-name"
-                value={state.assignedToName}
-                onChange={(event) => setState((current) => ({ ...current, assignedToName: event.target.value, assignedToEmail: '' }))}
-                className={fieldClass}
-                placeholder="e.g. Tammy Buckets"
-              />
-            </div>
-          ) : null}
-          <p className="mt-1 text-xs text-[#8A9A8D]">
-            Choose someone from this profile&apos;s care circle or enter a caregiver name manually.
-          </p>
-        </div>
+          <div>
+            <label className={labelClass} htmlFor="todo-assignee">
+              Assign caregiver
+            </label>
+            <select
+              id="todo-assignee"
+              value={assigneeSelectValue}
+              onChange={(event) => handleAssigneeSelect(event.target.value)}
+              className={fieldClass}
+            >
+              <option value="">Unassigned</option>
+              {activeCircleMembers.map((member) => (
+                <option key={member.id} value={member.id}>
+                  {member.fullName}
+                  {member.role ? ` (${member.role})` : ''}
+                </option>
+              ))}
+              <option value="manual">Enter a name manually</option>
+            </select>
+            {showManualAssignee ? (
+              <div className="mt-3 max-w-sm">
+                <label className={labelClass} htmlFor="todo-assignee-name">
+                  Caregiver name
+                </label>
+                <input
+                  id="todo-assignee-name"
+                  value={state.assignedToName}
+                  onChange={(event) =>
+                    setState((current) => ({ ...current, assignedToName: event.target.value, assignedToEmail: '' }))
+                  }
+                  className={fieldClass}
+                  placeholder="e.g. Tammy Buckets"
+                />
+              </div>
+            ) : null}
+            <p className={hintClass}>
+              Someone from this profile&apos;s care circle, or a name typed in for someone without an account.
+            </p>
+          </div>
 
-        <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-medical-contact">
-            Medical contact
-          </label>
-          <select
-            id="todo-medical-contact"
-            value={state.medicalContactId}
-            onChange={(event) => setField('medicalContactId', event.target.value)}
-            className={fieldClass}
-          >
-            <option value="">No medical contact</option>
-            {sortedMedicalContacts.map((contact) => (
-              <option key={contact.id} value={contact.id}>
-                {formatMedicalContactName(contact)}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-[#8A9A8D]">
-            Shows Medical category contacts from the Contacts module.
-          </p>
-        </div>
+          <div>
+            <label className={labelClass} htmlFor="todo-medical-contact">
+              Medical contact
+            </label>
+            <select
+              id="todo-medical-contact"
+              value={state.medicalContactId}
+              onChange={(event) => setField('medicalContactId', event.target.value)}
+              className={fieldClass}
+            >
+              <option value="">No medical contact</option>
+              {sortedMedicalContacts.map((contact) => (
+                <option key={contact.id} value={contact.id}>
+                  {formatMedicalContactName(contact)}
+                </option>
+              ))}
+            </select>
+            <p className={hintClass}>Medical contacts come from the Contacts module.</p>
+          </div>
 
-        <div className="max-w-xs">
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="todo-due-date">
-            Due date
-          </label>
-          <input
-            id="todo-due-date"
-            type="date"
-            value={state.dueDate}
-            onChange={(event) => setField('dueDate', event.target.value)}
-            className={fieldClass}
-          />
-        </div>
-      </section>
-
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
-        <SectionTitle title="Follow-up" description="Use this when the care team should be notified once the task is completed." />
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            role="switch"
-            aria-label="Notify when completed"
-            aria-checked={state.notifyOnComplete}
-            onClick={() => setField('notifyOnComplete', !state.notifyOnComplete)}
-            className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors ${
-              state.notifyOnComplete ? 'bg-[#3B6B4E]' : 'bg-[#E8E0D8]'
-            }`}
-          >
-            <span
-              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${
-                state.notifyOnComplete ? 'translate-x-5' : 'translate-x-0'
+          <div className="flex items-center gap-3 border-t border-[#DCE8E0] pt-5">
+            <button
+              type="button"
+              role="switch"
+              aria-label="Notify when completed"
+              aria-checked={state.notifyOnComplete}
+              onClick={() => setField('notifyOnComplete', !state.notifyOnComplete)}
+              className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${
+                state.notifyOnComplete ? 'bg-[#0B8738]' : 'bg-[#DCE8E0]'
               }`}
-            />
-          </button>
-          <span className="text-sm text-[#5C6D5F]">Notify when completed</span>
+            >
+              <span
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${
+                  state.notifyOnComplete ? 'left-5' : 'left-0.5'
+                }`}
+              />
+            </button>
+            <span className="text-sm text-[#5C6D5F]">Notify the care team when this task is completed</span>
+          </div>
         </div>
       </section>
 
-      <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs text-[#5c6d5f]">Tasks stay connected to the selected care profile so everyone can stay aligned.</p>
-          {mode === 'edit' && hasUnsavedChanges && !busy ? (
-            <p className="mt-1 text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
+          {isEdit && hasUnsavedChanges && !busy ? (
+            <p className="text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
           ) : null}
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {mode === 'edit' && todo ? (
+          {isEdit && todo ? (
             <Link
               href={todoRoutes.detail(todo.id)}
-              className="rounded-full border border-[#e6ddd3] bg-white px-5 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white px-5 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F1F8F3]"
             >
               Back to task
             </Link>
-          ) : null}
+          ) : (
+            <button
+              type="button"
+              onClick={onSaved}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white px-5 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F1F8F3]"
+            >
+              Cancel
+            </button>
+          )}
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy ? 'Saving...' : 'Update task'}
+            {busy ? 'Saving...' : isEdit ? 'Update task' : 'Add task'}
           </button>
         </div>
       </div>

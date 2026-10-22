@@ -31,34 +31,6 @@ function parseTodoDateOnly(value: string | null | undefined) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-export function getTodoPriorityClasses(priority: TodoPriority) {
-  switch (priority) {
-    case 'low':
-      return 'bg-[#EBF4EE] text-[#2d5c3d] border border-[#3B6B4E]/25';
-    case 'medium':
-      return 'bg-[#FEF7E8] text-[#9b6a18] border border-[#E8B86D]/35';
-    case 'high':
-      return 'bg-[#fdf4f2] text-[#9b4336] border border-[#c45c4a]/25';
-    default:
-      return 'bg-[#F3EEE8] text-[#5C6D5F] border border-[#E8E0D8]';
-  }
-}
-
-export function getTodoStatusClasses(status: TodoStatus) {
-  switch (status) {
-    case 'pending':
-      return 'bg-[#F3EEE8] text-[#5C6D5F] border border-[#E8E0D8]';
-    case 'in_progress':
-      return 'bg-[#EBF4EE] text-[#2d6a4f] border border-[#B8D9C2]';
-    case 'completed':
-      return 'bg-[#F0EEF8] text-[#4a3d7a] border border-[#d8d2ea]';
-    case 'cancelled':
-      return 'bg-[#f4f1ec] text-[#6d6257] border border-[#ded8d0]';
-    default:
-      return 'bg-[#F3EEE8] text-[#5C6D5F] border border-[#E8E0D8]';
-  }
-}
-
 export function isTodoOverdue(todo: Pick<Todo, 'dueDate' | 'status'>) {
   if (['completed', 'cancelled', 'done'].includes(todo.status) || !todo.dueDate) {
     return false;
@@ -113,23 +85,6 @@ export function getTodoDueLabel(todo: Pick<Todo, 'dueDate' | 'status'>) {
   }
 
   return `Due ${formatTodoDueDate(todo.dueDate)}`;
-}
-
-export function getTodoDueClasses(todo: Pick<Todo, 'dueDate' | 'status'>) {
-  if (!todo.dueDate) {
-    return 'bg-[#fbf8f4] text-[#6e6256] border border-[#e6ddd3]';
-  }
-
-  if (isTodoOverdue(todo)) {
-    return 'bg-[#fdf4f2] text-[#9b4336] border border-[#c45c4a]/25';
-  }
-
-  const days = getDaysUntilDue(todo);
-  if (days === 0 || days === 1) {
-    return 'bg-[#FEF7E8] text-[#9b6a18] border border-[#E8B86D]/35';
-  }
-
-  return 'bg-[#ebf4ee] text-[#315C42] border border-[#3B6B4E]/20';
 }
 
 export function getTodoErrorMessage(error: unknown, fallback = 'Something went wrong with this task request.') {

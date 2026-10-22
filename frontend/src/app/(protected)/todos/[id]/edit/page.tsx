@@ -2,67 +2,61 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { SkeletonAnnounce, SkeletonForm } from '@/components/shared/skeleton';
 import { TodoForm } from '@/components/todos/todo-form';
 import { todoRoutes } from '@/lib/routes';
 import { useGetTodoQuery } from '@/store/api/todosApi';
 
+function TaskLoadError({ message }: { message: string }) {
+  return (
+    <section className="rounded-xl border border-[#F4B8C0] bg-[#FFF0F2] p-6">
+      <p className="text-sm text-[#A9293D]">{message}</p>
+      <Link
+        href={todoRoutes.list}
+        className="mt-4 inline-flex h-11 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F]"
+      >
+        Back to tasks
+      </Link>
+    </section>
+  );
+}
+
 export default function EditTodoPage() {
   const params = useParams<{ id: string }>();
   const todoId = params?.id?.trim() ?? '';
-  const { data: todo, isLoading, isError } = useGetTodoQuery(todoId, {
-    skip: !todoId,
-  });
+  const { data: todo, isLoading, isError } = useGetTodoQuery(todoId, { skip: !todoId });
 
-  if (!todoId) {
-    return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-sm text-[#5c6d5f]">We could not find that task.</p>
-      </section>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-sm text-[#5c6d5f]">Loading task...</p>
-      </section>
-    );
-  }
-
-  if (isError || !todo) {
-    return (
-      <section className="rounded-[1.75rem] border border-[#c45c4a]/30 bg-[#fdf4f2] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <p className="text-sm text-[#9b4336]">We could not load that task.</p>
-        <Link
-          href={todoRoutes.list}
-          className="mt-4 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
-        >
-          Back to tasks
-        </Link>
-      </section>
-    );
-  }
+  if (!todoId) return <TaskLoadError message="We could not find that task." />;
 
   return (
-    <div className="w-full">
-      <div className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-          Edit task
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
-          Update the task details, assignment, and due date in one place.
+    <main className="mx-auto w-full max-w-4xl pb-12 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+      <header>
+        <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1A2E22] sm:text-[36px]">Edit task</h1>
+        <p className="mt-2 text-base leading-7 text-[#748A80] sm:text-[18px]">
+          Update the details, assignment, and due date in one place
         </p>
+      </header>
 
-        <div className="mt-6 rounded-[1.5rem] border border-[#efe7de] bg-[#fbf8f4] p-5">
+      <div className="mt-7">
+        {isLoading ? (
+          <>
+            <SkeletonAnnounce label="Loading task" />
+            <SkeletonForm fields={6} />
+          </>
+        ) : isError || !todo ? (
+          <TaskLoadError message="We could not load that task." />
+        ) : (
           <TodoForm mode="edit" profileId={todo.profileId} profileName={todo.profileName} todo={todo} />
-        </div>
+        )}
+      </div>
 
-        <p className="mt-6 text-center text-sm text-[#5c6d5f]">
+      {todo ? (
+        <p className="mt-8 text-center text-sm text-[#5C6D5F]">
           <Link href={todoRoutes.detail(todo.id)} className="font-medium text-[#315C42] underline-offset-2 hover:underline">
             Back to task
           </Link>
         </p>
-      </div>
-    </div>
+      ) : null}
+    </main>
   );
 }

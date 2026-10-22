@@ -9,7 +9,7 @@ import type {
   MedicationStatus,
   TaskStatus,
 } from "./dashboard-card-types";
-import { ConfirmDialog } from "./confirm-dialog";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { medicationRoutes, todoRoutes } from "@/lib/routes";
 import { getApiErrorMessage } from "@/lib/api-client";
 import {

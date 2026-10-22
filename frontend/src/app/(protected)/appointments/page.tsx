@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppointmentsOverview } from '@/components/appointments/appointments-overview';
 import { AppointmentsTable } from '@/components/appointments/appointments-table';
 import { PreventiveCareTab } from '@/components/preventive-care/preventive-care-tab';
-import { TodosTable } from '@/components/todos/todos-table';
+import { SkeletonAnnounce, SkeletonCardGrid } from '@/components/shared/skeleton';
+import { CareTaskGrid } from '@/components/todos/care-task-grid';
 import { TodoForm } from '@/components/todos/todo-form';
 import { appointmentRoutes } from '@/lib/routes';
 import { downloadAppointmentsCalendar } from '@/lib/calendar';
@@ -168,11 +169,80 @@ export default function AppointmentsPage() {
           {activeTab === 'todos' ? (
             <section className="mt-7">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex flex-wrap gap-2">{([['all', 'All'], ['pending', 'Pending'], ['in_progress', 'In Progress'], ['completed', 'Completed']] as const).map(([value, label]) => <button key={value} type="button" onClick={() => setTodoFilter(value)} className={`rounded-full border px-5 py-2 text-sm font-semibold ${todoFilter === value ? 'border-[#3B6B4E] bg-[#3B6B4E] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F]'}`}>{label}</button>)}</div>
-                {canEdit ? <button type="button" onClick={() => setTaskModalOpen(true)} className="rounded-2xl bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#315C42]">+ Add task</button> : <span className="rounded-2xl border border-[#E8E0D8] bg-white px-5 py-2.5 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      ['all', 'All'],
+                      ['pending', 'Pending'],
+                      ['in_progress', 'In progress'],
+                      ['completed', 'Completed'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={todoFilter === value}
+                      onClick={() => setTodoFilter(value)}
+                      className={`inline-flex min-h-10 items-center rounded-lg border px-4 text-sm font-semibold transition ${
+                        todoFilter === value
+                          ? 'border-[#0B8738] bg-[#0B8738] text-white'
+                          : 'border-[#B8D9C2] bg-white text-[#0B8738] hover:bg-[#F1F8F3]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    onClick={() => setTaskModalOpen(true)}
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#08712F]"
+                  >
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                      <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+                    </svg>
+                    Add task
+                  </button>
+                ) : (
+                  <span className="inline-flex h-11 items-center rounded-lg border border-[#DCE8E0] bg-white px-5 text-sm font-semibold text-[#5C6D5F]">
+                    View-only access
+                  </span>
+                )}
               </div>
-              <div className="mt-7 min-h-[265px] rounded-2xl border border-[#E8E0D8] bg-white p-8 shadow-sm">
-                {todosError ? <p className="text-sm text-[#9b4336]">We could not load tasks right now.</p> : todosLoading ? <p className="text-sm text-[#5C6D5F]">Loading tasks...</p> : filteredTodos.length ? <TodosTable todos={filteredTodos} /> : <div className="flex min-h-[200px] flex-col items-center justify-center text-center"><p className="text-base text-[#5C6D5F]">No tasks yet.</p>{canEdit ? <button type="button" onClick={() => setTaskModalOpen(true)} className="mt-6 rounded-2xl bg-[#3B6B4E] px-7 py-3 text-sm font-semibold text-white">Add first task</button> : <p className="mt-4 text-sm text-[#8A9A8D]">Your current role is view-only.</p>}</div>}
+              <div className="mt-7">
+                {todosError ? (
+                  <p className="rounded-xl border border-[#F4B8C0] bg-[#FFF0F2] p-4 text-sm text-[#A9293D]">
+                    We could not load tasks right now.
+                  </p>
+                ) : todosLoading ? (
+                  <>
+                    <SkeletonAnnounce label="Loading tasks" />
+                    <SkeletonCardGrid count={2} />
+                  </>
+                ) : filteredTodos.length ? (
+                  /* The same grid the Care Tasks page renders, so a task reads identically
+                     in both places and only has to be changed once. */
+                  <CareTaskGrid todos={filteredTodos} canEdit={canEdit} />
+                ) : (
+                  <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-[#DCE8E0] bg-white px-6 py-10 text-center">
+                    <p className="text-base font-semibold text-[#1A2E22]">No tasks yet</p>
+                    <p className="mt-2 max-w-sm text-sm leading-6 text-[#789087]">
+                      Tasks added here appear on the Care Tasks page too.
+                    </p>
+                    {canEdit ? (
+                      <button
+                        type="button"
+                        onClick={() => setTaskModalOpen(true)}
+                        className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F]"
+                      >
+                        Add first task
+                      </button>
+                    ) : (
+                      <p className="mt-4 text-sm text-[#8A9A8D]">Your current role is view-only.</p>
+                    )}
+                  </div>
+                )}
               </div>
             </section>
           ) : null}
