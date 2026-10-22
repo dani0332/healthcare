@@ -1,43 +1,67 @@
-function Skeleton({ className }: { className: string }) {
-  return <div className={`animate-pulse bg-[#E8E0D8] ${className}`} />;
-}
+import { Skeleton, SkeletonAnnounce } from '@/components/shared/skeleton';
 
+/**
+ * Placeholder for the dashboard, shaped like the four cards that replace it.
+ *
+ * The previous version of this file mirrored the older dashboard — a dark greeting panel,
+ * a list of status rows, a strip of quick actions — none of which the page renders any
+ * more. A skeleton that does not match what arrives makes the page look like it changes
+ * design as it finishes loading, which is worse than showing nothing.
+ */
 export default function DashboardLoading() {
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-[14px]">
-      <section className="overflow-hidden rounded-2xl bg-[#1A2E22]">
-        <div className="px-6 pb-5 pt-5">
-          <Skeleton className="h-3 w-52 rounded-full bg-white/15" />
-          <Skeleton className="mt-3 h-14 w-64 rounded-xl bg-white/15" />
-          <Skeleton className="mt-3 h-4 w-72 rounded-full bg-white/15" />
-        </div>
-        <div className="border-t border-white/10 bg-[#14251B] px-4 py-3">
-          <div className="flex gap-2">
-            {[1, 2, 3].map((item) => (
-              <Skeleton key={item} className="h-10 w-36 rounded-full bg-white/15" />
-            ))}
+    <div className="mx-auto w-full max-w-7xl space-y-6">
+      <SkeletonAnnounce label="Loading your dashboard" />
+
+      <div>
+        <Skeleton className="h-9 w-56" />
+        <Skeleton className="mt-3 h-5 w-full max-w-sm" />
+      </div>
+
+      <section className="grid gap-6 2xl:grid-cols-10">
+        {/* Today's Summary and Last Vitals share the first row; Appointments and
+            Medications & Care Tasks the second, at the same widths as the real cards. */}
+        <div className="rounded-2xl border border-[#DDEBE2] bg-[#F7FCF9] p-4 sm:p-6 2xl:col-span-5">
+          <Skeleton className="h-7 w-48" />
+          <div className="mt-6 grid gap-6 pt-5 md:grid-cols-2">
+            <div>
+              <Skeleton className="h-5 w-full max-w-[18rem]" />
+              <Skeleton className="mt-4 h-4 w-40" />
+              <Skeleton className="mt-2 h-4 w-36" />
+            </div>
+            <div>
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="mt-5 h-10 w-full" />
+              <Skeleton className="mt-5 h-10 w-full" />
+            </div>
           </div>
         </div>
-        <div className="rounded-b-2xl border border-t-0 border-[#E2DAD2] bg-white">
-          {[1, 2, 3, 4].map((item) => (
-            <div key={item} className="flex gap-4 border-b border-[#F0EAE4] px-[18px] py-[13px] last:border-b-0">
-              <Skeleton className="h-[38px] w-[38px] rounded-[10px]" />
-              <div className="flex-1">
-                <Skeleton className="h-4 w-52 rounded-full" />
-                <Skeleton className="mt-2 h-3 w-28 rounded-full" />
-              </div>
-            </div>
-          ))}
+
+        <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-6 2xl:col-span-5">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="mt-6 h-24 w-full" />
+          <Skeleton className="mt-4 h-10 w-full" />
         </div>
-      </section>
-      <section className="grid grid-cols-2 gap-[8px] sm:grid-cols-4">
-        {[1, 2, 3, 4].map((item) => (
-          <Skeleton key={item} className="h-14 rounded-[12px]" />
-        ))}
-      </section>
-      <section className="grid gap-[14px] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Skeleton className="h-64 rounded-[14px]" />
-        <Skeleton className="h-64 rounded-[14px]" />
+
+        <div className="flex flex-col rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-6 2xl:col-span-4">
+          <Skeleton className="h-6 w-52" />
+          <div className="mt-6 space-y-4">
+            {[0, 1, 2].map((item) => (
+              <Skeleton key={item} className="h-28 w-full rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="mt-6 h-12 w-full" />
+        </div>
+
+        <div className="flex flex-col rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-6 2xl:col-span-6">
+          <Skeleton className="h-6 w-64" />
+          <div className="mt-5 space-y-2">
+            {[0, 1, 2, 3].map((item) => (
+              <Skeleton key={item} className="h-16 w-full rounded-lg" />
+            ))}
+          </div>
+          <Skeleton className="mt-6 h-12 w-full" />
+        </div>
       </section>
     </div>
   );
