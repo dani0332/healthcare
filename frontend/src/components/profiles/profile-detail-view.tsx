@@ -1,13 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { appointmentRoutes, billRoutes, careFeedRoutes, circleRoutes, documentRoutes, medicationRoutes, profileRoutes, qrRoutes } from '@/lib/routes';
+import { appointmentRoutes, billRoutes, circleRoutes, documentRoutes, medicationRoutes, profileRoutes, qrRoutes } from '@/lib/routes';
 import { formatBillDate, getBillBucket } from '@/lib/bills';
 import { formatDisplayDate, formatDisplayDateTime } from '@/lib/date';
-import { bloodTypeLabels, careSituationLabels, formatDateLong, formatProfileSubtitle, initialsFromName, profileGenderLabels } from '@/lib/profiles';
+import { bloodTypeLabels, careSituationLabels, formatDateLong, formatProfileSubtitle, profileGenderLabels } from '@/lib/profiles';
 import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi';
 import { useGetBillsQuery } from '@/store/api/billsApi';
-import { useGetCareFeedQuery } from '@/store/api/careFeedApi';
 import { useGetCircleMembersQuery } from '@/store/api/circleApi';
 import { useGetDocumentsQuery } from '@/store/api/documentsApi';
 import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
@@ -26,23 +25,6 @@ function InfoPill({ label, value }: { label: string; value: string }) {
       <p className="mt-2 text-base font-semibold text-[#1a2e22]">{value}</p>
     </div>
   );
-}
-
-function formatRelative(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return formatDisplayDateTime(value);
-  }
-
-  const diffMs = Date.now() - date.getTime();
-  const diffMinutes = Math.floor(diffMs / 60000);
-  if (diffMinutes < 1) return 'Just now';
-  if (diffMinutes < 60) return `${diffMinutes}m ago`;
-  const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return formatDisplayDate(value);
 }
 
 function formatMonthDay(value: string) {
@@ -69,7 +51,6 @@ export function ProfileDetailView({ profile }: Props) {
   const profileId = profile.id;
   const { data: medications } = useGetMedicationsQuery({ profileId, isActive: true });
   const { data: appointments } = useGetAppointmentsQuery({ profileId });
-  const { data: careFeed } = useGetCareFeedQuery(profileId);
   const { data: circleMembers } = useGetCircleMembersQuery(profileId);
   const { data: documents } = useGetDocumentsQuery(profileId);
   const { data: bills } = useGetBillsQuery({ profileId });
@@ -79,7 +60,6 @@ export function ProfileDetailView({ profile }: Props) {
     .filter((appointment) => new Date(appointment.appointmentDate).getTime() >= Date.now())
     .sort((left, right) => new Date(left.appointmentDate).getTime() - new Date(right.appointmentDate).getTime())
     .slice(0, 3);
-  const notePreview = (careFeed?.notes ?? []).filter((note) => !note.isDeleted).slice(0, 3);
   const documentCounts = (documents ?? []).reduce(
     (acc, document) => {
       const label = documentCategoryLabel(document.category);
@@ -367,40 +347,7 @@ export function ProfileDetailView({ profile }: Props) {
         </article>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">Recent Notes</h2>
-            <Link href={`${careFeedRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="text-sm font-medium text-[#315C42] hover:underline">
-              View all
-            </Link>
-          </div>
-          <div className="mt-4 space-y-3">
-            {notePreview.length === 0 ? (
-              <p className="text-sm text-[#5C6D5F]">No notes yet for this profile.</p>
-            ) : (
-              notePreview.map((note) => (
-                <div key={note.id} className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-3">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EBF4EE] text-xs font-semibold text-[#315C42]">
-                      {initialsFromName(note.authorName || 'Someone')}
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-[#1A2E22]">{note.authorName || 'Someone'}</p>
-                      <p className="text-xs text-[#8A9A8D]">{formatRelative(note.createdAt)}</p>
-                      <p className="mt-1 text-sm leading-relaxed text-[#5C6D5F]">{note.content.length > 120 ? `${note.content.slice(0, 120)}...` : note.content}</p>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-          <Link href={`${careFeedRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="mt-4 inline-flex rounded-full border border-[#3B6B4E] bg-white px-4 py-2 text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE]">
-            Add note
-          </Link>
-        </article>
-
-        <aside className="space-y-6">
+      <section className="grid gap-6 lg:grid-cols-2">
           <article className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">Bills & Insurance</h2>
@@ -446,7 +393,6 @@ export function ProfileDetailView({ profile }: Props) {
               ))}
             </div>
           </article>
-        </aside>
       </section>
 
       <section className="rounded-[1.75rem] border border-[#3B6B4E]/20 bg-[#EBF4EE] p-6">

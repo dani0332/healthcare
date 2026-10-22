@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import clsx from 'clsx';
 import { useMeQuery, useLogoutMutation } from '@/store/api/authApi';
+import { useGetUnreadMessageCountQuery } from '@/store/api/messagesApi';
 import { markManualLogoutStarted } from '@/store/api/axios-base-query';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectAuthStatus, selectAuthUser, selectIsAuthenticated } from '@/store/slices/authSlice';
@@ -16,7 +17,6 @@ import {
   authRoutes,
   billRoutes,
   caregiverGuideRoutes,
-  careFeedRoutes,
   circleRoutes,
   checkinRoutes,
   checkoutRoutes,
@@ -47,11 +47,11 @@ const navItems: NavItem[] = [
   { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes', section: 'Daily Care' },
   { href: todoRoutes.list, label: 'Care Tasks', hint: 'To-dos, ownership, and follow-up', section: 'Daily Care' },
   { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Daily Care' },
+  { href: messageRoutes.list, label: 'Messages', hint: 'Conversations with your care team', section: 'Caregivers' },
   { href: circleRoutes.list, label: 'Care Circle', hint: 'Invites, shared access, and roles', section: 'Caregivers' },
   { href: checkinRoutes.list, label: 'Caregiver Check-in', hint: 'Mood, sleep, appetite, and medication notes', section: 'Caregivers' },
   { href: authRoutes.inviteCaregiver, label: 'Invite Caregiver', hint: 'Invite caregivers to your care circle', section: 'Caregivers' },
   { href: caregiverGuideRoutes.list, label: 'Caregiver Guide', hint: 'Caregiver checklist and resources', section: 'Caregivers' },
-  { href: careFeedRoutes.list, label: 'Care Feed', hint: 'Messages, updates, and care notes', section: 'Caregivers' },
   { href: preventiveCareRoutes.list, label: 'Preventive Care', hint: 'Screenings and due reminders' },
   { href: documentRoutes.list, label: 'Documents', hint: 'Private records and uploads', section: 'Settings' },
   { href: billRoutes.list, label: 'Bills', hint: 'Premiums, utilities, and care expenses', section: 'Settings' },
@@ -77,6 +77,14 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   const [logout] = useLogoutMutation();
   const isResolvingSession = !authInitialized || (!isAuthenticated && (authStatus === 'loading' || isMeLoading || isMeFetching));
   const isAdminArea = pathname.startsWith('/admin');
+
+  // Skipped until the session is real, so a signed-out visitor never fires an authenticated
+  // request from the shell. Polled slowly: it is a badge, not a notification.
+  const { data: unreadData } = useGetUnreadMessageCountQuery(undefined, {
+    skip: !isAuthenticated || isAdminArea,
+    pollingInterval: 60000,
+  });
+  const unreadMessages = unreadData?.count ?? 0;
 
   useEffect(() => {
     const handleSessionExpired = () => {
@@ -156,9 +164,6 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
       return 'Contacts';
     }
 
-    if (pathname.startsWith(careFeedRoutes.list)) {
-      return 'Care Feed';
-    }
 
     if (pathname.startsWith(messageRoutes.list)) {
       return 'Messages';
@@ -215,7 +220,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }, [pathname]);
 
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
-  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname === todoRoutes.create || pathname.startsWith(appointmentRoutes.list) || pathname.startsWith(profileRoutes.list) || pathname.match(/^\/profiles\/[^/]+$/) !== null || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(billRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver) || pathname.startsWith(contactRoutes.list) || pathname.startsWith(qrRoutes.list) || pathname.startsWith(authRoutes.settings) || pathname.startsWith(authRoutes.report) || pathname.startsWith(symptomRoutes.list) || pathname.startsWith(circleRoutes.list) || pathname.startsWith(careFeedRoutes.list) || pathname.startsWith(messageRoutes.list);
+  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname === todoRoutes.create || pathname.startsWith(appointmentRoutes.list) || pathname.startsWith(profileRoutes.list) || pathname.match(/^\/profiles\/[^/]+$/) !== null || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(billRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver) || pathname.startsWith(contactRoutes.list) || pathname.startsWith(qrRoutes.list) || pathname.startsWith(authRoutes.settings) || pathname.startsWith(authRoutes.report) || pathname.startsWith(symptomRoutes.list) || pathname.startsWith(circleRoutes.list) || pathname.startsWith(messageRoutes.list);
 
   const handleSignOut = async () => {
     if (manualLogoutHandledRef.current) {
@@ -364,14 +369,19 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                   </Link>
                   <Link
                     href={messageRoutes.list}
-                    className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] text-[#1A2E22] shadow-sm shadow-[#1A2E22]/[0.02] transition hover:border-[#D7E5DA] hover:bg-white"
-                    aria-label="Open messages"
+                    className="relative inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] text-[#1A2E22] shadow-sm shadow-[#1A2E22]/[0.02] transition hover:border-[#D7E5DA] hover:bg-white"
+                    aria-label={unreadMessages > 0 ? `Open messages, ${unreadMessages} unread` : 'Open messages'}
                     title="Messages"
                   >
                     <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
                       <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.5a2.5 2.5 0 0 1-1-2Z" strokeLinejoin="round" />
                       <path d="M8 8h8M8 11h5" strokeLinecap="round" />
                     </svg>
+                    {unreadMessages > 0 ? (
+                      <span className="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[#108135] px-1.5 text-[10px] font-bold text-white">
+                        {unreadMessages > 99 ? '99+' : unreadMessages}
+                      </span>
+                    ) : null}
                   </Link>
                   <button
                     type="button"

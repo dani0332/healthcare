@@ -15,7 +15,6 @@ export const authRoutes = {
   profiles: '/profiles',
   newProfile: '/profiles/new',
   appointments: '/appointments',
-  careFeed: '/care-feed',
   messages: '/messages',
   checkin: '/checkin',
   checkout: '/checkout',
@@ -163,8 +162,11 @@ export const checkoutRoutes = {
   list: authRoutes.checkout,
 } as const;
 
+/**
+ * Only the public circle page is left. The in-app Care Feed was removed in favour of
+ * Messages; well-wishes from a shared link are a separate feature and still live here.
+ */
 export const careFeedRoutes = {
-  list: authRoutes.careFeed,
   publicDetail: (slug: string) => `/circle/${encodeURIComponent(slug)}`,
 } as const;
 
@@ -226,6 +228,7 @@ export const adminRoutes = {
   dashboard: '/admin/dashboard',
   users: '/admin/dashboard/users',
   waitlist: '/admin/dashboard/waitlist',
+  messages: '/admin/dashboard/messages',
   audit: '/admin/dashboard/audit',
   admins: '/admin/dashboard/access/admins',
   roles: '/admin/dashboard/access/roles',

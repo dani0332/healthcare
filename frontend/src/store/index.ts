@@ -18,6 +18,8 @@ import { checkinsApi } from './api/checkinsApi';
 import { contactsApi } from './api/contactsApi';
 import { documentsApi } from './api/documentsApi';
 import { medicationsApi } from './api/medicationsApi';
+import { messagesApi } from './api/messagesApi';
+import { adminMessagesApi } from './api/adminMessagesApi';
 import { onboardingApi } from './api/onboardingApi';
 import { preventiveCareApi } from './api/preventiveCareApi';
 import { profilesApi } from './api/profilesApi';
@@ -56,6 +58,8 @@ export const store = configureStore({
     [contactsApi.reducerPath]: contactsApi.reducer,
     [documentsApi.reducerPath]: documentsApi.reducer,
     [medicationsApi.reducerPath]: medicationsApi.reducer,
+    [messagesApi.reducerPath]: messagesApi.reducer,
+    [adminMessagesApi.reducerPath]: adminMessagesApi.reducer,
     [onboardingApi.reducerPath]: onboardingApi.reducer,
     [preventiveCareApi.reducerPath]: preventiveCareApi.reducer,
     [profilesApi.reducerPath]: profilesApi.reducer,
@@ -90,6 +94,8 @@ export const store = configureStore({
       contactsApi.middleware,
       documentsApi.middleware,
       medicationsApi.middleware,
+      messagesApi.middleware,
+      adminMessagesApi.middleware,
       onboardingApi.middleware,
       preventiveCareApi.middleware,
       profilesApi.middleware,

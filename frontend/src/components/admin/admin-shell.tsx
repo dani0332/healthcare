@@ -24,6 +24,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Overview', href: adminRoutes.dashboard, anyOf: ['platform.dashboard.view'] },
   { label: 'Users', href: adminRoutes.users, anyOf: ['users.read'] },
   { label: 'Waitlist', href: adminRoutes.waitlist, anyOf: ['waitlist.read'] },
+  { label: 'Messages', href: adminRoutes.messages, anyOf: ['messages.read'] },
   { label: 'Admins', href: adminRoutes.admins, anyOf: ['admins.read'] },
   { label: 'Roles', href: adminRoutes.roles, anyOf: ['roles.read'] },
   { label: 'Settings', href: adminRoutes.settings, anyOf: ['settings.read'] },

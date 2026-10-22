@@ -43,7 +43,6 @@ const TYPE_ORDER: SearchResultType[] = [
   'preventive_care',
   'contact',
   'checkin',
-  'care_feed',
   'todo',
   'symptom',
   'vital',
@@ -58,7 +57,6 @@ function getHref(result: SearchResult) {
   if (result.result_type === 'preventive_care') return `/preventive-care?profileId=${profileId}`;
   if (result.result_type === 'contact') return result.profile_id ? `/contacts?profileId=${profileId}` : '/contacts';
   if (result.result_type === 'checkin') return `/checkin?profileId=${profileId}`;
-  if (result.result_type === 'care_feed') return `/care-feed?profileId=${profileId}`;
   if (result.result_type === 'todo') return `/todos/${encodeURIComponent(result.id)}`;
   if (result.result_type === 'symptom') return `/symptoms?profileId=${profileId}`;
   return `/vitals?profileId=${profileId}`;
