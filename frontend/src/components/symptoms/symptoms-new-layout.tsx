@@ -21,7 +21,6 @@ type SymptomsNewLayoutProps = {
   photoIsLoading: boolean;
   deleteIsLoading: boolean;
   entryError: string | null;
-  reportHref: string;
   onExport: () => void;
 };
 
@@ -74,7 +73,6 @@ export function SymptomsNewLayout({
   photoIsLoading,
   deleteIsLoading,
   entryError,
-  reportHref,
   onExport,
 }: SymptomsNewLayoutProps) {
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
@@ -142,9 +140,6 @@ export function SymptomsNewLayout({
                 <p className="mt-1 text-xs text-[#789087]">Review the latest entries in your symptom journal.</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Link href={reportHref} className="inline-flex min-h-9 items-center rounded-lg border border-[#108135] px-3 py-2 text-xs font-semibold text-[#108135] transition hover:bg-[#F1F8F3]">
-                  Generate report
-                </Link>
                 <button type="button" onClick={onExport} disabled={filteredSymptoms.length === 0} className="inline-flex min-h-9 items-center rounded-lg border border-[#DCE8E0] px-3 py-2 text-xs font-semibold text-[#2D4A38] transition hover:border-[#108135] hover:bg-[#F1F8F3] disabled:cursor-not-allowed disabled:opacity-50">
                   Export PDF
                 </button>
