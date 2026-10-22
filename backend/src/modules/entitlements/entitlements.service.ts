@@ -136,9 +136,16 @@ export class EntitlementsService {
       return 0;
     }
 
+    // `document.file_size` is a bigint column, so it is summed directly.
+    //
+    // This used to read `SUM(NULLIF(document.fileSize, '')::bigint)`, which was written for a
+    // text column that does not exist here. Postgres resolves the empty-string literal
+    // against the column's type and fails with `invalid input syntax for type bigint: ""` —
+    // at plan time, so it threw even against an empty table. Nothing called this method
+    // until the usage panel was built, which is why it took until then to surface.
     const row = await this.documentRepository
       .createQueryBuilder('document')
-      .select('COALESCE(SUM(NULLIF(document.fileSize, \'\')::bigint), 0)', 'total')
+      .select('COALESCE(SUM(document.fileSize), 0)', 'total')
       .where('document.profileId IN (:...profileIds)', { profileIds })
       .andWhere('document.deletedAt IS NULL')
       .getRawOne<{ total: string }>();

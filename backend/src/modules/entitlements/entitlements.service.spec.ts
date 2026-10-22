@@ -172,6 +172,64 @@ describe('EntitlementsService', () => {
     });
   });
 
+  describe('getUsage', () => {
+    /**
+     * The storage sum is hand-written SQL against a bigint column, and it shipped broken:
+     * `SUM(NULLIF(document.fileSize, '')::bigint)` made Postgres resolve an empty-string
+     * literal against a numeric column and fail with `invalid input syntax for type
+     * bigint: ""`. It failed at plan time, so even an account with no documents got a 500,
+     * and nothing called this method until the usage panel was built.
+     */
+    it('sums the stored bytes without comparing a numeric column to a string', async () => {
+      const select = jest.fn().mockReturnThis();
+      documentRepository.createQueryBuilder.mockReturnValue({
+        select,
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        getRawOne: jest.fn().mockResolvedValue({ total: '2048' }),
+      });
+      profileRepository.find.mockResolvedValue([{ id: 'profile-1' }]);
+
+      const usage = await service.getUsage('user-1');
+
+      const expression = select.mock.calls[0][0] as string;
+      expect(expression).not.toContain("''");
+      expect(expression).not.toContain('::bigint');
+      expect(usage.usage.storageBytes).toBe(2048);
+    });
+
+    it('reports zero storage for an account with no profiles, without querying', async () => {
+      profileRepository.find.mockResolvedValue([]);
+
+      const usage = await service.getUsage('user-1');
+
+      // `IN (:...profileIds)` with an empty array is invalid SQL, so the query is skipped
+      // rather than built and thrown away.
+      expect(documentRepository.createQueryBuilder).not.toHaveBeenCalled();
+      expect(usage.usage.storageBytes).toBe(0);
+      expect(usage.usage.profiles).toBe(0);
+    });
+
+    it('returns the plan limits alongside what is used', async () => {
+      profileRepository.find.mockResolvedValue([{ id: 'profile-1' }, { id: 'profile-2' }]);
+      medicationRepository.count.mockResolvedValue(7);
+      documentRepository.count.mockResolvedValue(3);
+
+      const usage = await service.getUsage('user-1');
+
+      expect(usage.limits.maxProfiles).toBe(1);
+      expect(usage.usage).toMatchObject({ profiles: 2, medications: 7, documents: 3 });
+    });
+
+    it('reports whether limits are actually being enforced', async () => {
+      // The panel shows the numbers either way, but must not present them as hard caps
+      // when the enforcement flag is off and nothing would block.
+      featureFlags.isEnabled.mockResolvedValue(false);
+
+      await expect(service.getUsage('user-1')).resolves.toMatchObject({ enforced: false });
+    });
+  });
+
   describe('missing configuration', () => {
     it('treats a plan with no row as unlimited rather than locking the user out', async () => {
       planRepository.findOne.mockResolvedValue(null);
