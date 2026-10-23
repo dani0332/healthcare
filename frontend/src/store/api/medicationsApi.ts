@@ -202,6 +202,7 @@ export const medicationsApi = createApi({
       invalidatesTags: (_result, _error, arg) => [
         { type: 'Medications', id: `DOSE-COUNT-${arg.medicationId}` },
         { type: 'Medications', id: `DOSES-${arg.medicationId}` },
+        { type: 'Medications', id: 'UPCOMING-DOSES' },
         { type: 'Medications', id: 'DOSE-HISTORY' },
         { type: 'Medications', id: 'LIST' },
       ],

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { formatMedicationTime } from '@/lib/medication-time';
+import { RecordDoseDialog } from '@/components/medications/record-dose-dialog';
 import {
   useGetTodayDoseCountQuery,
   useGetDosesQuery,
@@ -10,7 +11,7 @@ import {
   useUndoDoseMutation,
 } from '@/store/api/medicationsApi';
 import { getMedicationErrorMessage } from '@/lib/medications';
-import type { MedicationDose } from '@/types/medications';
+import type { MedicationDose, MedicationDoseInput } from '@/types/medications';
 
 type Props = {
   medicationId: string;
@@ -29,18 +30,8 @@ function getMaxDailyDoses(frequency: string | null) {
   return 1;
 }
 
-function toLocalDateTimeInput(value?: string | null) {
-  const date = value ? new Date(value) : new Date();
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
-}
-
 export function MedicationDoseTracker({ medicationId, medicationName, frequency }: Props) {
   const [showModal, setShowModal] = useState(false);
-  const [dateTimeValue, setDateTimeValue] = useState(toLocalDateTimeInput());
-  const [doseNote, setDoseNote] = useState('');
-  const [isSkipped, setIsSkipped] = useState(false);
-  const [skipReason, setSkipReason] = useState('');
   const [selectedDoseId, setSelectedDoseId] = useState<string | null>(null);
   const [confirmExtraDose, setConfirmExtraDose] = useState(false);
   const [recordDose, recordState] = useRecordDoseMutation();
@@ -59,10 +50,10 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
     [dosesData?.doses],
   );
 
-  async function submitDose(force = false) {
+  async function submitDose(data: MedicationDoseInput, force = false) {
     try {
       const pendingScheduledDoseId = selectedDoseId ?? (dosesData?.doses ?? []).find((dose) => dose.scheduledAt && !dose.takenAt && !dose.skipped)?.id ?? null;
-      if (isSkipped && !pendingScheduledDoseId) {
+      if (data.skipped && !pendingScheduledDoseId) {
         toast.error('Please select a scheduled dose to skip.');
         return;
       }
@@ -82,20 +73,16 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
           // `POST /doses` now requires the caller to say which dose they mean: a
           // `medicationDoseId` for a scheduled slot, or `isAdhoc` for one with no slot.
           // Scheduled rows send medicationDoseId; the header action remains an adhoc/manual dose.
-          ...(isSkipped
-            ? { medicationDoseId: pendingScheduledDoseId!, skipped: true, skipReason: skipReason.trim() || undefined }
+          ...(data.skipped
+            ? { medicationDoseId: pendingScheduledDoseId!, skipped: true, skipReason: data.skipReason }
             : pendingScheduledDoseId
-              ? { medicationDoseId: pendingScheduledDoseId, takenAt: new Date(dateTimeValue).toISOString(), notes: doseNote.trim() || undefined }
-              : { isAdhoc: true, takenAt: new Date(dateTimeValue).toISOString(), notes: doseNote.trim() || undefined }),
+              ? { medicationDoseId: pendingScheduledDoseId, takenAt: data.takenAt, notes: data.notes }
+              : { isAdhoc: true, takenAt: data.takenAt, notes: data.notes }),
         },
       }).unwrap();
 
       setConfirmExtraDose(false);
       setShowModal(false);
-      setDateTimeValue(toLocalDateTimeInput());
-      setDoseNote('');
-      setIsSkipped(false);
-      setSkipReason('');
       setSelectedDoseId(null);
       toast.success('Dose recorded.');
     } catch (error) {
@@ -204,90 +191,19 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
         </div>
       )}
 
-      {showModal ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a2e22]/45 px-4 py-8 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-[#DCE8E0] bg-white p-6 shadow-[0_24px_60px_rgba(26,46,34,0.2)]">
-            <h3 className="text-2xl font-semibold tracking-[-0.03em] text-[#1A2E22]">Record dose</h3>
-            <p className="mt-2 text-sm text-[#5c6d5f]">Confirm the time this dose was taken.</p>
-            <label className="mt-4 block text-sm font-medium text-[#2d4a38]" htmlFor={`dose-${medicationId}`}>
-              Time taken
-            </label>
-            <input
-              id={`dose-${medicationId}`}
-              type="datetime-local"
-              value={dateTimeValue}
-              onChange={(event) => setDateTimeValue(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#9FC8AA] bg-white px-3 py-2.5 text-sm text-[#1A2E22] shadow-sm outline-none ring-[#3B6B4E]/30 focus:border-[#3B6B4E] focus:ring-2 disabled:cursor-not-allowed disabled:border-[#DDE7E1] disabled:bg-[#F7FBF8] disabled:text-[#9AA79E] disabled:opacity-70"
-              disabled={isSkipped}
-            />
-
-            <label className="mt-4 block text-sm font-medium text-[#2d4a38]" htmlFor={`dose-note-${medicationId}`}>
-              Note
-            </label>
-            <textarea
-              id={`dose-note-${medicationId}`}
-              value={doseNote}
-              onChange={(event) => setDoseNote(event.target.value)}
-              disabled={isSkipped}
-              rows={3}
-              placeholder="Add a note about this dose"
-              className="mt-1 w-full resize-none rounded-lg border border-[#9FC8AA] bg-white px-3 py-2.5 text-sm text-[#1A2E22] shadow-sm outline-none placeholder:text-[#8A9A8D] focus:border-[#3B6B4E] focus:ring-2 disabled:cursor-not-allowed disabled:border-[#DDE7E1] disabled:bg-[#F7FBF8] disabled:text-[#9AA79E] disabled:placeholder:text-[#9AA79E] disabled:opacity-70"
-            />
-
-            <label className="mt-4 flex items-center gap-2 text-sm font-medium text-[#2d4a38]">
-              <input type="checkbox" checked={isSkipped} onChange={(event) => setIsSkipped(event.target.checked)} className="h-4 w-4 accent-[#3B6B4E]" />
-              Skipped
-            </label>
-
-            {isSkipped ? (
-              <div className="mt-3">
-                <label className="block text-sm font-medium text-[#2d4a38]" htmlFor={`skip-reason-${medicationId}`}>
-                  Skip note
-                </label>
-                <textarea
-                  id={`skip-reason-${medicationId}`}
-                  value={skipReason}
-                  onChange={(event) => setSkipReason(event.target.value)}
-                  rows={3}
-                  placeholder="e.g. Forgot to take the medicine"
-                  className="mt-1 w-full resize-none rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2"
-                />
-              </div>
-            ) : null}
-
-            {confirmExtraDose ? (
-              <p className="mt-4 rounded-xl border border-[#F2A97E]/35 bg-[#fdf0e8] px-4 py-3 text-sm text-[#8b4a24]">
-                A dose is already logged today. Recording another one will add an additional dose entry.
-              </p>
-            ) : null}
-
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowModal(false);
-                  setConfirmExtraDose(false);
-                  setDoseNote('');
-                  setIsSkipped(false);
-                  setSkipReason('');
-                  setSelectedDoseId(null);
-                }}
-                className="rounded-lg border border-[#DCE8E0] px-4 py-2 text-sm font-semibold text-[#5C6D5F]"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => submitDose(confirmExtraDose)}
-                disabled={recordState.isLoading}
-                className="rounded-lg bg-[#16803B] px-4 py-2 text-sm font-semibold text-white"
-              >
-                {recordState.isLoading ? 'Saving…' : confirmExtraDose ? 'Record another dose' : 'Confirm'}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <RecordDoseDialog
+        open={showModal}
+        medicationId={medicationId}
+        doseId={selectedDoseId}
+        isPending={recordState.isLoading}
+        confirmExtraDose={confirmExtraDose}
+        onCancel={() => {
+          setShowModal(false);
+          setConfirmExtraDose(false);
+          setSelectedDoseId(null);
+        }}
+        onConfirm={(data) => void submitDose(data, confirmExtraDose)}
+      />
     </section>
   );
 }

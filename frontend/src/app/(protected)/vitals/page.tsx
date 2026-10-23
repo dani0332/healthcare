@@ -203,7 +203,21 @@ export default function VitalsPage() {
           type: selectedType,
           ...(trendFrom ? { from: trendFrom } : {}),
           page,
-          limit: 25,
+          limit: 30,
+        }
+      : undefined,
+    {
+      skip: !authInitialized || !isAuthenticated || !resolvedProfileId,
+    },
+  );
+
+  const { data: trendVitalsResponse } = useGetVitalsQuery(
+    resolvedProfileId
+      ? {
+          profileId: resolvedProfileId,
+          type: selectedType,
+          page: 1,
+          limit: 500,
         }
       : undefined,
     {
@@ -226,6 +240,7 @@ export default function VitalsPage() {
   );
 
   const vitals = vitalsResponse?.items ?? [];
+  const trendVitals = trendVitalsResponse?.items ?? [];
   const printVitals = useMemo(
     () => [...(printVitalsResponse?.items ?? [])].sort((left, right) => new Date(right.measuredAt).getTime() - new Date(left.measuredAt).getTime()),
     [printVitalsResponse?.items],
@@ -239,19 +254,19 @@ export default function VitalsPage() {
     });
   }, [printVitals]);
   const trendForChart = useMemo(() => {
-    if (vitals.length < 2) {
+    if (trendVitals.length < 2) {
       return {
         type: selectedType,
-        points: vitals,
+        points: trendVitals,
         summary: {
-          count: vitals.length,
+          count: trendVitals.length,
           trendDirection: null,
-          latestReading: vitals[0] ?? null,
+          latestReading: trendVitals[0] ?? null,
         },
       };
     }
 
-    const points = [...vitals].sort((left, right) => new Date(left.measuredAt).getTime() - new Date(right.measuredAt).getTime());
+    const points = [...trendVitals].sort((left, right) => new Date(left.measuredAt).getTime() - new Date(right.measuredAt).getTime());
     const values = points
       .map((point) => {
         if (point.vitalType === 'blood_pressure') return point.systolic;
@@ -281,7 +296,7 @@ export default function VitalsPage() {
         latestReading: points[points.length - 1] ?? null,
       },
     };
-  }, [selectedType, vitals]);
+  }, [selectedType, trendVitals]);
   const statCards = useMemo(
     () => buildVitalStatCards(
       vitalsResponse?.total ?? 0,
@@ -388,7 +403,7 @@ export default function VitalsPage() {
           isTrendLoading={isLoading || isFetching}
         />
       </div>
-      <div className="space-y-6 print:hidden">
+      <div className="hidden space-y-6 print:hidden">
       <header>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
@@ -404,7 +419,7 @@ export default function VitalsPage() {
             <button
               type="button"
               onClick={openCreateModal}
-              className="rounded-2xl bg-[#3B6B4E] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42]"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"
             >
               Log reading
             </button>
@@ -429,8 +444,8 @@ export default function VitalsPage() {
                     key={option.value}
                     type="button"
                     onClick={() => setSelectedType(option.value)}
-                    className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                      active ? 'bg-[#3B6B4E] text-white' : 'border border-[#e6ddd3] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]'
+                    className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                      active ? 'bg-[#0B8738] text-white' : 'border border-[#DCE8E0] bg-white text-[#5C6D5F] hover:bg-[#F7FBF8]'
                     }`}
                   >
                     {option.label}
@@ -445,8 +460,8 @@ export default function VitalsPage() {
                   key={value}
                   type="button"
                   onClick={() => setTrendRange(value)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                    trendRange === value ? 'bg-[#3B6B4E] text-white shadow-sm' : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      trendRange === value ? 'bg-[#0B8738] text-white shadow-sm' : 'border border-[#B8D9C2] bg-white text-[#0B8738] hover:bg-[#F1F8F3]'
                   }`}
                 >
                   {label}
@@ -461,8 +476,8 @@ export default function VitalsPage() {
                     key={value}
                     type="button"
                     onClick={() => setPrintRange(value)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                      printRange === value ? 'bg-[#3B6B4E] text-white shadow-sm' : 'border border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      printRange === value ? 'bg-[#0B8738] text-white shadow-sm' : 'border border-[#B8D9C2] bg-white text-[#0B8738] hover:bg-[#F1F8F3]'
                     }`}
                   >
                     {label}
@@ -472,7 +487,7 @@ export default function VitalsPage() {
               <button
                 type="button"
                 onClick={handlePrintVitals}
-                className="inline-flex items-center justify-center rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25 disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={isPrintVitalsFetching}
               >
                 {isPrintVitalsFetching ? 'Preparing report...' : 'Print vitals'}
@@ -515,7 +530,7 @@ export default function VitalsPage() {
                       type="button"
                       onClick={() => setPage((current) => Math.max(1, current - 1))}
                       disabled={page === 1 || isFetching}
-                      className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#315C42] hover:bg-[#FDF8F4] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="rounded-lg border border-[#DCE8E0] bg-white px-4 py-2 text-sm font-semibold text-[#0B8738] transition hover:bg-[#F7FBF8] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Previous
                     </button>
@@ -523,7 +538,7 @@ export default function VitalsPage() {
                       type="button"
                       onClick={() => setPage((current) => current + 1)}
                       disabled={!vitalsResponse?.hasMore || isFetching}
-                      className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="rounded-lg bg-[#0B8738] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#08712F] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Next
                     </button>
@@ -544,7 +559,7 @@ export default function VitalsPage() {
                 <button
                   type="button"
                   onClick={openCreateModal}
-                  className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
+                  className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"
                 >
                   Log first reading
                 </button>
@@ -554,6 +569,8 @@ export default function VitalsPage() {
         </>
       )}
 
+      </div>
+
       <VitalEntryModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -562,7 +579,6 @@ export default function VitalsPage() {
         selectedType={editingVital?.vitalType ?? selectedType}
         vital={editingVital}
       />
-      </div>
 
       <section className="hidden bg-white text-[#1A2E22] print:block">
         <header className="border-b border-[#d8d0c8] pb-4">

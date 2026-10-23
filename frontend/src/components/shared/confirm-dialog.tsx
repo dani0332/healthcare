@@ -58,7 +58,7 @@ export function ConfirmDialog({
             autoFocus
             disabled={isPending}
             onClick={onConfirm}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[#108135] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-lg bg-[#108135] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending ? 'Saving…' : confirmLabel}
           </button>

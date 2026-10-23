@@ -82,7 +82,7 @@ function EmptyDashboard() {
       <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#5C6D5F]">
         Add a profile to unlock medications, appointments, emergency details, vitals, and reminders.
       </p>
-      <Link href={profileRoutes.create} className="mt-6 inline-flex rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]">
+      <Link href={profileRoutes.create} className="mt-6 inline-flex min-h-12 items-center justify-center rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25">
         Add care profile
       </Link>
     </section>

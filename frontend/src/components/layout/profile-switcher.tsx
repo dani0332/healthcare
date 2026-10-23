@@ -171,7 +171,7 @@ export function ProfileSwitcher() {
           </p>
           <Link
             href={profileRoutes.create}
-            className="mt-3 inline-flex rounded-full bg-[#3B6B4E] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#315C42]"
+            className="mt-3 inline-flex min-h-9 items-center justify-center rounded-lg bg-[#0B8738] px-4 text-xs font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"
           >
             Create profile
           </Link>

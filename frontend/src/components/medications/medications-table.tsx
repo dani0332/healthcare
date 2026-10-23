@@ -120,7 +120,7 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
                       />
                       {zipError ? <p className="text-xs text-[#9B4336]">{zipError}</p> : null}
                       <div className="flex gap-2">
-                        <button type="button" disabled={updateProfileState.isLoading} onClick={saveZipCode} className="rounded-full bg-[#3B6B4E] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60">Save</button>
+                        <button type="button" disabled={updateProfileState.isLoading} onClick={saveZipCode} className="rounded-lg bg-[#0B8738] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#08712F] disabled:opacity-60">Save</button>
                         <button type="button" onClick={() => { setZipFormMedicationId(null); setZipError(null); }} className="rounded-full border border-[#E8E0D8] px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F3EEE8]">Cancel</button>
                       </div>
                     </div>

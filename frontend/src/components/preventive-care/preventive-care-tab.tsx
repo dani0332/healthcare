@@ -34,6 +34,14 @@ function StatusBadge({ status }: { status: PreventiveCareStatus }) {
   return <span className="rounded-md border border-[#DCE8E0] bg-[#F3F8F4] px-2.5 py-1 text-xs font-semibold text-[#789087]">Not recorded</span>;
 }
 
+function ChevronDown({ open }: { open: boolean }) {
+  return (
+    <svg className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden>
+      <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function formatDate(value: string | null) {
   if (!value) return null;
   const date = new Date(`${value}T12:00:00`);
@@ -63,6 +71,8 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
   const [selectedItem, setSelectedItem] = useState<PreventiveCareItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [showUpToDate, setShowUpToDate] = useState(false);
+  const [showSnoozed, setShowSnoozed] = useState(false);
   const [disclaimerDismissed, setDisclaimerDismissed] = useState(false);
   const [isPending, setIsPending] = useState(false);
 
@@ -285,20 +295,25 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
     return status === 'overdue' || status === 'due-soon' || status === 'unknown';
   });
   const overdueCount = items.filter((item) => getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil) === 'overdue').length;
+  const snoozed = items.filter((item) => getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil) === 'snoozed');
+  const upToDate = items.filter((item) => getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil) === 'up-to-date');
   return (
     <div className="space-y-5">
       {successMsg ? <div className="rounded-xl border border-[#B8DDBF] bg-[#F0FAF2] px-4 py-3 text-sm font-medium text-[#16803B]">✓ {successMsg}</div> : null}
 
       {!disclaimerDismissed ? (
         <div className="flex items-start gap-3 rounded-2xl border border-[#D0E5D5] bg-[#EBF4EE] px-5 py-4 sm:px-6">
-          <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#16803B" strokeWidth="1.8" className="mt-0.5 shrink-0" aria-hidden>
-            <path d="M12 3.2 19 6v5.2c0 4.4-2.9 7.9-7 9.6-4.1-1.7-7-5.2-7-9.6V6l7-2.8Z" strokeLinejoin="round" />
-            <path d="m8.8 12.1 2.1 2.1 4.4-4.5" strokeLinecap="round" strokeLinejoin="round" />
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16803B" strokeWidth="1.9" className="mt-0.5 shrink-0" aria-hidden>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v4M12 16h.01" strokeLinecap="round" />
           </svg>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-[#1A2E22]">Why preventive care matters</p>
             <p className="mt-0.5 text-xs leading-relaxed text-[#789087]">
               Preventive care helps you stay healthy by detecting potential issues early, reducing the risk of serious illness, and supporting long-term well-being.
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-[#789087]">
+              For guidance only: these recommendations are general guidelines based on age and sex from USPSTF, CDC, and ACS sources. They are not a substitute for personalized medical advice. Always consult your doctor or care team before making health decisions.
             </p>
           </div>
           <button
@@ -316,7 +331,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
 
       <section className="overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white shadow-[0_12px_28px_rgba(26,46,34,0.05)]">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E8F0EA] px-5 py-5 sm:px-6">
-        <p className="text-sm font-medium text-[#789087]">Track your health, stay ahead, stay well.</p>
+        <p className="text-sm font-medium text-[#789087]">Track recurring health screenings and get reminders when they are due. Stay ahead, stay well.</p>
         <button
           type="button"
           onClick={openAdd}
@@ -349,27 +364,57 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
           </button>
         </div>
       ) : (
-        <div className="divide-y divide-[#E8F0EA] px-5 sm:px-6">
-          {needsAttention.length === 0 ? (
-            <div className="px-0 py-6">
+        <div className="space-y-6 px-5 py-5 sm:px-6">
+          {needsAttention.length > 0 ? (
+            <div>
+              <div className="mb-3 flex items-center gap-2">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#C45C4A] text-[10px] font-bold text-white">{needsAttention.length}</span>
+                <h2 className="text-sm font-semibold text-[#1A2E22]">Needs attention</h2>
+              </div>
+              <div className="divide-y divide-[#E8F0EA] rounded-xl border border-[#DCE8E0] px-5 sm:px-6">
+                {needsAttention.map((item) => (
+                  <ScreeningCard key={item.id} item={item} onDone={openDone} onEdit={openEdit} onSnooze={openSnooze} onDelete={handleDelete} />
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-[#B8DDBF] bg-[#EBF4EE] px-5 py-4">
               <p className="text-sm font-semibold text-[#16803B]">✓ No screenings need attention</p>
               <p className="mt-0.5 text-xs text-[#789087]">Nothing needs attention right now.</p>
             </div>
+          )}
+
+          {snoozed.length > 0 ? (
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowSnoozed((current) => !current)}
+                className="flex w-full items-center justify-between rounded-xl border border-[#DCE8E0] bg-white px-4 py-3 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F7FBF8]"
+              >
+                <span className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FBF3E8] text-[10px] font-bold text-[#8A6842]">{snoozed.length}</span>Snoozed</span>
+                <ChevronDown open={showSnoozed} />
+              </button>
+              {showSnoozed ? <div className="mt-3 divide-y divide-[#E8F0EA] rounded-xl border border-[#DCE8E0] px-5 sm:px-6">{snoozed.map((item) => <ScreeningCard key={item.id} item={item} compact onDone={openDone} onEdit={openEdit} onSnooze={openSnooze} onDelete={handleDelete} />)}</div> : null}
+            </div>
           ) : null}
-          {items.map((item) => (
-            <ScreeningCard
-              key={item.id}
-              item={item}
-              onDone={openDone}
-              onEdit={openEdit}
-              onSnooze={openSnooze}
-              onDelete={handleDelete}
-            />
-          ))}
+
+          {upToDate.length > 0 ? (
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowUpToDate((current) => !current)}
+                className="flex w-full items-center justify-between rounded-xl border border-[#DCE8E0] bg-white px-4 py-3 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F7FBF8]"
+              >
+                <span className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#EBF4EE] text-[10px] font-bold text-[#16803B]">{upToDate.length}</span>Up to date</span>
+                <ChevronDown open={showUpToDate} />
+              </button>
+              {showUpToDate ? <div className="mt-3 divide-y divide-[#E8F0EA] rounded-xl border border-[#DCE8E0] px-5 sm:px-6">{upToDate.map((item) => <ScreeningCard key={item.id} item={item} compact onDone={openDone} onEdit={openEdit} onSnooze={openSnooze} onDelete={handleDelete} />)}</div> : null}
+            </div>
+          ) : null}
         </div>
       )}
       {items.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8F0EA] px-0 py-4 text-xs text-[#789087]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8F0EA] px-5 py-4 text-xs text-[#789087] sm:px-6">
           <span>Showing 1 to {items.length} of {items.length} reminders</span>
         </div>
       ) : null}
@@ -571,6 +616,12 @@ function ScreeningCard({
           {item.providerAddress ? <div><dt className="font-medium text-[#9AAEA1]">Address</dt><dd className="text-[#365443]">{item.providerAddress}</dd></div> : null}
           {item.notes ? <div className="sm:col-span-2"><dt className="font-medium text-[#9AAEA1]">Notes</dt><dd className="text-[#365443]">{item.notes}</dd></div> : null}
         </dl>
+      ) : null}
+
+      {!compact ? (
+        <p className="mt-3 border-t border-[#E8F0EA] pt-3 text-xs text-[#9AAEA1]">
+          Guideline: USPSTF · CDC · ACS
+        </p>
       ) : null}
 
       {status === 'overdue' || status === 'due-soon' ? (

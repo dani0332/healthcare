@@ -10,12 +10,13 @@ import type {
   TaskStatus,
 } from "./dashboard-card-types";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { RecordDoseDialog } from "@/components/medications/record-dose-dialog";
 import { medicationRoutes, todoRoutes } from "@/lib/routes";
 import { getApiErrorMessage } from "@/lib/api-client";
 import {
-  useCompleteDoseMutation,
   useGetMedicationsQuery,
   useGetUpcomingDosesQuery,
+  useRecordDoseMutation,
 } from "@/store/api/medicationsApi";
 import {
   useDeleteTodoMutation,
@@ -23,6 +24,7 @@ import {
   useUpdateTodoMutation,
 } from "@/store/api/todosApi";
 import type { TodoStatus } from "@/types/todos";
+import type { MedicationDoseInput } from "@/types/medications";
 import { formatMedicationTime } from "@/lib/medication-time";
 
 /**
@@ -95,11 +97,11 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
   // These write through the same endpoints the Medications and Care Tasks pages use, and
   // their `invalidatesTags` already cover both lists — which is what keeps the three views
   // in step without this card having to know the other two exist.
-  const [completeDose, completeDoseState] = useCompleteDoseMutation();
+  const [recordDose, recordDoseState] = useRecordDoseMutation();
   const [updateTodo, updateTodoState] = useUpdateTodoMutation();
   const [deleteTodo, deleteTodoState] = useDeleteTodoMutation();
   const isSaving =
-    completeDoseState.isLoading ||
+    recordDoseState.isLoading ||
     updateTodoState.isLoading ||
     deleteTodoState.isLoading;
 
@@ -120,7 +122,16 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
         medicationStatus: (status === 'Missed' ? 'Missed' : 'Due') as MedicationStatus
       };
     });
-    const careTasks = todos.filter((todo) => todo.dueDate === today).map((todo) => ({ id: todo.id, time: todo.dueDate ? new Date(`${todo.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Time unavailable', title: todo.title, detail: todo.description ?? 'Task details unavailable', icon: 'careTaskIcon.svg', status: todo.status === 'completed' ? 'Completed' : todo.status === 'cancelled' ? 'Skipped' : 'Pending' } as DashboardTask));
+    const careTasks = todos
+      .filter((todo) => todo.dueDate === today && (todo.status === 'pending' || todo.status === 'in_progress'))
+      .map((todo) => ({
+        id: todo.id,
+        time: todo.dueDate ? new Date(`${todo.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Time unavailable',
+        title: todo.title,
+        detail: todo.description ?? 'Task details unavailable',
+        icon: 'careTaskIcon.svg',
+        status: 'Pending',
+      } as DashboardTask));
     return [...doses, ...careTasks];
   }, [medications, todos, upcomingData]);
   const tasksToRender = displayTasks;
@@ -167,12 +178,18 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
     }
   }
 
-  async function confirmDose(task: DashboardTask) {
+  async function confirmDose(task: DashboardTask, data: MedicationDoseInput) {
     if (!task.medicationId) return;
     try {
-      // `takenAt` is left to the server so the recorded time comes from one clock rather
-      // than from whatever the device believes it is.
-      await completeDose({ medicationId: task.medicationId, doseId: task.id }).unwrap();
+      const doseData: MedicationDoseInput = { ...data };
+      delete doseData.isAdhoc;
+      await recordDose({
+        medicationId: task.medicationId,
+        data: {
+          ...doseData,
+          medicationDoseId: task.id,
+        },
+      }).unwrap();
       toast.success(`Recorded ${task.title} as taken.`);
       setPending(null);
     } catch (error) {
@@ -402,13 +419,13 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
       ) : null}
 
       {pending?.kind === "dose" ? (
-        <ConfirmDialog
-          title="Mark this dose as taken?"
-          body={`This records ${pending.task.title} at ${pending.task.time} as taken. It will appear in the medication history, and can be undone from the medication page.`}
-          confirmLabel="Yes, mark as taken"
-          isPending={completeDoseState.isLoading}
-          onConfirm={() => void confirmDose(pending.task)}
+        <RecordDoseDialog
+          open
+          medicationId={pending.task.medicationId!}
+          doseId={pending.task.id}
+          isPending={recordDoseState.isLoading}
           onCancel={() => setPending(null)}
+          onConfirm={(data) => void confirmDose(pending.task, data)}
         />
       ) : null}
       {pending?.kind === "todo" ? (

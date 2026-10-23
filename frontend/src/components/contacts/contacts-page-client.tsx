@@ -90,11 +90,11 @@ function ContactCard({
             <button
               type="button"
               onClick={() => onToggleFavorite(contact.id, !contact.is_favorite)}
-              className="rounded-full border border-[#3B6B4E]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#315C42] hover:bg-[#EBF4EE] transition-colors"
+              className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#B8D9C2] bg-white px-3 text-xs font-semibold text-[#0B8738] transition hover:bg-[#F1F8F3] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/20"
             >
               {contact.is_favorite ? 'Unfavorite' : 'Favorite'}
             </button>
-            <button type="button" onClick={() => onEdit(contact)} className="rounded-full border border-[#3B6B4E]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#315C42] hover:bg-[#EBF4EE] transition-colors">
+            <button type="button" onClick={() => onEdit(contact)} className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#B8D9C2] bg-white px-3 text-xs font-semibold text-[#0B8738] transition hover:bg-[#F1F8F3] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/20">
               Edit
             </button>
             <button type="button" onClick={() => onDelete(contact.id)} className="rounded-full border border-[#c45c4a]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] hover:bg-[#fdf4f2] transition-colors">
@@ -360,8 +360,11 @@ export function ContactsPageClient() {
                 setEditingContact(null);
                 setShowForm(true);
               }}
-              className="mt-4 inline-flex rounded-2xl bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#315C42]"
+              className="mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"
             >
+              <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+              </svg>
               Add first contact
             </button>
           </div>
