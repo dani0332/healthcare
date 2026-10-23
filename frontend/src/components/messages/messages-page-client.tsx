@@ -4,9 +4,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { authRoutes, profileRoutes } from '@/lib/routes';
+import { profileRoutes } from '@/lib/routes';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { useGetDocumentsQuery } from '@/store/api/documentsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import {
   useCreateGroupConversationMutation,
@@ -80,8 +79,6 @@ export function MessagesPageClient() {
   });
   const conversations = conversationData?.conversations ?? [];
   const { data: directoryData } = useGetMessagingDirectoryQuery();
-  const { data: documents = [] } = useGetDocumentsQuery(profileId, { skip: !profileId });
-
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
@@ -290,99 +287,6 @@ export function MessagesPageClient() {
           )}
         </section>
 
-        <aside className="space-y-5">
-          <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
-            <h2 className="text-base font-bold text-[#263A30]">About This Chat</h2>
-            {activeConversation?.kind === 'group' ? (
-              <>
-                <p className="mt-4 text-sm font-semibold text-[#263A30]">{activeConversation.title}</p>
-                <ul className="mt-3 space-y-2">
-                  {activeConversation.participants.map((participant) => (
-                    <li key={participant.participantId} className="flex items-center gap-2 text-sm text-[#5C6D5F]">
-                      <Avatar name={participant.name} size="sm" />
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold text-[#263A30]">
-                          {participant.name}
-                          {participant.isYou ? ' (you)' : ''}
-                        </span>
-                        <span className="block text-xs">{audienceLabel[participant.audience]}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <>
-                <div className="mt-5 flex items-center gap-3">
-                  <Avatar name={other?.name ?? 'Care team'} size="lg" />
-                  <div className="min-w-0">
-                    <p className="truncate text-base font-bold text-[#263A30]">{other?.name ?? 'Care team'}</p>
-                    <p className="mt-1 text-sm text-[#5C6D5F]">{audienceLabel[other?.audience ?? 'caregiver']}</p>
-                  </div>
-                </div>
-                {other?.email ? (
-                  <a
-                    href={`mailto:${other.email}`}
-                    className="mt-5 block truncate text-sm text-[#263A30] hover:text-[#108135]"
-                  >
-                    ✉ {other.email}
-                  </a>
-                ) : (
-                  <p className="mt-5 text-sm text-[#789087]">Contact details will appear when available.</p>
-                )}
-              </>
-            )}
-          </section>
-
-          <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
-            <h2 className="text-base font-bold text-[#263A30]">Patient</h2>
-            <div className="mt-5 flex items-center gap-3">
-              <Avatar name={activeProfile?.fullName ?? 'Patient'} />
-              <div className="min-w-0">
-                <p className="truncate text-base font-bold text-[#263A30]">{activeProfile?.fullName}</p>
-                <p className="mt-1 text-sm text-[#5C6D5F]">Care profile</p>
-              </div>
-            </div>
-            {activeProfile ? (
-              <Link
-                href={profileRoutes.detail(activeProfile.id)}
-                className="mt-5 flex h-11 items-center justify-center rounded-lg bg-[#EBF4EE] text-sm font-semibold text-[#108135] transition hover:bg-[#DDEFE4]"
-              >
-                View Profile
-              </Link>
-            ) : null}
-          </section>
-
-          <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
-            <h2 className="text-base font-bold text-[#263A30]">Shared Files</h2>
-            {documents.length ? (
-              <div className="mt-4 space-y-3">
-                {documents.slice(0, 3).map((document) => (
-                  <div
-                    key={document.id}
-                    className="flex items-center gap-3 border-b border-[#EDF2EE] pb-3 last:border-b-0 last:pb-0"
-                  >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#EAF1FB] text-[10px] font-bold text-[#35649A]">
-                      DOC
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-[#263A30]">{document.name}</span>
-                      <span className="block text-[11px] text-[#789087]">{formatDate(document.createdAt)}</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-4 text-sm leading-6 text-[#789087]">No shared files yet.</p>
-            )}
-            <Link
-              href={`${authRoutes.documents}?profileId=${encodeURIComponent(profileId)}`}
-              className="mt-5 block text-center text-sm font-semibold text-[#108135] hover:underline"
-            >
-              View All Files
-            </Link>
-          </section>
-        </aside>
       </section>
 
       {composerOpen ? (

@@ -47,7 +47,6 @@ const navItems: NavItem[] = [
   { href: appointmentRoutes.list, label: 'Appointments', hint: 'Visits, timing, and care notes', section: 'Daily Care' },
   { href: todoRoutes.list, label: 'Care Tasks', hint: 'To-dos, ownership, and follow-up', section: 'Daily Care' },
   { href: symptomRoutes.list, label: 'Symptoms', hint: 'Symptoms, severity, notes, and photos', section: 'Daily Care' },
-  { href: messageRoutes.list, label: 'Messages', hint: 'Conversations with your care team', section: 'Caregivers' },
   { href: circleRoutes.list, label: 'Care Circle', hint: 'Invites, shared access, and roles', section: 'Caregivers' },
   { href: checkinRoutes.list, label: 'Caregiver Check-in', hint: 'Mood, sleep, appetite, and medication notes', section: 'Caregivers' },
   { href: authRoutes.inviteCaregiver, label: 'Invite Caregiver', hint: 'Invite caregivers to your care circle', section: 'Caregivers' },
@@ -279,7 +278,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
               <h2 className="mt-4 text-[22px] font-semibold leading-tight text-[#13251D]">Need Help?</h2>
               <p className="mt-3 text-[18px] leading-7 text-[#20362C]">Talk to our care<br />support team.</p>
               <a
-                href="mailto:support@getwelluna.com"
+                href="/contact"
                 className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-lg border border-[#108135] px-4 text-[16px] font-semibold text-[#108135] transition hover:bg-[#EAF5ED]"
               >
                 Contact Support

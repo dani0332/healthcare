@@ -89,7 +89,7 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl, var
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={busy}
-            className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition disabled:opacity-60 ${variant === 'theme' ? 'bg-[#108135] hover:bg-[#0B722F]' : 'bg-[#3B6B4E] hover:bg-[#315C42]'}`}
+            className="rounded-lg bg-[#0B8738] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25 disabled:opacity-60"
           >
             {photoUrl ? 'Change photo' : 'Upload photo'}
           </button>

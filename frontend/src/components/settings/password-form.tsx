@@ -51,7 +51,7 @@ export function PasswordForm() {
       <div><label className={labelClass} htmlFor="new-password">New password</label><input id="new-password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={inputClass} placeholder="At least 12 characters" autoComplete="new-password" disabled={isLoading} /></div>
       <div><label className={labelClass} htmlFor="confirm-password">Confirm new password</label><input id="confirm-password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={inputClass} placeholder="Repeat new password" autoComplete="new-password" disabled={isLoading} /></div>
       {message ? <p className={`rounded-lg border px-3 py-2 text-sm ${message.type === 'error' ? 'border-[#c45c4a]/30 bg-[#fdf4f2] text-[#7a3d32]' : 'border-[#3B6B4E]/35 bg-[#EBF4EE] text-[#2d5c3d]'}`}>{message.text}</p> : null}
-      <button type="submit" disabled={isLoading || !currentPassword || !newPassword || !confirmPassword} className="rounded-full bg-[#3B6B4E] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60">{isLoading ? 'Updating...' : 'Update password'}</button>
+      <button type="submit" disabled={isLoading || !currentPassword || !newPassword || !confirmPassword} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25 disabled:opacity-60">{isLoading ? 'Updating...' : 'Update password'}</button>
     </form>
   );
 }

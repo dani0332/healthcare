@@ -69,10 +69,10 @@ export default function MedicationsTodayPage() {
       <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <p className="text-sm text-[#5c6d5f]">Select or create a care profile before viewing today&apos;s medications.</p>
         <div className="mt-4 flex gap-3">
-          <Link href={profileRoutes.create} className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white">
+          <Link href={profileRoutes.create} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25">
             Create care profile
           </Link>
-          <Link href={medicationRoutes.list} className="rounded-full border border-[#e6ddd3] px-4 py-2 text-sm font-semibold text-[#5c6d5f]">
+          <Link href={medicationRoutes.list} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white px-5 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F7FBF8]">
             Back to medications
           </Link>
         </div>
@@ -90,7 +90,7 @@ export default function MedicationsTodayPage() {
             <p className="mt-2 text-sm text-[#5c6d5f]">For {activeProfileName}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href={medicationRoutes.list} className="rounded-full border border-[#e6ddd3] px-4 py-2.5 text-sm font-semibold text-[#5c6d5f]">
+            <Link href={medicationRoutes.list} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white px-5 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F7FBF8]">
               Back to medications
             </Link>
           </div>

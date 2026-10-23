@@ -76,7 +76,7 @@ export function SessionTimeoutController() {
               recordActivity(true);
               try { await refreshAuthSession(); } catch { /* handled by the next authenticated request */ }
             }}
-            className="rounded-xl bg-[#3B6B4E] px-4 py-2 text-sm font-medium text-[#1A2E22] transition hover:opacity-90"
+            className="rounded-lg bg-[#0B8738] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"
           >
             Stay signed in
           </button>

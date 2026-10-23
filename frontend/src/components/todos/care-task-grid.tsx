@@ -31,7 +31,6 @@ import type { Todo, TodoPriority, TodoStatus } from '@/types/todos';
  */
 
 const statusOptions: ThemedSelectOption<TodoStatus>[] = [
-  { value: 'pending', label: TODO_STATUS_LABELS.pending },
   { value: 'in_progress', label: TODO_STATUS_LABELS.in_progress },
   { value: 'completed', label: TODO_STATUS_LABELS.completed },
   { value: 'cancelled', label: TODO_STATUS_LABELS.cancelled },
@@ -82,6 +81,10 @@ function StethoscopeIcon({ className = 'h-5 w-5' }: { className?: string }) {
 export function TaskDueDate({ todo }: { todo: Todo }) {
   if (!todo.dueDate) return <span className="text-[#8A9A8D]">No due date</span>;
 
+  if (['completed', 'cancelled', 'done'].includes(todo.status)) {
+    return <span className="font-medium text-[#1A2E22]">{formatTodoDueDate(todo.dueDate)}</span>;
+  }
+
   if (!isTodoOverdue(todo)) {
     const days = getDaysUntilDue(todo);
     return (
@@ -101,6 +104,119 @@ export function TaskDueDate({ todo }: { todo: Todo }) {
         Overdue {overdueDays} day{overdueDays === 1 ? '' : 's'}
       </span>
     </span>
+  );
+}
+
+function taskIconFor(_todo: Todo) {
+  return { src: '/images/dashboard/careTaskIcon.svg', className: '' };
+}
+
+function initials(name: string | null | undefined) {
+  if (!name) return '?';
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
+}
+
+function TaskListRow({
+  todo,
+  canEdit,
+  isSaving,
+  onStatusChange,
+  onComplete,
+  onDelete,
+}: {
+  todo: Todo;
+  canEdit: boolean;
+  isSaving: boolean;
+  onStatusChange: (todoId: string, status: TodoStatus) => void;
+  onComplete: (todo: Todo) => void;
+  onDelete: (todo: Todo) => void;
+}) {
+  const overdue = isTodoOverdue(todo);
+  const assignee = todo.assignedProfileName || todo.assignedToName;
+  const icon = taskIconFor(todo);
+
+  return (
+    <article className={`rounded-xl border bg-white px-4 py-4 sm:px-5 ${overdue ? 'border-[#E8B8AF]' : 'border-[#E5ECE7]'}`}>
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,1fr)_minmax(150px,0.42fr)_auto] md:items-center md:gap-5">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[#EEF8F1] p-2 text-[#078834]">
+            <img src={icon.src} alt="" className={`h-8 w-8 object-contain ${icon.className}`} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={todoRoutes.detail(todo.id)}
+                className={`text-sm font-bold hover:underline sm:text-[15px] ${overdue ? 'text-[#9b4336]' : 'text-[#1A2E22]'}`}
+              >
+                {todo.title}
+              </Link>
+              {overdue ? <span className="rounded-md bg-[#FFF0F2] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-[#A9293D]">Past due</span> : null}
+            </div>
+            {todo.description ? <p className="mt-1 line-clamp-1 text-xs text-[#789087] sm:text-sm">{todo.description}</p> : null}
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-[#789087]">
+              <CalendarIcon className="h-3.5 w-3.5 shrink-0" />
+              <TaskDueDate todo={todo} />
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 text-sm text-[#1A2E22] md:min-w-0">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E8F2EB] text-xs font-bold text-[#2D6A4F]">
+            {initials(assignee)}
+          </span>
+          <span className="min-w-0 truncate">{assignee || <span className="text-[#8A9A8D]">Unassigned</span>}</span>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 md:justify-end">
+          {canEdit ? (
+            <ThemedSelect
+              ariaLabel={`Status for ${todo.title}`}
+              value={todo.status}
+              options={statusOptions}
+              selectedLabel={TODO_STATUS_LABELS[todo.status]}
+              disabled={isSaving}
+              onChange={(status) => onStatusChange(todo.id, status)}
+              className={statusSelectClass(todo.status)}
+              menuWidth={180}
+            />
+          ) : (
+            <span className={`inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold ${statusSelectClass(todo.status)}`}>
+              {TODO_STATUS_LABELS[todo.status]}
+            </span>
+          )}
+          <TableActionsMenu
+            label={`Actions for ${todo.title}`}
+            items={[
+              { label: 'Open task', href: todoRoutes.detail(todo.id) },
+              ...(canEdit
+                ? [
+                    { label: 'Edit', href: todoRoutes.edit(todo.id) },
+                    { label: 'Delete', onSelect: () => onDelete(todo), destructive: true },
+                  ]
+                : []),
+            ]}
+          />
+        </div>
+      </div>
+
+      {canEdit && todo.status !== 'completed' ? (
+        <div className="mt-3 flex justify-end border-t border-[#EEF2EF] pt-3 md:hidden">
+          <button
+            type="button"
+            disabled={isSaving}
+            onClick={() => onComplete(todo)}
+            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#28A65A] bg-white px-3 text-xs font-semibold text-[#078834] transition hover:bg-[#F6FAF7] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Mark complete
+          </button>
+        </div>
+      ) : null}
+    </article>
   );
 }
 
@@ -191,6 +307,7 @@ function TaskCard({
             ariaLabel={`Status for ${todo.title}`}
             value={todo.status}
             options={statusOptions}
+            selectedLabel={TODO_STATUS_LABELS[todo.status]}
             disabled={isSaving}
             onChange={(status) => onStatusChange(todo.id, status)}
             className={statusSelectClass(todo.status)}
@@ -222,7 +339,7 @@ function TaskCard({
   );
 }
 
-export function CareTaskGrid({ todos, canEdit = true }: { todos: Todo[]; canEdit?: boolean }) {
+export function CareTaskGrid({ todos, canEdit = true, layout = 'grid' }: { todos: Todo[]; canEdit?: boolean; layout?: 'grid' | 'list' }) {
   const [updateTodo, updateState] = useUpdateTodoMutation();
   const [deleteTodo, deleteState] = useDeleteTodoMutation();
   const [pendingComplete, setPendingComplete] = useState<Todo | null>(null);
@@ -261,17 +378,29 @@ export function CareTaskGrid({ todos, canEdit = true }: { todos: Todo[]; canEdit
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className={layout === 'list' ? 'space-y-2.5' : 'grid gap-4 md:grid-cols-2'}>
         {todos.map((todo) => (
-          <TaskCard
-            key={todo.id}
-            todo={todo}
-            canEdit={canEdit}
-            isSaving={isSaving}
-            onStatusChange={(todoId, status) => void handleStatusChange(todoId, status)}
-            onComplete={setPendingComplete}
-            onDelete={setPendingDelete}
-          />
+          layout === 'list' ? (
+            <TaskListRow
+              key={todo.id}
+              todo={todo}
+              canEdit={canEdit}
+              isSaving={isSaving}
+              onStatusChange={(todoId, status) => void handleStatusChange(todoId, status)}
+              onComplete={setPendingComplete}
+              onDelete={setPendingDelete}
+            />
+          ) : (
+            <TaskCard
+              key={todo.id}
+              todo={todo}
+              canEdit={canEdit}
+              isSaving={isSaving}
+              onStatusChange={(todoId, status) => void handleStatusChange(todoId, status)}
+              onComplete={setPendingComplete}
+              onDelete={setPendingDelete}
+            />
+          )
         ))}
       </div>
 

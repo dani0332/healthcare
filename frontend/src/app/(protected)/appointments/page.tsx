@@ -36,11 +36,11 @@ function tabHref(profileId: string, tab: AppointmentTab) {
 
 function EmptyAppointments({ profileId, canEdit }: { profileId: string; canEdit: boolean }) {
   return (
-    <div className="flex min-h-[450px] flex-col items-center justify-center rounded-2xl border border-[#3B6B4E]/25 bg-white p-10 text-center shadow-sm">
+    <div className="flex min-h-[450px] flex-col items-center justify-center rounded-xl border border-[#DCE8E0] bg-white p-10 text-center shadow-sm">
       <span className="flex h-[84px] w-[84px] items-center justify-center rounded-3xl bg-[#EBF4EE] text-[#3B6B4E]"><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 11h16M8 15h8" /></svg></span>
       <h3 className="mt-8 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">No upcoming appointments</h3>
       <p className="mt-3 max-w-md text-base leading-7 text-[#5C6D5F]">Add your next appointment and your care circle<br className="hidden sm:block" /> will always know where you need to be.</p>
-      {canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-8 inline-flex items-center gap-2 rounded-2xl bg-[#3B6B4E] px-8 py-3 text-sm font-semibold text-white shadow-sm"><span className="text-xl font-light">+</span>Schedule first appointment</Link> : <p className="mt-6 rounded-full border border-[#E8E0D8] bg-[#F9F6F2] px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</p>}
+      {canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"><span className="text-xl font-light">+</span>Schedule first appointment</Link> : <p className="mt-6 rounded-lg border border-[#DCE8E0] bg-[#F7FBF8] px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</p>}
     </div>
   );
 }
@@ -120,13 +120,13 @@ export default function AppointmentsPage() {
 
       {profileId ? (
         <>
-          <nav className="mt-8 flex gap-1 rounded-2xl border border-[#E8E0D8] bg-white p-1.5 shadow-sm">
-            {([['upcoming', 'Upcoming'], ['calendar', 'Calendar'], ['todos', 'To-Dos'], ['preventive', 'Preventive Care']] as const).map(([tab, label]) => <Link key={tab} href={tabHref(profileId, tab)} className={`flex-1 rounded-xl py-2.5 text-center text-sm font-semibold transition ${activeTab === tab ? 'bg-[#3B6B4E] text-white shadow-sm' : 'text-[#5C6D5F] hover:bg-[#F3EEE8]'}`}>{label}</Link>)}
+          <nav className="mt-8 flex gap-1 rounded-xl border border-[#DCE8E0] bg-white p-1.5 shadow-sm">
+            {([['upcoming', 'Upcoming'], ['calendar', 'Calendar'], ['todos', 'To-Dos'], ['preventive', 'Preventive Care']] as const).map(([tab, label]) => <Link key={tab} href={tabHref(profileId, tab)} className={`flex-1 rounded-lg py-2.5 text-center text-sm font-semibold transition ${activeTab === tab ? 'bg-[#0B8738] text-white shadow-sm' : 'text-[#5C6D5F] hover:bg-[#F1F8F3]'}`}>{label}</Link>)}
           </nav>
 
           {activeTab === 'upcoming' ? (
-            <section className="mt-5 rounded-2xl border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-sm sm:p-8">
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{allAppointments.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(allAppointments, 'Welluna-appointments')} className="rounded-lg border border-[#3B6B4E] bg-white px-4 py-2 text-sm font-semibold text-[#315C42] shadow-sm hover:bg-[#EBF4EE]">Export calendar (.ics)</button> : null}{canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#315C42]">Add appointment</Link> : <span className="rounded-lg border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
+            <section className="mt-5 rounded-xl border border-[#DCE8E0] bg-linear-to-br from-white to-[#F7FBF8] p-6 shadow-sm sm:p-8">
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{allAppointments.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(allAppointments, 'Welluna-appointments')} className="rounded-lg border border-[#B8D9C2] bg-white px-4 py-2 text-sm font-semibold text-[#0B8738] shadow-sm transition hover:bg-[#F1F8F3]">Export calendar (.ics)</button> : null}{canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#0B8738] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25">Add appointment</Link> : <span className="rounded-lg border border-[#DCE8E0] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
               {appointmentsError ? (
                 <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p>
               ) : appointmentsLoading || appointmentsFetching ? (
@@ -143,10 +143,10 @@ export default function AppointmentsPage() {
                         key={value}
                         type="button"
                         onClick={() => setAppointmentFilter(value)}
-                        className={`rounded-full border px-5 py-2 text-sm font-semibold transition ${
+                        className={`rounded-lg border px-5 py-2 text-sm font-semibold transition ${
                           appointmentFilter === value
-                            ? 'border-[#3B6B4E] bg-[#3B6B4E] text-white'
-                            : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:border-[#3B6B4E]'
+                            ? 'border-[#0B8738] bg-[#0B8738] text-white'
+                            : 'border-[#DCE8E0] bg-white text-[#5C6D5F] hover:border-[#0B8738]'
                         }`}
                       >
                         {label}

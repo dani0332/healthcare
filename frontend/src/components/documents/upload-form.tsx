@@ -242,9 +242,9 @@ export function UploadForm({ profileId, idPrefix = 'doc', onUploaded }: Props) {
             <span>Upload progress</span>
             <span>{isLoading ? `${Math.min(progress, 99)}%` : '100%'}</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-[#3B6B4E]/20">
+          <div className="h-2 overflow-hidden rounded-full bg-[#DCE8E0]">
             <div
-              className="h-full rounded-full bg-[#3B6B4E] transition-[width] duration-200 ease-out"
+              className="h-full rounded-full bg-[#0B8738] transition-[width] duration-200 ease-out"
               style={{ width: `${isLoading ? Math.min(progress, 99) : 100}%` }}
             />
           </div>
@@ -257,11 +257,11 @@ export function UploadForm({ profileId, idPrefix = 'doc', onUploaded }: Props) {
         </p>
       ) : null}
 
-      <div className="border-t border-[#3B6B4E]/20 pt-6">
+      <div className="border-t border-[#DCE8E0] pt-6">
         <button
           type="submit"
           disabled={isLoading}
-          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-[#3B6B4E] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           {isLoading ? (
             <span className="inline-flex items-center gap-2">

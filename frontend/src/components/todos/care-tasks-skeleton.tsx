@@ -1,9 +1,4 @@
-import {
-  SkeletonAnnounce,
-  SkeletonCardGrid,
-  SkeletonFilterChips,
-  SkeletonStatTiles,
-} from '@/components/shared/skeleton';
+import { SkeletonAnnounce, SkeletonCard, SkeletonList } from '@/components/shared/skeleton';
 
 /**
  * Stands in for the task list while the profile and its tasks resolve.
@@ -16,12 +11,15 @@ export function CareTasksSkeleton() {
   return (
     <div className="mt-7">
       <SkeletonAnnounce label="Loading care tasks" />
-      <SkeletonStatTiles />
-      <div className="mt-6">
-        <SkeletonFilterChips count={5} />
-      </div>
-      <div className="mt-6">
-        <SkeletonCardGrid count={4} />
+      <div className="mt-6 space-y-6">
+        <div className="rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
+          <SkeletonCard />
+          <div className="mt-5"><SkeletonList count={3} /></div>
+        </div>
+        <div className="rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
+          <SkeletonCard />
+          <div className="mt-5"><SkeletonList count={2} /></div>
+        </div>
       </div>
     </div>
   );

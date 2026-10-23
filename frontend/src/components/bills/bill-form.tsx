@@ -247,7 +247,7 @@ export function BillForm({ profileId, idPrefix, variant = 'default', isSaving = 
               Cancel
             </button>
           ) : null}
-          <button type="submit" disabled={isSaving} className={`inline-flex min-h-[44px] items-center justify-center rounded-lg px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60 ${variant === 'locked' ? 'bg-[#108135] hover:bg-[#0B722F]' : 'bg-[#3B6B4E] hover:bg-[#315C42]'}`}>
+          <button type="submit" disabled={isSaving} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25 disabled:cursor-not-allowed disabled:opacity-60">
             {isSaving ? 'Saving...' : submitLabel ?? 'Add bill'}
           </button>
         </div>

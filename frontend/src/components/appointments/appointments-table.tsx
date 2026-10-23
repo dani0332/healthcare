@@ -137,7 +137,7 @@ export function StatusDropdown({ appointment, disabled, onChange, variant = 'def
         className={`inline-flex min-h-[36px] w-full items-center justify-between gap-2 border px-4 py-1.5 text-left text-xs font-semibold shadow-sm outline-none transition disabled:cursor-wait disabled:opacity-70 ${
           isNewLayout
             ? 'rounded-lg border-[#DCE8E0] bg-white text-[#1A2E22] hover:border-[#108135] focus:ring-2 focus:ring-[#108135]/20'
-            : `rounded-full hover:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/30 ${editableStatusClass(appointment.status)}`
+            : `rounded-lg hover:border-[#0B8738] focus:ring-2 focus:ring-[#0B8738]/20 ${editableStatusClass(appointment.status)}`
         }`}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -251,7 +251,7 @@ export function AppointmentsTable({ appointments, canEdit = true, showFilters = 
       {showFilters ? (
         <div className="mb-4 flex flex-wrap gap-2">
           {appointmentDateFilterOptions.map((option) => (
-            <button key={option.value} type="button" onClick={() => setFilter(option.value)} className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${filter === option.value ? 'border-[#3B6B4E] bg-[#3B6B4E] text-white' : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:border-[#3B6B4E]'}`}>
+            <button key={option.value} type="button" onClick={() => setFilter(option.value)} className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${filter === option.value ? 'border-[#0B8738] bg-[#0B8738] text-white' : 'border-[#DCE8E0] bg-white text-[#5C6D5F] hover:border-[#0B8738]'}`}>
               {option.label}
             </button>
           ))}
@@ -297,7 +297,7 @@ export function AppointmentsTable({ appointments, canEdit = true, showFilters = 
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E0D8] px-5 py-4 text-sm text-[#5C6D5F]">
           <span>Showing {filtered.length ? (page - 1) * PAGE_SIZE + 1 : 0}-{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}</span>
-          {pageCount > 1 ? <div className="flex gap-2"><button type="button" disabled={page === 1} onClick={() => setPage((current) => current - 1)} className="rounded-full border border-[#E8E0D8] px-4 py-1.5 font-semibold disabled:opacity-40">Previous</button><button type="button" disabled={page === pageCount} onClick={() => setPage((current) => current + 1)} className="rounded-full border border-[#E8E0D8] px-4 py-1.5 font-semibold disabled:opacity-40">Next</button></div> : null}
+          {pageCount > 1 ? <div className="flex gap-2"><button type="button" disabled={page === 1} onClick={() => setPage((current) => current - 1)} className="rounded-lg border border-[#DCE8E0] px-4 py-1.5 font-semibold text-[#0B8738] transition hover:bg-[#F7FBF8] disabled:opacity-40">Previous</button><button type="button" disabled={page === pageCount} onClick={() => setPage((current) => current + 1)} className="rounded-lg border border-[#DCE8E0] px-4 py-1.5 font-semibold text-[#0B8738] transition hover:bg-[#F7FBF8] disabled:opacity-40">Next</button></div> : null}
         </div>
       </div>
     </div>

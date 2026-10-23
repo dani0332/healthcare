@@ -50,7 +50,7 @@ export default function AskPage() {
           Ask about this care profile
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">Create a care profile first so Welluna AI can use the right medication and appointment context.</p>
-        <Link href="/profiles/new" className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]">
+        <Link href="/profiles/new" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25">
           Create profile
         </Link>
       </main>

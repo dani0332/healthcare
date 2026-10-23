@@ -12,13 +12,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { getVitalDisplayClassification, getVitalToneHex, getVitalTypeLabel } from '@/lib/vitals';
+import { getVitalDisplayClassification, getVitalToneHex, getVitalTypeLabel, vitalTypeOptions } from '@/lib/vitals';
 import type { Vital, VitalClassificationTone, VitalTrendResponse, VitalType } from '@/types/vitals';
 
 type Props = {
   type: VitalType;
   trend?: VitalTrendResponse;
   isLoading?: boolean;
+  onTypeChange?: (type: VitalType) => void;
 };
 
 function formatLabel(value: string) {
@@ -160,16 +161,50 @@ const RANGE_OPTIONS = [
   { key: 'all', label: 'All', days: null },
 ] as const;
 
-type RangeKey = (typeof RANGE_OPTIONS)[number]['key'] | 'custom';
+type RangeKey = (typeof RANGE_OPTIONS)[number]['key'];
 
-export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
+function VitalTypeDropdown({ type, onChange }: { type: VitalType; onChange?: (type: VitalType) => void }) {
+  return (
+    <select aria-label="Select vital type" value={type} onChange={(event) => onChange?.(event.target.value as VitalType)} className="rounded-xl border border-[#DDE7E1] bg-[#F8FAFC] px-3 py-2 text-sm font-semibold text-[#1A2E22] outline-none focus:border-[#0B8738] focus:ring-2 focus:ring-[#0B8738]/15">
+      {vitalTypeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+  );
+}
+
+function EmptyTrendChartBody({ message }: { message: string }) {
+  return (
+    <div
+      className="relative mt-6 h-[320px] overflow-hidden rounded-xl border border-[#E7EEE9] bg-[#FCFDFC]"
+      aria-label="Empty trend chart"
+    >
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, #E7EEE9 1px, transparent 1px), linear-gradient(to bottom, #E7EEE9 1px, transparent 1px)',
+          backgroundSize: '20% 25%',
+        }}
+      />
+      <div className="absolute inset-x-8 bottom-8 border-b border-[#9CB2A4]" />
+      <div className="absolute bottom-8 left-8 top-6 border-l border-[#9CB2A4]" />
+      <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
+        <p className="rounded-full border border-[#DDE7E1] bg-white/90 px-4 py-2 text-sm text-[#789087] shadow-sm">
+          {message}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function VitalsTrendChart({ type, trend, isLoading = false, onTypeChange }: Props) {
   const [range, setRange] = useState<RangeKey>('all');
-  const [customFrom, setCustomFrom] = useState('');
-  const [customTo, setCustomTo] = useState('');
   if (isLoading) {
     return (
       <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 text-sm text-[#5C6D5F] sm:p-6">
-        Loading trend chart...
+        <div className="flex items-center justify-between gap-3">
+          <span>Loading trend chart...</span>
+          <VitalTypeDropdown type={type} onChange={onTypeChange} />
+        </div>
       </section>
     );
   }
@@ -178,12 +213,11 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
     return (
       <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#108135]">Trend chart</p>
-        <h2 className="mt-2 text-xl font-semibold text-[#1A2E22]">
-          {getVitalTypeLabel(type)} trend
-        </h2>
-        <p className="mt-3 text-sm leading-7 text-[#5C6D5F]">
-          Add at least two readings to unlock the trend line for this vital type.
-        </p>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="mt-2 text-xl font-semibold text-[#1A2E22]">{getVitalTypeLabel(type)} trend</h2>
+          <VitalTypeDropdown type={type} onChange={onTypeChange} />
+        </div>
+        <EmptyTrendChartBody message="Add at least two readings to unlock the trend line for this vital type." />
       </section>
     );
   }
@@ -193,15 +227,6 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
   const windowed = trend.points.filter((point) => {
     const at = new Date(point.measuredAt).getTime();
     if (Number.isNaN(at)) return false;
-
-    if (range === 'custom') {
-      const from = customFrom ? new Date(`${customFrom}T00:00:00`).getTime() : null;
-      // End of the chosen day, not its start, or a single-day range matches nothing.
-      const to = customTo ? new Date(`${customTo}T23:59:59.999`).getTime() : null;
-      if (from !== null && at < from) return false;
-      if (to !== null && at > to) return false;
-      return true;
-    }
 
     const days = RANGE_OPTIONS.find((option) => option.key === range)?.days ?? null;
     if (days === null) return true;
@@ -239,25 +264,21 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
     return (
       <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#108135]">Trend chart</p>
-        <h2 className="mt-2 text-xl font-semibold text-[#1A2E22]">
-          {getVitalTypeLabel(type)} trend
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="mt-2 text-xl font-semibold text-[#1A2E22]">{getVitalTypeLabel(type)} trend</h2>
+          <VitalTypeDropdown type={type} onChange={onTypeChange} />
+        </div>
 
         <RangePicker
-          type={type}
           range={range}
           onRangeChange={setRange}
-          customFrom={customFrom}
-          customTo={customTo}
-          onCustomFromChange={setCustomFrom}
-          onCustomToChange={setCustomTo}
         />
 
-        <p className="mt-4 text-sm leading-7 text-[#5C6D5F]">
-          {narrowed
+        <EmptyTrendChartBody
+          message={narrowed
             ? 'No readings in this range. Widen it or pick different dates.'
             : 'Add at least two readings to unlock the trend line for this vital type.'}
-        </p>
+        />
       </section>
     );
   }
@@ -265,7 +286,10 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
   const yMin = values.length === 0 ? chartConfig.defaultMin : Math.max(chartConfig.minFloor, Math.min(...values) - chartConfig.pad);
   const rawYMax = values.length === 0 ? chartConfig.defaultMax : Math.max(...values) + chartConfig.pad;
   const yMax = chartConfig.maxCeil == null ? rawYMax : Math.min(chartConfig.maxCeil, rawYMax);
-  const xTicks = data.map((point) => point.pointIndex);
+  const xTickStep = data.length > 10 ? Math.ceil((data.length - 1) / 5) : 1;
+  const xTicks = data
+    .filter((point, index) => index === 0 || index === data.length - 1 || index % xTickStep === 0)
+    .map((point) => point.pointIndex);
   const xDomain: [number, number] = data.length <= 1 ? [0, 1] : [data[0]?.pointIndex ?? 0, data[data.length - 1]?.pointIndex ?? data.length - 1];
 
   return (
@@ -273,23 +297,14 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#108135]">Trend chart</p>
-          <h2 className="mt-2 text-xl font-semibold text-[#1A2E22]">
-            {getVitalTypeLabel(type)} trend
-          </h2>
+          <h2 className="mt-2 text-xl font-semibold text-[#1A2E22]">{getVitalTypeLabel(type)} trend</h2>
         </div>
-        <div className="rounded-full bg-[#EBF4EE] px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#315C42]">
-          {trend.summary?.trendDirection ?? 'steady'}
-        </div>
+        <VitalTypeDropdown type={type} onChange={onTypeChange} />
       </div>
 
       <RangePicker
-        type={type}
         range={range}
         onRangeChange={setRange}
-        customFrom={customFrom}
-        customTo={customTo}
-        onCustomFromChange={setCustomFrom}
-        onCustomToChange={setCustomTo}
       />
 
       <div className="mt-6 h-[320px]">
@@ -301,7 +316,9 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
               type="number"
               domain={xDomain}
               ticks={xTicks}
+              padding={{ left: 16, right: 16 }}
               interval={0}
+              tickMargin={8}
               tickFormatter={(value) => data.find((point) => point.pointIndex === value)?.label ?? ''}
               stroke="#7A9186"
               tickLine={false}
@@ -347,21 +364,11 @@ export function VitalsTrendChart({ type, trend, isLoading = false }: Props) {
  * reason the chart is empty, so that is exactly where the control has to be reachable.
  */
 function RangePicker({
-  type,
   range,
   onRangeChange,
-  customFrom,
-  customTo,
-  onCustomFromChange,
-  onCustomToChange,
 }: {
-  type: VitalType;
   range: RangeKey;
   onRangeChange: (next: RangeKey) => void;
-  customFrom: string;
-  customTo: string;
-  onCustomFromChange: (next: string) => void;
-  onCustomToChange: (next: string) => void;
 }) {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-1.5">
@@ -378,40 +385,6 @@ function RangePicker({
           {option.label}
         </button>
       ))}
-      <button
-        type="button"
-        aria-pressed={range === 'custom'}
-        onClick={() => onRangeChange('custom')}
-        className={`inline-flex min-h-9 items-center rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-          range === 'custom' ? 'bg-[#108135] text-white' : 'text-[#5C6D5F] hover:bg-[#F1F8F3] hover:text-[#1A2E22]'
-        }`}
-      >
-        Custom
-      </button>
-
-      {range === 'custom' ? (
-        <span className="flex flex-wrap items-center gap-1.5">
-          <label className="sr-only" htmlFor={`trend-from-${type}`}>From</label>
-          <input
-            id={`trend-from-${type}`}
-            type="date"
-            value={customFrom}
-            max={customTo || undefined}
-            onChange={(event) => onCustomFromChange(event.target.value)}
-            className="min-h-9 rounded-lg border border-[#DCE8E0] px-2 py-1.5 text-xs text-[#1A2E22] outline-none focus:border-[#108135]"
-          />
-          <span className="text-xs text-[#8A9A8D]">to</span>
-          <label className="sr-only" htmlFor={`trend-to-${type}`}>To</label>
-          <input
-            id={`trend-to-${type}`}
-            type="date"
-            value={customTo}
-            min={customFrom || undefined}
-            onChange={(event) => onCustomToChange(event.target.value)}
-            className="min-h-9 rounded-lg border border-[#DCE8E0] px-2 py-1.5 text-xs text-[#1A2E22] outline-none focus:border-[#108135]"
-          />
-        </span>
-      ) : null}
     </div>
   );
 }

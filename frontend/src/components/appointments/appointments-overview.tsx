@@ -163,30 +163,30 @@ function AppointmentCard({
   onStatusChange: (appointment: Appointment, status: Extract<AppointmentStatus, 'completed' | 'cancelled'>) => void;
 }) {
   return (
-    <article className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
-      <div className="grid gap-6 min-[1180px]:grid-cols-2">
-        <div className="flex items-center gap-4">
+    <article className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-4 sm:px-5 sm:py-5">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(230px,1fr)_auto] lg:items-center">
+        <div className="flex min-w-0 items-center gap-4">
           <DoctorAvatar name={appointment.doctorName.value} className={appointment.avatarClassName} />
-          <div>
-            <h3 className="text-base font-bold text-[#1A2E22]"><StaticValue value={appointment.doctorName} /></h3>
-            <p className="mt-1 text-base font-medium text-[#078834]"><StaticValue value={appointment.specialty} /></p>
-            <p className="mt-2 flex items-center gap-2 text-sm text-[#1A2E22]">
+          <div className="min-w-0">
+            <h3 className="truncate text-base font-bold text-[#1A2E22]"><StaticValue value={appointment.doctorName} /></h3>
+            <p className="mt-1 truncate text-sm font-medium text-[#078834]"><StaticValue value={appointment.specialty} /></p>
+            <p className="mt-2 flex items-center gap-2 truncate text-sm text-[#1A2E22]">
               <LocationIcon />
               <StaticValue value={appointment.clinic} />
             </p>
           </div>
         </div>
 
-        <div className="border-t border-[#DCE8E0] pt-5 min-[1180px]:border-l min-[1180px]:border-t-0 min-[1180px]:pl-10 min-[1180px]:pt-0.5">
-          <p className="flex items-center gap-3 text-sm font-medium text-[#1A2E22]">
+        <div className="grid gap-2 border-t border-[#DCE8E0] pt-4 sm:grid-cols-3 sm:items-center lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+          <p className="flex items-center gap-2 text-sm font-medium text-[#1A2E22]">
             <CalendarIcon />
             <StaticValue value={appointment.dateLabel} />
           </p>
-          <p className="mt-4 flex items-center gap-3 text-sm font-medium text-[#1A2E22]">
+          <p className="flex items-center gap-2 text-sm font-medium text-[#1A2E22]">
             <ClockIcon />
             <StaticValue value={appointment.timeLabel} />
           </p>
-          <div className="mt-5">
+          <div>
             {canEdit ? (
               <StatusDropdown appointment={appointment.appointment} disabled={isUpdatingStatus} onChange={onStatusChange} variant="new-layout" />
             ) : (
@@ -194,24 +194,21 @@ function AppointmentCard({
             )}
           </div>
         </div>
-      </div>
-
-      <div className="mt-6 border-t border-[#DCE8E0] pt-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="flex flex-col gap-3 border-t border-[#DCE8E0] pt-4 sm:flex-row sm:items-center sm:justify-between lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[#EEF8F1] text-[#078834]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#EEF8F1] text-[#078834]">
               <UserIcon />
             </span>
-            <div>
-              <p className="text-sm font-bold text-[#1A2E22]">Assigned Caregiver</p>
-              <p className="mt-1 text-sm text-[#8A9590]"><StaticValue value={appointment.caregiverName} /></p>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#1A2E22]">Assigned Caregiver</p>
+              <p className="mt-1 truncate text-xs text-[#8A9590]"><StaticValue value={appointment.caregiverName} /></p>
             </div>
           </div>
           <Link
             href={appointmentRoutes.detail(appointment.id)}
-            className="flex h-12 w-full items-center justify-center gap-4 rounded-lg border border-[#28A65A] bg-white px-6 text-base font-medium text-[#1A2E22] transition hover:bg-[#F6FAF7] sm:w-auto sm:min-w-[158px]"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#28A65A] bg-white px-4 text-sm font-medium text-[#1A2E22] transition hover:bg-[#F6FAF7] sm:w-auto"
           >
-            View Details
+            View
             <ChevronRightIcon />
           </Link>
         </div>
@@ -423,7 +420,7 @@ export function AppointmentsOverview({
           {isLoading ? <p className="rounded-xl border border-[#DCE8E0] bg-white p-4 text-sm text-[#789087]">Loading appointments...</p> : null}
           {!isLoading && !isError && upcomingAppointments.length === 0 ? <p className="rounded-xl border border-[#DCE8E0] bg-white p-6 text-sm text-[#789087]">No upcoming appointments.</p> : null}
           {!isLoading && !isError && upcomingAppointments.length ? (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="w-full space-y-3">
               {upcomingAppointments.map((appointment) => (
                 <AppointmentCard
                   key={appointment.id}

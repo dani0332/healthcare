@@ -1,7 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
-import { getVitalDisplayClassification, getVitalDotClass, getVitalTypeLabel, stripExpectedVitalNote } from '@/lib/vitals';
+import { useEffect, useMemo, useState } from 'react';
+import { getVitalDisplayClassification, getVitalDotClass, getVitalToneClass, getVitalTypeLabel, stripExpectedVitalNote } from '@/lib/vitals';
+import { vitalReferenceFooter, vitalReferenceGuidance } from '@/lib/vital-reference-guidance';
+import type { VitalReferenceGuidance } from '@/lib/vital-reference-guidance';
 import type { Vital, VitalTrendResponse, VitalType } from '@/types/vitals';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 import { VitalsTrendChart } from './vitals-trend-chart';
@@ -82,6 +84,7 @@ function getStatus(vital: Vital | undefined) {
 export function VitalsLockedLayout({
   vitals,
   selectedType,
+  onTypeChange,
   onLogVital,
   onPrint,
   onExport,
@@ -92,6 +95,7 @@ export function VitalsLockedLayout({
   isTrendLoading = false,
 }: Props) {
   const selectedDate = new Date().toISOString().slice(0, 10);
+  const [selectedReference, setSelectedReference] = useState<VitalReferenceGuidance | null>(null);
 
   const latestVitals = useMemo(
     () => [...vitals].sort((left, right) => new Date(right.measuredAt).getTime() - new Date(left.measuredAt).getTime()),
@@ -191,7 +195,7 @@ export function VitalsLockedLayout({
           </div>
         </section>
 
-        <VitalsTrendChart type={selectedType} trend={trend} isLoading={isTrendLoading} />
+        <VitalsTrendChart type={selectedType} trend={trend} isLoading={isTrendLoading} onTypeChange={onTypeChange} />
       </div>
 
       <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
@@ -199,23 +203,98 @@ export function VitalsLockedLayout({
           <div><h2 className="text-xl font-semibold">Reference Ranges</h2><p className="mt-1 text-sm text-[#7A9186]">For adults</p></div>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          {[
-            ['Blood Pressure', '< 120 / < 80', 'mmHg', '/images/dashboard/BloodPressure.svg'],
-            ['Heart Rate', '60 - 100', 'bpm', '/images/dashboard/HeartRate.svg'],
-            ['Blood Sugar', '70 - 140', 'mg/dL', '/images/dashboard/BloodSugar.svg'],
-            ['Temperature', '97.0 - 99.5', '°F', '/images/dashboard/Temperature.svg'],
-            ['Oxygen', '95 - 100', 'SpO₂', '/images/dashboard/Oxygen.svg'],
-            ['Weight', 'Personalized', 'range', '/images/dashboard/Weight.svg'],
-          ].map(([label, value, unit, icon]) => (
-            <div key={label} className="flex items-center gap-2 rounded-xl border border-[#DCE4DE] p-3">
+          {vitalReferenceGuidance.map((reference) => (
+            <button
+              key={reference.type}
+              type="button"
+              onClick={() => setSelectedReference(reference)}
+              aria-haspopup="dialog"
+              aria-label={`View ${reference.label} reference ranges`}
+              className="group flex min-w-0 items-center gap-2 rounded-xl border border-[#DCE4DE] bg-white p-3 text-left transition duration-200 hover:-translate-y-0.5 hover:border-[#9CC9AA] hover:bg-[#F7FBF8] hover:shadow-[0_8px_18px_rgba(26,46,34,0.08)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#108135]/30"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={icon} alt="" className="h-8 w-8 shrink-0" />
-              <div className="min-w-0"><p className="truncate text-sm font-medium">{label}</p><p className="mt-1 text-base font-semibold">{value} <span className="text-xs font-normal text-[#7A9186]">{unit}</span></p></div>
-            </div>
+              <img src={reference.icon} alt="" className="h-8 w-8 shrink-0 transition-transform duration-200 group-hover:scale-105" />
+              <span className="min-w-0"><span className="block truncate text-sm font-medium">{reference.label}</span><span className="mt-1 block truncate text-base font-semibold">{reference.value} <span className="text-xs font-normal text-[#7A9186]">{reference.unit}</span></span></span>
+            </button>
           ))}
         </div>
         <p className="mt-5 text-xs text-[#7A9186]">For reference only. Always consult your doctor.</p>
+        {selectedReference ? (
+          <VitalReferenceGuidanceDialog reference={selectedReference} onClose={() => setSelectedReference(null)} />
+        ) : null}
       </section>
     </section>
+  );
+}
+
+function VitalReferenceGuidanceDialog({ reference, onClose }: { reference: VitalReferenceGuidance; onClose: () => void }) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A2E22]/45 px-4 py-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="vital-reference-guidance-title"
+      onClick={onClose}
+    >
+      <div
+        className="max-h-[calc(100vh-3rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#DCE4DE] bg-white p-5 shadow-2xl sm:p-7"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#108135]">Reference ranges</p>
+            <h2 id="vital-reference-guidance-title" className="mt-2 text-2xl font-semibold text-[#1A2E22]">{reference.label}</h2>
+            <p className="mt-1 text-sm text-[#7A9186]">For adults · {reference.value} {reference.unit}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close reference ranges"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#DCE4DE] text-xl leading-none text-[#5C6D5F] transition hover:bg-[#F1F6F2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#108135]/30"
+          >
+            ×
+          </button>
+        </div>
+
+        {reference.source ? <p className="mt-4 text-xs leading-5 text-[#7A9186]">Source: {reference.source}</p> : null}
+        {reference.description ? <p className="mt-4 rounded-xl bg-[#F1F6F2] p-4 text-sm leading-6 text-[#315C42]">{reference.description}</p> : null}
+
+        {reference.rows?.length ? (
+          <div className="mt-5 space-y-3">
+            {reference.rows.map((row) => (
+              <div key={`${row.label}-${row.range}`} className="rounded-xl border border-[#E5ECE7] bg-[#FCFEFC] p-4">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <span className={`inline-flex w-fit items-center rounded-md px-2.5 py-1 text-xs font-semibold ${getVitalToneClass(row.tone)}`}>{row.label}</span>
+                  <span className="text-sm font-semibold text-[#1A2E22]">{row.range}</span>
+                </div>
+                <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">{row.copy}</p>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {reference.note ? <p className="mt-4 rounded-xl border border-[#E7D7C8] bg-[#FFF9F3] p-4 text-sm leading-6 text-[#6B594A]">{reference.note}</p> : null}
+
+        <div className="mt-6 border-t border-[#E5ECE7] pt-4">
+          <p className="text-xs leading-5 text-[#7A9186]">{vitalReferenceFooter}</p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#108135] px-5 text-sm font-semibold text-white transition hover:bg-[#0B6B2C] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#108135]/30 sm:w-auto"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -112,6 +112,8 @@ const LOCALISED_PATHS = [
   '/accessibility',
   '/baa',
   '/careers',
+  '/contact',
+  '/faq',
   '/hipaa',
   '/pricing',
   '/privacy',
