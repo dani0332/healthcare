@@ -240,7 +240,7 @@ export function SymptomsPageClient() {
         </div>
       ) : null}
 
-        resolvedProfileId ? <SymptomsNewLayout profileId={resolvedProfileId} profileName={profileName} symptoms={symptoms} isLoading={isLoading} isFetching={isFetching} isError={isError} filter={filter} onFilterChange={setFilter} onViewPhoto={handleViewPhoto} onDelete={handleDelete} photoIsLoading={photoUrlState.isFetching} deleteIsLoading={deleteState.isLoading} entryError={entryError} onExport={() => downloadSymptomReport(profileName, flatRows)} /> : null
+      {resolvedProfileId ? <SymptomsNewLayout profileId={resolvedProfileId} profileName={profileName} symptoms={symptoms} isLoading={isLoading} isFetching={isFetching} isError={isError} filter={filter} onFilterChange={setFilter} onViewPhoto={handleViewPhoto} onDelete={handleDelete} photoIsLoading={photoUrlState.isFetching} deleteIsLoading={deleteState.isLoading} entryError={entryError} onExport={() => downloadSymptomReport(profileName, flatRows)} /> : null}
     </main>
   );
 }

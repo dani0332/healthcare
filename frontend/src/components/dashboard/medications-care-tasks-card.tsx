@@ -246,7 +246,7 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
             alt=""
             className="h-6 w-6"
           />
-          Upcoming Medications &amp; Care Tasks
+          Today&apos;s Medications &amp; Care Tasks
         </h2>
         {tasksToRender.length > 0 ? (
           <span className="text-sm font-semibold text-[#16803B]">

@@ -226,7 +226,7 @@ export function DocumentsPageClient() {
             </>
           ) : documents.length === 0 ? (
             <EmptyDocuments
-              scrollToUpload={`/documents?profileId=${encodeURIComponent(activeProfile.id)}`}
+              onUpload={() => setUploadOpen(true)}
               isSelf={activeProfile.isSelf ?? true}
               firstName={firstName}
             />

@@ -188,7 +188,7 @@ export function WellunaLanding({ fontClassName }: Props) {
               </motion.div>
               {features.map((feature) => (
                 <motion.div key={feature.title} variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }}>
-                <article className="h-[265px] min-w-0 rounded-[20px] border border-[#E6EDEB] bg-white p-[30px] shadow-[0_12px_30px_rgba(30,46,40,0.04)] transition hover:-translate-y-0.5 hover:shadow-md">
+                <article className="h-[265px] min-w-0 rounded-[20px] border border-[#E6EDEB] bg-white p-[30px] shadow-[0_12px_30px_rgba(30,46,40,0.04)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#9BC9A8] hover:bg-[#F5FBF6] hover:shadow-[0_14px_30px_rgba(30,90,50,0.12)]">
                   <Image src={feature.icon} alt="" width={50} height={50} className="h-[50px] w-[50px]" />
                   <h3 className="mt-[30px] text-[18px] font-semibold leading-[30px] tracking-[-0.2px] text-[#1E2E28]">
                     {feature.title}

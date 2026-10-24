@@ -1,9 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
-import { caregiverGuideRoutes } from '@/lib/routes';
 import type { SymptomEntry } from '@/types/symptoms';
 import { SymptomForm } from './symptom-form';
 
@@ -129,10 +127,10 @@ export function SymptomsNewLayout({
         </section>
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,416px)_minmax(0,1fr)]">
+      <div className="grid items-stretch gap-6 xl:grid-cols-[minmax(0,416px)_minmax(0,1fr)]">
         <SymptomForm profileId={profileId} variant="new" />
 
-        <section className="overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white">
+        <section className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white">
           <div className="border-b border-[#DCE8E0] px-5 py-4 sm:px-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -194,10 +192,6 @@ export function SymptomsNewLayout({
         </section>
       </div>
 
-      <section className="flex flex-wrap items-center justify-between gap-4 border-t border-[#DCE8E0] bg-[#F8FCF9] px-5 py-5 sm:px-6">
-        <div className="flex items-start gap-3"><span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E4F4E8] text-lg text-[#108135]" aria-hidden>✓</span><div><h2 className="text-sm font-bold text-[#263A30]">No symptoms logged yet?</h2><p className="mt-1 text-xs leading-5 text-[#789087]">Start logging to identify patterns and share accurate information with your care circle or doctor.</p></div></div>
-        <Link href={caregiverGuideRoutes.list} className="inline-flex min-h-9 items-center rounded-lg border border-[#108135] px-4 py-2 text-xs font-semibold text-[#108135] transition hover:bg-white">Learn More</Link>
-      </section>
     </>
   );
 }

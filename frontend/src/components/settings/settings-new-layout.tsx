@@ -9,7 +9,6 @@ import { authRoutes, profileRoutes } from '@/lib/routes';
 import { TrialEndingBanner } from '@/components/subscription/trial-ending-banner';
 import {
   CareProfilesCard,
-  DisplayNameCard,
   PlanUsageCard,
   RecordsCard,
   SubscriptionCard,
@@ -312,7 +311,6 @@ export function SettingsNewLayout({ user, profiles }: SettingsNewLayoutProps) {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_418px]">
         <div className="space-y-6">
           <ProfileInformationCard user={activeUser} profile={profile} />
-          <DisplayNameCard user={activeUser} />
           <AccountInformationCard user={activeUser} profile={profile} />
           <SecurityCard user={activeUser} />
           <CareProfilesCard user={activeUser} profiles={profiles} />

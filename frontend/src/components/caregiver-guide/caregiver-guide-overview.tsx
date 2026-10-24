@@ -338,18 +338,18 @@ export function CaregiverGuideOverview() {
               </div>
               <div className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
                 <div className="overflow-hidden">
-                  <div className={`bg-[#FCFEFD] pl-[80px] pr-5 transition-all duration-300 ease-in-out sm:px-[82px] ${open ? 'pb-3 opacity-100' : 'pb-0 opacity-0'}`}>
+                  <div className={`bg-[#FCFEFD] pl-[80px] pr-5 transition-all duration-300 ease-in-out sm:ml-[110px] sm:mr-5 sm:px-0 ${open ? 'pb-3 opacity-100' : 'pb-0 opacity-0'}`}>
                       {section.content.map((item) => (
                         <p className="list-disc space-y-2 text-sm leading-6 text-[#8A9590] pl-1" key={item}>{item}</p>
                       ))}
                   </div>
                 </div>
               </div>
-              <div className="bg-[#FCFEFD] pl-[80px] pb-5 pr-5 sm:px-[82px]">
+              <div className="bg-[#FCFEFD] pb-5 pl-[80px] pr-5 sm:ml-[110px] sm:mr-5 sm:pl-0 sm:pr-0">
                     {section.proTip.map((item) => {
                       const tip = item.replace(/^Pro tip:\s*/i, '');
                       return (
-                        <p className="pl-1 rounded-md block space-y-2 text-xs font-normal leading-6 text-[#0C8A3D]" key={item}>
+                        <p className="block rounded-lg bg-[#EEF8F1] px-3 py-2 text-xs font-normal leading-6 text-[#3B6B4E]" key={item}>
                           <span className="font-semibold">Pro tip: </span>{tip}
                         </p>
                       );

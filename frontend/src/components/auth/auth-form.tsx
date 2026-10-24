@@ -216,7 +216,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
       </p> : null}
 
       {formNotice ? (
-        <div className={clsx('mt-6 rounded-2xl border px-4 py-3 text-sm leading-6', isAdmin ? 'border-[#f2d9ae] bg-[#fff8ec] text-[#8b5e18]' : 'border-[#f2d3cb] bg-[#fdf4f2] text-[#7a3d32]')}>
+        <div className={clsx('mt-6 rounded-xl border px-4 py-3 text-sm leading-6', isAdmin ? 'border-[#E8D2A8] bg-[#FFF9ED] text-[#86621D]' : 'border-[#BFD9C6] bg-[#F3FAF5] text-[#315C42]')}>
           {formNotice}
         </div>
       ) : null}
