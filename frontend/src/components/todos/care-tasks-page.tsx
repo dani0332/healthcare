@@ -13,11 +13,13 @@ import type { Todo, TodoStatus } from '@/types/todos';
 import { CareTaskGrid } from './care-task-grid';
 import { CareTasksSkeleton } from './care-tasks-skeleton';
 
-type ArchiveTab = Extract<TodoStatus, 'completed' | 'cancelled'>;
+type HistoryTab = 'all' | 'completed' | 'cancelled' | 'missed';
 
-const archiveTabs: { value: ArchiveTab; label: string }[] = [
+const historyTabs: { value: HistoryTab; label: string }[] = [
+  { value: 'all', label: 'All' },
   { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Canceled' },
+  { value: 'missed', label: 'Missed' },
 ];
 
 function sortTasks(tasks: Todo[]) {
@@ -32,9 +34,9 @@ function sortTasks(tasks: Todo[]) {
   });
 }
 
-function EmptyTaskState({ tab, canEdit }: { tab: 'upcoming' | ArchiveTab; canEdit: boolean }) {
+function EmptyTaskState({ tab, canEdit }: { tab: 'upcoming' | HistoryTab; canEdit: boolean }) {
   const isUpcoming = tab === 'upcoming';
-  const label = isUpcoming ? 'upcoming' : tab === 'completed' ? 'completed' : 'canceled';
+  const label = isUpcoming ? 'upcoming' : tab;
 
   return (
     <div className="flex min-h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-[#D7E3DA] bg-[#FBFDFC] px-6 py-10 text-center">
@@ -61,7 +63,7 @@ export function CareTasksPage() {
   const authInitialized = useAppSelector(selectAuthInitialized);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const activeProfileId = useAppSelector(selectActiveProfileId);
-  const [archiveTab, setArchiveTab] = useState<ArchiveTab>('completed');
+  const [historyTab, setHistoryTab] = useState<HistoryTab>('all');
 
   const {
     data: profiles,
@@ -81,12 +83,18 @@ export function CareTasksPage() {
   } = useGetTodosQuery(profileId ? { profileId } : undefined, { skip: !profileId });
 
   const upcomingTasks = useMemo(
-    () => sortTasks(todos.filter((todo) => todo.status === 'pending' || todo.status === 'in_progress')),
+    () => sortTasks(todos.filter((todo) => (todo.status === 'pending' || todo.status === 'in_progress') && !isTodoOverdue(todo))),
     [todos],
   );
-  const archivedTasks = useMemo(
-    () => sortTasks(todos.filter((todo) => todo.status === archiveTab)),
-    [archiveTab, todos],
+  const historyTasks = useMemo(
+    () => sortTasks(todos.filter((todo) => {
+      const missed = isTodoOverdue(todo);
+      if (historyTab === 'missed') return missed;
+      if (historyTab === 'completed') return todo.status === 'completed';
+      if (historyTab === 'cancelled') return todo.status === 'cancelled';
+      return missed || todo.status === 'completed' || todo.status === 'cancelled';
+    })),
+    [historyTab, todos],
   );
 
   return (
@@ -128,24 +136,27 @@ export function CareTasksPage() {
 
           <section className="w-full rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
             <div className="border-b border-[#E8EFEA]">
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2" role="tablist" aria-label="Task history">
-                {archiveTabs.map((tab) => (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-[#1A2E22]">Task History</h2>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2" role="tablist" aria-label="Task history">
+                {historyTabs.map((tab) => (
                   <button
                     key={tab.value}
                     type="button"
                     role="tab"
-                    aria-selected={archiveTab === tab.value}
-                    onClick={() => setArchiveTab(tab.value)}
-                    className={`relative min-h-11 px-1 text-sm font-semibold transition ${archiveTab === tab.value ? 'text-[#0B8738]' : 'text-[#5C6D5F] hover:text-[#0B8738]'}`}
+                    aria-selected={historyTab === tab.value}
+                    onClick={() => setHistoryTab(tab.value)}
+                    className={`relative min-h-11 px-1 text-sm font-semibold transition ${historyTab === tab.value ? 'text-[#0B8738]' : 'text-[#5C6D5F] hover:text-[#0B8738]'}`}
                   >
                     {tab.label}
-                    <span className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full transition ${archiveTab === tab.value ? 'bg-[#0B8738]' : 'bg-transparent'}`} />
+                    <span className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full transition ${historyTab === tab.value ? 'bg-[#0B8738]' : 'bg-transparent'}`} />
                   </button>
                 ))}
               </div>
             </div>
             <div className="mt-5">
-              {archivedTasks.length ? <CareTaskGrid todos={archivedTasks} canEdit={canEdit} layout="list" /> : <EmptyTaskState tab={archiveTab} canEdit={canEdit} />}
+              {historyTasks.length ? <CareTaskGrid todos={historyTasks} canEdit={canEdit} layout="list" /> : <EmptyTaskState tab={historyTab} canEdit={canEdit} />}
             </div>
           </section>
         </div>

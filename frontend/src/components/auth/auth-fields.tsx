@@ -70,7 +70,7 @@ export function FieldError({ message }: FieldErrorProps) {
     return null;
   }
 
-  return <p className="mt-1 text-sm text-rose-700">{message}</p>;
+  return <p className="mt-1 text-sm text-[#B5473A]">{message}</p>;
 }
 
 export function FieldShell({ id, label, error, children }: FieldShellProps) {
@@ -89,7 +89,7 @@ function inputClass(hasError?: boolean) {
   return clsx(
     'h-12 w-full rounded-xl border bg-white px-4 text-sm text-[#1A2E22] outline-none transition',
     'placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15',
-    hasError ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/10' : 'border-[#d8d1c9]',
+    hasError ? 'border-[#D98B7D] focus:border-[#C45C4A] focus:ring-[#C45C4A]/10' : 'border-[#D8E4DC]',
   );
 }
 

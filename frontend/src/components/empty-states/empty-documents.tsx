@@ -1,12 +1,12 @@
 type Props = {
-  scrollToUpload: string;
+  onUpload: () => void;
   emptyMessage?: string;
   isSelf?: boolean;
   firstName?: string;
 };
 
 export function EmptyDocuments({
-  scrollToUpload,
+  onUpload,
   emptyMessage,
   isSelf = true,
   firstName = 'your loved one',
@@ -28,15 +28,16 @@ export function EmptyDocuments({
             ? 'Upload insurance cards, prescriptions, and legal documents so they stay easy to reach.'
             : `Store ${firstName}'s important documents here so they stay easy to reach.`)}
       </p>
-      <a
-        href={scrollToUpload}
+      <button
+        type="button"
+        onClick={onUpload}
         className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden>
           <path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         Upload first document
-      </a>
+      </button>
       <div className="mt-8 flex flex-wrap justify-center gap-2">
         {[
           { label: 'Insurance', color: '#F2A97E', bg: '#FDF0E8', border: '#F2A97E50' },

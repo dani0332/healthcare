@@ -64,33 +64,33 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
   }
 
   return (
-    <div className="mt-6 overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
+    <div className="mt-6 overflow-hidden rounded-2xl border border-[#DCE7E1] bg-white shadow-[0_10px_30px_rgba(26,46,34,0.06)]">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1100px] text-left text-sm">
-          <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
-            <tr><th className="px-5 py-3">Medication</th><th className="px-4 py-3">Dose / frequency</th><th className="px-4 py-3">Prescriber</th><th className="px-4 py-3">Pharmacy</th><th className="px-4 py-3">Refill</th><th className="px-4 py-3">Local price</th><th className="px-4 py-3">Status</th><th className="px-5 py-3 text-right">Actions</th></tr>
+        <table className="w-full min-w-[1100px] text-left text-sm text-[#5C6D5F]">
+          <thead className="border-b border-[#DCE7E1] bg-[#F1F6F2] text-[11px] font-bold uppercase tracking-[0.12em] text-[#587365]">
+            <tr><th className="px-5 py-4">Medication</th><th className="px-4 py-4">Dose / frequency</th><th className="px-4 py-4">Prescriber</th><th className="px-4 py-4">Pharmacy</th><th className="px-4 py-4">Refill</th><th className="px-4 py-4">Local price</th><th className="px-4 py-4">Status</th><th className="px-5 py-4 text-right">Actions</th></tr>
           </thead>
-          <tbody className="divide-y divide-[#E8E0D8]">
+          <tbody className="divide-y divide-[#EDF2EE]">
             {rows.map((medication) => {
               const refillTone = getMedicationRefillTone(calculateDaysToRefill(medication.refillDate));
               const refillOverdue = medication.isActive && refillTone === 'overdue';
 
               return (
-              <tr key={medication.id} className={`align-top hover:bg-[#FDF8F4] ${refillOverdue ? 'bg-[#fff7f5]' : ''}`}>
-                <td className="px-5 py-4"><Link href={medicationRoutes.detail(medication.id)} className="font-semibold text-[#1A2E22] hover:underline">{medication.name}</Link>{medication.needsReview ? <span className="ml-2 rounded-full bg-[#FDF0E8] px-2 py-0.5 text-[11px] font-semibold text-[#8B4A24]">Needs review</span> : null}</td>
-                <td className="px-4 py-4 text-[#5C6D5F]">{formatMedicationSchedule(medication)}</td>
-                <td className="px-4 py-4 text-[#5C6D5F]">{medication.prescribingDoctor || '-'}</td>
-                <td className="px-4 py-4 text-[#5C6D5F]">{medication.pharmacy || '-'}</td>
+              <tr key={medication.id} className={`align-middle transition-colors hover:bg-[#F7FAF8] ${refillOverdue ? 'bg-[#FFFBF2]' : ''}`}>
+                <td className="px-5 py-5"><Link href={medicationRoutes.detail(medication.id)} className="font-semibold text-[#1A2E22] hover:text-[#108135] hover:underline">{medication.name}</Link>{medication.needsReview ? <span className="ml-2 rounded-full bg-[#EBF4EE] px-2 py-0.5 text-[11px] font-semibold text-[#315C42]">Needs review</span> : null}</td>
+                <td className="px-4 py-5">{formatMedicationSchedule(medication)}</td>
+                <td className="px-4 py-5">{medication.prescribingDoctor || '-'}</td>
+                <td className="px-4 py-5">{medication.pharmacy || '-'}</td>
                 <td className="px-4 py-4 text-[#5C6D5F]">
                   {refillOverdue ? (
-                    <div className="inline-flex max-w-[180px] flex-col rounded-xl border border-[#E6B8AF] bg-[#FFF7F5] px-3 py-2 shadow-[0_8px_18px_rgba(155,67,54,0.08)]">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9B4336]">
-                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#C45C4A] text-[10px] leading-none text-white" aria-hidden>
+                    <div className="inline-flex max-w-[180px] flex-col rounded-xl border border-[#E7C98B] bg-[#FFF8E8] px-3 py-2 shadow-[0_8px_18px_rgba(170,126,45,0.08)]">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8A6A24]">
+                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#D29A35] text-[10px] leading-none text-white" aria-hidden>
                           !
                         </span>
                         Past due refill
                       </span>
-                      <span className="mt-1 text-xs font-semibold text-[#7A3D32]">{formatRefillStatus(medication.refillDate)}</span>
+                      <span className="mt-1 text-xs font-semibold text-[#7A622B]">{formatRefillStatus(medication.refillDate)}</span>
                       {medication.refillsRemaining != null ? <span className="mt-1 text-xs text-[#7D8F83]">{medication.refillsRemaining} remaining</span> : null}
                     </div>
                   ) : (

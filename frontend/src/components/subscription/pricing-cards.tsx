@@ -34,7 +34,7 @@ export function PricingCards() {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-4">
+      <div className="grid items-stretch gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))] md:gap-6">
         {plans.map((plan) => {
           const price = getPlanPrice(plan, billing);
           const href = isAuthenticated

@@ -91,7 +91,7 @@ export default async function PricingPage() {
         <section className="relative z-10 bg-[#F0F7F2] py-20 sm:py-24 lg:py-[120px]">
           <div className="mx-auto grid w-full max-w-[1280px] gap-4 px-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-3 lg:px-6">
             {faqs.map((faq) => (
-              <article key={faq.q} className="min-h-[160px] rounded-[14px] border border-[#DCEBE0] bg-[#EAF3ED] p-6 shadow-[0_5px_18px_rgba(30,46,40,0.025)]">
+              <article key={faq.q} className="min-h-[160px] rounded-[14px] border border-[#DCEBE0] bg-[#EAF3ED] p-6 shadow-[0_5px_18px_rgba(30,46,40,0.025)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#9BC9A8] hover:bg-[#F5FBF6] hover:shadow-[0_14px_30px_rgba(30,90,50,0.12)]">
                 <h2 className="text-[22px] font-medium leading-[1.25] tracking-[-0.36px] text-[#1E2E28]">{faq.q}</h2>
                 <p className="mt-4 text-[14px] leading-[1.4] text-[#5C6D5F]">{faq.a}</p>
               </article>
