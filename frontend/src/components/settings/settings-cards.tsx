@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
-import { usePlanLimit } from '@/components/subscription/plan-limit-dialog';
+import { useAddProfileGate } from '@/components/profiles/add-profile-gate';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { escapePrintableHtml, openPrintablePdf } from '@/lib/pdf-export';
 import { authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
@@ -104,14 +104,15 @@ export function DisplayNameCard({ user }: { user: AuthUser | null }) {
  */
 export function CareProfilesCard({ user, profiles }: { user: AuthUser | null; profiles: CareProfile[] }) {
   const { data: planUsage } = useGetPlanUsageQuery();
-  const { handle: handlePlanLimit } = usePlanLimit();
   const [deleteProfile, deleteState] = useDeleteProfileMutation();
   const [pendingDelete, setPendingDelete] = useState<CareProfile | null>(null);
   const [confirmation, setConfirmation] = useState('');
 
-  const maxProfiles = planUsage?.limits.maxProfiles ?? null;
-  const ownedCount = planUsage?.usage.profiles ?? profiles.filter((profile) => profile.ownerId === user?.id).length;
-  const atLimit = planUsage?.enforced === true && maxProfiles !== null && ownedCount >= maxProfiles;
+  const { atLimit, limit: maxProfiles, current: gateCount, blockIfAtLimit } = useAddProfileGate();
+  const ownedCount = planUsage?.usage.profiles ?? gateCount;
+  // An account can sit above its allowance — a plan downgrade does not delete anyone's
+  // records — so "2 of 1" is accurate rather than a miscount, and says so plainly.
+  const overLimit = maxProfiles !== null && ownedCount > maxProfiles;
 
   const confirmationMatches =
     pendingDelete !== null &&
@@ -119,20 +120,7 @@ export function CareProfilesCard({ user, profiles }: { user: AuthUser | null; pr
       pendingDelete.fullName.trim().replace(/\s+/g, ' ').toLowerCase();
 
   const handleAdd = (event: React.MouseEvent) => {
-    if (!atLimit) return;
-    event.preventDefault();
-
-    // Shaped like the server's refusal so the upgrade dialog renders identically whether
-    // the limit was caught here or on submit.
-    handlePlanLimit({
-      data: {
-        code: 'plan_limit_reached',
-        feature: 'profiles',
-        limit: maxProfiles,
-        current: ownedCount,
-        message: `Your plan includes ${maxProfiles} care profile${maxProfiles === 1 ? '' : 's'}. Upgrade to add another.`,
-      },
-    });
+    if (blockIfAtLimit()) event.preventDefault();
   };
 
   const confirmDelete = async () => {
@@ -160,6 +148,11 @@ export function CareProfilesCard({ user, profiles }: { user: AuthUser | null; pr
             ) : (
               <>
                 {ownedCount} of {maxProfiles} profile{maxProfiles === 1 ? '' : 's'} used
+                {overLimit ? (
+                  <span className="ml-2 rounded-md bg-[#FEF7E8] px-2 py-0.5 text-xs font-semibold text-[#9b6a18]">
+                    Over your plan allowance
+                  </span>
+                ) : null}
               </>
             )}
           </p>

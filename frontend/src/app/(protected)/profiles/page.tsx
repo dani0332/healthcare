@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ProfileCard } from '@/components/profiles/profile-card';
+import { AddProfileLink } from '@/components/profiles/add-profile-gate';
 import { profileRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppSelector } from '@/store/hooks';
@@ -24,12 +25,9 @@ export default function ProfilesPage() {
             <h1 id="locked-medications-title" className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Care Profiles</h1>
             <p className="mt-2 text-lg leading-7 text-[#789087]">Manage the people you care for and keep their health information organized.</p>
           </div>
-          <Link
-            href={profileRoutes.create}
-            className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
-          >
+          <AddProfileLink className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0B722F]">
             + New profile
-          </Link>
+          </AddProfileLink>
         </div>
       </section>
 

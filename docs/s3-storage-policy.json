@@ -1,0 +1,39 @@
+{
+  "_comment": [
+    "Replacement policy document for WellunaCareStagingS3Policy, attached to the IAM user",
+    "wellunacare-staging-s3-user.",
+    "",
+    "WHY: document uploads fail on staging with AccessDenied on s3:PutObject. The staging",
+    "backend task is configured with S3_BUCKET = wellunacare-dev-storage, but this policy",
+    "only granted wellunacare-staging-storage. Both buckets exist; the names are inverted",
+    "relative to the environments, as elsewhere in this account — the wellunacare-dev-*",
+    "resources are what staging actually runs on.",
+    "",
+    "The change is additive: wellunacare-staging-storage is still listed, so whatever uses",
+    "that bucket keeps working. Nothing is removed.",
+    "",
+    "APPLY: IAM > Policies > WellunaCareStagingS3Policy > Edit > JSON > paste the Version",
+    "and Statement below (drop this _comment key) > Save as new version, set as default.",
+    "Then retry a document upload on staging."
+  ],
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "StagingAndProductionDocumentStorage",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject",
+        "s3:ListBucket",
+        "s3:DeleteObject",
+        "s3:PutObjectAcl"
+      ],
+      "Resource": [
+        "arn:aws:s3:::wellunacare-dev-storage",
+        "arn:aws:s3:::wellunacare-dev-storage/*",
+        "arn:aws:s3:::wellunacare-staging-storage",
+        "arn:aws:s3:::wellunacare-staging-storage/*"
+      ]
+    }
+  ]
+}

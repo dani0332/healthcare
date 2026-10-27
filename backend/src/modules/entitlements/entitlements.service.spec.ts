@@ -80,6 +80,23 @@ describe('EntitlementsService', () => {
       await expect(service.assertCanCreateProfile('user-1')).rejects.toThrow(ForbiddenException);
     });
 
+    it('keeps blocking an account that is already over its allowance', async () => {
+      // A plan downgrade does not delete anyone's records, so an account can legitimately
+      // sit above its limit. It must not be able to add more, and nothing here removes
+      // what is already there — the existing profiles stay readable and editable.
+      profileRepository.count.mockResolvedValue(2);
+
+      await expect(service.assertCanCreateProfile('user-1')).rejects.toThrow(ForbiddenException);
+    });
+
+    it('reports the real counts in the refusal so the prompt can explain itself', async () => {
+      profileRepository.count.mockResolvedValue(2);
+
+      await expect(service.assertCanCreateProfile('user-1')).rejects.toMatchObject({
+        response: { code: 'plan_limit_reached', feature: 'profiles', limit: 1, current: 2 },
+      });
+    });
+
     it('treats a null limit as unlimited', async () => {
       planRepository.findOne.mockResolvedValue({ limits: { ...ESSENTIAL_LIMITS, maxProfiles: null } });
       profileRepository.count.mockResolvedValue(999);

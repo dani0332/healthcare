@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import clsx from 'clsx';
+import { useAddProfileGate } from '@/components/profiles/add-profile-gate';
 import { formatProfileSubtitle, profileRelationshipLabels } from '@/lib/profiles';
 import { profileRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -133,7 +134,16 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
     }
   };
 
+  const { blockIfAtLimit } = useAddProfileGate();
+
   const handleAddProfile = () => {
+    // Checked before navigating: the form would be filled in and then refused by the
+    // server, which is a worse way to learn about the allowance.
+    if (blockIfAtLimit()) {
+      setIsOpen(false);
+      return;
+    }
+
     setIsOpen(false);
     router.push(profileRoutes.create);
   };

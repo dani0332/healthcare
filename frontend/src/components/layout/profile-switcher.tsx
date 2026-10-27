@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
+import { AddProfileLink } from '@/components/profiles/add-profile-gate';
 import { profileRoutes } from '@/lib/routes';
 import { formatProfileSubtitle, profileRelationshipLabels } from '@/lib/profiles';
 import { ProfileAvatarPlaceholder } from '@/components/profiles/profile-avatar-placeholder';
@@ -105,12 +106,12 @@ export function ProfileSwitcher() {
     <section className="group rounded-[1.65rem] border border-white/70 bg-white/90 p-4 shadow-[0_18px_42px_rgba(8,26,18,0.18)] backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_24px_52px_rgba(8,26,18,0.24)] focus-within:bg-white">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[11px] font-bold uppercase leading-5 tracking-[0.22em] text-[#315C42]">Active profile</p>
-        <Link
+        <AddProfileLink
           href={profileRoutes.create}
           className="rounded-full border border-dashed border-[#e6ddd3] bg-[#fbf8f4] px-3 py-1 text-[11px] font-semibold text-[#5c6d5f] transition hover:border-[#3B6B4E] hover:bg-[#EBF4EE] hover:text-[#315C42]"
         >
           New
-        </Link>
+        </AddProfileLink>
       </div>
 
       <label className="mt-3 block">
@@ -169,12 +170,12 @@ export function ProfileSwitcher() {
               ? 'Loading your care profiles...'
               : 'No care profiles yet. Create your first profile to start managing care.'}
           </p>
-          <Link
+          <AddProfileLink
             href={profileRoutes.create}
             className="mt-3 inline-flex min-h-9 items-center justify-center rounded-lg bg-[#0B8738] px-4 text-xs font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"
           >
             Create profile
-          </Link>
+          </AddProfileLink>
         </div>
       )}
     </section>
