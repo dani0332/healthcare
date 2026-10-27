@@ -1,5 +1,6 @@
 import './globals.css';
 import { CookieConsentBanner } from '@/components/layout/cookie-consent-banner';
+import { AnalyticsProvider } from '@/providers/analytics-provider';
 import { fetchCustomerAccess } from '@/lib/customer-access';
 import { CustomerAccessProvider } from '@/providers/customer-access-provider';
 import { PlanLimitProvider } from '@/components/subscription/plan-limit-dialog';
@@ -74,6 +75,9 @@ export default async function RootLayout({ children }: RootLayoutProps) {
       </head>
       <body>
         <ReduxProvider>
+          {/* Inside the Redux provider because it identifies by the signed-in user's id, and
+              above the page tree so a route change is one page view rather than none. */}
+          <AnalyticsProvider />
           <CustomerAccessProvider value={customerAccess}>
             <PlanLimitProvider>
             <div className="min-h-screen bg-[#f3eee8] font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1a2e22] antialiased [&_a]:cursor-pointer [&_button:not(:disabled)]:cursor-pointer">

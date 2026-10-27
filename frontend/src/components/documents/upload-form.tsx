@@ -3,6 +3,7 @@
 import type { DragEvent, FormEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { trackEvent } from '@/lib/analytics';
 import { useUploadDocumentMutation } from '@/store/api/documentsApi';
 import type { DocumentCategory } from '@/types/documents';
 
@@ -124,6 +125,7 @@ export function UploadForm({ profileId, idPrefix = 'doc', onUploaded }: Props) {
       }).unwrap();
 
       clearProgressTimer();
+      trackEvent('document_uploaded');
       setProgress(100);
       setError(null);
       setSuccessMessage(`✓ ${file.name} uploaded to your vault`);

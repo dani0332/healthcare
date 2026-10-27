@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { trackEvent } from '@/lib/analytics';
 
 /** Mirrors `PLAN_LIMIT_ERROR_CODE` in the backend's entitlements service. */
 export const PLAN_LIMIT_ERROR_CODE = 'plan_limit_reached';
@@ -73,6 +74,9 @@ export function PlanLimitProvider({ children }: { children: React.ReactNode }) {
     }
 
     setDetails(limit);
+    // Which allowance people run into, and how often, is the clearest signal of whether the
+    // plan boundaries are in the right place.
+    trackEvent('plan_limit_reached', { limit: limit.feature });
     return true;
   }, []);
 

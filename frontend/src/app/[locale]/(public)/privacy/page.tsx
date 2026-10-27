@@ -39,6 +39,14 @@ const sections = [
     ],
   },
   {
+    title: 'Cookies and Product Analytics',
+    body: [
+      'Welluna always uses strictly necessary cookies to keep your session secure and remember your preferences. These cannot be turned off without breaking sign-in.',
+      'If you accept cookies, we also measure which parts of the app are used so we can improve them. This never includes health information: no medications, symptoms, vitals, documents, notes, or the names of the people you care for. Page addresses are reduced to a generic form before they are sent, so an address identifying one record becomes a pattern rather than that record. We do not record your screen, and we do not capture what you click or type.',
+      'Measurement is linked to an account identifier rather than your name or email address. You can decline from the cookie notice, and declining later stops collection and opts this browser out. We also honour your browser’s Do Not Track setting.',
+    ],
+  },
+  {
     title: 'Your Choices',
     body: [
       'You can update account and profile information in the app, adjust care circle access, control visible LunaTag™ fields, and request assistance with account or data questions.',

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { getApiErrorMessage } from '@/lib/api-client';
+import { trackEvent } from '@/lib/analytics';
 import { useCreateCheckoutSessionMutation } from '@/store/api/subscriptionApi';
 import type { BillingPeriod, CreateCheckoutSessionInput, SubscriptionPlanKey } from '@/types/subscription';
 
@@ -74,6 +75,7 @@ export function EmbeddedCheckout({ plan, billingPeriod }: Props) {
         }
 
         const { clientSecret } = await createCheckoutSession({ plan, billingPeriod } as CreateCheckoutSessionInput).unwrap();
+        trackEvent('checkout_started', { plan, interval: billingPeriod });
         const stripe = window.Stripe(publishableKey);
         const checkout = await stripe.initEmbeddedCheckout({ clientSecret });
 

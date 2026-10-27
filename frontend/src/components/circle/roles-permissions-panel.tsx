@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { trackEvent } from '@/lib/analytics';
 import { getApiErrorMessage } from '@/lib/api-client';
 import {
   useCreateProfileRoleMutation,
@@ -254,6 +255,7 @@ export function RolesPermissionsPanel({ profileId, profileName }: { profileId: s
 
     try {
       await saveRole({ profileId, slug: selectedRole.slug, permissions: draft }).unwrap();
+      trackEvent('role_permissions_changed', { role: selectedRole.slug });
       toast.success(`${selectedRole.name} updated.`);
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'We could not save this role.'));

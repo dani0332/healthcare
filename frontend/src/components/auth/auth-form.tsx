@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
+import { trackEvent } from '@/lib/analytics';
 import clsx from 'clsx';
 import { getAuthErrorMessage, loginSchema, signupSchema } from '@/lib/auth';
 import { consumeFlashMessage, flashKeys, setFlashMessage } from '@/lib/flash';
@@ -111,6 +112,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
           turnstileToken: captchaToken,
         };
         await registerAccount(payload).unwrap();
+        trackEvent('signed_up');
         const nextMessage = 'Verification code sent. Check your email to activate your account.';
         setFlashMessage(flashKeys.verifyEmail, nextMessage);
         const verifyPath = buildInternalUrl(authRoutes.userVerifyEmail, {
@@ -128,6 +130,9 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
       };
       const response = await loginAccount(payload).unwrap();
       const isAdminAccount = Boolean(response.user?.isAdmin);
+      if (!response.pendingVerification) {
+        trackEvent('signed_in', { method: isAdminAccount ? 'admin' : 'password' });
+      }
 
       if (response.pendingVerification) {
         const message = response.message ?? 'Please verify your email first. We sent a new verification code to your inbox.';

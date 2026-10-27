@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { useInviteCircleMemberMutation } from '@/store/api/circleApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
+import { trackEvent } from '@/lib/analytics';
 import { useGetProfileRolesQuery } from '@/store/api/profileRolesApi';
 import type { CircleMemberRole } from '@/types/circle';
 import type { ProfileModuleAction } from '@/types/profile-roles';
@@ -220,6 +221,8 @@ export function InviteForm({ profileId, onSuccess, showIntro = true }: Props) {
         role: (BUILT_IN_ROLE_PRESENTATION[role] ? role : 'viewer') as CircleMemberRole,
         roleSlug: role,
       }).unwrap();
+
+      trackEvent('care_circle_invite_sent', { role });
 
       setEmail('');
       setFullName('');

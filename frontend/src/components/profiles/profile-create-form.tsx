@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { trackEvent } from '@/lib/analytics';
 import { useCreateProfileMutation } from '@/store/api/profilesApi';
 import { profileRoutes } from '@/lib/routes';
 import {
@@ -132,6 +133,9 @@ export function ProfileCreateForm() {
         pinnedNotes: pinnedNotes.trim() || undefined,
       }).unwrap();
 
+      // The relationship kind, not the relationship: "parent" tells us how Welluna is used,
+      // while the person's details are theirs.
+      trackEvent('care_profile_created', { relationship_kind: isSelf ? 'self' : relationship });
       toast.success('Care profile created.');
       router.push(profileRoutes.edit(profile.id));
     } catch (error) {

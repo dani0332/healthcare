@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import clsx from 'clsx';
+import { resetIdentity, trackEvent } from '@/lib/analytics';
 import { useMeQuery, useLogoutMutation } from '@/store/api/authApi';
 import { useGetUnreadMessageCountQuery } from '@/store/api/messagesApi';
 import { markManualLogoutStarted } from '@/store/api/axios-base-query';
@@ -235,6 +236,10 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
     } catch {
       // Session may already be gone.
     } finally {
+      trackEvent('signed_out');
+      // Forget this browser, so the next person signing in on a shared device is not
+      // attributed to the one who just left.
+      resetIdentity();
       toast.success('You have been signed out.', { id: 'manual-sign-out' });
       router.replace(user?.isAdmin ? authRoutes.adminLogin : authRoutes.userLogin);
     }

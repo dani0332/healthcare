@@ -1,5 +1,6 @@
 'use client';
 
+import { trackEvent } from '@/lib/analytics';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
@@ -108,6 +109,7 @@ export function CalendarSubscribePanel({ appointments }: { appointments: Appoint
                   href={googleUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackEvent('calendar_feed_subscribed')}
                   className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#28A65A] bg-white px-4 text-sm font-semibold text-[#078834] transition hover:bg-[#F6FAF7]"
                 >
                   Subscribe in Google Calendar
@@ -116,6 +118,7 @@ export function CalendarSubscribePanel({ appointments }: { appointments: Appoint
                   href={outlookUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackEvent('calendar_feed_subscribed')}
                   className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#28A65A] bg-white px-4 text-sm font-semibold text-[#078834] transition hover:bg-[#F6FAF7]"
                 >
                   Subscribe in Outlook

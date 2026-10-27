@@ -2,24 +2,23 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { isAnalyticsConfigured } from '@/lib/analytics';
+import { readCookieConsent, writeCookieConsent } from '@/lib/cookie-consent';
 import type { CookieConsentChoice } from '@/types/layout';
 
-const STORAGE_KEY = 'kincare-cookie-consent';
-
+/**
+ * The cookie notice.
+ *
+ * Accept and Reject used to do the same thing: dismiss the banner. Nothing optional was ever
+ * loaded, so the notice could honestly say "essential cookies only". Product analytics is
+ * optional, so the wording and the buttons both have to mean something now — Accept is what
+ * starts it, and Reject keeps it off.
+ */
 export function CookieConsentBanner() {
   const [choice, setChoice] = useState<CookieConsentChoice | null>(null);
 
   useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored === 'accepted' || stored === 'dismissed') {
-        setChoice(stored);
-      } else {
-        setChoice('pending');
-      }
-    } catch {
-      setChoice('pending');
-    }
+    setChoice(readCookieConsent());
   }, []);
 
   if (choice !== 'pending') {
@@ -28,11 +27,7 @@ export function CookieConsentBanner() {
 
   const persistChoice = (nextChoice: Exclude<CookieConsentChoice, 'pending'>) => {
     setChoice(nextChoice);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, nextChoice);
-    } catch {
-      // Ignore storage failures.
-    }
+    writeCookieConsent(nextChoice);
   };
 
   return (
@@ -40,9 +35,19 @@ export function CookieConsentBanner() {
       <div className="pointer-events-auto mx-auto max-w-5xl rounded-2xl border border-[#DCE8E0] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.14)] sm:p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
           <div className="min-w-0 space-y-1">
-            <p className="text-sm font-bold text-[#1a2e22]">Essential cookies only</p>
+            <p className="text-sm font-bold text-[#1a2e22]">
+              {isAnalyticsConfigured ? 'Cookies on Welluna' : 'Essential cookies only'}
+            </p>
             <p className="max-w-3xl text-sm leading-6 text-[#5c6d5f]">
               Welluna uses strictly necessary cookies to keep your session secure and remember your preferences.
+              {isAnalyticsConfigured ? (
+                <>
+                  {' '}
+                  If you accept, we also measure which parts of the app get used so we can improve them. That never
+                  includes health information: no medications, symptoms, documents or the names of the people you care
+                  for.
+                </>
+              ) : null}{' '}
               Read more in the{' '}
               <Link href="/privacy" className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4">
                 Privacy Policy

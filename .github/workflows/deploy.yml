@@ -486,6 +486,8 @@ jobs:
             NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
             NEXT_PUBLIC_IDLE_TIMEOUT_MS=${{ vars.NEXT_PUBLIC_IDLE_TIMEOUT_MS }}
             NEXT_PUBLIC_IDLE_WARNING_MS=${{ vars.NEXT_PUBLIC_IDLE_WARNING_MS }}
+            NEXT_PUBLIC_POSTHOG_KEY=${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
+            NEXT_PUBLIC_POSTHOG_HOST=${{ vars.NEXT_PUBLIC_POSTHOG_HOST }}
 
       - name: Confirm the pushed image matches the task definition
         # A wrong-architecture image is accepted by ECR and only fails when the task tries to
