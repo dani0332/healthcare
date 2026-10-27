@@ -2,6 +2,7 @@ import { Body, Controller, Get, Post, Req, Res, UnauthorizedException, UseGuards
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
 import { resolveClientIp } from '../../common/request-ip';
+import { RequireTurnstile, TurnstileGuard } from '../../common/guards/turnstile.guard';
 import { getEnvironment } from '../../config/environment';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CustomerAccessGuard, RequireCustomerAccess } from '../../common/guards/customer-access.guard';
@@ -78,11 +79,12 @@ export class AuthController {
     });
   }
 
-  @UseGuards(CustomerAccessGuard)
+  @UseGuards(CustomerAccessGuard, TurnstileGuard)
   @RequireCustomerAccess(
     'customer_registration',
     'New accounts are not open yet. Join the waitlist and we will let you know when they are.',
   )
+  @RequireTurnstile('register')
   @Post('register')
   register(@Body() dto: RegisterDto, @Req() request: Request) {
     return this.authService.register(dto, resolveClientIp(request) ?? undefined);
@@ -92,8 +94,9 @@ export class AuthController {
    * `CustomerAccessGuard` is listed first deliberately: guards run in order, so when sign-in
    * is closed the request is refused before `LocalAuthGuard` verifies the password.
    */
-  @UseGuards(CustomerAccessGuard, LocalAuthGuard)
+  @UseGuards(CustomerAccessGuard, TurnstileGuard, LocalAuthGuard)
   @RequireCustomerAccess('customer_sign_in', 'Sign-in is not open yet. Join the waitlist to be notified at launch.')
+  @RequireTurnstile('login')
   @Post('login')
   async login(@Req() request: Request, @Body() dto: LoginDto, @Res({ passthrough: true }) response: Response) {
     this.clearMfaChallengeCookie(response);

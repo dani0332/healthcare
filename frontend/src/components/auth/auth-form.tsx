@@ -14,6 +14,7 @@ import { authRoutes, buildInternalUrl, resolveAuthLandingPath } from '@/lib/rout
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
 import { useLoginMutation, useLogoutMutation, useRegisterMutation } from '@/store/api/authApi';
 import { usePasswordStrength, InputField, PasswordField } from './auth-fields';
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import type {
   AuthFormProps,
@@ -31,6 +32,14 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
   const [showPassword, setShowPassword] = useState(false);
   const [formNotice, setFormNotice] = useState<string | undefined>(initialMessage);
   const [registerAccount] = useRegisterMutation();
+
+  // Admin sign-in is a separate, unadvertised surface behind its own rate limits, and
+  // locking the operator out of the console when Cloudflare is unreachable would be worse
+  // than the bot risk it removes. The two customer-facing forms carry the challenge.
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
+  const showCaptcha = !isAdmin && Boolean(captchaSiteKey);
+  const captchaRef = useRef<TurnstileInstance | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | undefined>(undefined);
   const [loginAccount] = useLoginMutation();
   const [logoutAccount] = useLogoutMutation();
 
@@ -99,6 +108,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
           fullName,
           email: values.email,
           password: values.password,
+          turnstileToken: captchaToken,
         };
         await registerAccount(payload).unwrap();
         const nextMessage = 'Verification code sent. Check your email to activate your account.';
@@ -114,6 +124,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
         email: values.email,
         password: values.password,
         portal: isAdmin ? 'admin' : 'user',
+        turnstileToken: captchaToken,
       };
       const response = await loginAccount(payload).unwrap();
       const isAdminAccount = Boolean(response.user?.isAdmin);
@@ -170,6 +181,11 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
       }
       router.replace(landingPath);
     } catch (error) {
+      if (showCaptcha) {
+        captchaRef.current?.reset();
+        setCaptchaToken(undefined);
+      }
+
       const message = getAuthErrorMessage(error);
       setFormNotice(message);
       toast.error(message);
@@ -282,9 +298,22 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
           </div>
         ) : null}
 
+        {showCaptcha ? (
+          <div className="mt-1">
+            <Turnstile
+              ref={captchaRef}
+              siteKey={captchaSiteKey}
+              options={{ theme: 'light' }}
+              onSuccess={setCaptchaToken}
+              onExpire={() => setCaptchaToken(undefined)}
+              onError={() => setCaptchaToken(undefined)}
+            />
+          </div>
+        ) : null}
+
         <button
           type="submit"
-          disabled={formState.isSubmitting}
+          disabled={formState.isSubmitting || (showCaptcha && !captchaToken)}
           className={clsx('mt-1 w-full rounded-[8px] bg-[#108135] px-4 text-[16px] font-medium text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75', isSignup ? 'h-[54px]' : 'h-12')}
         >
           {formState.isSubmitting

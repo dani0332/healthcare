@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @ApiProperty({ example: 'caregiver@example.com' })
@@ -20,4 +20,9 @@ export class RegisterDto {
   @MinLength(2)
   @MaxLength(100)
   fullName!: string;
+
+  @ApiPropertyOptional({ description: 'Cloudflare Turnstile token from the sign-in form.' })
+  @IsOptional()
+  @IsString()
+  turnstileToken?: string;
 }

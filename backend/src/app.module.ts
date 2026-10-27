@@ -17,6 +17,7 @@ import { BillsModule } from './modules/bills/bills.module';
 import { CaregiverGuideModule } from './modules/caregiver-guide/caregiver-guide.module';
 import { CareFeedModule } from './modules/care-feed/care-feed.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
+import { TurnstileModule } from './modules/turnstile/turnstile.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { HealthModule } from './modules/health/health.module';
@@ -58,6 +59,7 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     BillsModule,
     CareFeedModule,
     MessagingModule,
+    TurnstileModule,
     ContactsModule,
     DocumentsModule,
     CircleModule,

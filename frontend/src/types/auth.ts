@@ -70,12 +70,16 @@ export type SignupFormValues = {
   fullName: string;
   email: string;
   password: string;
+  /** Cloudflare Turnstile token. Absent where the site key is not configured. */
+  turnstileToken?: string;
 };
 
 export type LoginFormValues = {
   email: string;
   password: string;
   portal: 'user' | 'admin';
+  /** Cloudflare Turnstile token. Absent on the admin portal and where no site key is set. */
+  turnstileToken?: string;
 };
 
 export type ForgotPasswordFormValues = {
