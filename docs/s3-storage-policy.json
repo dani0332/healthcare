@@ -12,9 +12,20 @@
     "The change is additive: wellunacare-staging-storage is still listed, so whatever uses",
     "that bucket keeps working. Nothing is removed.",
     "",
-    "APPLY: IAM > Policies > WellunaCareStagingS3Policy > Edit > JSON > paste the Version",
-    "and Statement below (drop this _comment key) > Save as new version, set as default.",
-    "Then retry a document upload on staging."
+    "APPLY: this file carries a _comment key, which AWS rejects. Use the identical but",
+    "comment-free s3-storage-policy.apply.json next to it, either through IAM > Policies >",
+    "WellunaCareStagingS3Policy > Edit > JSON, or with:",
+    "",
+    "  aws iam create-policy-version --profile welluna \\",
+    "    --policy-arn arn:aws:iam::741452525162:policy/WellunaCareStagingS3Policy \\",
+    "    --policy-document file://docs/s3-storage-policy.apply.json --set-as-default",
+    "",
+    "VERIFY: aws iam simulate-principal-policy --profile welluna --action-names s3:PutObject",
+    "  --policy-source-arn arn:aws:iam::741452525162:user/wellunacare-staging-s3-user",
+    "  --resource-arns arn:aws:s3:::wellunacare-dev-storage/probe --query",
+    "  EvaluationResults[0].EvalDecision --output text   # expect: allowed",
+    "",
+    "ROLLBACK: the current document stays as version v1, so set it default again to undo."
   ],
   "Version": "2012-10-17",
   "Statement": [
