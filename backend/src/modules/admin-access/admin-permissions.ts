@@ -102,6 +102,23 @@ export const ADMIN_PERMISSION_GROUPS = [
     ],
   },
   {
+    key: 'email_templates',
+    label: 'Email templates',
+    permissions: [
+      {
+        key: 'email_templates.read',
+        label: 'View email templates',
+        description: 'See the wording of the emails the platform sends.',
+      },
+      {
+        key: 'email_templates.write',
+        label: 'Edit email templates',
+        description:
+          'Change the wording of system emails, including password reset and verification. A reworded reset email is a ready-made phishing message from the real domain.',
+      },
+    ],
+  },
+  {
     key: 'catalogs',
     label: 'Catalogs and options',
     permissions: [

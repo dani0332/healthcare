@@ -230,6 +230,7 @@ export const adminRoutes = {
   users: '/admin/dashboard/users',
   waitlist: '/admin/dashboard/waitlist',
   messages: '/admin/dashboard/messages',
+  emailTemplates: '/admin/dashboard/email-templates',
   audit: '/admin/dashboard/audit',
   admins: '/admin/dashboard/access/admins',
   roles: '/admin/dashboard/access/roles',

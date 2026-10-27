@@ -1,3 +1,4 @@
+import { EmailTemplateService } from './email-template.service';
 import { EmailService } from './email.service';
 
 const originalEnv = process.env;
@@ -22,7 +23,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendPasswordChangedEmail('jason@example.com', 'Jason Jordan');
 
@@ -50,7 +51,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendCareCircleInviteEmail({
       to: 'care@example.com',
@@ -80,7 +81,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendLunaTagAccessEmail({
       to: 'owner@example.com',
@@ -109,7 +110,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendLunaTagAccessEmail({
       to: 'owner@example.com',
@@ -136,7 +137,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendPasswordResetEmail('jason@example.com', 'Jason', 'https://www.getwelluna.com/reset?token=t');
 
@@ -153,7 +154,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendLunaTagAccessEmail({
       to: 'owner@example.com',
@@ -177,7 +178,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendLunaTagAccessEmail({
       to: 'sara@example.com',
@@ -223,7 +224,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendLunaTagAccessEmail({
       to: 'sara@example.com',
@@ -246,7 +247,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendPasswordChangedEmail('jason@example.com', 'Jason Jordan');
 
@@ -272,7 +273,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendWaitlistConfirmationEmail('ava@example.com', 'Ava Chen');
 
@@ -291,3 +292,15 @@ describe('EmailService', () => {
     expect(body.asm).toBeUndefined();
   });
 });
+
+/**
+ * The real template service backed by an empty table, so these tests exercise the actual
+ * registry defaults and the actual placeholder substitution.
+ *
+ * An earlier version of this stub reimplemented substitution and covered only some fields,
+ * which quietly left `{{name}}` in the greeting — the kind of divergence a hand-written
+ * fake invites.
+ */
+function templateStub(): EmailTemplateService {
+  return new EmailTemplateService({ find: async () => [] } as never);
+}

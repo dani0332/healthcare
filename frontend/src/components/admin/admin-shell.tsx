@@ -31,6 +31,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Feature flags', href: adminRoutes.featureFlags, anyOf: ['feature_flags.read'] },
   { label: 'Plans', href: adminRoutes.plans, anyOf: ['subscriptions.read'] },
   { label: 'Content', href: adminRoutes.content, anyOf: ['content.read'] },
+  { label: 'Email templates', href: adminRoutes.emailTemplates, anyOf: ['email_templates.read'] },
   { label: 'Catalogs', href: adminRoutes.catalogs, anyOf: ['catalogs.read'] },
   { label: 'Audit log', href: adminRoutes.audit, anyOf: ['audit.read'] },
 ];

@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { EmailTemplateService } from './email-template.service';
 import { getEnvironment } from '../../config/environment';
 
 type AuthEmailInput = {
@@ -149,6 +150,8 @@ function escapeHtml(value: string) {
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
   private readonly env = getEnvironment();
+
+  constructor(private readonly templates: EmailTemplateService) {}
 
   private hasRealSendgridKey() {
     return Boolean(this.env.sendgridApiKey) && !this.env.sendgridApiKey.startsWith(PLACEHOLDER_SENDGRID_KEY_PREFIX);
@@ -395,57 +398,48 @@ export class EmailService {
   }
 
   async sendVerificationEmail(to: string, name: string | null, verificationCode: string, link: string) {
+    const template = await this.templates.render('email_verification', { name: firstName(name) ?? "", code: verificationCode });
+
     await this.deliver({
       to,
       name,
       link,
       verificationCode,
-      subject: `${this.env.appName} - Verify your email`,
-      heading: 'Verify your email address',
-      intro: `Hi${name ? ` ${name}` : ''}, enter the code below to activate your account.`,
-      actionText: 'Open verification page',
-      footerNote: 'This verification code is for account security and will expire automatically.',
+      ...template,
     });
   }
 
   async sendLoginVerificationEmail(to: string, name: string | null, verificationCode: string, link: string) {
+    const template = await this.templates.render('login_verification', { name: firstName(name) ?? "", code: verificationCode });
+
     await this.deliver({
       to,
       name,
       link,
       verificationCode,
-      subject: `${WELLUNA_BRAND_NAME} - Login verification code`,
-      heading: 'Confirm this sign-in',
-      intro: `Hi${name ? ` ${name}` : ''}, enter the code below to finish signing in to your account.`,
-      actionText: 'Open sign-in verification',
-      footerNote: 'This code is required for this login attempt and will expire automatically.',
+      ...template,
     });
   }
 
   async sendPasswordResetEmail(to: string, name: string | null, link: string) {
+    const template = await this.templates.render('password_reset', { name: firstName(name) ?? "" });
+
     await this.deliver({
       to,
       name,
       link,
-      subject: `${this.env.appName} - Reset your password`,
-      heading: 'Reset your password',
-      intro: `Hi${name ? ` ${name}` : ''}, we received a request to reset your password.`,
-      actionText: 'Reset password',
-      footerNote: 'If you did not request this reset, you can safely ignore this email.',
+      ...template,
     });
   }
 
   async sendPasswordChangedEmail(to: string, name: string | null) {
-    const link = `${this.env.frontendUrl}/dashboard`;
+    const template = await this.templates.render('password_changed', { name: firstName(name) ?? "" });
+
     await this.deliver({
       to,
       name,
-      link,
-      subject: `${this.env.appName} - Password changed`,
-      heading: 'Your password was changed',
-      intro: `Hi${name ? ` ${name}` : ''}, your account password has been successfully updated.`,
-      actionText: 'Open app',
-      footerNote: 'If this change was not made by you, contact support immediately.',
+      link: `${this.env.frontendUrl}/dashboard`,
+      ...template,
     });
   }
 
@@ -460,42 +454,29 @@ export class EmailService {
     const normalizedRole = input.role.trim().toLowerCase();
     const roleDescription = roleDescriptions[normalizedRole] ?? 'Has shared access based on the selected role.';
 
+    const template = await this.templates.render('care_circle_invite', {
+      inviterName: input.inviterName,
+      profileName: input.elderName,
+      roleLabel: normalizedRole || 'viewer',
+      roleDescription,
+    });
+
     await this.deliver({
       to: input.to,
       name: input.inviteeName,
       link: input.inviteUrl,
-      subject: `${input.inviterName} invited you to ${WELLUNA_BRAND_NAME}`,
-      heading: 'You have been invited to a care circle',
-      intro: `${input.inviterName} invited you to help care for ${input.elderName}. Your role will be ${normalizedRole || 'viewer'}.`,
-      actionText: 'Review invitation',
-      footerNote: `Role access: ${roleDescription} This invitation expires in 48 hours.`,
+      ...template,
     });
   }
 
   async sendWaitlistConfirmationEmail(to: string, name: string | null) {
-    const recipientFirstName = firstName(name);
+    const template = await this.templates.render('waitlist_confirmation', { name: firstName(name) ?? "" });
 
     await this.deliver({
       to,
       name,
       link: this.env.frontendUrl,
-      subject: `${WELLUNA_BRAND_NAME} - You're on the waitlist`,
-      heading: "You're on the Welluna waitlist",
-      preheader: "Thanks for joining - we'll email you as soon as your spot is ready.",
-      greeting: recipientFirstName ? `Hi ${recipientFirstName},` : 'Hi,',
-      intro:
-        "Thanks for joining the Welluna waitlist. We'll email you as soon as your spot is ready - there's nothing else you need to do for now.",
-      actionText: 'Visit Welluna',
-      footerNote: "In the meantime, you're welcome to look around the site to see what we're building.",
-      sections: [
-        {
-          heading: 'What happens next',
-          body:
-            "We're opening access in small groups so we can help each family get set up properly. You'll get an email from us the moment your spot is ready.",
-        },
-      ],
-      signOff: ['Take care,', 'The Welluna Team'],
-      legalNote: 'You received this because this address was submitted on the Welluna waitlist form.',
+      ...template,
     });
   }
 
@@ -514,15 +495,18 @@ export class EmailService {
       input.location ? `Location: ${input.location}.` : null,
     ].filter((value): value is string => Boolean(value)).join(' ');
 
+    const template = await this.templates.render('appointment_reminder', {
+      appointmentTitle: input.appointmentTitle,
+      profileName: input.profileName,
+      when,
+      details,
+    });
+
     await this.deliver({
       to: input.to,
       name: input.recipientName,
       link: input.appointmentUrl,
-      subject: `${this.env.appName} - Appointment reminder`,
-      heading: 'Appointment reminder',
-      intro: `${input.appointmentTitle} for ${input.profileName} is scheduled for ${when}. ${details}`.trim(),
-      actionText: 'View appointment',
-      footerNote: 'This reminder was sent approximately 24 hours before the scheduled appointment.',
+      ...template,
     });
   }
 
@@ -552,28 +536,19 @@ export class EmailService {
       day: 'numeric',
       year: 'numeric',
     });
-    const recipientFirstName = firstName(input.recipientName);
     const planLabel = input.planName.replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+    const template = await this.templates.render('trial_ending', {
+      name: firstName(input.recipientName) ?? '',
+      planName: planLabel,
+      when,
+    });
 
     await this.deliver({
       to: input.to,
       name: input.recipientName,
       link: input.billingUrl,
-      subject: `${this.env.appName} - Your free trial ends ${when}`,
-      heading: 'Your free trial is ending',
-      preheader: `Your ${planLabel} trial ends on ${when}.`,
-      greeting: recipientFirstName ? `Hi ${recipientFirstName},` : 'Hi,',
-      intro: `Your ${planLabel} free trial ends on ${when}. If you would like to carry on, there is nothing to do — your subscription will continue and billing starts that day.`,
-      actionText: 'Review your subscription',
-      footerNote: 'You can change or cancel your plan at any time before that date from your settings.',
-      sections: [
-        {
-          heading: 'If you would rather not continue',
-          body: 'Cancel from your settings before the trial ends and you will not be charged. Your care records stay in your account either way.',
-        },
-      ],
-      signOff: ['Take care,', 'The Welluna Team'],
-      legalNote: 'You received this because a free trial is active on this Welluna account.',
+      ...template,
     });
   }
 
