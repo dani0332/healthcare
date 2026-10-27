@@ -1,29 +1,46 @@
 # Product analytics (PostHog)
 
-## State
+## One project per environment
 
-Wired and inert. No key is configured on any environment, so nothing is loaded, no requests
-leave the browser, and the cookie notice behaves exactly as it did before. Setting
-`NEXT_PUBLIC_POSTHOG_KEY` is the only step that turns it on, and the client has to provide it
-— the project lives in their PostHog account, not ours.
+**Staging and production each get their own PostHog project.** Sharing one would mix our own
+testing — every throwaway account, every half-finished feature, every run of a QA script —
+into the numbers the client uses to decide things. Retention and funnels in particular become
+meaningless, and there is no reliable way to separate it after the fact.
 
-## What the client needs to do
+The keys are therefore **GitHub Environment variables**, not repository variables, which is
+what every other `NEXT_PUBLIC_*` value here already does. The `build` job declares
+`environment: ${{ inputs.environment }}`, so an environment-scoped variable wins over a
+repository-scoped one of the same name. A repository-level key would be inherited by every
+environment, which is exactly the thing to avoid.
 
-1. Create a PostHog project (or reuse an existing one) and copy its **project API key**.
-   It begins `phc_`. It is a public key, inlined into the browser bundle by design.
-2. Note the host: `https://us.i.posthog.com` for a US project, `https://eu.i.posthog.com` for
-   an EU one. The EU host matters if any users are in the EU.
-3. Set both as **GitHub Actions repository variables** (not secrets — they are build-time
-   `NEXT_PUBLIC_*` values and are visible in the bundle either way):
+| Environment | PostHog project | Status |
+| --- | --- | --- |
+| staging | `662985` (US Cloud) | Configured |
+| production | *not yet created* | No key set, so analytics does not load |
+
+An environment with no key is not broken. The SDK is never imported, no requests leave the
+browser, no cookies beyond the strictly necessary ones are set, and the cookie notice keeps
+its "essential cookies only" wording, which is still the truth there. Deploy preflight warns
+that the key is absent so it is visible rather than silent.
+
+## What is still needed
+
+1. **Create a second PostHog project** for whichever environment is missing one, under the
+   same organisation. Name them so they cannot be confused — `Welluna Staging` and
+   `Welluna Production` rather than leaving one called "Default project".
+2. Copy that project's **project API key** (it begins `phc_`) and note its region:
+   `https://us.i.posthog.com` for US, `https://eu.i.posthog.com` for EU. The EU host matters
+   if any users are in the EU.
+3. Set both on the matching **GitHub Environment** (Settings → Environments → *name* →
+   Environment variables), never at repository level:
    - `NEXT_PUBLIC_POSTHOG_KEY`
    - `NEXT_PUBLIC_POSTHOG_HOST`
-4. Redeploy the frontend. These are inlined at build time, so an existing image will not pick
-   them up — the variables have to be present before the image is built.
-5. In the PostHog project, turn **off** session replay and autocapture at the project level as
-   well. The client disables both, but a project-level setting is one less thing depending on
+4. Redeploy that environment **with `force_all: true`**. These values are inlined at build
+   time and a variable change produces no file diff, so the normal change detection would skip
+   the frontend image and the new key would never reach the bundle.
+5. In each PostHog project, turn **off** session replay and autocapture at the project level
+   too. The client disables both, but a project-level setting is one less thing depending on
    our code staying correct.
-
-Until step 3 happens, `npm run build` and the running app are unaffected.
 
 ## Why it is built the way it is
 

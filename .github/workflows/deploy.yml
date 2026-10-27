@@ -86,8 +86,12 @@ jobs:
         # A warning rather than a failure: which of these an environment genuinely needs
         # depends on what it is for, and blocking a deploy over a key nobody uses there
         # teaches people to ignore preflight.
+        #
+        # PostHog is deliberately per environment rather than shared, so staging traffic does
+        # not land in the same project as real usage. Each environment therefore needs its own
+        # project key, and an environment with none simply ships without analytics.
         env:
-          RECOMMENDED: NEXT_PUBLIC_TURNSTILE_SITE_KEY NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+          RECOMMENDED: NEXT_PUBLIC_TURNSTILE_SITE_KEY NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY NEXT_PUBLIC_POSTHOG_KEY
           VALUES: ${{ toJSON(vars) }}
         run: |
           set -euo pipefail
