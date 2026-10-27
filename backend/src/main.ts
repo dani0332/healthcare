@@ -221,6 +221,24 @@ async function bootstrap() {
     );
     next();
   });
+
+  /**
+   * Nothing this API returns may be held in a shared cache.
+   *
+   * Every response here is either specific to one signed-in account or part of a care
+   * record. Until now none of them said so: the responses carried no cache header at all,
+   * and were spared only because Cloudflare does not cache an unrecognised path by default.
+   * That is a property of the edge configuration, not an instruction from us — a single
+   * "Cache Everything" rule would turn one caregiver's medication list into the response
+   * another account receives.
+   *
+   * Said explicitly, it holds whatever anyone configures at the edge later.
+   */
+  app.use((_request: Request, response: Response, next: () => void) => {
+    response.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+
   app.use(compression());
   app.use(cookieParser());
   app.enableCors({

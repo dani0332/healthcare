@@ -129,14 +129,22 @@ Checked against what the application assumes:
 
 - **SSL/TLS mode: Full (strict).** "Flexible" would terminate TLS at Cloudflare and talk to
   the origin over plain HTTP; the auth cookies are `Secure` and would be dropped.
-- **Always Use HTTPS: on.**
+- **Always Use HTTPS: currently OFF.** Checked on 27 October: `http://www.getwelluna.com/`
+  returns a JSON 404 rather than a redirect, and the response carries the backend's Helmet
+  headers — so plain HTTP reaches the origin and lands on the API. HSTS covers returning
+  browsers; a first-time visitor typing the bare domain does not get the site. One toggle,
+  under SSL/TLS > Edge Certificates, on both zones.
 - **Proxy status: Proxied (orange cloud)** on the app hostnames. Grey-cloud means requests
   bypass Cloudflare entirely, so Turnstile, the WAF, and `CF-Connecting-IP` all stop
   applying while the site still appears to work.
 - **Caching.** `/api/v1/*` must never be cached. Authenticated JSON served from a shared
-  cache is a cross-account data leak. The default rules do not cache these responses because
-  they carry `Set-Cookie` and no-store, but a broad "Cache Everything" page rule would
-  override that — if one exists, exclude `/api/*` explicitly.
+  cache is a cross-account data leak. This document used to claim the responses were safe
+  because they carried `Set-Cookie` and no-store. Checked on 27 October: they carried **no
+  cache header at all**, and were spared only because Cloudflare does not cache an
+  unrecognised path by default — a property of the edge configuration, not an instruction
+  from us. The API now sends `Cache-Control: no-store` on every response, so a broad "Cache
+  Everything" rule can no longer override it. Still worth excluding `/api/*` explicitly if
+  such a rule exists.
 - **WAF.** Watch for false positives on `POST /api/v1/documents/upload` (multipart) and on
   the Stripe webhook path. A WAF block returns Cloudflare's own HTML error page, which
   Stripe records as a failed delivery and retries for three days.
