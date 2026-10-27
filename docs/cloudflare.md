@@ -69,12 +69,59 @@ Turnstile `remoteip`, and the rate limiter's bucket key go through it.
 Cloudflare, because Cloudflare overwrites it on every request. It can be forged by anything
 that reaches the origin directly. So:
 
-> The load balancer's security group must accept inbound 80/443 **only from Cloudflare's
-> published IP ranges** (<https://www.cloudflare.com/ips/>).
+> Nothing may reach the application except through Cloudflare, and the load balancers'
+> security groups must accept inbound 80/443 **only from Cloudflare's published IP ranges**
+> (<https://www.cloudflare.com/ips/>).
 
-Until it does, the header is as trustworthy as `X-Forwarded-For` already was — no worse, but
-the guarantee above is not yet real. This is the one item in this document that cannot be
-fixed in application code.
+The first half of that is now true; the second is not yet. See *Origin exposure* below.
+
+## Origin exposure
+
+### What was found, 27 October 2026
+
+Worse than this document originally recorded. Both clusters ran their tasks with
+`assignPublicIp: ENABLED` in the shared security group `wellunacare-ecs-sg`
+(`sg-0c7083b0c32760eec`), whose ingress included `IpProtocol: -1` from `0.0.0.0/0` — every
+protocol, every port, from anywhere. The containers were therefore on the public internet
+directly, with the load balancer and Cloudflare both bypassable.
+
+Verified rather than inferred:
+
+```
+curl http://100.24.120.244:4000/api/v1/health
+{"status":"ok","environment":"production", ...}
+```
+
+That is the production API answering a request that never touched Cloudflare. Staging's
+frontend answered the same way on `:3000` and accepted a forged `CF-Connecting-IP`.
+
+### What was changed
+
+1. Added explicit ingress on 3000/4000 from each load balancer's security group, so
+   ALB-to-task traffic no longer depended on the blanket rule. Additive, no interruption.
+2. Revoked `sgr-07d1625aba2fdfae1` (`-1` from `0.0.0.0/0`) and `sgr-0e93cb10045ae87e8`
+   (443 from `0.0.0.0/0`).
+3. Re-added 80/443 from `0.0.0.0/0` as `sgr-00797490b01fbb945` and its pair.
+
+Step 3 was needed because the **staging ALB shares this security group with the tasks**, so
+revoking 443 took the load balancer's own public ingress with it and staging was down for
+about four minutes. Production was unaffected only because its ALB has a separate group.
+Re-adding 80/443 is safe as it stands — the tasks listen on 3000 and 4000, so nothing accepts
+a connection on those ports — but it is the reason the staging ALB wants its own group.
+
+Confirmed afterwards: both direct addresses stopped answering, and both sites serve.
+
+### Still open
+
+- **Neither ALB is restricted to Cloudflare's ranges.** This is the original finding and is
+  now the one that matters. Check the DNS records are proxied (orange cloud) first — a
+  grey-clouded record would break the moment the ranges are applied.
+- **The staging ALB and the tasks share a security group.** Giving the ALB its own is the
+  clean fix and can be done additively.
+- **`assignPublicIp: ENABLED` on every service.** The tasks no longer accept inbound traffic,
+  so this is no longer an exposure, but moving them to private subnets is the better shape.
+  It needs a NAT gateway first, or they lose outbound access and ECR pulls, S3, SendGrid and
+  Stripe all break. That is infrastructure work with a cost implication, not a toggle.
 
 ## Dashboard settings to verify
 
@@ -126,6 +173,9 @@ What this review changed, and what it did not:
    **Fixed.**
 3. **Turnstile's `remoteip` had the same problem**, and a wrong value there fails honest
    submissions rather than bot ones. **Fixed** by the same change.
-4. **Origin access is not restricted to Cloudflare ranges.** This is the finding that cannot
-   be fixed in code, and it is what the first three depend on to be airtight. **Open — needs
-   a security-group change.**
+4. **The origin was reachable directly, bypassing Cloudflare entirely.** Not merely
+   unrestricted ranges: the task containers themselves sat on the public internet with every
+   port open, which is what findings 1-3 depend on *not* being true. Demonstrated against the
+   live production API. **Partly closed** on 27 October — the containers no longer accept
+   inbound traffic. Restricting the load balancers to Cloudflare's ranges is still open. See
+   *Origin exposure*.
