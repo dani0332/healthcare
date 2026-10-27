@@ -8,6 +8,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { BufferedUploadFile } from '../storage/types';
 import { AppointmentsService } from './appointments.service';
+import { CalendarFeedService } from './calendar-feed.service';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { ListAppointmentsQueryDto } from './dto/list-appointments-query.dto';
 import { UpcomingAppointmentsQueryDto } from './dto/upcoming-appointments-query.dto';
@@ -20,7 +21,10 @@ import { SearchSpecialtiesDto } from './dto/search-specialties.dto';
 @UseGuards(AuthGuard('jwt'))
 @Controller('appointments')
 export class AppointmentsController {
-  constructor(private readonly appointmentsService: AppointmentsService) {}
+  constructor(
+    private readonly appointmentsService: AppointmentsService,
+    private readonly calendarFeedService: CalendarFeedService,
+  ) {}
 
   @Get()
   listAppointments(@CurrentUser() user: AuthSessionUser, @Query() query: ListAppointmentsQueryDto, @Req() request: Request) {
@@ -59,6 +63,19 @@ export class AppointmentsController {
   searchSpecialties(@Body() dto: SearchSpecialtiesDto) {
     return this.appointmentsService.searchSpecialties(dto.q);
   }
+
+  // --- Calendar subscription ---------------------------------------------
+
+  @Get('calendar/subscription')
+  getCalendarSubscription(@CurrentUser() user: AuthSessionUser) {
+    return this.calendarFeedService.getSubscription(user.id);
+  }
+
+  @Post('calendar/subscription/rotate')
+  rotateCalendarSubscription(@CurrentUser() user: AuthSessionUser) {
+    return this.calendarFeedService.rotateToken(user.id);
+  }
+
 
   @Get(':id')
   getAppointment(@CurrentUser() user: AuthSessionUser, @Param('id') id: string, @Req() request: Request) {

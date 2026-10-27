@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { AppointmentsCalendar } from '@/components/appointments/appointments-calendar';
+import { CalendarSubscribePanel } from '@/components/appointments/calendar-subscribe-panel';
 import { AppointmentsOverview } from '@/components/appointments/appointments-overview';
 import { AppointmentsTable } from '@/components/appointments/appointments-table';
 import { PreventiveCareTab } from '@/components/preventive-care/preventive-care-tab';
@@ -103,6 +104,12 @@ export default function AppointmentsPage() {
 
   return (
     <main className="w-full pb-12">
+      {profileId ? (
+        <div className="mb-6">
+          <CalendarSubscribePanel appointments={allAppointments} />
+        </div>
+      ) : null}
+
       <AppointmentsOverview
         createHref={profileId ? `${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}` : undefined}
         canEdit={canEdit}

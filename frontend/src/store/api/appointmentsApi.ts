@@ -123,6 +123,14 @@ export const appointmentsApi = createApi({
         { type: 'Appointments', id: appointmentId },
       ],
     }),
+    getCalendarSubscription: builder.query<{ url: string; webcalUrl: string; createdAt: string }, void>({
+      query: () => ({ url: '/appointments/calendar/subscription', method: 'GET' }),
+      providesTags: [{ type: 'Appointments', id: 'CALENDAR-FEED' }],
+    }),
+    rotateCalendarSubscription: builder.mutation<{ url: string; webcalUrl: string; createdAt: string }, void>({
+      query: () => ({ url: '/appointments/calendar/subscription/rotate', method: 'POST' }),
+      invalidatesTags: [{ type: 'Appointments', id: 'CALENDAR-FEED' }],
+    }),
   }),
 });
 
@@ -136,4 +144,6 @@ export const {
   useUploadAppointmentAttachmentMutation,
   useUpdateAppointmentMutation,
   useRescheduleAppointmentMutation,
+  useGetCalendarSubscriptionQuery,
+  useRotateCalendarSubscriptionMutation,
 } = appointmentsApi;

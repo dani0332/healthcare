@@ -70,6 +70,16 @@ export class UserEntity {
   @Column({ name: 'login_ip', type: 'varchar', length: 45, nullable: true })
   loginIp!: string | null;
 
+  /**
+   * Credential for the external calendar subscription. Null until the user first opens the
+   * subscribe panel; replacing it revokes every calendar already subscribed.
+   */
+  @Column({ name: 'calendar_feed_token', type: 'varchar', length: 128, nullable: true, select: false })
+  calendarFeedToken!: string | null;
+
+  @Column({ name: 'calendar_feed_token_created_at', type: 'timestamptz', nullable: true, select: false })
+  calendarFeedTokenCreatedAt!: Date | null;
+
   @Column({ name: 'credentials_updated_at', type: 'timestamptz', default: () => 'now()' })
   credentialsUpdatedAt!: Date;
 
