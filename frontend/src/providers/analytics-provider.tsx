@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { useLocale } from 'next-intl';
+import { LOCALES, routing } from '@/i18n/routing';
 import {
   COOKIE_CONSENT_EVENT,
   COOKIE_CONSENT_KEY,
@@ -22,8 +22,20 @@ import type { CookieConsentChoice } from '@/types/layout';
  */
 export function AnalyticsProvider() {
   const pathname = usePathname();
-  const locale = useLocale();
   const user = useAppSelector(selectAuthUser);
+
+  // Read from the path rather than `useLocale()`. This provider sits in the root layout,
+  // above the `[locale]` segment, so there is no `NextIntlClientProvider` context here and
+  // `useLocale()` throws during render — which 500s every page. It has to stay up here:
+  // (protected), (auth) and admin all live outside `[locale]`, so mounting it lower would
+  // lose analytics across the entire signed-in app.
+  //
+  // `localePrefix` is 'as-needed', so English carries no prefix and anything unrecognised
+  // is the default.
+  const locale = useMemo(() => {
+    const first = pathname?.split('/')[1] ?? '';
+    return (LOCALES as readonly string[]).includes(first) ? first : routing.defaultLocale;
+  }, [pathname]);
   const [consent, setConsent] = useState<CookieConsentChoice>('pending');
   const [ready, setReady] = useState(false);
   const identified = useRef<string | null>(null);
