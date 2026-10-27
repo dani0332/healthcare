@@ -13,6 +13,7 @@ import { DocumentEditDialog } from './document-edit-dialog';
 type Props = {
   document: CareDocument;
   canEdit: boolean;
+  canDelete: boolean;
 };
 
 /**
@@ -26,7 +27,7 @@ type Props = {
  * The file is fetched as a blob through the API client rather than linked directly, because
  * the download route needs the bearer token and object storage is private.
  */
-export function DocumentRowActions({ document: careDocument, canEdit }: Props) {
+export function DocumentRowActions({ document: careDocument, canEdit, canDelete }: Props) {
   const [isLoadingFile, setIsLoadingFile] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(false);
@@ -171,14 +172,22 @@ export function DocumentRowActions({ document: careDocument, canEdit }: Props) {
         </svg>
       </button>
 
-      {canEdit ? (
+      {canEdit || canDelete ? (
         <>
           <TableActionsMenu
             label={`More actions for ${careDocument.name}`}
             items={[
-              { label: 'Edit details', onSelect: () => setEditOpen(true) },
-              { label: 'Replace file', onSelect: () => replaceInputRef.current?.click(), disabled: replaceState.isLoading },
-              { label: 'Delete', onSelect: () => setPendingDelete(true), destructive: true },
+              ...(canEdit
+                ? [
+                    { label: 'Edit details', onSelect: () => setEditOpen(true) },
+                    {
+                      label: 'Replace file',
+                      onSelect: () => replaceInputRef.current?.click(),
+                      disabled: replaceState.isLoading,
+                    },
+                  ]
+                : []),
+              ...(canDelete ? [{ label: 'Delete', onSelect: () => setPendingDelete(true), destructive: true }] : []),
             ]}
           />
           <input

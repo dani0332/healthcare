@@ -27,6 +27,9 @@ type Props = {
   onExport: () => void;
   onEdit: (vital: Vital) => void;
   onDelete: (vitalId: string) => void;
+  canLog: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   isDeleting?: boolean;
   trend?: VitalTrendResponse;
   isTrendLoading?: boolean;
@@ -90,6 +93,9 @@ export function VitalsLockedLayout({
   onExport,
   onEdit,
   onDelete,
+  canLog,
+  canEdit,
+  canDelete,
   isDeleting = false,
   trend,
   isTrendLoading = false,
@@ -111,6 +117,7 @@ export function VitalsLockedLayout({
           <h1 className="font-display text-[32px] font-semibold tracking-[-0.03em] text-[#1A2E22]">Vitals</h1>
           <p className="mt-2 text-base text-[#7A9186] sm:text-lg">Track record vital signs to keep the care team informed</p>
         </div>
+        {canLog ? (
         <button
           type="button"
           onClick={onLogVital}
@@ -121,6 +128,7 @@ export function VitalsLockedLayout({
           </svg>
           Log reading
         </button>
+        ) : null}
       </header>
 
       <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
@@ -183,7 +191,7 @@ export function VitalsLockedLayout({
                       <td className="px-3 py-4"><span className="inline-flex items-center gap-1.5 rounded-md bg-[#EBF4EE] px-2.5 py-1 font-medium text-[#108135]"><span className={`h-1.5 w-1.5 rounded-full ${getVitalDotClass(classification?.tone)}`} />{classification?.label ?? 'Normal'}</span></td>
                       <td className="max-w-[150px] px-3 py-4 text-[#5C6D5F]">{stripExpectedVitalNote(vital.notes) || '—'}</td>
                       <td className="whitespace-nowrap px-3 py-4"><span className="block">{vital.loggedByName ?? 'Caregiver'}</span><span className="text-[11px] text-[#7A9186]">Caregiver</span></td>
-                      <td className="px-3 py-3"><TableActionsMenu label={`Actions for ${getVitalTypeLabel(vital.vitalType)}`} items={[{ label: 'Edit', onSelect: () => onEdit(vital) }, { label: 'Delete', onSelect: () => onDelete(vital.id), disabled: isDeleting, destructive: true }]} /></td>
+                      <td className="px-3 py-3"><TableActionsMenu label={`Actions for ${getVitalTypeLabel(vital.vitalType)}`} items={[...(canEdit ? [{ label: 'Edit', onSelect: () => onEdit(vital) }] : []), ...(canDelete ? [{ label: 'Delete', onSelect: () => onDelete(vital.id), disabled: isDeleting, destructive: true }] : [])]} /></td>
                     </tr>
                   );
                 })}

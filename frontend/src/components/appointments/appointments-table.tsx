@@ -14,6 +14,7 @@ import { downloadAppointmentsCalendar } from '@/lib/calendar';
 type Props = {
   appointments: Appointment[];
   canEdit?: boolean;
+  canDelete?: boolean;
   showFilters?: boolean;
 };
 type AppointmentDateFilter = 'all' | 'past' | 'upcoming';
@@ -192,7 +193,7 @@ export function StatusDropdown({ appointment, disabled, onChange, variant = 'def
   );
 }
 
-export function AppointmentsTable({ appointments, canEdit = true, showFilters = false }: Props) {
+export function AppointmentsTable({ appointments, canEdit = true, canDelete = true, showFilters = false }: Props) {
   const [filter, setFilter] = useState<AppointmentDateFilter>('all');
   const [page, setPage] = useState(1);
   const [deleteAppointment, deleteState] = useDeleteAppointmentMutation();
@@ -288,7 +289,7 @@ export function AppointmentsTable({ appointments, canEdit = true, showFilters = 
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={canEdit ? [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, { label: 'Edit', href: appointmentRoutes.edit(appointment.id) }, { label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }] : [{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }]} /></td>
+                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={[{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, ...(canEdit ? [{ label: 'Edit', href: appointmentRoutes.edit(appointment.id) }] : []), ...(canDelete ? [{ label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }] : [])]} /></td>
                   </tr>
                 );
               })}

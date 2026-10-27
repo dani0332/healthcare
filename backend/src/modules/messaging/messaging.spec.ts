@@ -7,6 +7,7 @@ import { UserEntity } from '../users/entities/user.entity';
 import { ConversationParticipantEntity } from './entities/conversation-participant.entity';
 import { ConversationEntity, ConversationKind } from './entities/conversation.entity';
 import { MessageEntity } from './entities/message.entity';
+import { ProfileRoleEntity } from '../profiles/entities/profile-role.entity';
 import { MessagingService } from './messaging.service';
 import { directKeyFor, MessagingIdentity } from './messaging.types';
 
@@ -37,6 +38,16 @@ describe('directKeyFor', () => {
     );
   });
 });
+
+/**
+ * One care profile both people reach, with the sender's membership on it.
+ *
+ * Sharing a circle is no longer the whole answer: the sender's role has to grant
+ * `messages.add`, and caregiver does.
+ */
+function sharedProfileRow(overrides: Record<string, unknown> = {}) {
+  return { profile_id: 'profile-1', owner_id: 'owner-1', role: 'caregiver', role_id: null, ...overrides };
+}
 
 describe('MessagingService', () => {
   let service: MessagingService;
@@ -79,6 +90,9 @@ describe('MessagingService', () => {
         { provide: getRepositoryToken(UserEntity), useValue: users },
         { provide: getRepositoryToken(AdminUserEntity), useValue: admins },
         { provide: getRepositoryToken(AuditLogEntity), useValue: { create: jest.fn((v) => v), save: jest.fn() } },
+        // No stored roles: every member resolves through their legacy enum to the built-in
+        // role of the same name, which is the ordinary case.
+        { provide: getRepositoryToken(ProfileRoleEntity), useValue: { find: jest.fn(async () => []) } },
       ],
     }).compile();
 
@@ -113,7 +127,7 @@ describe('MessagingService', () => {
     });
 
     it('lets a caregiver message someone in a circle they share', async () => {
-      users.query.mockResolvedValue([{ '1': 1 }]);
+      users.query.mockResolvedValue([sharedProfileRow()]);
       conversations.findOne
         .mockResolvedValueOnce(null)
         .mockResolvedValue({ id: 'conv-new', kind: ConversationKind.DIRECT, participants: [], createdAt: new Date() });
@@ -148,6 +162,28 @@ describe('MessagingService', () => {
       expect(conversations.save).toHaveBeenCalled();
     });
 
+    it('refuses someone whose role on every shared profile has had Send taken away', async () => {
+      // Sharing a circle is necessary but not sufficient. An owner who removes Send from a
+      // role expects that to hold, which is the only part of messaging decided per profile.
+      users.query.mockResolvedValue([sharedProfileRow({ role: 'no-such-role' })]);
+
+      await expect(
+        service.startDirectConversation(caregiver, { participant: { kind: 'user', id: 'user-2' } }, context),
+      ).rejects.toThrow(/does not allow sending messages/i);
+      expect(conversations.save).not.toHaveBeenCalled();
+    });
+
+    it('lets the owner of a shared profile message regardless of any role', async () => {
+      users.query.mockResolvedValue([sharedProfileRow({ owner_id: caregiver.id, role: null })]);
+      conversations.findOne
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue({ id: 'conv-new', kind: ConversationKind.DIRECT, participants: [], createdAt: new Date() });
+
+      await service.startDirectConversation(caregiver, { participant: { kind: 'user', id: 'user-2' } }, context);
+
+      expect(conversations.save).toHaveBeenCalled();
+    });
+
     it('refuses a conversation with yourself', async () => {
       await expect(
         service.startDirectConversation(caregiver, { participant: { kind: 'user', id: caregiver.id } }, context),
@@ -158,7 +194,7 @@ describe('MessagingService', () => {
   describe('starting a direct thread', () => {
     it('reuses the existing thread instead of opening a second one', async () => {
       const existing = { id: 'conv-1', kind: ConversationKind.DIRECT, participants: [], createdAt: new Date() };
-      users.query.mockResolvedValue([{ '1': 1 }]);
+      users.query.mockResolvedValue([sharedProfileRow()]);
       conversations.findOne.mockResolvedValue(existing);
 
       const result = await service.startDirectConversation(
@@ -172,7 +208,7 @@ describe('MessagingService', () => {
     });
 
     it('recovers the winner of a race rather than failing the loser', async () => {
-      users.query.mockResolvedValue([{ '1': 1 }]);
+      users.query.mockResolvedValue([sharedProfileRow()]);
       const winner = { id: 'conv-winner', kind: ConversationKind.DIRECT, participants: [], createdAt: new Date() };
       conversations.findOne
         .mockResolvedValueOnce(null) // first look: nothing there yet
@@ -220,6 +256,7 @@ describe('MessagingService', () => {
           { provide: getRepositoryToken(UserEntity), useValue: users },
           { provide: getRepositoryToken(AdminUserEntity), useValue: admins },
           { provide: getRepositoryToken(AuditLogEntity), useValue: { create: jest.fn((v) => v), save: auditSave } },
+          { provide: getRepositoryToken(ProfileRoleEntity), useValue: { find: jest.fn(async () => []) } },
         ],
       }).compile();
       const isolated = moduleRef.get(MessagingService);

@@ -12,6 +12,7 @@ import { SkeletonAnnounce, SkeletonCardGrid } from '@/components/shared/skeleton
 import { CareTaskGrid } from '@/components/todos/care-task-grid';
 import { TodoForm } from '@/components/todos/todo-form';
 import { appointmentRoutes } from '@/lib/routes';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { downloadAppointmentsCalendar } from '@/lib/calendar';
 import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi';
 import { useGetPreventiveCareQuery } from '@/store/api/preventiveCareApi';
@@ -98,7 +99,15 @@ export default function AppointmentsPage() {
 
   const filteredTodos = todos.filter((todo) => todoFilter === 'all' || todo.status === todoFilter);
   const activeProfile = profiles?.find((profile) => profile.id === profileId);
-  const canEdit = activeProfile?.canEdit ?? true;
+  // This page shows appointments, care tasks and preventive care, so it needs the
+  // permissions of all three rather than one flag standing in for every control on it.
+  const { can } = useProfilePermissions(activeProfile?.id);
+  const canAddAppointment = can('appointments.add');
+  const canEditAppointment = can('appointments.edit');
+  const canDeleteAppointment = can('appointments.delete');
+  const canAddTask = can('todos.add');
+  const canEditTask = can('todos.edit');
+  const canDeleteTask = can('todos.delete');
   const filteredAppointments = useMemo(() => getFilteredAppointments(appointments, appointmentFilter), [appointments, appointmentFilter]);
   const allAppointments = useMemo(() => getFilteredAppointments(appointments, 'all'), [appointments]);
 
@@ -112,7 +121,8 @@ export default function AppointmentsPage() {
 
       <AppointmentsOverview
         createHref={profileId ? `${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}` : undefined}
-        canEdit={canEdit}
+        canAdd={canAddAppointment}
+        canEdit={canEditAppointment}
         appointments={appointments}
         isLoading={appointmentsLoading || appointmentsFetching}
         isError={appointmentsError}
@@ -133,7 +143,7 @@ export default function AppointmentsPage() {
 
           {activeTab === 'upcoming' ? (
             <section className="mt-5 rounded-xl border border-[#DCE8E0] bg-linear-to-br from-white to-[#F7FBF8] p-6 shadow-sm sm:p-8">
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{allAppointments.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(allAppointments, 'Welluna-appointments')} className="rounded-lg border border-[#B8D9C2] bg-white px-4 py-2 text-sm font-semibold text-[#0B8738] shadow-sm transition hover:bg-[#F1F8F3]">Export calendar (.ics)</button> : null}{canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#0B8738] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25">Add appointment</Link> : <span className="rounded-lg border border-[#DCE8E0] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{allAppointments.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(allAppointments, 'Welluna-appointments')} className="rounded-lg border border-[#B8D9C2] bg-white px-4 py-2 text-sm font-semibold text-[#0B8738] shadow-sm transition hover:bg-[#F1F8F3]">Export calendar (.ics)</button> : null}{canAddAppointment ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#0B8738] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25">Add appointment</Link> : <span className="rounded-lg border border-[#DCE8E0] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
               {appointmentsError ? (
                 <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p>
               ) : appointmentsLoading || appointmentsFetching ? (
@@ -161,7 +171,7 @@ export default function AppointmentsPage() {
                     ))}
                   </div>
                   {filteredAppointments.length ? (
-                    <AppointmentsTable appointments={filteredAppointments} canEdit={canEdit} />
+                    <AppointmentsTable appointments={filteredAppointments} canEdit={canEditAppointment} canDelete={canDeleteAppointment} />
                   ) : (
                     <div className="rounded-2xl border border-[#E8E0D8] bg-white p-8 text-center text-sm text-[#5C6D5F] shadow-sm">
                       No {appointmentFilter === 'all' ? '' : appointmentFilter} appointments found.
@@ -169,7 +179,7 @@ export default function AppointmentsPage() {
                   )}
                 </div>
               ) : (
-                <EmptyAppointments profileId={profileId} canEdit={canEdit} />
+                <EmptyAppointments profileId={profileId} canEdit={canAddAppointment} />
               )}
             </section>
           ) : null}
@@ -179,7 +189,7 @@ export default function AppointmentsPage() {
               <AppointmentsCalendar
                 appointments={allAppointments}
                 profileId={profileId}
-                canEdit={canEdit}
+                canAdd={canAddAppointment}
                 isLoading={appointmentsLoading || appointmentsFetching}
                 isError={appointmentsError}
               />
@@ -213,7 +223,7 @@ export default function AppointmentsPage() {
                     </button>
                   ))}
                 </div>
-                {canEdit ? (
+                {canAddTask ? (
                   <button
                     type="button"
                     onClick={() => setTaskModalOpen(true)}
@@ -243,14 +253,14 @@ export default function AppointmentsPage() {
                 ) : filteredTodos.length ? (
                   /* The same grid the Care Tasks page renders, so a task reads identically
                      in both places and only has to be changed once. */
-                  <CareTaskGrid todos={filteredTodos} canEdit={canEdit} />
+                  <CareTaskGrid todos={filteredTodos} canEdit={canEditTask} canDelete={canDeleteTask} />
                 ) : (
                   <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-[#DCE8E0] bg-white px-6 py-10 text-center">
                     <p className="text-base font-semibold text-[#1A2E22]">No tasks yet</p>
                     <p className="mt-2 max-w-sm text-sm leading-6 text-[#789087]">
                       Tasks added here appear on the Care Tasks page too.
                     </p>
-                    {canEdit ? (
+                    {canAddTask ? (
                       <button
                         type="button"
                         onClick={() => setTaskModalOpen(true)}

@@ -12,6 +12,7 @@ import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profil
 import type { CareDocument, DocumentCategory } from '@/types/documents';
 import { DOCUMENT_CATEGORY_LABELS, documentCategoryLabel } from './document-categories';
 import { DocumentFileIcon } from './document-file-icon';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { DocumentRowActions } from './document-row-actions';
 import { UploadForm } from './upload-form';
 
@@ -90,7 +91,10 @@ export function DocumentsPageClient() {
     () => profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null,
     [activeProfileId, profiles],
   );
-  const canEdit = activeProfile?.canEdit ?? true;
+  const { can } = useProfilePermissions(activeProfile?.id);
+  const canUpload = can('documents.add');
+  const canEdit = can('documents.edit');
+  const canDelete = can('documents.delete');
 
   const {
     data: documents = [],
@@ -140,7 +144,7 @@ export function DocumentsPageClient() {
             Insurance cards, prescriptions, and records, stored privately for this profile
           </p>
         </div>
-        {canEdit ? (
+        {canUpload ? (
           <button
             type="button"
             onClick={() => setUploadOpen((open) => !open)}
@@ -187,7 +191,7 @@ export function DocumentsPageClient() {
         />
       </div>
 
-      {uploadOpen && canEdit ? (
+      {uploadOpen && canUpload ? (
         <section className="mt-6 rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
           <h2 className="text-lg font-bold text-[#1A2E22]">Upload a document</h2>
           <p className="mt-1 text-sm text-[#789087]">
@@ -259,7 +263,7 @@ export function DocumentsPageClient() {
                       ) : null}
                     </div>
                     <div className="ml-auto">
-                      <DocumentRowActions document={document} canEdit={canEdit} />
+                      <DocumentRowActions document={document} canEdit={canEdit} canDelete={canDelete} />
                     </div>
                   </div>
                 </article>

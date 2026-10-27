@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Repository } from 'typeorm';
 import { AdminUserEntity } from '../admin-access/entities/admin-user.entity';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { ProfileRoleEntity } from '../profiles/entities/profile-role.entity';
+import { pickMemberRole } from '../profiles/profile-role.resolver';
 import { UserEntity } from '../users/entities/user.entity';
 import {
   AddParticipantsDto,
@@ -64,6 +66,8 @@ export class MessagingService {
     private readonly adminUserRepository: Repository<AdminUserEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
+    @InjectRepository(ProfileRoleEntity)
+    private readonly profileRoleRepository: Repository<ProfileRoleEntity>,
   ) {}
 
   // --- Conversations ------------------------------------------------------
@@ -641,20 +645,51 @@ export class MessagingService {
    * admin (so support is contactable) and anyone they share a care circle with. Anything
    * else is refused, which stops the directory from doubling as a way to message strangers.
    */
+  /**
+   * Whether these two may hold a conversation at all.
+   *
+   * Sharing a care circle is the first condition and always was. The second is that the
+   * sender's role on at least one of the profiles they share grants `messages.add`: it is the
+   * only part of messaging that is genuinely decided per profile, which is why the matrix
+   * offers Send and nothing else for this module. An owner of a shared profile always may.
+   */
   private async requireMayMessage(identity: MessagingIdentity, target: ParticipantRef) {
     if (identity.kind === 'admin') return;
     if (target.kind === 'admin') return;
 
-    const shares = await this.sharesCareCircle(identity.id, target.id);
-    if (!shares) {
+    const shared = await this.sharedCareProfiles(identity.id, target.id);
+    if (shared.length === 0) {
       throw new ForbiddenException('You can only message people in a care circle you share.');
+    }
+
+    const roles = await this.profileRoleRepository.find({
+      where: { profileId: In(shared.map((row) => row.profileId)) },
+    });
+
+    const mayMessage = shared.some(
+      (row) =>
+        row.ownerId === identity.id ||
+        pickMemberRole(roles, row.profileId, { role: row.role, roleId: row.roleId }).permissions.includes(
+          'messages.add',
+        ),
+    );
+
+    if (!mayMessage) {
+      throw new ForbiddenException('Your access to this care profile does not allow sending messages.');
     }
   }
 
-  private async sharesCareCircle(firstUserId: string, secondUserId: string) {
-    const rows: unknown[] = await this.userRepository.query(
-      `
-      SELECT 1
+  /**
+   * The care profiles both users reach, with the first user's membership on each.
+   *
+   * This used to answer a plain yes/no. The role columns come back too so the caller can ask
+   * the permission matrix rather than treating any shared circle as permission to message.
+   */
+  private async sharedCareProfiles(firstUserId: string, secondUserId: string) {
+    const rows: Array<{ profile_id: string; owner_id: string; role: string | null; role_id: string | null }> =
+      await this.userRepository.query(
+        `
+      SELECT p."id" AS profile_id, p."owner_id" AS owner_id, a."role" AS role, a."role_id" AS role_id
       FROM "care_profiles" p
       LEFT JOIN "care_circle_members" a
         ON a."profile_id" = p."id" AND a."user_id" = $1 AND a."status" = 'active'
@@ -663,11 +698,16 @@ export class MessagingService {
       WHERE p."deleted_at" IS NULL
         AND (p."owner_id" = $1 OR a."id" IS NOT NULL)
         AND (p."owner_id" = $2 OR b."id" IS NOT NULL)
-      LIMIT 1
       `,
-      [firstUserId, secondUserId],
-    );
-    return rows.length > 0;
+        [firstUserId, secondUserId],
+      );
+
+    return rows.map((row) => ({
+      profileId: row.profile_id,
+      ownerId: row.owner_id,
+      role: row.role,
+      roleId: row.role_id,
+    }));
   }
 
   // --- Shaping ------------------------------------------------------------

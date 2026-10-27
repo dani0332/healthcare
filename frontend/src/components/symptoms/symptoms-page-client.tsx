@@ -14,6 +14,7 @@ import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/aut
 import { selectActiveProfile, selectActiveProfileId } from '@/store/slices/profileSlice';
 import type { SymptomEntry } from '@/types/symptoms';
 import { SymptomForm } from './symptom-form';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { SymptomsNewLayout } from './symptoms-new-layout';
 
 function formatWhen(iso: string) {
@@ -98,6 +99,9 @@ export function SymptomsPageClient() {
   });
 
   const resolvedProfileId = activeProfileId ?? profiles?.[0]?.id ?? undefined;
+  const { can } = useProfilePermissions(resolvedProfileId);
+  const canLogSymptoms = can('symptoms.add');
+  const canDeleteSymptoms = can('symptoms.delete');
   const profileName = activeProfile?.label ?? profiles?.find((profile) => profile.id === resolvedProfileId)?.fullName ?? 'Profile';
 
   const { data: symptoms = [], isLoading, isFetching, isError } = useGetSymptomsQuery(
@@ -240,7 +244,7 @@ export function SymptomsPageClient() {
         </div>
       ) : null}
 
-      {resolvedProfileId ? <SymptomsNewLayout profileId={resolvedProfileId} profileName={profileName} symptoms={symptoms} isLoading={isLoading} isFetching={isFetching} isError={isError} filter={filter} onFilterChange={setFilter} onViewPhoto={handleViewPhoto} onDelete={handleDelete} photoIsLoading={photoUrlState.isFetching} deleteIsLoading={deleteState.isLoading} entryError={entryError} onExport={() => downloadSymptomReport(profileName, flatRows)} /> : null}
+      {resolvedProfileId ? <SymptomsNewLayout profileId={resolvedProfileId} profileName={profileName} symptoms={symptoms} isLoading={isLoading} isFetching={isFetching} isError={isError} filter={filter} onFilterChange={setFilter} onViewPhoto={handleViewPhoto} onDelete={handleDelete} canLog={canLogSymptoms} canDelete={canDeleteSymptoms} photoIsLoading={photoUrlState.isFetching} deleteIsLoading={deleteState.isLoading} entryError={entryError} onExport={() => downloadSymptomReport(profileName, flatRows)} /> : null}
     </main>
   );
 }

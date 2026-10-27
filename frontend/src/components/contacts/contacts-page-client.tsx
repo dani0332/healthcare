@@ -9,6 +9,7 @@ import { CONTACT_CATEGORY_COLORS, CONTACT_CATEGORY_LABELS } from '@/lib/contacts
 import type { ContactCategory, ContactRecord, ContactUpsertInput } from '@/types/contacts';
 import { ContactForm } from './contact-form';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
 
 const categories: (ContactCategory | null)[] = [null, 'medical', 'care_circle', 'legal', 'general'];
@@ -27,11 +28,15 @@ function ContactCard({
   onEdit,
   onDelete,
   onToggleFavorite,
+  canEdit,
+  canDelete,
 }: {
   contact: ContactRecord;
   onEdit: (contact: ContactRecord) => void;
   onDelete: (contactId: string) => void;
   onToggleFavorite: (contactId: string, isFavorite: boolean) => void;
+  canEdit: boolean;
+  canDelete: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const fullName = [contact.first_name, contact.last_name].filter(Boolean).join(' ');
@@ -87,6 +92,7 @@ function ContactCard({
           </dl>
 
           <div className="mt-4 flex flex-wrap gap-2">
+            {canEdit ? (
             <button
               type="button"
               onClick={() => onToggleFavorite(contact.id, !contact.is_favorite)}
@@ -94,12 +100,17 @@ function ContactCard({
             >
               {contact.is_favorite ? 'Unfavorite' : 'Favorite'}
             </button>
+            ) : null}
+            {canEdit ? (
             <button type="button" onClick={() => onEdit(contact)} className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#B8D9C2] bg-white px-3 text-xs font-semibold text-[#0B8738] transition hover:bg-[#F1F8F3] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/20">
               Edit
             </button>
+            ) : null}
+            {canDelete ? (
             <button type="button" onClick={() => onDelete(contact.id)} className="rounded-full border border-[#c45c4a]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] hover:bg-[#fdf4f2] transition-colors">
               Delete
             </button>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -112,11 +123,15 @@ function ContactsTable({
   onEdit,
   onDelete,
   onToggleFavorite,
+  canEdit,
+  canDelete,
 }: {
   contacts: ContactRecord[];
   onEdit: (contact: ContactRecord) => void;
   onDelete: (contactId: string) => void;
   onToggleFavorite: (contactId: string, isFavorite: boolean) => void;
+  canEdit: boolean;
+  canDelete: boolean;
 }) {
   return (
     <div className="min-w-0 overflow-hidden rounded-xl border border-[#E1E9E4] bg-white">
@@ -145,7 +160,7 @@ function ContactsTable({
                   <td className="px-4 py-4 whitespace-nowrap">{contact.phone ? <span className="font-normal text-[#26382E]">{contact.phone}</span> : '-'}</td>
                   <td className="px-4 py-4 whitespace-nowrap">{contact.email ? <span className="text-[#26382E]">{contact.email}</span> : '-'}</td>
                   <td className="max-w-[220px] truncate px-4 py-4 text-[#26382E]">{[contact.city, contact.state, contact.zip].filter(Boolean).join(', ') || contact.address || '-'}</td>
-                  <td className="px-4 py-4"><div className="flex justify-end"><TableActionsMenu label={`Actions for ${fullName}`} items={[{ label: contact.is_favorite ? 'Remove favorite' : 'Add favorite', onSelect: () => onToggleFavorite(contact.id, !contact.is_favorite) }, { label: 'Edit', onSelect: () => onEdit(contact) }, { label: 'Delete', onSelect: () => onDelete(contact.id), destructive: true }]} /></div></td>
+                  <td className="px-4 py-4"><div className="flex justify-end"><TableActionsMenu label={`Actions for ${fullName}`} items={[...(canEdit ? [{ label: contact.is_favorite ? 'Remove favorite' : 'Add favorite', onSelect: () => onToggleFavorite(contact.id, !contact.is_favorite) }, { label: 'Edit', onSelect: () => onEdit(contact) }] : []), ...(canDelete ? [{ label: 'Delete', onSelect: () => onDelete(contact.id), destructive: true }] : [])]} /></div></td>
                 </tr>
               );
             })}
@@ -175,6 +190,14 @@ export function ContactsPageClient() {
   const [editingContact, setEditingContact] = useState<ContactRecord | null>(null);
   const modalRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  // Contacts can be filtered to one profile or shown across all of them, so the permission
+  // is resolved against whichever profile is in view — the filter when one is set, the
+  // active profile otherwise.
+  const { can } = useProfilePermissions(profileFilter || null);
+  const canAddContact = can('contacts.add');
+  const canEditContact = can('contacts.edit');
+  const canDeleteContact = can('contacts.delete');
 
   useEffect(() => {
     const nextCategory = searchParams.get('category') as ContactCategory | null;
@@ -300,6 +323,7 @@ export function ContactsPageClient() {
             <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[36px] font-medium leading-tight tracking-[-0.03em] text-[#1A2E22] sm:text-[38px]">Contacts</h1>
             <p className="mt-2 text-lg leading-6 text-[#789087]">Medical providers, legal advisors, care team, and more.</p>
           </div>
+          {canAddContact ? (
           <button
             type="button"
             onClick={() => {
@@ -313,6 +337,7 @@ export function ContactsPageClient() {
             </svg>
             Add Contact
           </button>
+          ) : null}
         </div>
       </section>
 
@@ -354,6 +379,7 @@ export function ContactsPageClient() {
         ) : filteredContacts.length === 0 ? (
           <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center">
             <p className="text-[#5C6D5F]">No contacts yet.</p>
+            {canAddContact ? (
             <button
               type="button"
               onClick={() => {
@@ -367,6 +393,7 @@ export function ContactsPageClient() {
               </svg>
               Add first contact
             </button>
+            ) : null}
           </div>
         ) : (
           <ContactsTable
@@ -377,6 +404,8 @@ export function ContactsPageClient() {
             }}
             onDelete={handleDelete}
             onToggleFavorite={handleToggleFavorite}
+            canEdit={canEditContact}
+            canDelete={canDeleteContact}
           />
         )}
       </section>

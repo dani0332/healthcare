@@ -9,6 +9,7 @@ import { addDaysToDateKey, formatLocalDateKey, getFeelingOption, moodColor } fro
 import { profileRoutes } from '@/lib/routes';
 import { useGetCheckinsQuery } from '@/store/api/checkinsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
 import { selectActiveProfile, selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
@@ -53,6 +54,11 @@ export default function CheckinPage() {
     (queryProfileId && profiles?.some((profile) => profile.id === queryProfileId) ? queryProfileId : undefined) ??
     profiles?.[0]?.id ??
     undefined;
+
+  // Today's check-in is a create the first time and a correction after that, so either
+  // permission is enough to show the form; the server picks the right one per request.
+  const { canAny } = useProfilePermissions(resolvedProfileId ?? null);
+  const canLogCheckin = canAny('checkins.add', 'checkins.edit');
   const activeProfileName = activeProfile?.label ?? profiles?.find((profile) => profile.id === resolvedProfileId)?.fullName ?? 'them';
 
   const todayYmd = formatLocalDateKey(new Date());
@@ -113,7 +119,17 @@ export default function CheckinPage() {
         </section>
       ) : resolvedProfileId ? (
         <div className="space-y-6">
-          <CheckinForm profileId={resolvedProfileId} elderName={activeProfileName} checkinDate={todayYmd} existing={todayRow} />
+          {canLogCheckin ? (
+            <CheckinForm profileId={resolvedProfileId} elderName={activeProfileName} checkinDate={todayYmd} existing={todayRow} />
+          ) : (
+            <section className="rounded-2xl border border-[#DCE8E0] bg-[#F6FAF7] p-5 text-sm text-[#5C6D5F]">
+              <p className="font-semibold text-[#1A2E22]">View-only access</p>
+              <p className="mt-2 leading-6">
+                Your role on this profile can read the check-in history below but not record one. Ask the profile owner
+                if you should be able to.
+              </p>
+            </section>
+          )}
 
           <section className="w-full overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
             <h2 className="font-display text-lg text-[#1A2E22]">Last 7 days</h2>

@@ -1,6 +1,7 @@
 'use client';
 
 import { LockedMedicationsOverview } from '@/components/medications/locked-medications-overview';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { MedicationsTable } from '@/components/medications/medications-table';
 import { MedicationDoseHistoryTable } from '@/components/medications/medication-dose-history-table';
 import {
@@ -33,20 +34,24 @@ export default function MedicationsPage() {
     skip: !authInitialized || !isAuthenticated || !profileId,
   });
 
-  const canEdit = profile?.canEdit ?? true;
+  const { can } = useProfilePermissions(profile?.id);
+  const canAdd = can('medications.add');
+  const canEdit = can('medications.edit');
+  const canDelete = can('medications.delete');
   const ready = !profilesLoading && profileId && !isLoading && !isFetching && !isError;
 
   return (
     <main className="mx-auto w-full pb-10">
       {ready ? (
         <>
-          <LockedMedicationsOverview medications={medications ?? []} profileId={profileId} canEdit={canEdit} />
+          <LockedMedicationsOverview medications={medications ?? []} profileId={profileId} canAdd={canAdd} canEdit={canEdit} canDelete={canDelete} />
           <MedicationDoseHistoryTable profileId={profileId} />
           <MedicationsTable
             medications={medications ?? []}
             profileId={profileId}
             zipCode={profile?.zipCode?.trim() || null}
             canEdit={canEdit}
+            canDelete={canDelete}
           />
         </>
       ) : isError ? (

@@ -337,12 +337,14 @@ function PreviousVisitsCard({ visits, onReschedule }: { visits: PreviousVisitIte
 
 export function AppointmentsOverview({
   createHref,
+  canAdd = true,
   canEdit = true,
   appointments = [],
   isLoading = false,
   isError = false,
 }: {
   createHref?: string;
+  canAdd?: boolean;
   canEdit?: boolean;
   appointments?: Appointment[];
   isLoading?: boolean;
@@ -400,7 +402,7 @@ export function AppointmentsOverview({
           <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1A2E22] sm:text-[36px]">Appointment</h1>
           <p className="mt-2 text-base leading-7 text-[#748A80] sm:text-[18px]">View and manage upcoming doctor appointments</p>
         </div>
-        {canEdit && createHref ? (
+        {canAdd && createHref ? (
           <Link
             href={createHref}
             className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#08712F] focus:outline-none focus:ring-4 focus:ring-[#0B8738]/15"

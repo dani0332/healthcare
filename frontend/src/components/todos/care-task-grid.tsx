@@ -124,6 +124,7 @@ function initials(name: string | null | undefined) {
 function TaskListRow({
   todo,
   canEdit,
+  canDelete,
   isSaving,
   onStatusChange,
   onComplete,
@@ -131,6 +132,7 @@ function TaskListRow({
 }: {
   todo: Todo;
   canEdit: boolean;
+  canDelete: boolean;
   isSaving: boolean;
   onStatusChange: (todoId: string, status: TodoStatus) => void;
   onComplete: (todo: Todo) => void;
@@ -193,12 +195,8 @@ function TaskListRow({
             label={`Actions for ${todo.title}`}
             items={[
               { label: 'Open task', href: todoRoutes.detail(todo.id) },
-              ...(canEdit
-                ? [
-                    { label: 'Edit', href: todoRoutes.edit(todo.id) },
-                    { label: 'Delete', onSelect: () => onDelete(todo), destructive: true },
-                  ]
-                : []),
+              ...(canEdit ? [{ label: 'Edit', href: todoRoutes.edit(todo.id) }] : []),
+              ...(canDelete ? [{ label: 'Delete', onSelect: () => onDelete(todo), destructive: true }] : []),
             ]}
           />
         </div>
@@ -223,6 +221,7 @@ function TaskListRow({
 function TaskCard({
   todo,
   canEdit,
+  canDelete,
   isSaving,
   onStatusChange,
   onComplete,
@@ -230,6 +229,7 @@ function TaskCard({
 }: {
   todo: Todo;
   canEdit: boolean;
+  canDelete: boolean;
   isSaving: boolean;
   onStatusChange: (todoId: string, status: TodoStatus) => void;
   onComplete: (todo: Todo) => void;
@@ -270,12 +270,8 @@ function TaskCard({
           label={`Actions for ${todo.title}`}
           items={[
             { label: 'Open task', href: todoRoutes.detail(todo.id) },
-            ...(canEdit
-              ? [
-                  { label: 'Edit', href: todoRoutes.edit(todo.id) },
-                  { label: 'Delete', onSelect: () => onDelete(todo), destructive: true },
-                ]
-              : []),
+            ...(canEdit ? [{ label: 'Edit', href: todoRoutes.edit(todo.id) }] : []),
+            ...(canDelete ? [{ label: 'Delete', onSelect: () => onDelete(todo), destructive: true }] : []),
           ]}
         />
       </div>
@@ -339,7 +335,17 @@ function TaskCard({
   );
 }
 
-export function CareTaskGrid({ todos, canEdit = true, layout = 'grid' }: { todos: Todo[]; canEdit?: boolean; layout?: 'grid' | 'list' }) {
+export function CareTaskGrid({
+  todos,
+  canEdit = true,
+  canDelete = true,
+  layout = 'grid',
+}: {
+  todos: Todo[];
+  canEdit?: boolean;
+  canDelete?: boolean;
+  layout?: 'grid' | 'list';
+}) {
   const [updateTodo, updateState] = useUpdateTodoMutation();
   const [deleteTodo, deleteState] = useDeleteTodoMutation();
   const [pendingComplete, setPendingComplete] = useState<Todo | null>(null);
@@ -385,6 +391,7 @@ export function CareTaskGrid({ todos, canEdit = true, layout = 'grid' }: { todos
               key={todo.id}
               todo={todo}
               canEdit={canEdit}
+              canDelete={canDelete}
               isSaving={isSaving}
               onStatusChange={(todoId, status) => void handleStatusChange(todoId, status)}
               onComplete={setPendingComplete}
@@ -395,6 +402,7 @@ export function CareTaskGrid({ todos, canEdit = true, layout = 'grid' }: { todos
               key={todo.id}
               todo={todo}
               canEdit={canEdit}
+              canDelete={canDelete}
               isSaving={isSaving}
               onStatusChange={(todoId, status) => void handleStatusChange(todoId, status)}
               onComplete={setPendingComplete}

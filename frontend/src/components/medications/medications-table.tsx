@@ -16,9 +16,10 @@ type Props = {
   profileId: string;
   zipCode: string | null;
   canEdit?: boolean;
+  canDelete?: boolean;
 };
 
-export function MedicationsTable({ medications, profileId, zipCode, canEdit = true }: Props) {
+export function MedicationsTable({ medications, profileId, zipCode, canEdit = true, canDelete = true }: Props) {
   const [updateStatus, statusState] = useUpdateMedicationStatusMutation();
   const [deleteMedication, deleteState] = useDeleteMedicationMutation();
   const [updateProfile, updateProfileState] = useUpdateProfileMutation();
@@ -133,7 +134,7 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
                   )}
                 </td>
                 <td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${medication.isActive ? 'bg-[#EBF4EE] text-[#315C42]' : 'bg-[#F1EFE9] text-[#6E6256]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
-                <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${medication.name}`} items={canEdit ? [{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }, { label: 'Edit', href: medicationRoutes.edit(medication.id) }, { label: medication.isActive ? 'Deactivate' : 'Activate', onSelect: () => toggle(medication), disabled: statusState.isLoading }, { label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }] : [{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }]} /></td>
+                <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${medication.name}`} items={[{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }, ...(canEdit ? [{ label: 'Edit', href: medicationRoutes.edit(medication.id) }, { label: medication.isActive ? 'Deactivate' : 'Activate', onSelect: () => toggle(medication), disabled: statusState.isLoading }] : []), ...(canDelete ? [{ label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }] : [])]} /></td>
               </tr>
             );
             })}

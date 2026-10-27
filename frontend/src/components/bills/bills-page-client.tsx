@@ -12,6 +12,7 @@ import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import { EmptyBills } from '@/components/empty-states/empty-bills';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { BillForm } from './bill-form';
 import { BillsLockedLayout } from './bills-locked-layout';
 import type { BillCreateInput, BillRecord } from '@/types/bills';
@@ -51,6 +52,11 @@ export function BillsPageClient() {
       null,
     [activeProfileId, profiles, queryProfileId],
   );
+
+  const { can } = useProfilePermissions(activeProfile?.id);
+  const canAddBill = can('bills.add');
+  const canEditBill = can('bills.edit');
+  const canDeleteBill = can('bills.delete');
 
   const { data: bills = [], isLoading, isFetching, isError } = useGetBillsQuery(
     activeProfile?.id
@@ -168,6 +174,9 @@ export function BillsPageClient() {
         onCreateBill={handleCreateBill}
         onSelectProfile={handleSelectProfile}
         onEditBill={setEditingBill}
+        canAdd={canAddBill}
+        canEdit={canEditBill}
+        canDelete={canDeleteBill}
       />
 
       {editingBill ? (

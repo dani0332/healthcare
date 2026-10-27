@@ -9,6 +9,7 @@ import {
   useSnoozePreventiveCareMutation,
   useUpdatePreventiveCareMutation,
 } from '@/store/api/preventiveCareApi';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import type { PreventiveCareItem, PreventiveCareStatus } from '@/types/preventive-care';
 
 type PreventiveCareTabProps = {
@@ -60,6 +61,10 @@ function localDateInput(dayOffset = 0) {
 }
 
 export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabProps) {
+  const { can } = useProfilePermissions(profileId);
+  const canAddScreening = can('preventive_care.add');
+  const canEditScreening = can('preventive_care.edit');
+  const canDeleteScreening = can('preventive_care.delete');
   const [completePreventiveCare] = useCompletePreventiveCareMutation();
   const [createPreventiveCare] = useCreatePreventiveCareMutation();
   const [deletePreventiveCare] = useDeletePreventiveCareMutation();
@@ -332,6 +337,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
       <section className="overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white shadow-[0_12px_28px_rgba(26,46,34,0.05)]">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E8F0EA] px-5 py-5 sm:px-6">
         <p className="text-sm font-medium text-[#789087]">Track recurring health screenings and get reminders when they are due. Stay ahead, stay well.</p>
+        {canAddScreening ? (
         <button
           type="button"
           onClick={openAdd}
@@ -339,6 +345,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
         >
           + Add Reminder
         </button>
+        ) : null}
       </div>
 
       {needsAttention.length > 0 ? (
@@ -355,6 +362,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
       {items.length === 0 ? (
         <div className="px-6 py-12 text-center">
           <p className="text-[#789087]">No screenings added yet.</p>
+          {canAddScreening ? (
           <button
             type="button"
             onClick={openAdd}
@@ -362,6 +370,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
           >
             Add first screening
           </button>
+          ) : null}
         </div>
       ) : (
         <div className="space-y-6 px-5 py-5 sm:px-6">
@@ -373,7 +382,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
               </div>
               <div className="divide-y divide-[#E8F0EA] rounded-xl border border-[#DCE8E0] px-5 sm:px-6">
                 {needsAttention.map((item) => (
-                  <ScreeningCard key={item.id} item={item} onDone={openDone} onEdit={openEdit} onSnooze={openSnooze} onDelete={handleDelete} />
+                  <ScreeningCard key={item.id} item={item} onDone={openDone} onEdit={openEdit} onSnooze={openSnooze} onDelete={handleDelete} canEdit={canEditScreening} canDelete={canDeleteScreening} />
                 ))}
               </div>
             </div>
@@ -394,7 +403,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
                 <span className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FBF3E8] text-[10px] font-bold text-[#8A6842]">{snoozed.length}</span>Snoozed</span>
                 <ChevronDown open={showSnoozed} />
               </button>
-              {showSnoozed ? <div className="mt-3 divide-y divide-[#E8F0EA] rounded-xl border border-[#DCE8E0] px-5 sm:px-6">{snoozed.map((item) => <ScreeningCard key={item.id} item={item} compact onDone={openDone} onEdit={openEdit} onSnooze={openSnooze} onDelete={handleDelete} />)}</div> : null}
+              {showSnoozed ? <div className="mt-3 divide-y divide-[#E8F0EA] rounded-xl border border-[#DCE8E0] px-5 sm:px-6">{snoozed.map((item) => <ScreeningCard key={item.id} item={item} compact onDone={openDone} onEdit={openEdit} onSnooze={openSnooze} onDelete={handleDelete} canEdit={canEditScreening} canDelete={canDeleteScreening} />)}</div> : null}
             </div>
           ) : null}
 
@@ -408,7 +417,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
                 <span className="flex items-center gap-2"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#EBF4EE] text-[10px] font-bold text-[#16803B]">{upToDate.length}</span>Up to date</span>
                 <ChevronDown open={showUpToDate} />
               </button>
-              {showUpToDate ? <div className="mt-3 divide-y divide-[#E8F0EA] rounded-xl border border-[#DCE8E0] px-5 sm:px-6">{upToDate.map((item) => <ScreeningCard key={item.id} item={item} compact onDone={openDone} onEdit={openEdit} onSnooze={openSnooze} onDelete={handleDelete} />)}</div> : null}
+              {showUpToDate ? <div className="mt-3 divide-y divide-[#E8F0EA] rounded-xl border border-[#DCE8E0] px-5 sm:px-6">{upToDate.map((item) => <ScreeningCard key={item.id} item={item} compact onDone={openDone} onEdit={openEdit} onSnooze={openSnooze} onDelete={handleDelete} canEdit={canEditScreening} canDelete={canDeleteScreening} />)}</div> : null}
             </div>
           ) : null}
         </div>
@@ -538,6 +547,8 @@ function ScreeningCard({
   onEdit,
   onSnooze,
   onDelete,
+  canEdit,
+  canDelete,
 }: {
   item: PreventiveCareItem;
   compact?: boolean;
@@ -545,6 +556,9 @@ function ScreeningCard({
   onEdit: (item: PreventiveCareItem) => void;
   onSnooze: (item: PreventiveCareItem) => void;
   onDelete: (item: PreventiveCareItem) => void;
+  /** Marking done, snoozing and editing are all `preventive_care.edit`. */
+  canEdit: boolean;
+  canDelete: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const status = getPreventiveCareStatus(item.nextDueDate, item.snoozedUntil);
@@ -576,13 +590,16 @@ function ScreeningCard({
         </div>
 
         <div className="relative flex items-center gap-2 lg:justify-self-end">
-          <button
-            type="button"
-            onClick={() => onDone(item)}
-            className="rounded-lg border border-[#DCE8E0] bg-white px-4 py-2 text-xs font-semibold text-[#16803B] transition hover:border-[#B8DDBF] hover:bg-[#F0FAF2]"
-          >
-            Mark as done
-          </button>
+          {canEdit ? (
+            <button
+              type="button"
+              onClick={() => onDone(item)}
+              className="rounded-lg border border-[#DCE8E0] bg-white px-4 py-2 text-xs font-semibold text-[#16803B] transition hover:border-[#B8DDBF] hover:bg-[#F0FAF2]"
+            >
+              Mark as done
+            </button>
+          ) : null}
+          {canEdit || canDelete ? (
           <div className="relative">
             <button
               type="button"
@@ -600,13 +617,14 @@ function ScreeningCard({
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} aria-hidden />
                 <div className="absolute right-0 z-20 mt-1 w-36 overflow-hidden rounded-lg border border-[#DCE8E0] bg-white shadow-lg">
-                  <button type="button" onClick={() => { setMenuOpen(false); onSnooze(item); }} className="w-full px-4 py-2.5 text-left text-sm text-[#789087] hover:bg-[#F7FBF8]">Snooze</button>
-                  <button type="button" onClick={() => { setMenuOpen(false); onEdit(item); }} className="w-full px-4 py-2.5 text-left text-sm text-[#789087] hover:bg-[#F7FBF8]">Edit</button>
-                  <button type="button" onClick={() => { setMenuOpen(false); onDelete(item); }} className="w-full px-4 py-2.5 text-left text-sm text-[#C45C4A] hover:bg-[#FFF8F6]">Remove</button>
+                  {canEdit ? <button type="button" onClick={() => { setMenuOpen(false); onSnooze(item); }} className="w-full px-4 py-2.5 text-left text-sm text-[#789087] hover:bg-[#F7FBF8]">Snooze</button> : null}
+                  {canEdit ? <button type="button" onClick={() => { setMenuOpen(false); onEdit(item); }} className="w-full px-4 py-2.5 text-left text-sm text-[#789087] hover:bg-[#F7FBF8]">Edit</button> : null}
+                  {canDelete ? <button type="button" onClick={() => { setMenuOpen(false); onDelete(item); }} className="w-full px-4 py-2.5 text-left text-sm text-[#C45C4A] hover:bg-[#FFF8F6]">Remove</button> : null}
                 </div>
               </>
             ) : null}
           </div>
+          ) : null}
         </div>
       </div>
 
@@ -634,9 +652,11 @@ function ScreeningCard({
                 ? `This patient was last seen on ${formatDate(item.lastCompletedDate)}.`
                 : 'This screening needs to be scheduled.'}
           </p>
-          <button type="button" onClick={() => onSnooze(item)} className="mt-2 rounded-lg border border-[#F2C78F] bg-white px-3 py-1.5 text-xs font-semibold text-[#B06A2A] transition hover:bg-[#FFF0D8]">
-            Remind me later
-          </button>
+          {canEdit ? (
+            <button type="button" onClick={() => onSnooze(item)} className="mt-2 rounded-lg border border-[#F2C78F] bg-white px-3 py-1.5 text-xs font-semibold text-[#B06A2A] transition hover:bg-[#FFF0D8]">
+              Remind me later
+            </button>
+          ) : null}
         </div>
       ) : null}
     </article>

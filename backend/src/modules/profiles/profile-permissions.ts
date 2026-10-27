@@ -16,12 +16,6 @@
  * ticks it and believes something.
  */
 
-/**
- * Messaging is deliberately absent from the list below. Who you may message is decided by
- * whether you share a care circle with them, not by a permission on one profile: a direct
- * conversation belongs to the two people in it rather than to a care profile. Gating it here
- * would be a tick box with no endpoint behind it.
- */
 export type ProfileModuleAction = 'view' | 'add' | 'edit' | 'delete';
 
 export type ProfileModuleDefinition = {
@@ -83,6 +77,17 @@ export const PROFILE_MODULES: ProfileModuleDefinition[] = [
     description: 'Uploaded records and files.',
     actions: ['view', 'add', 'edit', 'delete'],
     actionLabels: { add: 'Upload' },
+  },
+  {
+    key: 'messages',
+    label: 'Messages',
+    description: 'Starting a conversation with others in this care circle.',
+    // Send only. A conversation belongs to the two people in it rather than to a profile, so
+    // there is no per-profile read to gate, and deleting is already limited to your own
+    // messages. What is genuinely decided per profile is whether this person may message the
+    // care team at all.
+    actions: ['add'],
+    actionLabels: { add: 'Send' },
   },
   {
     key: 'care_feed',
@@ -216,6 +221,7 @@ export const SYSTEM_PROFILE_ROLES: {
         'contacts',
       ]),
       'profile.edit',
+      'messages.add',
       'care_feed.add',
       'qr.edit',
     ]),
@@ -237,6 +243,7 @@ export const SYSTEM_PROFILE_ROLES: {
       'checkins.edit',
       // Marking a screening done or snoozing it is logging care, not restructuring it.
       'preventive_care.edit',
+      'messages.add',
       'care_feed.add',
     ]),
   },
@@ -246,6 +253,7 @@ export const SYSTEM_PROFILE_ROLES: {
     description: 'Read-only. Can see what is shared and send messages, but change nothing.',
     permissions: unique([
       ...viewEverything.filter((permission) => !permission.startsWith('bills.')),
+      'messages.add',
     ]),
   },
 ];
@@ -272,13 +280,24 @@ export function isWritePermission(permission: string) {
 }
 
 /**
+ * Modules whose write actions do not amount to editing the care record.
+ *
+ * Sending a message is a write, but a viewer has always been able to message the care team
+ * while changing nothing about the record itself. Counting it would hand every viewer the
+ * coarse write gate that guards profile edits, which is the opposite of what Viewer means.
+ */
+const NON_RECORD_WRITE_MODULES = new Set(['messages']);
+
+/**
  * The coarse "can this person change anything on the profile?" question.
  *
  * Several modules still ask it through `canEdit` rather than naming a permission, so it
  * lives here rather than being re-derived at each call site.
  */
 export function grantsRecordWrite(permissions: readonly string[]) {
-  return permissions.some(isWritePermission);
+  return permissions.some(
+    (permission) => isWritePermission(permission) && !NON_RECORD_WRITE_MODULES.has(permission.split('.')[0]),
+  );
 }
 
 /** The permissions that let someone change who has access to a profile. */

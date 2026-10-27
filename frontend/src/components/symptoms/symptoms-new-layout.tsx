@@ -16,6 +16,8 @@ type SymptomsNewLayoutProps = {
   onFilterChange: (value: string) => void;
   onViewPhoto: (symptomId: string) => void;
   onDelete: (symptomId: string) => void;
+  canLog: boolean;
+  canDelete: boolean;
   photoIsLoading: boolean;
   deleteIsLoading: boolean;
   entryError: string | null;
@@ -68,6 +70,8 @@ export function SymptomsNewLayout({
   onFilterChange,
   onViewPhoto,
   onDelete,
+  canLog,
+  canDelete,
   photoIsLoading,
   deleteIsLoading,
   entryError,
@@ -127,8 +131,14 @@ export function SymptomsNewLayout({
         </section>
       </div>
 
-      <div className="grid items-stretch gap-6 xl:grid-cols-[minmax(0,416px)_minmax(0,1fr)]">
-        <SymptomForm profileId={profileId} variant="new" />
+      <div
+        className={
+          canLog
+            ? 'grid items-stretch gap-6 xl:grid-cols-[minmax(0,416px)_minmax(0,1fr)]'
+            : 'grid items-stretch gap-6'
+        }
+      >
+        {canLog ? <SymptomForm profileId={profileId} variant="new" /> : null}
 
         <section className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white">
           <div className="border-b border-[#DCE8E0] px-5 py-4 sm:px-6">
@@ -182,11 +192,11 @@ export function SymptomsNewLayout({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] text-left text-sm">
                 <thead className="border-b border-[#DCE8E0] bg-[#F1F8F3] text-[11px] font-semibold uppercase tracking-[0.08em] text-[#789087]"><tr><th className="px-5 py-3">Symptom</th><th className="px-3 py-3">Severity</th><th className="px-3 py-3">When it occurred</th><th className="px-3 py-3">Duration</th><th className="px-3 py-3">Notes</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
-                <tbody className="divide-y divide-[#E7EEE9]">{filteredSymptoms.map((entry) => <tr key={entry.id} className="align-top transition hover:bg-[#F8FCF9]"><td className="px-5 py-4 font-semibold text-[#263A30]">{entry.symptom}</td><td className="px-3 py-4"><span className={`inline-flex rounded-md px-2 py-1 text-xs font-bold ${severityTone(entry.severity)}`}>{entry.severity ?? 0}/10</span></td><td className="whitespace-nowrap px-3 py-4 text-xs text-[#5C6D5F]">{formatWhen(entry.occurredAt)}</td><td className="px-3 py-4 text-xs text-[#5C6D5F]">{entry.duration || '-'}</td><td className="max-w-[190px] px-3 py-4 text-xs text-[#789087]"><span className="line-clamp-2">{entry.notes || '-'}</span></td><td className="px-5 py-4 text-right"><TableActionsMenu label={`Actions for ${entry.symptom}`} items={[...(entry.photoUrl ? [{ label: 'View photo', onSelect: () => onViewPhoto(entry.id), disabled: photoIsLoading }] : []), { label: 'Delete', onSelect: () => onDelete(entry.id), disabled: deleteIsLoading, destructive: true }]} /></td></tr>)}</tbody>
+                <tbody className="divide-y divide-[#E7EEE9]">{filteredSymptoms.map((entry) => <tr key={entry.id} className="align-top transition hover:bg-[#F8FCF9]"><td className="px-5 py-4 font-semibold text-[#263A30]">{entry.symptom}</td><td className="px-3 py-4"><span className={`inline-flex rounded-md px-2 py-1 text-xs font-bold ${severityTone(entry.severity)}`}>{entry.severity ?? 0}/10</span></td><td className="whitespace-nowrap px-3 py-4 text-xs text-[#5C6D5F]">{formatWhen(entry.occurredAt)}</td><td className="px-3 py-4 text-xs text-[#5C6D5F]">{entry.duration || '-'}</td><td className="max-w-[190px] px-3 py-4 text-xs text-[#789087]"><span className="line-clamp-2">{entry.notes || '-'}</span></td><td className="px-5 py-4 text-right"><TableActionsMenu label={`Actions for ${entry.symptom}`} items={[...(entry.photoUrl ? [{ label: 'View photo', onSelect: () => onViewPhoto(entry.id), disabled: photoIsLoading }] : []), ...(canDelete ? [{ label: 'Delete', onSelect: () => onDelete(entry.id), disabled: deleteIsLoading, destructive: true }] : [])]} /></td></tr>)}</tbody>
               </table>
             </div>
           ) : (
-            <div className="space-y-5 p-5 sm:p-6">{filteredSymptoms.map((entry) => <article key={entry.id} className="relative border-l-2 border-[#CFE2D5] pl-5"><span className="absolute -left-[7px] top-1.5 size-3 rounded-full border-2 border-white bg-[#108135] shadow" aria-hidden /><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-sm font-semibold text-[#263A30]">{entry.symptom}</h3><p className="mt-1 text-xs text-[#789087]">{formatWhen(entry.occurredAt)}</p></div><div className="flex items-center gap-2"><span className={`rounded-md px-2 py-1 text-xs font-bold ${severityTone(entry.severity)}`}>{entry.severity ?? 0}/10</span><TableActionsMenu label={`Actions for ${entry.symptom}`} items={[...(entry.photoUrl ? [{ label: 'View photo', onSelect: () => onViewPhoto(entry.id), disabled: photoIsLoading }] : []), { label: 'Delete', onSelect: () => onDelete(entry.id), disabled: deleteIsLoading, destructive: true }]} /></div></div>{entry.duration ? <p className="mt-2 text-xs text-[#5C6D5F]">Duration: {entry.duration}</p> : null}{entry.notes ? <p className="mt-2 text-xs leading-5 text-[#789087]">{entry.notes}</p> : null}</article>)}</div>
+            <div className="space-y-5 p-5 sm:p-6">{filteredSymptoms.map((entry) => <article key={entry.id} className="relative border-l-2 border-[#CFE2D5] pl-5"><span className="absolute -left-[7px] top-1.5 size-3 rounded-full border-2 border-white bg-[#108135] shadow" aria-hidden /><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-sm font-semibold text-[#263A30]">{entry.symptom}</h3><p className="mt-1 text-xs text-[#789087]">{formatWhen(entry.occurredAt)}</p></div><div className="flex items-center gap-2"><span className={`rounded-md px-2 py-1 text-xs font-bold ${severityTone(entry.severity)}`}>{entry.severity ?? 0}/10</span><TableActionsMenu label={`Actions for ${entry.symptom}`} items={[...(entry.photoUrl ? [{ label: 'View photo', onSelect: () => onViewPhoto(entry.id), disabled: photoIsLoading }] : []), ...(canDelete ? [{ label: 'Delete', onSelect: () => onDelete(entry.id), disabled: deleteIsLoading, destructive: true }] : [])]} /></div></div>{entry.duration ? <p className="mt-2 text-xs text-[#5C6D5F]">Duration: {entry.duration}</p> : null}{entry.notes ? <p className="mt-2 text-xs leading-5 text-[#789087]">{entry.notes}</p> : null}</article>)}</div>
           )}
           <p className="border-t border-[#E7EEE9] px-5 py-3 text-xs text-[#789087] sm:px-6">Showing {filteredSymptoms.length} of {symptoms.length} symptoms</p>
         </section>

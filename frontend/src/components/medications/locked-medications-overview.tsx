@@ -12,7 +12,9 @@ import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 type LockedMedicationsOverviewProps = {
   medications: Medication[];
   profileId?: string;
+  canAdd: boolean;
   canEdit: boolean;
+  canDelete: boolean;
 };
 
 const formatDate = (value: string | null) => {
@@ -26,7 +28,7 @@ function MedicationIcon() {
   return <img src="/images/dashboard/pills.svg" alt="" className="h-7 w-7" aria-hidden />;
 }
 
-export function LockedMedicationsOverview({ medications, profileId, canEdit }: LockedMedicationsOverviewProps) {
+export function LockedMedicationsOverview({ medications, profileId, canAdd, canEdit, canDelete }: LockedMedicationsOverviewProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [filterOpen, setFilterOpen] = useState(false);
@@ -68,7 +70,7 @@ export function LockedMedicationsOverview({ medications, profileId, canEdit }: L
           <h1 id="locked-medications-title" className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Medications</h1>
           <p className="mt-2 text-lg leading-7 text-[#789087]">Manage medications, dosage and schedules prescribed by the doctor</p>
         </div>
-        {canEdit ? (
+        {canAdd ? (
           <Link href={createHref} className="inline-flex h-12 items-center gap-3 rounded-lg bg-[#0B8738] px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#08712f]">
             <span className="text-2xl font-light leading-none">+</span>
             Add Medication
@@ -127,7 +129,7 @@ export function LockedMedicationsOverview({ medications, profileId, canEdit }: L
                   <td className="px-4 py-4 text-sm">{formatDate(medication.startDate ?? medication.startAt ?? medication.createdAt)}</td>
                   <td className="px-4 py-4 text-sm">{formatDate(medication.endDate ?? medication.endAt)}</td>
                   <td className="px-4 py-4"><span className={`inline-flex min-w-[90px] justify-center rounded-md px-3 py-2 text-xs font-medium ${medication.isActive ? 'bg-[#EAF6EE] text-[#07843A]' : 'bg-[#F3F4F3] text-[#68756D]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
-                  <td className="px-4 py-4">{canEdit ? <TableActionsMenu label={`Actions for ${medication.name}`} items={[{ label: 'Edit', href: `${medicationRoutes.edit(medication.id)}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''}` }, { label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }]} /> : null}</td>
+                  <td className="px-4 py-4">{canEdit || canDelete ? <TableActionsMenu label={`Actions for ${medication.name}`} items={[...(canEdit ? [{ label: 'Edit', href: `${medicationRoutes.edit(medication.id)}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''}` }] : []), ...(canDelete ? [{ label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }] : [])]} /> : null}</td>
                 </tr>
               ))}
             </tbody>

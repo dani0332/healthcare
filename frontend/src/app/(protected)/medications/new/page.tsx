@@ -6,6 +6,7 @@ import { MedicationForm } from '@/components/medications/medication-form';
 import { SkeletonAnnounce, SkeletonForm } from '@/components/shared/skeleton';
 import { medicationRoutes, profileRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
 import { selectActiveProfileId } from '@/store/slices/profileSlice';
@@ -24,7 +25,9 @@ export default function NewMedicationPage() {
       : (activeProfileId ?? profiles?.[0]?.id ?? null);
   const profile = profiles?.find((item) => item.id === profileId);
   const profileName = profile?.fullName ?? null;
-  const canEdit = profile?.canEdit ?? true;
+  // This page only adds, so the permission it needs is the add one. A role allowed to
+  // amend existing medications but not create new ones lands on the notice below.
+  const canEdit = useProfilePermissions(profile?.id).can('medications.add');
 
   return (
     <main className="mx-auto w-full max-w-4xl pb-12 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">

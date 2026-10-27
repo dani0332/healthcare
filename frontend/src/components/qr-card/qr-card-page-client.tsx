@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { authRoutes } from '@/lib/routes';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { formatQrDate, normalizeQrVisibility } from '@/lib/qr-card';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -80,7 +81,10 @@ export function QrCardPageClient() {
   const isOnboarding = searchParams.get('onboarding') === 'true';
   const lastUpdated = qrCard?.last_updated ? formatQrDate(qrCard.last_updated) : null;
   const qrUrl = buildPublicEmergencyUrl(qrCard, publicOrigin);
-  const canEditQrCard = Boolean(activeProfile?.canEdit);
+  // Regenerating the emergency code and choosing what a first responder sees are both
+  // `qr.edit`, not the coarse "can edit this profile".
+  const { can } = useProfilePermissions(activeProfile?.id);
+  const canEditQrCard = can('qr.edit');
 
   async function handleRegenerateToken() {
     if (!activeProfile?.id) {

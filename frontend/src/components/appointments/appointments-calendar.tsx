@@ -73,13 +73,13 @@ function formatTime(appointment: Appointment) {
 export function AppointmentsCalendar({
   appointments,
   profileId,
-  canEdit,
+  canAdd,
   isLoading = false,
   isError = false,
 }: {
   appointments: Appointment[];
   profileId: string;
-  canEdit: boolean;
+  canAdd: boolean;
   isLoading?: boolean;
   isError?: boolean;
 }) {
@@ -172,7 +172,7 @@ export function AppointmentsCalendar({
               Export (.ics)
             </button>
           ) : null}
-          {canEdit ? (
+          {canAdd ? (
             <Link
               href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`}
               className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0B8738] px-4 text-sm font-semibold text-white transition hover:bg-[#08712F]"

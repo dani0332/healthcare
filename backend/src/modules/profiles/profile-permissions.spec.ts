@@ -83,22 +83,33 @@ describe('profile permission vocabulary', () => {
     expect(PROFILE_PERMISSIONS).not.toContain('dashboard.add');
   });
 
-  it('leaves a viewer unable to change or share anything', () => {
+  it('does not count sending a message as changing the care record', () => {
+    // A viewer has always been able to message the care team while changing nothing. If
+    // `messages.add` counted, every viewer would pass the coarse write gate that guards
+    // profile edits.
     const viewer = permissionsForSystemRole('viewer');
 
-    expect(viewer.every((permission) => permission.endsWith('.view'))).toBe(true);
+    expect(viewer).toContain('messages.add');
+    expect(viewer.filter((permission) => permission !== 'messages.add').every((p) => p.endsWith('.view'))).toBe(true);
     expect(grantsRecordWrite(viewer)).toBe(false);
     expect(grantsCircleManagement(viewer)).toBe(false);
   });
 
   it('does not offer a permission for anything that is not scoped to one profile', () => {
-    // Messaging is decided by whether two people share a care circle, and the audit log and
-    // data export are account-scoped. A tick box for any of them would mean nothing.
+    // The audit log and the data export are account-scoped endpoints, so a per-profile tick
+    // box for either would mean nothing.
     const modules = new Set(PROFILE_PERMISSIONS.map((permission) => permission.split('.')[0]));
 
-    expect(modules.has('messages')).toBe(false);
     expect(modules.has('audit')).toBe(false);
     expect(modules.has('export')).toBe(false);
+  });
+
+  it('offers Send and nothing else for messages', () => {
+    // A conversation belongs to the two people in it, so there is no per-profile read to
+    // gate and no deletion of somebody else's message to describe.
+    const messagePermissions = PROFILE_PERMISSIONS.filter((permission) => permission.startsWith('messages.'));
+
+    expect(messagePermissions).toEqual(['messages.add']);
   });
 
   it('lets every built-in role except the viewer change the care record', () => {

@@ -15,8 +15,8 @@ import {
 import { getApiErrorMessage } from '@/lib/api-client';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { selectAuthUser } from '@/store/slices/authSlice';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { useGetProfileRolesQuery } from '@/store/api/profileRolesApi';
 
 /** Fallback while the profile's own roles are loading, and if that request fails. */
@@ -55,7 +55,6 @@ function statusLabel(status: string | null) {
 export function CirclePageClient() {
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
-  const authUser = useAppSelector(selectAuthUser);
   const activeProfileId = useAppSelector(selectActiveProfileId);
   const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
   const [resendInvite, resendState] = useResendCircleInviteMutation();
@@ -106,18 +105,15 @@ export function CirclePageClient() {
   );
 
   const elderName = activeProfile?.fullName?.trim() || 'This profile';
-  const canManage = Boolean(
-    activeProfile &&
-      authUser &&
-      (activeProfile.ownerId === authUser.id ||
-        members.some(
-          (member) =>
-            member.userId === authUser.id &&
-            member.role === 'admin' &&
-            member.status === 'active' &&
-            member.inviteAccepted,
-        )),
-  );
+
+  // This used to look for an admin membership by role name, which meant a custom role could
+  // never manage a circle however it was configured. Each control now asks for the
+  // permission it needs, so "may invite but not remove" is a role an owner can write.
+  const { can } = useProfilePermissions(activeProfile?.id);
+  const canInvite = can('circle.add');
+  const canChangeRoles = can('circle.edit');
+  const canRemoveMembers = can('circle.delete');
+  const canManage = canInvite || canChangeRoles || canRemoveMembers;
 
   async function handleResendInvite(memberId: string, profileId: string) {
     setOpenActionMenuId(null);
@@ -203,20 +199,24 @@ export function CirclePageClient() {
           ) : null}
         </div>
 
-        {activeProfile && canManage ? (
+        {activeProfile && (canInvite || canChangeRoles) ? (
           <div className="flex shrink-0 flex-wrap gap-3 self-start">
+            {canChangeRoles ? (
             <Link
               href={buildInternalUrl(circleRoutes.roles, { profileId: activeProfile.id })}
               className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#108135] bg-white px-5 py-2.5 text-sm font-semibold text-[#108135] transition hover:bg-[#F3F9F5]"
             >
               Roles &amp; permissions
             </Link>
+            ) : null}
+            {canInvite ? (
             <Link
               href={buildInternalUrl(authRoutes.inviteCaregiver, { profileId: activeProfile.id })}
               className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#108135] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
             >
               Invite member
             </Link>
+            ) : null}
           </div>
         ) : null}
 
@@ -247,7 +247,7 @@ export function CirclePageClient() {
                     <p className="mt-0.5 text-sm text-[#5c6d5f]">{member.email?.trim() || '-'}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {canManage ? (
+                    {canChangeRoles ? (
                       <div
                         className="relative"
                         onBlur={(event) => {
@@ -317,7 +317,7 @@ export function CirclePageClient() {
                         {member.roleName ?? roleLabel(roleOptions, member.roleSlug)}
                       </span>
                     )}
-                    {canManage ? (
+                    {canInvite || canRemoveMembers ? (
                       <div
                         className="relative"
                         onBlur={(event) => {
@@ -367,7 +367,7 @@ export function CirclePageClient() {
                             >
                               {statusLabel(member.status)}
                             </div>
-                            {member.status === 'pending' ? (
+                            {member.status === 'pending' && canInvite ? (
                               <button
                                 type="button"
                                 role="menuitem"
@@ -379,6 +379,7 @@ export function CirclePageClient() {
                                 Resend invite
                               </button>
                             ) : null}
+                            {canRemoveMembers ? (
                             <button
                               type="button"
                               role="menuitem"
@@ -389,6 +390,7 @@ export function CirclePageClient() {
                             >
                               Remove
                             </button>
+                            ) : null}
                           </div>
                         ) : null}
                       </div>

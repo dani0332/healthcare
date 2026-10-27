@@ -11,6 +11,7 @@ import { VitalsLockedLayout } from '@/components/vitals/vitals-locked-layout';
 import { buildVitalStatCards, formatVitalDateTime, getVitalDisplayClassification, getVitalErrorMessage, getVitalTypeLabel, stripExpectedVitalNote, vitalTypeOptions } from '@/lib/vitals';
 import { useDeleteVitalMutation, useGetVitalsQuery } from '@/store/api/vitalsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
 import { selectActiveProfile, selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
@@ -189,6 +190,10 @@ export default function VitalsPage() {
   });
 
   const resolvedProfileId = activeProfileId ?? profiles?.[0]?.id ?? undefined;
+  const { can } = useProfilePermissions(resolvedProfileId);
+  const canLogVitals = can('vitals.add');
+  const canEditVitals = can('vitals.edit');
+  const canDeleteVitals = can('vitals.delete');
   const activeProfileName = activeProfile?.label ?? profiles?.find((profile) => profile.id === resolvedProfileId)?.fullName ?? null;
   const trendFrom = useMemo(() => {
     if (trendRange === 'all') return undefined;
@@ -398,6 +403,9 @@ export default function VitalsPage() {
           onExport={handleExportVitals}
           onEdit={openEditModal}
           onDelete={handleDelete}
+          canLog={canLogVitals}
+          canEdit={canEditVitals}
+          canDelete={canDeleteVitals}
           isDeleting={deleteState.isLoading}
           trend={trendForChart}
           isTrendLoading={isLoading || isFetching}
@@ -416,6 +424,7 @@ export default function VitalsPage() {
           </div>
 
           <div className="flex flex-wrap gap-3">
+            {canLogVitals ? (
             <button
               type="button"
               onClick={openCreateModal}
@@ -423,6 +432,7 @@ export default function VitalsPage() {
             >
               Log reading
             </button>
+            ) : null}
           </div>
         </div>
       </header>
@@ -556,6 +566,7 @@ export default function VitalsPage() {
                 <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
                   Capture the first reading for this profile so trend charts and recent history can start building.
                 </p>
+                {canLogVitals ? (
                 <button
                   type="button"
                   onClick={openCreateModal}
@@ -563,6 +574,7 @@ export default function VitalsPage() {
                 >
                   Log first reading
                 </button>
+                ) : null}
               </div>
             </section>
           )}

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { todoRoutes } from '@/lib/routes';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { isTodoOverdue } from '@/lib/todos';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useGetTodosQuery } from '@/store/api/todosApi';
@@ -34,7 +35,7 @@ function sortTasks(tasks: Todo[]) {
   });
 }
 
-function EmptyTaskState({ tab, canEdit }: { tab: 'upcoming' | HistoryTab; canEdit: boolean }) {
+function EmptyTaskState({ tab, canAdd }: { tab: 'upcoming' | HistoryTab; canAdd: boolean }) {
   const isUpcoming = tab === 'upcoming';
   const label = isUpcoming ? 'upcoming' : tab;
 
@@ -46,7 +47,7 @@ function EmptyTaskState({ tab, canEdit }: { tab: 'upcoming' | HistoryTab; canEdi
           ? 'New pending tasks will appear here when they are assigned to this care profile.'
           : `Tasks marked ${label} will appear here for easy reference.`}
       </p>
-      {isUpcoming && canEdit ? (
+      {isUpcoming && canAdd ? (
         <Link
           href={todoRoutes.create}
           className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0B8738] px-4 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-4 focus:ring-[#0B8738]/15"
@@ -73,7 +74,12 @@ export function CareTasksPage() {
 
   const activeProfile = profiles?.find((profile) => profile.id === activeProfileId) ?? profiles?.[0] ?? null;
   const profileId = activeProfile?.id;
-  const canEdit = activeProfile?.canEdit ?? true;
+  // Each control asks for the permission it needs rather than one coarse "can edit", so a
+  // role that may log a task but not remove one gets exactly that.
+  const { can } = useProfilePermissions(activeProfile?.id);
+  const canAdd = can('todos.add');
+  const canEdit = can('todos.edit');
+  const canDelete = can('todos.delete');
 
   const {
     data: todos = [],
@@ -104,7 +110,7 @@ export function CareTasksPage() {
           <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1A2E22] sm:text-[36px]">Care Tasks</h1>
           <p className="mt-2 text-base leading-7 text-[#748A80] sm:text-[18px]">Assign and manage tasks for the patients&apos; caregivers</p>
         </div>
-        {canEdit ? (
+        {canAdd ? (
           <Link
             href={todoRoutes.create}
             className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#08712F] focus:outline-none focus:ring-4 focus:ring-[#0B8738]/15"
@@ -130,7 +136,7 @@ export function CareTasksPage() {
               <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-[#1A2E22]">Upcoming Tasks</h2>
             </div>
             <div className="mt-5">
-              {upcomingTasks.length ? <CareTaskGrid todos={upcomingTasks} canEdit={canEdit} layout="list" /> : <EmptyTaskState tab="upcoming" canEdit={canEdit} />}
+              {upcomingTasks.length ? <CareTaskGrid todos={upcomingTasks} canEdit={canEdit} canDelete={canDelete} layout="list" /> : <EmptyTaskState tab="upcoming" canAdd={canAdd} />}
             </div>
           </section>
 
@@ -156,7 +162,7 @@ export function CareTasksPage() {
               </div>
             </div>
             <div className="mt-5">
-              {historyTasks.length ? <CareTaskGrid todos={historyTasks} canEdit={canEdit} layout="list" /> : <EmptyTaskState tab={historyTab} canEdit={canEdit} />}
+              {historyTasks.length ? <CareTaskGrid todos={historyTasks} canEdit={canEdit} canDelete={canDelete} layout="list" /> : <EmptyTaskState tab={historyTab} canAdd={canAdd} />}
             </div>
           </section>
         </div>
