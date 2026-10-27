@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGetMeQuery, useGetUserPreferencesQuery, useUpdateUserPreferencesMutation } from '@/store/api/usersApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId } from '@/store/slices/profileSlice';
-import { authRoutes, profileRoutes } from '@/lib/routes';
+import { authRoutes, circleRoutes, profileRoutes } from '@/lib/routes';
 import { TrialEndingBanner } from '@/components/subscription/trial-ending-banner';
 import {
   CareProfilesCard,
@@ -147,11 +147,15 @@ function AccountInformationCard({ user, profile }: { user: AuthUser | null; prof
   return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><SectionTitle>Account Information</SectionTitle><div className="divide-y divide-[#E7EEE9]">{rows.map(({ icon, label, value }) => <div key={label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="text-[#108135]">{icon}</span>{label}</span><div className="min-w-0 text-right font-medium text-[#263A30]"><DynamicValue value={value} /></div></div>)}</div></section>;
 }
 
-type SecurityIconName = 'password' | 'mfa' | 'alerts' | 'sessions';
+type SecurityIconName = 'password' | 'mfa' | 'alerts' | 'sessions' | 'roles';
 
 function SecurityIcon({ name }: { name: SecurityIconName }) {
   if (name === 'alerts') {
     return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>;
+  }
+
+  if (name === 'roles') {
+    return <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-4A3.5 3.5 0 0 0 5 18.5V20M10.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M16 5.13a3 3 0 0 1 0 5.74" /></svg>;
   }
 
   if (name === 'sessions') {
@@ -280,6 +284,26 @@ function SecurityCard({ user }: { user: AuthUser | null }) {
               {user?.mfaEnabled ? 'Manage' : 'Enable'}
             </Link>
           </div>
+        </div>
+
+        <div className="flex min-h-[58px] flex-wrap items-center justify-between gap-4 border-t border-[#EDF3EF] px-5 py-3 text-sm">
+          <span className="flex min-w-0 items-center gap-3 text-[#43584B]">
+            <span className="shrink-0 text-[#108135]">
+              <SecurityIcon name="roles" />
+            </span>
+            <span className="min-w-0">
+              Roles &amp; Permissions
+              <span className="block text-xs text-[#789087]">
+                Decide what each role can see and change on this care profile.
+              </span>
+            </span>
+          </span>
+          <Link
+            href={circleRoutes.roles}
+            className="shrink-0 rounded-lg border border-[#108135] px-3 py-1.5 text-xs font-semibold text-[#108135] transition hover:bg-[#F3F8F4]"
+          >
+            Manage
+          </Link>
         </div>
 
         {/* "Login Alerts" and "Active Sessions" rows used to sit here with hardcoded values

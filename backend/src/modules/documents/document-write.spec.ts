@@ -103,6 +103,9 @@ describe('DocumentsService file writes', () => {
           useValue: {
             requireAccessibleProfileEntity: jest.fn(async () => ({ id: 'profile-1' })),
             requireWritableProfileEntity: jest.fn(async () => ({ id: 'profile-1' })),
+            // These tests are about document writes, not access control; let every
+            // permission through. profile-permissions.spec.ts covers the matrix itself.
+            requireProfilePermission: jest.fn(async () => ({ id: 'profile-1' })),
           },
         },
         { provide: EntitlementsService, useValue: entitlements },

@@ -94,7 +94,7 @@ export class SymptomsService {
     }
 
     const accessibleProfile = query.profileId
-      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      ? await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'symptoms.view')
       : null;
 
     const builder = this.symptomRepository
@@ -138,7 +138,7 @@ export class SymptomsService {
   }
 
   async createSymptom(ownerId: string, dto: CreateSymptomDto, context: SymptomsAuditContext) {
-    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'symptoms.add');
 
     const symptom = dto.symptom.trim();
     if (!symptom) {
@@ -196,7 +196,7 @@ export class SymptomsService {
     const entry = await this.requireWritableSymptom(ownerId, id);
 
     if (dto.profileId && dto.profileId !== entry.profileId) {
-      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'symptoms.edit');
       entry.profileId = dto.profileId;
     }
 
@@ -312,7 +312,7 @@ export class SymptomsService {
   }
 
   async deleteSymptom(ownerId: string, id: string, context: SymptomsAuditContext) {
-    const entry = await this.requireWritableSymptom(ownerId, id);
+    const entry = await this.requireWritableSymptom(ownerId, id, 'symptoms.delete');
 
     if (entry.photoKey) {
       await this.storageService.destroyPrivateImage(entry.photoKey);
@@ -369,13 +369,13 @@ export class SymptomsService {
       throw new NotFoundException('Symptom entry not found.');
     }
 
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, entry.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, entry.profileId, 'symptoms.view');
     return entry;
   }
 
-  private async requireWritableSymptom(ownerId: string, id: string) {
+  private async requireWritableSymptom(ownerId: string, id: string, permission = 'symptoms.edit') {
     const entry = await this.requireAccessibleSymptom(ownerId, id);
-    await this.profilesService.requireWritableProfileEntity(ownerId, entry.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, entry.profileId, permission);
     return entry;
   }
 

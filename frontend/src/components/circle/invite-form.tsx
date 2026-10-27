@@ -5,36 +5,32 @@ import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { useInviteCircleMemberMutation } from '@/store/api/circleApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
+import { useGetProfileRolesQuery } from '@/store/api/profileRolesApi';
 import type { CircleMemberRole } from '@/types/circle';
+import type { ProfileModuleAction } from '@/types/profile-roles';
 import { profileRelationshipOptions } from '@/lib/profiles';
 import { ThemedSelect } from '@/components/shared/themed-select';
 
-const ROLE_OPTIONS: { value: CircleMemberRole; label: string; description: string; icon: string }[] = [
-  {
-    value: 'admin',
-    label: 'Admin',
-    description: 'Full access, can invite others',
-    icon: 'admin.svg',
-  },
-  {
-    value: 'editor',
-    label: 'Editor',
-    description: 'Can edit care details',
-    icon: 'caregiver.svg',
-  },
-  {
-    value: 'caregiver',
-    label: 'Caregiver',
-    description: 'Can add notes and log daily care',
-    icon: 'caregiver.svg',
-  },
-  {
-    value: 'viewer',
-    label: 'Viewer',
-    description: 'Read-only access',
-    icon: 'viiewer.svg',
-  },
-];
+/**
+ * Artwork and a one-liner for the four built-in roles.
+ *
+ * The roles themselves come from the profile, because an owner can change what they grant
+ * and can add their own. This is only how each one is presented when it is one of the four
+ * the platform ships; a custom role falls back to its own description.
+ */
+const BUILT_IN_ROLE_PRESENTATION: Record<string, { description: string; icon: string }> = {
+  admin: { description: 'Full access, can invite others', icon: 'admin.svg' },
+  editor: { description: 'Can edit care details', icon: 'caregiver.svg' },
+  caregiver: { description: 'Can add notes and log daily care', icon: 'caregiver.svg' },
+  viewer: { description: 'Read-only access', icon: 'viiewer.svg' },
+};
+
+const ACTION_LABELS: Record<ProfileModuleAction, string> = {
+  view: 'View',
+  add: 'Add',
+  edit: 'Edit',
+  delete: 'Delete',
+};
 
 type Props = {
   profileId: string;
@@ -42,17 +38,6 @@ type Props = {
   /** Whether the form repeats its own heading. False when the page already has one. */
   showIntro?: boolean;
 };
-
-const LOCKED_PERMISSION_ITEMS = [
-  'View Vitals & Health Data',
-  'View Documents',
-  'View Medications',
-  'Message Care Team',
-  'Manage Care Tasks',
-  'Manage Billing & Payments',
-  'View Appointments',
-  'Emergency Contact Access',
-];
 
 const PHONE_ALLOWED_CHARACTERS = /^[\d\s().-]*$/;
 
@@ -122,8 +107,7 @@ export function InviteForm({ profileId, onSuccess, showIntro = true }: Props) {
   const [phone, setPhone] = useState('');
   const [phoneCountryCode, setPhoneCountryCode] = useState<string>(PHONE_COUNTRY_OPTIONS[0].value);
   const [relationship, setRelationship] = useState('');
-  const [role, setRole] = useState<CircleMemberRole>('viewer');
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
+  const [role, setRole] = useState<string>('viewer');
   const [selectedProfileIds, setSelectedProfileIds] = useState<string[]>([profileId]);
   const [profileSelectionInitialized, setProfileSelectionInitialized] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -140,7 +124,19 @@ export function InviteForm({ profileId, onSuccess, showIntro = true }: Props) {
     return Array.from(new Set(defaults));
   }, [availableProfiles, profileId]);
   const selectedProfiles = availableProfiles.filter((profile) => selectedProfileIds.includes(profile.id));
-  const selected = ROLE_OPTIONS.find((option) => option.value === role) ?? ROLE_OPTIONS[3];
+
+  // The roles this profile actually offers, including any the owner has defined. Owner is
+  // left out: ownership is not something an invitation can grant.
+  const { data: roleData } = useGetProfileRolesQuery(profileId, { skip: !profileId });
+  const roleOptions = useMemo(
+    () => (roleData?.roles ?? []).filter((option) => option.slug !== 'owner'),
+    [roleData],
+  );
+  const selectedRoleDefinition = roleOptions.find((option) => option.slug === role) ?? null;
+  const grantedPermissions = useMemo(
+    () => new Set(selectedRoleDefinition?.permissions ?? []),
+    [selectedRoleDefinition],
+  );
   const selectedPhoneCountry = PHONE_COUNTRY_OPTIONS.find((option) => option.value === phoneCountryCode) ?? PHONE_COUNTRY_OPTIONS[0];
   const fieldClass =
     'w-full rounded-lg border border-[#DCE8E0] bg-white px-4 py-3 text-sm leading-6 text-[#1A2E22] outline-none placeholder:text-[#789087] transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15 disabled:cursor-not-allowed disabled:opacity-60';
@@ -219,7 +215,10 @@ export function InviteForm({ profileId, onSuccess, showIntro = true }: Props) {
         profileIds: selectedProfileIds,
         email,
         fullName,
-        role,
+        // `role` stays for the server's own validation; `roleSlug` is what actually decides,
+        // and is the only one that can name a custom role.
+        role: (BUILT_IN_ROLE_PRESENTATION[role] ? role : 'viewer') as CircleMemberRole,
+        roleSlug: role,
       }).unwrap();
 
       setEmail('');
@@ -382,25 +381,30 @@ export function InviteForm({ profileId, onSuccess, showIntro = true }: Props) {
           <h3 className="text-base font-semibold text-[#0B8738]">2. Access Level</h3>
           <p className="mt-1 text-sm text-[#789087]">Choose how much access this caregiver will have.</p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
-            {ROLE_OPTIONS.map((option) => {
-              const selectedRole = option.value === role;
+            {roleOptions.map((option) => {
+              const isSelected = option.slug === role;
+              const presentation = BUILT_IN_ROLE_PRESENTATION[option.slug];
               return (
                 <button
-                  key={option.value}
+                  key={option.slug}
                   type="button"
-                  onClick={() => setRole(option.value)}
-                  className={`flex h-full min-w-0 flex-col rounded-xl border p-3 text-left transition sm:p-4 ${selectedRole ? 'border-[#8DC6A1] bg-[#F3F9F5] ring-1 ring-[#8DC6A1]' : 'border-[#DDE7E1] bg-white hover:border-[#B9D8C3] hover:bg-[#FBFDFC]'}`}
-                  aria-pressed={selectedRole}
+                  onClick={() => setRole(option.slug)}
+                  className={`flex h-full min-w-0 flex-col rounded-xl border p-3 text-left transition sm:p-4 ${isSelected ? 'border-[#8DC6A1] bg-[#F3F9F5] ring-1 ring-[#8DC6A1]' : 'border-[#DDE7E1] bg-white hover:border-[#B9D8C3] hover:bg-[#FBFDFC]'}`}
+                  aria-pressed={isSelected}
                 >
                   <span className="flex items-start justify-between gap-3">
-                    <span className="min-w-0 text-lg font-semibold leading-6 text-[#1A2E22]">{option.label}</span>
-                    <span className={`mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 ${selectedRole ? 'border-[#0B8738] bg-[#0B8738] shadow-[inset_0_0_0_3px_white]' : 'border-[#C9D6CE] bg-white'}`} aria-hidden />
+                    <span className="min-w-0 text-lg font-semibold leading-6 text-[#1A2E22]">{option.name}</span>
+                    <span className={`mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 ${isSelected ? 'border-[#0B8738] bg-[#0B8738] shadow-[inset_0_0_0_3px_white]' : 'border-[#C9D6CE] bg-white'}`} aria-hidden />
                   </span>
                   <span className="mt-2 flex min-w-0 items-start gap-3">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFF7F1]">
-                      <img src={`/images/dashboard/${option.icon}`} alt="" width={34} height={34} className="h-[34px] w-[34px]" />
+                    {presentation ? (
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EFF7F1]">
+                        <img src={`/images/dashboard/${presentation.icon}`} alt="" width={34} height={34} className="h-[34px] w-[34px]" />
+                      </span>
+                    ) : null}
+                    <span className="self-start pt-1 text-sm leading-5 text-[#789087]">
+                      {option.description ?? presentation?.description ?? 'A role defined for this care profile.'}
                     </span>
-                    <span className="self-start pt-1 text-sm leading-5 text-[#789087]">{option.description}</span>
                   </span>
                 </button>
               );
@@ -410,19 +414,38 @@ export function InviteForm({ profileId, onSuccess, showIntro = true }: Props) {
 
         <section className="rounded-xl border border-[#DDE7E1] bg-white p-5 sm:p-6">
           <h3 className="text-base font-semibold text-[#0B8738]">3. Permissions</h3>
-          <p className="mt-1 text-sm text-[#789087]">Permissions are controlled by the selected access level.</p>
-          <div className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-            {LOCKED_PERMISSION_ITEMS.map((permission, index) => {
-              const enabled = index < (role === 'admin' ? 8 : role === 'editor' ? 6 : role === 'caregiver' ? 5 : 4);
+          <p className="mt-1 text-sm text-[#789087]">
+            This is exactly what {selectedRoleDefinition?.name ?? 'the selected role'} can do on this profile. Change it
+            under Roles &amp; permissions, and it changes for everyone on the role.
+          </p>
+          <div className="mt-5 space-y-2">
+            {(roleData?.modules ?? []).map((module) => {
+              const granted = module.actions.filter((action) => grantedPermissions.has(`${module.key}.${action}`));
+
               return (
-                <div key={permission} className="flex min-w-0 items-center gap-3 text-sm leading-5 text-[#1A2E22]">
-                  <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border ${enabled ? 'border-[#0B8738] bg-[#0B8738]' : 'border-[#C9D6CE] bg-white'}`} aria-hidden="true">
-                    {enabled ? <svg className="h-3 w-3 text-white" viewBox="0 0 16 16" fill="none"><path d="m3 8 3 3 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg> : null}
-                  </span>
-                  <span>{permission}</span>
+                <div
+                  key={module.key}
+                  className="flex min-w-0 flex-col gap-1 border-b border-[#EDF3EF] pb-2 last:border-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+                >
+                  <span className="text-sm font-medium leading-5 text-[#1A2E22]">{module.label}</span>
+                  {granted.length === 0 ? (
+                    <span className="text-sm text-[#A6B5AC]">No access</span>
+                  ) : (
+                    <span className="flex flex-wrap gap-1.5">
+                      {granted.map((action) => (
+                        <span
+                          key={action}
+                          className="rounded-full bg-[#EFF7F1] px-2.5 py-0.5 text-xs font-semibold text-[#0B6B2E]"
+                        >
+                          {module.actionLabels?.[action] ?? ACTION_LABELS[action]}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                 </div>
               );
             })}
+            {!roleData ? <p className="text-sm text-[#789087]">Loading what each role can do...</p> : null}
           </div>
         </section>
 

@@ -9,6 +9,9 @@ export type CircleMember = {
   email: string;
   fullName: string;
   role: CircleMemberRole;
+  /** The effective role: a custom role's slug where one is assigned, otherwise `role`. */
+  roleSlug: string;
+  roleName: string | null;
   status: CircleMemberStatus;
   inviteExpiresAt: string | null;
   inviteAccepted: boolean;
@@ -23,10 +26,13 @@ export type InviteCircleMemberInput = {
   email: string;
   fullName: string;
   role: CircleMemberRole;
+  /** A role defined on this profile, built-in or custom. Takes precedence over `role`. */
+  roleSlug?: string;
 };
 
 export type UpdateCircleMemberInput = {
   role?: CircleMemberRole;
+  roleSlug?: string;
   status?: CircleMemberStatus;
 };
 

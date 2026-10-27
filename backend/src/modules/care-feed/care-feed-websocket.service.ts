@@ -4,6 +4,8 @@ import { IsNull, Repository } from 'typeorm';
 import { CareFeedNoteEntity } from './entities/care-feed-note.entity';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { ProfileRoleEntity } from '../profiles/entities/profile-role.entity';
+import { resolveMemberRole } from '../profiles/profile-role.resolver';
 import { AuthSessionUser } from '../auth/auth.types';
 import {
   CreateCareFeedNoteWebSocketDto,
@@ -19,11 +21,6 @@ import { CircleMemberRole, CircleMemberStatus } from '../shared/enums/domain.enu
 @Injectable()
 export class CareFeedWebSocketService {
   private readonly logger = new Logger(CareFeedWebSocketService.name);
-  private readonly writableRoles = new Set<CircleMemberRole>([
-    CircleMemberRole.ADMIN,
-    CircleMemberRole.EDITOR,
-    CircleMemberRole.CAREGIVER,
-  ]);
 
   constructor(
     @InjectRepository(CareFeedNoteEntity)
@@ -32,6 +29,8 @@ export class CareFeedWebSocketService {
     private readonly circleMemberRepository: Repository<CareCircleMemberEntity>,
     @InjectRepository(CareProfileEntity)
     private readonly profileRepository: Repository<CareProfileEntity>,
+    @InjectRepository(ProfileRoleEntity)
+    private readonly profileRoleRepository: Repository<ProfileRoleEntity>,
   ) {}
 
   /**
@@ -71,20 +70,22 @@ export class CareFeedWebSocketService {
   }
 
   /**
-   * Get user's role in a care profile
+   * What the user may do on this profile's care feed.
+   *
+   * The socket path has to answer the same question the HTTP path does, so it asks the
+   * permission matrix rather than comparing role names: a custom role that grants
+   * `care_feed.add` posts over the socket exactly as it does over HTTP.
    */
-  private async getUserRole(profileId: string, userId: string): Promise<CircleMemberRole | null> {
+  private async getFeedAccess(profileId: string, userId: string) {
     try {
-      // Check if user is the profile owner
       const profile = await this.profileRepository.findOne({
         where: { id: profileId, ownerId: userId },
       });
 
       if (profile) {
-        return CircleMemberRole.ADMIN;
+        return { role: CircleMemberRole.ADMIN, canPost: true, isAdmin: true };
       }
 
-      // Get user's role as circle member
       const member = await this.circleMemberRepository.findOne({
         where: {
           profileId,
@@ -94,16 +95,25 @@ export class CareFeedWebSocketService {
         },
       });
 
-      return member?.role || null;
+      if (!member) return null;
+
+      const resolved = await resolveMemberRole(this.profileRoleRepository, profileId, member);
+      const permissions = new Set(resolved.permissions);
+
+      return {
+        role: member.role,
+        canPost: permissions.has('care_feed.add'),
+        isAdmin: permissions.has('care_feed.edit'),
+      };
     } catch (error) {
-      this.logger.error(`Error getting user role: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      this.logger.error(`Error getting feed access: ${error instanceof Error ? error.message : 'Unknown error'}`);
       return null;
     }
   }
 
-  private assertWritableRole(role: CircleMemberRole | null): asserts role is CircleMemberRole {
-    if (!role || !this.writableRoles.has(role)) {
-      throw new ForbiddenException('Your care circle role is view-only. Ask the profile owner for editor access to make changes.');
+  private assertCanPost(access: { canPost: boolean } | null): asserts access is { canPost: true } {
+    if (!access?.canPost) {
+      throw new ForbiddenException('Your access to this care profile does not allow posting updates.');
     }
   }
 
@@ -121,12 +131,9 @@ export class CareFeedWebSocketService {
         throw new ForbiddenException('Access denied to this profile');
       }
 
-      // Get user's role
-      const role = await this.getUserRole(dto.profileId, user.id);
-      if (!role) {
-        throw new ForbiddenException('User role not found');
-      }
-      this.assertWritableRole(role);
+      const access = await this.getFeedAccess(dto.profileId, user.id);
+      this.assertCanPost(access);
+      const role = (access as { role: CircleMemberRole }).role;
 
       // Get parent note if replying
       let parentNote: CareFeedNoteEntity | null = null;
@@ -204,8 +211,7 @@ export class CareFeedWebSocketService {
         throw new ForbiddenException('Access denied to this profile');
       }
 
-      const role = await this.getUserRole(note.profileId, user.id);
-      this.assertWritableRole(role);
+      this.assertCanPost(await this.getFeedAccess(note.profileId, user.id));
 
       // Update the note
       note.content = dto.content.trim();
@@ -245,9 +251,9 @@ export class CareFeedWebSocketService {
       }
 
       const isAuthor = note.authorId === user.id;
-      const role = await this.getUserRole(note.profileId, user.id);
-      this.assertWritableRole(role);
-      const isAdmin = role === CircleMemberRole.ADMIN || profile.ownerId === user.id;
+      const access = await this.getFeedAccess(note.profileId, user.id);
+      this.assertCanPost(access);
+      const isAdmin = (access as { isAdmin: boolean }).isAdmin || profile.ownerId === user.id;
 
       if (!isAuthor && !isAdmin) {
         throw new ForbiddenException('You can only delete your own messages or be an admin');

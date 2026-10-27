@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ArrayNotEmpty, IsArray, IsEmail, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { CircleMemberRole } from '../../shared/enums/domain.enums';
 
@@ -28,4 +28,14 @@ export class InviteCircleMemberDto {
   @ApiProperty({ enum: CircleMemberRole })
   @IsEnum(CircleMemberRole)
   role!: CircleMemberRole;
+
+  /**
+   * A role defined on this profile, built-in or custom. Takes precedence over `role`, which
+   * stays for clients that predate custom roles.
+   */
+  @ApiPropertyOptional({ example: 'weekend-carer' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  roleSlug?: string;
 }

@@ -83,7 +83,7 @@ export class DocumentsService {
     query: ListDocumentsQueryDto,
     context: DocumentsAuditContext,
   ): Promise<DocumentResponse[]> {
-    const profile = await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+    const profile = await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'documents.view');
 
     const documents = await this.documentRepository.find({
       where: {
@@ -115,7 +115,7 @@ export class DocumentsService {
       throw new BadRequestException('Please choose a file to upload.');
     }
 
-    const profile = await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+    const profile = await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'documents.add');
     // Checked before the upload reaches storage, so a file that would breach the allowance
     // never lands in S3 and then has to be cleaned up.
     await this.entitlementsService.assertWithinStorageAllowance(dto.profileId, file.size);
@@ -335,7 +335,7 @@ export class DocumentsService {
   }
 
   async deleteDocument(ownerId: string, documentId: string, context: DocumentsAuditContext) {
-    const document = await this.requireWritableDocument(ownerId, documentId);
+    const document = await this.requireWritableDocument(ownerId, documentId, 'documents.delete');
 
     await this.storageService.destroyRawFile(document.filePath);
     await this.documentRepository.softDelete(document.id);
@@ -366,13 +366,13 @@ export class DocumentsService {
       throw new NotFoundException('Document not found.');
     }
 
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, document.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, document.profileId, 'documents.view');
     return document;
   }
 
-  private async requireWritableDocument(ownerId: string, documentId: string) {
+  private async requireWritableDocument(ownerId: string, documentId: string, permission = 'documents.edit') {
     const document = await this.requireAccessibleDocument(ownerId, documentId);
-    await this.profilesService.requireWritableProfileEntity(ownerId, document.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, document.profileId, permission);
     return document;
   }
 

@@ -66,7 +66,7 @@ export class TodosService {
 
   async listTodos(ownerId: string, query: ListTodosQueryDto, context: TodoAuditContext) {
     const accessibleProfile = query.profileId
-      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      ? await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'todos.view')
       : null;
 
     const builder = this.todoRepository
@@ -157,9 +157,9 @@ export class TodosService {
   }
 
   async createTodo(ownerId: string, dto: CreateTodoDto, context: TodoAuditContext) {
-    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'todos.add');
     const assignedProfile = dto.assignedProfileId
-      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, dto.assignedProfileId)
+      ? await this.profilesService.requireProfilePermission(ownerId, dto.assignedProfileId, 'todos.view')
       : null;
     const medicalContact = dto.medicalContactId
       ? await this.requireMedicalContact(ownerId, dto.medicalContactId)
@@ -213,7 +213,7 @@ export class TodosService {
     const todo = await this.requireWritableTodo(ownerId, todoId);
 
     if (dto.profileId && dto.profileId !== todo.profileId) {
-      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'todos.edit');
       todo.profileId = dto.profileId;
     }
 
@@ -248,7 +248,7 @@ export class TodosService {
 
     if (dto.assignedProfileId !== undefined) {
       if (dto.assignedProfileId) {
-        await this.profilesService.requireAccessibleProfileEntity(ownerId, dto.assignedProfileId);
+        await this.profilesService.requireProfilePermission(ownerId, dto.assignedProfileId, 'todos.view');
         todo.assignedProfileId = dto.assignedProfileId;
       } else {
         todo.assignedProfileId = null;
@@ -297,7 +297,7 @@ export class TodosService {
   }
 
   async deleteTodo(ownerId: string, todoId: string, context: TodoAuditContext) {
-    const todo = await this.requireWritableTodo(ownerId, todoId);
+    const todo = await this.requireWritableTodo(ownerId, todoId, 'todos.delete');
     await this.todoRepository.softDelete(todo.id);
 
     await this.logAudit(context, {
@@ -315,7 +315,7 @@ export class TodosService {
 
   async getOverdueCount(ownerId: string, query: OverdueCountQueryDto, context: TodoAuditContext) {
     const accessibleProfile = query.profileId
-      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      ? await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'todos.view')
       : null;
 
     const builder = this.todoRepository
@@ -363,7 +363,7 @@ export class TodosService {
 
     if (todo.profileId) {
       try {
-        await this.profilesService.requireAccessibleProfileEntity(ownerId, todo.profileId);
+        await this.profilesService.requireProfilePermission(ownerId, todo.profileId, 'todos.view');
         return todo;
       } catch (error) {
         if (!todo.assignedProfileId) {
@@ -373,16 +373,16 @@ export class TodosService {
     }
 
     if (todo.assignedProfileId) {
-      await this.profilesService.requireAccessibleProfileEntity(ownerId, todo.assignedProfileId);
+      await this.profilesService.requireProfilePermission(ownerId, todo.assignedProfileId, 'todos.view');
       return todo;
     }
 
     return todo;
   }
 
-  private async requireWritableTodo(ownerId: string, todoId: string) {
+  private async requireWritableTodo(ownerId: string, todoId: string, permission = 'todos.edit') {
     const todo = await this.requireAccessibleTodo(ownerId, todoId);
-    await this.profilesService.requireWritableProfileEntity(ownerId, todo.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, todo.profileId, permission);
     return todo;
   }
 

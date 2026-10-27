@@ -65,7 +65,7 @@ export class ContactsService {
     builder.andWhere('(contact.profileId IS NULL OR profile.deletedAt IS NULL)');
 
     if (query.profileId) {
-      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'contacts.view');
       builder.where('contact.profileId = :profileId', { profileId: query.profileId });
       builder.andWhere('contact.deletedAt IS NULL');
     }
@@ -114,7 +114,7 @@ export class ContactsService {
 
     const profileId = dto.profileId ?? null;
     if (profileId) {
-      await this.profilesService.requireWritableProfileEntity(ownerId, profileId);
+      await this.profilesService.requireProfilePermission(ownerId, profileId, 'contacts.add');
     }
 
     const contact = this.contactRepository.create({
@@ -160,7 +160,7 @@ export class ContactsService {
 
     if (dto.profileId !== undefined) {
       if (dto.profileId) {
-        await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+        await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'contacts.edit');
         contact.profileId = dto.profileId;
       } else {
         contact.profileId = null;
@@ -269,7 +269,7 @@ export class ContactsService {
   }
 
   async deleteContact(ownerId: string, contactId: string, context: ContactAuditContext) {
-    const contact = await this.requireWritableContact(ownerId, contactId);
+    const contact = await this.requireWritableContact(ownerId, contactId, 'contacts.delete');
     await this.contactRepository.softDelete(contact.id);
 
     await this.logAudit(context, {
@@ -300,7 +300,7 @@ export class ContactsService {
     }
 
     if (contact.profileId) {
-      await this.profilesService.requireAccessibleProfileEntity(ownerId, contact.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, contact.profileId, 'contacts.view');
       return contact;
     }
 
@@ -311,10 +311,10 @@ export class ContactsService {
     return contact;
   }
 
-  private async requireWritableContact(ownerId: string, contactId: string) {
+  private async requireWritableContact(ownerId: string, contactId: string, permission = 'contacts.edit') {
     const contact = await this.requireAccessibleContact(ownerId, contactId);
     if (contact.profileId) {
-      await this.profilesService.requireWritableProfileEntity(ownerId, contact.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, contact.profileId, permission);
       return contact;
     }
 

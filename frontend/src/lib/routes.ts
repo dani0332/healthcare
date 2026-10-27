@@ -197,6 +197,9 @@ export const documentRoutes = {
 
 export const circleRoutes = {
   list: authRoutes.circle,
+  // Under settings rather than /circle/roles: the public care page lives at /circle/<slug>,
+  // and a profile whose slug happened to be "roles" would have been unreachable.
+  roles: '/settings/roles',
   acceptInvite: authRoutes.acceptInvite,
 } as const;
 

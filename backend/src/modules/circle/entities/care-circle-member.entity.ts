@@ -32,6 +32,15 @@ export class CareCircleMemberEntity {
   @Column({ type: 'enum', enum: CircleMemberRole })
   role!: CircleMemberRole;
 
+  /**
+   * The role row granting this member's permissions.
+   *
+   * Null for everyone invited before roles became rows: resolution falls back to the enum
+   * above and the matching system role's defaults, so existing access is unchanged.
+   */
+  @Column({ name: 'role_id', type: 'uuid', nullable: true })
+  roleId!: string | null;
+
   @Column({ type: 'varchar', length: 20, default: CircleMemberStatus.PENDING })
   status!: CircleMemberStatus;
 

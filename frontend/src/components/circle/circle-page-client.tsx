@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useSearchParams } from 'next/navigation';
 import { EmptyCircle } from '@/components/empty-states/empty-circle';
-import { authRoutes, buildInternalUrl, profileRoutes } from '@/lib/routes';
+import { authRoutes, buildInternalUrl, circleRoutes, profileRoutes } from '@/lib/routes';
 import {
   useDeleteCircleMemberMutation,
   useGetCircleMembersQuery,
@@ -17,9 +17,10 @@ import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthUser } from '@/store/slices/authSlice';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
-import type { CircleMemberRole } from '@/types/circle';
+import { useGetProfileRolesQuery } from '@/store/api/profileRolesApi';
 
-const ROLE_OPTIONS: { value: CircleMemberRole; label: string }[] = [
+/** Fallback while the profile's own roles are loading, and if that request fails. */
+const BUILT_IN_ROLE_OPTIONS = [
   { value: 'admin', label: 'Admin' },
   { value: 'editor', label: 'Editor' },
   { value: 'caregiver', label: 'Caregiver' },
@@ -42,8 +43,8 @@ function statusBadgeClass(status: string | null) {
   return 'border-[#DCE4DE] bg-white text-[#5C6D5F]';
 }
 
-function roleLabel(role: string | null) {
-  return ROLE_OPTIONS.find((option) => option.value === role)?.label ?? 'Select role';
+function roleLabel(options: { value: string; label: string }[], role: string | null) {
+  return options.find((option) => option.value === role)?.label ?? 'Select role';
 }
 
 function statusLabel(status: string | null) {
@@ -93,6 +94,17 @@ export function CirclePageClient() {
     skip: !activeProfile?.id,
   });
 
+  // The roles a member can be moved to are this profile's own, so a custom role appears here
+  // the moment it is created rather than after a deploy.
+  const { data: roleData } = useGetProfileRolesQuery(activeProfile?.id ?? '', { skip: !activeProfile?.id });
+  const roleOptions = useMemo(
+    () =>
+      roleData?.roles
+        .filter((role) => role.slug !== 'owner')
+        .map((role) => ({ value: role.slug, label: role.name })) ?? BUILT_IN_ROLE_OPTIONS,
+    [roleData],
+  );
+
   const elderName = activeProfile?.fullName?.trim() || 'This profile';
   const canManage = Boolean(
     activeProfile &&
@@ -118,11 +130,11 @@ export function CirclePageClient() {
     }
   }
 
-  async function handleRoleChange(memberId: string, profileId: string, role: CircleMemberRole) {
+  async function handleRoleChange(memberId: string, profileId: string, roleSlug: string) {
     setOpenRoleMenuId(null);
 
     try {
-      await updateMember({ memberId, profileId, data: { role } }).unwrap();
+      await updateMember({ memberId, profileId, data: { roleSlug } }).unwrap();
       toast.success('Member role updated.');
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'We could not update this member role.'));
@@ -192,12 +204,20 @@ export function CirclePageClient() {
         </div>
 
         {activeProfile && canManage ? (
-          <Link
-            href={buildInternalUrl(authRoutes.inviteCaregiver, { profileId: activeProfile.id })}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center self-start rounded-lg bg-[#108135] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
-          >
-            Invite member
-          </Link>
+          <div className="flex shrink-0 flex-wrap gap-3 self-start">
+            <Link
+              href={buildInternalUrl(circleRoutes.roles, { profileId: activeProfile.id })}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#108135] bg-white px-5 py-2.5 text-sm font-semibold text-[#108135] transition hover:bg-[#F3F9F5]"
+            >
+              Roles &amp; permissions
+            </Link>
+            <Link
+              href={buildInternalUrl(authRoutes.inviteCaregiver, { profileId: activeProfile.id })}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#108135] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
+            >
+              Invite member
+            </Link>
+          </div>
         ) : null}
 
       </header>
@@ -251,7 +271,7 @@ export function CirclePageClient() {
                             roleBadgeClass(member.role),
                           ].join(' ')}
                         >
-                          <span>{roleLabel(member.role)}</span>
+                          <span>{member.roleName ?? roleLabel(roleOptions, member.roleSlug)}</span>
                           <span
                             aria-hidden="true"
                             className={[
@@ -266,8 +286,8 @@ export function CirclePageClient() {
                             aria-label={`Choose role for ${member.fullName}`}
                             className="absolute right-0 top-[calc(100%+0.45rem)] z-30 w-full min-w-[9rem] overflow-hidden rounded-[10px] border border-[#E1EAE5] bg-white py-1.5 shadow-[0_12px_28px_rgba(26,46,34,0.12)]"
                           >
-                            {ROLE_OPTIONS.map((option) => {
-                              const isSelected = option.value === member.role;
+                            {roleOptions.map((option) => {
+                              const isSelected = option.value === member.roleSlug;
                               return (
                                 <button
                                   key={option.value}
@@ -294,7 +314,7 @@ export function CirclePageClient() {
                       <span
                         className={`rounded-full border px-4 py-1.5 text-sm font-semibold capitalize ${roleBadgeClass(member.role)}`}
                       >
-                        {roleLabel(member.role)}
+                        {member.roleName ?? roleLabel(roleOptions, member.roleSlug)}
                       </span>
                     )}
                     {canManage ? (

@@ -7,6 +7,9 @@ export type CircleMemberResponse = {
   email: string;
   fullName: string;
   role: string;
+  /** The effective role: a custom role's slug where one is assigned, otherwise `role`. */
+  roleSlug: string;
+  roleName: string | null;
   status: string;
   inviteExpiresAt: string | null;
   inviteAccepted: boolean;
@@ -23,7 +26,10 @@ export type CircleInvitePreviewResponse = {
   inviteExpiresAt: string | null;
 };
 
-export function mapCareCircleMemberEntity(entity: CareCircleMemberEntity): CircleMemberResponse {
+export function mapCareCircleMemberEntity(
+  entity: CareCircleMemberEntity,
+  role?: { slug: string; name: string | null },
+): CircleMemberResponse {
   return {
     id: entity.id,
     profileId: entity.profileId,
@@ -31,6 +37,8 @@ export function mapCareCircleMemberEntity(entity: CareCircleMemberEntity): Circl
     email: entity.email,
     fullName: entity.fullName,
     role: entity.role,
+    roleSlug: role?.slug ?? entity.role,
+    roleName: role?.name ?? null,
     status: entity.status,
     inviteExpiresAt: entity.inviteExpiresAt ? entity.inviteExpiresAt.toISOString() : null,
     inviteAccepted: entity.inviteAccepted,

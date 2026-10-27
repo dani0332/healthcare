@@ -8,6 +8,14 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Repository } from 'typeorm';
+import {
+  ALL_PROFILE_PERMISSIONS,
+  grantsCircleManagement,
+  grantsRecordWrite,
+  permissionsForSystemRole,
+} from './profile-permissions';
+import { resolveMemberRole, resolveMemberRoles } from './profile-role.resolver';
+import { ProfileRoleEntity } from './entities/profile-role.entity';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { DocumentEntity } from '../documents/entities/document.entity';
@@ -47,17 +55,20 @@ function normalizeArray(values: string[] | undefined | null) {
   );
 }
 
-const WRITE_PROFILE_ROLES = new Set<CircleMemberRole>([
-  CircleMemberRole.ADMIN,
-  CircleMemberRole.EDITOR,
-  CircleMemberRole.CAREGIVER,
-]);
-
-function profileAccessFromRole(role: CircleMemberRole) {
+/**
+ * Turns a resolved permission set into the shape the rest of the service already uses.
+ *
+ * `canEdit` and `canManageCircle` used to be a role-name lookup. They are now questions
+ * asked of the matrix, which is what lets a custom role — "may update appointments, may
+ * only read documents, no billing at all" — mean something to the thirteen modules that
+ * call these helpers without any of them changing.
+ */
+function profileAccessFromPermissions(role: CircleMemberRole, permissions: string[]) {
   return {
     role,
-    canEdit: WRITE_PROFILE_ROLES.has(role),
-    canManageCircle: role === CircleMemberRole.ADMIN,
+    permissions: new Set(permissions),
+    canEdit: grantsRecordWrite(permissions),
+    canManageCircle: grantsCircleManagement(permissions),
   };
 }
 
@@ -77,6 +88,8 @@ export class ProfilesService {
   constructor(
     @InjectRepository(CareProfileEntity)
     private readonly profileRepository: Repository<CareProfileEntity>,
+    @InjectRepository(ProfileRoleEntity)
+    private readonly profileRoleRepository: Repository<ProfileRoleEntity>,
     @InjectRepository(CareCircleMemberEntity)
     private readonly circleRepository: Repository<CareCircleMemberEntity>,
     @InjectRepository(DocumentEntity)
@@ -99,9 +112,9 @@ export class ProfilesService {
         status: CircleMemberStatus.ACTIVE,
         inviteAccepted: true,
       },
-      select: { profileId: true, role: true },
+      select: { profileId: true, role: true, roleId: true },
     });
-    const membershipRoleByProfile = new Map(memberships.map((membership) => [membership.profileId, membership.role]));
+    const membershipByProfile = new Map(memberships.map((membership) => [membership.profileId, membership]));
     const sharedProfileIds = Array.from(new Set(memberships.map((membership) => membership.profileId)));
 
     let profiles = await this.profileRepository.find({
@@ -163,9 +176,26 @@ export class ProfilesService {
       metadata: { count: profiles.length },
     });
 
+    // One query for every shared profile's roles rather than one per profile: the list is
+    // the first screen after sign-in and a caregiver can be on a dozen profiles.
+    const resolvedRoles = await resolveMemberRoles(this.profileRoleRepository, membershipByProfile);
+
     return profiles.map((profile) => {
-      const role = profile.ownerId === ownerId ? CircleMemberRole.ADMIN : membershipRoleByProfile.get(profile.id) ?? CircleMemberRole.VIEWER;
-      return mapCareProfileEntity(profile, this.photoStorage, profileAccessFromRole(role));
+      if (profile.ownerId === ownerId) {
+        return mapCareProfileEntity(
+          profile,
+          this.photoStorage,
+          profileAccessFromPermissions(CircleMemberRole.ADMIN, ALL_PROFILE_PERMISSIONS),
+        );
+      }
+
+      const role = membershipByProfile.get(profile.id)?.role ?? CircleMemberRole.VIEWER;
+      const resolved = resolvedRoles.get(profile.id);
+      return mapCareProfileEntity(
+        profile,
+        this.photoStorage,
+        profileAccessFromPermissions(role, resolved?.permissions ?? permissionsForSystemRole(String(role))),
+      );
     });
   }
 
@@ -178,7 +208,7 @@ export class ProfilesService {
       profileId: access.profile.id,
     });
 
-    return mapCareProfileEntity(access.profile, this.photoStorage, profileAccessFromRole(access.role));
+    return mapCareProfileEntity(access.profile, this.photoStorage, profileAccessFromPermissions(access.role, [...access.permissions]));
   }
 
   async createProfile(
@@ -242,7 +272,7 @@ export class ProfilesService {
     dto: UpdateCareProfileDto,
     context: ProfileAuditContext,
   ): Promise<CareProfileResponse> {
-    const profile = await this.requireWritableProfileEntity(ownerId, profileId);
+    const profile = await this.requireProfilePermission(ownerId, profileId, 'profile.edit');
 
     if (dto.fullName !== undefined) {
       const fullName = dto.fullName.trim();
@@ -357,7 +387,7 @@ export class ProfilesService {
     });
 
     const access = await this.getProfileAccess(ownerId, saved.id);
-    return mapCareProfileEntity(saved, this.photoStorage, profileAccessFromRole(access.role));
+    return mapCareProfileEntity(saved, this.photoStorage, profileAccessFromPermissions(access.role, [...access.permissions]));
   }
 
   async deleteProfile(ownerId: string, profileId: string, context: ProfileAuditContext) {
@@ -452,6 +482,25 @@ export class ProfilesService {
     return access.profile;
   }
 
+  /**
+   * The fine-grained gate: the profile, provided this user holds `permission` on it.
+   *
+   * Every module reaches access control through here rather than asking what role somebody
+   * has, which is what lets a custom role — "may update appointments, may only read
+   * documents, no billing at all" — mean something without the modules changing.
+   */
+  async requireProfilePermission(userId: string, profileId: string, permission: string) {
+    const access = await this.requireProfileAccess(userId, profileId);
+
+    if (!access.permissions.has(permission)) {
+      // Deliberately not naming the permission key: the person on the other end of this is
+      // a caregiver, not an engineer, and the key means nothing to them.
+      throw new ForbiddenException('Your access to this care profile does not allow that.');
+    }
+
+    return access.profile;
+  }
+
   async requireWritableProfileEntity(userId: string, profileId: string) {
     const access = await this.requireProfileAccess(userId, profileId);
     if (!access.canEdit) {
@@ -483,6 +532,7 @@ export class ProfilesService {
         profile,
         role: CircleMemberRole.ADMIN,
         isOwner: true,
+        permissions: new Set(ALL_PROFILE_PERMISSIONS),
         canEdit: true,
         canManageCircle: true,
       };
@@ -495,18 +545,21 @@ export class ProfilesService {
         status: CircleMemberStatus.ACTIVE,
         inviteAccepted: true,
       },
-      select: { id: true, role: true },
+      select: { id: true, role: true, roleId: true },
     });
 
     if (!membership) {
       throw new NotFoundException('Care profile not found.');
     }
 
-    const access = profileAccessFromRole(membership.role);
+    const resolved = await resolveMemberRole(this.profileRoleRepository, profileId, membership);
+
     return {
       profile,
       isOwner: false,
-      ...access,
+      roleSlug: resolved.slug,
+      roleName: resolved.name,
+      ...profileAccessFromPermissions(membership.role, resolved.permissions),
     };
   }
 

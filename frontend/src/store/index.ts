@@ -14,6 +14,7 @@ import { billsApi } from './api/billsApi';
 import { caregiverGuideApi } from './api/caregiverGuideApi';
 import { careFeedApi } from './api/careFeedApi';
 import { circleApi } from './api/circleApi';
+import { profileRolesApi } from './api/profileRolesApi';
 import { checkinsApi } from './api/checkinsApi';
 import { contactsApi } from './api/contactsApi';
 import { documentsApi } from './api/documentsApi';
@@ -55,6 +56,7 @@ export const store = configureStore({
     [caregiverGuideApi.reducerPath]: caregiverGuideApi.reducer,
     [careFeedApi.reducerPath]: careFeedApi.reducer,
     [circleApi.reducerPath]: circleApi.reducer,
+    [profileRolesApi.reducerPath]: profileRolesApi.reducer,
     [checkinsApi.reducerPath]: checkinsApi.reducer,
     [contactsApi.reducerPath]: contactsApi.reducer,
     [documentsApi.reducerPath]: documentsApi.reducer,
@@ -92,6 +94,7 @@ export const store = configureStore({
       caregiverGuideApi.middleware,
       careFeedApi.middleware,
       circleApi.middleware,
+      profileRolesApi.middleware,
       checkinsApi.middleware,
       contactsApi.middleware,
       documentsApi.middleware,

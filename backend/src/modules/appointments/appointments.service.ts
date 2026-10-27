@@ -73,7 +73,7 @@ export class AppointmentsService {
   ) {}
 
   async listAppointments(ownerId: string, query: ListAppointmentsQueryDto, context: AppointmentAuditContext) {
-    const accessibleProfile = query.profileId ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId) : null;
+    const accessibleProfile = query.profileId ? await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'appointments.view') : null;
     const builder = this.appointmentRepository
       .createQueryBuilder('appointment')
       .leftJoinAndSelect('appointment.profile', 'profile')
@@ -118,7 +118,7 @@ export class AppointmentsService {
   }
 
   async getUpcomingAppointments(ownerId: string, query: UpcomingAppointmentsQueryDto, context: AppointmentAuditContext) {
-    const accessibleProfile = query.profileId ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId) : null;
+    const accessibleProfile = query.profileId ? await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'appointments.view') : null;
     const nowIso = query.from ?? new Date().toISOString();
     const builder = this.appointmentRepository
       .createQueryBuilder('appointment')
@@ -168,7 +168,7 @@ export class AppointmentsService {
   }
 
   async createAppointment(ownerId: string, dto: CreateAppointmentDto, context: AppointmentAuditContext) {
-    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'appointments.add');
     const title = dto.title.trim();
     if (!title) {
       throw new BadRequestException('Please enter an appointment title.');
@@ -211,7 +211,7 @@ export class AppointmentsService {
     const appointment = await this.requireWritableAppointment(ownerId, appointmentId);
 
     if (dto.profileId && dto.profileId !== appointment.profileId) {
-      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'appointments.edit');
       appointment.profileId = dto.profileId;
     }
 
@@ -371,7 +371,7 @@ ${note}` : note;
   }
 
   async deleteAppointment(ownerId: string, appointmentId: string, context: AppointmentAuditContext) {
-    const appointment = await this.requireWritableAppointment(ownerId, appointmentId);
+    const appointment = await this.requireWritableAppointment(ownerId, appointmentId, 'appointments.delete');
     await this.appointmentRepository.softDelete(appointment.id);
     await this.appointmentReminderService.cancelAppointmentReminder(appointment.id, 'appointment_deleted');
 
@@ -404,13 +404,13 @@ ${note}` : note;
       throw new NotFoundException('Appointment not found.');
     }
 
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, appointment.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, appointment.profileId, 'appointments.view');
     return appointment;
   }
 
-  private async requireWritableAppointment(ownerId: string, appointmentId: string) {
+  private async requireWritableAppointment(ownerId: string, appointmentId: string, permission = 'appointments.edit') {
     const appointment = await this.requireAccessibleAppointment(ownerId, appointmentId);
-    await this.profilesService.requireWritableProfileEntity(ownerId, appointment.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, appointment.profileId, permission);
     return appointment;
   }
 

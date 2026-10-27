@@ -9,6 +9,7 @@ import { AuthSessionUser } from '../auth/auth.types';
 import { EmailService } from '../notifications/email.service';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { EntitlementsService } from '../entitlements/entitlements.service';
+import { ProfilePermissionsService } from '../profiles/profile-permissions.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { CircleMemberRole, CircleMemberStatus } from '../shared/enums/domain.enums';
 import { UserEntity } from '../users/entities/user.entity';
@@ -18,6 +19,8 @@ import { AcceptCircleInviteDto } from './dto/accept-circle-invite.dto';
 import { InviteCircleMemberDto } from './dto/invite-circle-member.dto';
 import { UpdateCircleMemberDto } from './dto/update-circle-member.dto';
 import { CareCircleMemberEntity } from './entities/care-circle-member.entity';
+import { ProfileRoleEntity } from '../profiles/entities/profile-role.entity';
+import { pickMemberRole } from '../profiles/profile-role.resolver';
 import { CircleInvitePreviewResponse, mapCareCircleMemberEntity } from './circle.mapper';
 
 type CircleAuditContext = {
@@ -55,7 +58,10 @@ export class CircleService {
     private readonly circleRepository: Repository<CareCircleMemberEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
+    @InjectRepository(ProfileRoleEntity)
+    private readonly profileRoleRepository: Repository<ProfileRoleEntity>,
     private readonly profilesService: ProfilesService,
+    private readonly profilePermissionsService: ProfilePermissionsService,
     private readonly emailService: EmailService,
     private readonly usersService: UsersService,
     private readonly authSessionService: AuthSessionService,
@@ -63,7 +69,7 @@ export class CircleService {
   ) {}
 
   async listMembers(ownerId: string, profileId: string, context: CircleAuditContext) {
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, profileId);
+    await this.profilesService.requireProfilePermission(ownerId, profileId, 'circle.view');
 
     const members = await this.circleRepository.find({
       where: { profileId },
@@ -79,7 +85,11 @@ export class CircleService {
       metadata: { count: members.length },
     });
 
-    return members.map((member) => mapCareCircleMemberEntity(member));
+    // One query for the profile's roles, then resolve each member against it, so the list
+    // shows the role each person actually holds rather than the legacy enum behind it.
+    const roles = await this.profileRoleRepository.find({ where: { profileId } });
+
+    return members.map((member) => mapCareCircleMemberEntity(member, pickMemberRole(roles, profileId, member)));
   }
 
   async inviteMember(user: AuthSessionUser, dto: InviteCircleMemberDto, context: CircleAuditContext) {
@@ -88,7 +98,9 @@ export class CircleService {
       throw new BadRequestException('Please select at least one care profile for this invitation.');
     }
 
-    const profiles = await Promise.all(profileIds.map((profileId) => this.requireCircleManager(user.id, profileId)));
+    const profiles = await Promise.all(
+      profileIds.map((profileId) => this.requireCircleManager(user.id, profileId, 'circle.add')),
+    );
 
     // One invite can target several profiles, and each has its own allowance because each
     // may belong to a different owner on a different plan.
@@ -128,10 +140,17 @@ export class CircleService {
         continue;
       }
 
+      // Resolved per profile: a custom role belongs to one profile, so inviting somebody to
+      // several at once can only carry a role every one of them defines.
+      const assigned = dto.roleSlug
+        ? await this.profilePermissionsService.resolveAssignableRole(profile.id, dto.roleSlug)
+        : { roleId: null, legacyRole: dto.role };
+
       const member = existingMember ?? this.circleRepository.create({ profileId: profile.id });
       member.email = email;
       member.fullName = inviteeUser?.fullName?.trim() || fullName;
-      member.role = dto.role;
+      member.role = assigned.legacyRole as CircleMemberRole;
+      member.roleId = assigned.roleId;
       member.status = CircleMemberStatus.PENDING;
       member.inviteToken = savedMembers.length === 0 ? inviteToken : null;
       member.inviteGroupToken = inviteGroupToken;
@@ -169,6 +188,8 @@ export class CircleService {
           metadata: {
             email,
             role: member.role,
+            roleId: member.roleId,
+            roleSlug: dto.roleSlug ?? member.role,
             inviteExpiresAt: member.inviteExpiresAt?.toISOString() ?? null,
             inviteGroupToken,
             selectedProfileCount: profiles.length,
@@ -182,14 +203,20 @@ export class CircleService {
   }
 
   async updateMember(ownerId: string, memberId: string, dto: UpdateCircleMemberDto, context: CircleAuditContext) {
-    const member = await this.requireManageableMember(ownerId, memberId);
+    const member = await this.requireManageableMember(ownerId, memberId, 'circle.edit');
 
-    if (!dto.role && !dto.status) {
+    if (!dto.role && !dto.roleSlug && !dto.status) {
       throw new BadRequestException('Please provide at least one change.');
     }
 
-    if (dto.role !== undefined) {
+    if (dto.roleSlug) {
+      const assigned = await this.profilePermissionsService.resolveAssignableRole(member.profileId, dto.roleSlug);
+      member.role = assigned.legacyRole as CircleMemberRole;
+      member.roleId = assigned.roleId;
+    } else if (dto.role !== undefined) {
       member.role = dto.role;
+      // Clearing the row is the point: picking a built-in role must take a custom one away.
+      member.roleId = null;
     }
 
     if (dto.status !== undefined) {
@@ -220,6 +247,8 @@ export class CircleService {
       profileId: saved.profileId,
       metadata: {
         role: saved.role,
+        roleId: saved.roleId,
+        roleSlug: dto.roleSlug ?? saved.role,
         status: saved.status,
       },
     });
@@ -228,7 +257,7 @@ export class CircleService {
   }
 
   async resendInvite(user: AuthSessionUser, memberId: string, context: CircleAuditContext) {
-    const member = await this.requireManageableMember(user.id, memberId);
+    const member = await this.requireManageableMember(user.id, memberId, 'circle.add');
 
     if (member.status === CircleMemberStatus.ACTIVE && member.inviteAccepted) {
       throw new BadRequestException('This person has already accepted the invitation.');
@@ -271,7 +300,7 @@ export class CircleService {
   }
 
   async deleteMember(ownerId: string, memberId: string, context: CircleAuditContext) {
-    const member = await this.requireManageableMember(ownerId, memberId);
+    const member = await this.requireManageableMember(ownerId, memberId, 'circle.delete');
     const inviteeUserId = member.userId;
     const inviteeEmail = normalizeEmail(member.email);
     let deletedInviteeAccount = false;
@@ -496,7 +525,7 @@ export class CircleService {
     };
   }
 
-  private async requireManageableMember(userId: string, memberId: string) {
+  private async requireManageableMember(userId: string, memberId: string, permission = 'circle.edit') {
     const member = await this.circleRepository.findOne({
       where: {
         id: memberId,
@@ -513,33 +542,20 @@ export class CircleService {
       throw new NotFoundException('Care circle member not found.');
     }
 
-    await this.requireCircleManager(userId, member.profileId);
+    await this.requireCircleManager(userId, member.profileId, permission);
 
     return member;
   }
 
-  private async requireCircleManager(userId: string, profileId: string) {
-    const profile = await this.profilesService.requireAccessibleProfileEntity(userId, profileId);
-    if (profile.ownerId === userId) {
-      return profile;
-    }
-
-    const adminMembership = await this.circleRepository.findOne({
-      where: {
-        profileId,
-        userId,
-        role: CircleMemberRole.ADMIN,
-        status: CircleMemberStatus.ACTIVE,
-        inviteAccepted: true,
-      },
-      select: { id: true },
-    });
-
-    if (!adminMembership) {
-      throw new NotFoundException('Care circle member not found.');
-    }
-
-    return profile;
+  /**
+   * The profile, provided this user may perform `permission` on its care circle.
+   *
+   * This used to look for an ACTIVE membership with the admin enum. It now asks the
+   * permission matrix, so a custom role that grants `circle.add` but not `circle.delete` can
+   * invite without being able to remove anybody.
+   */
+  private async requireCircleManager(userId: string, profileId: string, permission = 'circle.edit') {
+    return this.profilesService.requireProfilePermission(userId, profileId, permission);
   }
 
   private async logAudit(

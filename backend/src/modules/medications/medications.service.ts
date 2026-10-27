@@ -337,7 +337,7 @@ export class MedicationsService {
   ) {}
 
   async listMedications(ownerId: string, query: ListMedicationsQueryDto, context: MedicationAuditContext) {
-    const accessibleProfile = query.profileId ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId) : null;
+    const accessibleProfile = query.profileId ? await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'medications.view') : null;
     const builder = this.medicationRepository
       .createQueryBuilder('medication')
       .leftJoinAndSelect('medication.profile', 'profile')
@@ -401,7 +401,7 @@ export class MedicationsService {
   }
 
   async createMedication(ownerId: string, dto: CreateMedicationDto, context: MedicationAuditContext) {
-    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'medications.add');
     await this.entitlementsService.assertCanAddMedication(dto.profileId);
 
     const name = dto.name.trim();
@@ -461,7 +461,7 @@ export class MedicationsService {
     const originalEndAt = medication.endAt;
 
     if (dto.profileId && dto.profileId !== medication.profileId) {
-      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'medications.edit');
       medication.profileId = dto.profileId;
     }
 
@@ -590,7 +590,7 @@ export class MedicationsService {
   }
 
   async importMedications(ownerId: string, dto: ImportMedicationsDto, context: MedicationAuditContext) {
-    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'medications.add');
 
     const rows = dto.medications
       .map((item) => ({
@@ -759,7 +759,7 @@ export class MedicationsService {
   }
 
   async deleteMedication(ownerId: string, medicationId: string, context: MedicationAuditContext) {
-    const medication = await this.requireWritableMedication(ownerId, medicationId);
+    const medication = await this.requireWritableMedication(ownerId, medicationId, 'medications.delete');
     await this.medicationScheduleService.clearFutureSchedule(medication.id, 'medication_deleted');
     await this.medicationRepository.softDelete(medication.id);
 
@@ -856,7 +856,7 @@ export class MedicationsService {
    * when someone stops a drug today.
    */
   async listProfileDoses(ownerId: string, query: DoseListQueryDto, context: MedicationAuditContext) {
-    const profile = await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+    const profile = await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'medications.view');
     const zone = await this.medicationScheduleService.resolveProfileTimezone(profile.id);
     const { start, end } = resolveDoseListRange(query);
     const { limit, offset } = resolvePage(query);
@@ -916,7 +916,7 @@ export class MedicationsService {
    */
   async getUpcomingDoses(ownerId: string, query: UpcomingDosesQueryDto, context: MedicationAuditContext) {
     const accessibleProfile = query.profileId
-      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      ? await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'medications.view')
       : null;
 
     const includeMissed = query.includeMissed ?? true;
@@ -1145,7 +1145,7 @@ export class MedicationsService {
    * for them.
    */
   async recordDose(ownerId: string, medicationId: string, dto: RecordMedicationDoseDto, context: MedicationAuditContext) {
-    const medication = await this.requireWritableMedication(ownerId, medicationId);
+    const medication = await this.requireWritableMedication(ownerId, medicationId, 'medications.add');
 
     if (dto.isAdhoc) {
       return this.insertAdhocDose(medication, dto, context);
@@ -1178,7 +1178,7 @@ export class MedicationsService {
     context: MedicationAuditContext,
     authorized?: MedicationEntity,
   ) {
-    const medication = authorized ?? (await this.requireWritableMedication(ownerId, medicationId));
+    const medication = authorized ?? (await this.requireWritableMedication(ownerId, medicationId, 'medications.add'));
     const takenAt = resolveDoseDate(dto.takenAt);
 
     const claimed = await this.claimUnactionedSlot(doseId, medication, {
@@ -1213,7 +1213,7 @@ export class MedicationsService {
     context: MedicationAuditContext,
     authorized?: MedicationEntity,
   ) {
-    const medication = authorized ?? (await this.requireWritableMedication(ownerId, medicationId));
+    const medication = authorized ?? (await this.requireWritableMedication(ownerId, medicationId, 'medications.add'));
 
     const claimed = await this.claimUnactionedSlot(doseId, medication, {
       skipped: true,
@@ -1345,7 +1345,7 @@ export class MedicationsService {
    * passes every happy-path test.
    */
   async undoDose(ownerId: string, medicationId: string, doseId: string, context: MedicationAuditContext) {
-    const medication = await this.requireWritableMedication(ownerId, medicationId);
+    const medication = await this.requireWritableMedication(ownerId, medicationId, 'medications.add');
     const dose = await this.medicationDoseRepository.findOne({
       where: { id: doseId, medicationId: medication.id, profileId: medication.profileId },
     });
@@ -1422,13 +1422,13 @@ export class MedicationsService {
       throw new NotFoundException('Medication not found.');
     }
 
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, medication.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, medication.profileId, 'medications.view');
     return medication;
   }
 
-  private async requireWritableMedication(ownerId: string, medicationId: string) {
+  private async requireWritableMedication(ownerId: string, medicationId: string, permission = 'medications.edit') {
     const medication = await this.requireAccessibleMedication(ownerId, medicationId);
-    await this.profilesService.requireWritableProfileEntity(ownerId, medication.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, medication.profileId, permission);
     return medication;
   }
 
