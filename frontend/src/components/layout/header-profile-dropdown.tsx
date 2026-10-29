@@ -7,9 +7,16 @@ import { useAddProfileGate } from '@/components/profiles/add-profile-gate';
 import { formatProfileSubtitle, profileRelationshipLabels } from '@/lib/profiles';
 import { profileRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
+import { useGetUserPreferencesQuery } from '@/store/api/usersApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
-import { selectActiveProfileId, selectProfiles, setActiveProfileId, setProfiles } from '@/store/slices/profileSlice';
+import {
+  selectActiveProfileId,
+  selectProfiles,
+  setActiveProfileId,
+  setDefaultProfileId,
+  setProfiles,
+} from '@/store/slices/profileSlice';
 import type { ProfileOption } from '@/types/layout';
 import type { CareProfile } from '@/types/profiles';
 import { ProfileAvatarPlaceholder } from '@/components/profiles/profile-avatar-placeholder';
@@ -57,6 +64,16 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
   });
 
   const mappedProfiles = useMemo(() => mapProfilesToOptions(data), [data]);
+  // The account's chosen default. The slice decides whether to act on it: it moves the view
+  // only when the open profile was picked automatically, never after a deliberate switch.
+  const { data: preferences } = useGetUserPreferencesQuery(undefined, {
+    skip: !authInitialized || !isAuthenticated,
+  });
+
+  useEffect(() => {
+    if (preferences) dispatch(setDefaultProfileId(preferences.defaultProfileId ?? null));
+  }, [dispatch, preferences]);
+
   const routeProfileId = /^\/profiles\/([^/]+)$/.exec(pathname)?.[1];
   const routeSelectionId = routeProfileId ? decodeURIComponent(routeProfileId) : null;
 

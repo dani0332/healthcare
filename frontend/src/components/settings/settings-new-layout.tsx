@@ -6,6 +6,7 @@ import { useGetMeQuery, useGetUserPreferencesQuery, useUpdateUserPreferencesMuta
 import { useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId } from '@/store/slices/profileSlice';
 import { authRoutes, circleRoutes, profileRoutes } from '@/lib/routes';
+import { TimezoneRow } from './timezone-row';
 import { TrialEndingBanner } from '@/components/subscription/trial-ending-banner';
 import {
   CareProfilesCard,
@@ -141,10 +142,9 @@ function AccountInformationCard({ user, profile }: { user: AuthUser | null; prof
     { icon: '♢', label: 'Account Status', value: accountStatus },
     { icon: '◷', label: 'Last Login', value: formatDateTime(user?.lastLoginAt) },
     { icon: '◎', label: 'Preferred Language', value: profile?.preferredLanguage },
-    { icon: '◎', label: 'Time Zone', value: user?.timezone },
   ];
 
-  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><SectionTitle>Account Information</SectionTitle><div className="divide-y divide-[#E7EEE9]">{rows.map(({ icon, label, value }) => <div key={label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="text-[#108135]">{icon}</span>{label}</span><div className="min-w-0 text-right font-medium text-[#263A30]"><DynamicValue value={value} /></div></div>)}</div></section>;
+  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><SectionTitle>Account Information</SectionTitle><div className="divide-y divide-[#E7EEE9]">{rows.map(({ icon, label, value }) => <div key={label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="text-[#108135]">{icon}</span>{label}</span><div className="min-w-0 text-right font-medium text-[#263A30]"><DynamicValue value={value} /></div></div>)}<TimezoneRow currentTimezone={user?.timezone} /></div></section>;
 }
 
 type SecurityIconName = 'password' | 'mfa' | 'alerts' | 'sessions' | 'roles';

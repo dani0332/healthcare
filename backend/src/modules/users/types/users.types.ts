@@ -30,6 +30,7 @@ export interface UpdatePreferencesDtoInput {
   primaryConcern?: OnboardingPrimaryConcern | null;
   onboardingCompleted?: boolean;
   onboardingChecklistDismissed?: boolean;
+  defaultProfileId?: string | null;
 }
 
 export interface UpdateGuideProgressDtoInput {

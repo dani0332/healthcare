@@ -337,12 +337,43 @@ export class UsersService {
     return user.preferences;
   }
 
+  /**
+   * Refuses a default profile this account cannot already reach.
+   *
+   * Without the check, any profile id could be pinned and its name would come back on the
+   * next sign-in — a quiet way to confirm a profile exists and learn who it is about. Owned
+   * profiles and active care-circle memberships both count, which is exactly the set the
+   * profile switcher offers.
+   */
+  private async assertProfileIsReachable(userId: string, profileId: string) {
+    const rows: unknown[] = await this.dataSource.query(
+      `
+      SELECT 1
+      FROM "care_profiles" p
+      LEFT JOIN "care_circle_members" m
+        ON m."profile_id" = p."id" AND m."user_id" = $1 AND m."status" = 'active' AND m."invite_accepted" = true
+      WHERE p."id" = $2
+        AND p."deleted_at" IS NULL
+        AND (p."owner_id" = $1 OR m."id" IS NOT NULL)
+      LIMIT 1
+      `,
+      [userId, profileId],
+    );
+
+    if (rows.length === 0) {
+      throw new NotFoundException('Care profile not found.');
+    }
+  }
+
   async updatePreferences(userId: string, dto: UpdatePreferencesDtoInput) {
     const preferences = await this.preferencesRepository.findOne({ where: { userId } });
 
     if (!preferences) {
+      if (dto.defaultProfileId) await this.assertProfileIsReachable(userId, dto.defaultProfileId);
+
       const created = this.preferencesRepository.create({
         userId,
+        defaultProfileId: dto.defaultProfileId ?? null,
         mode: dto.mode ?? UserMode.CAREGIVER,
         notificationSettings: dto.notificationSettings ?? {},
         primaryConcern: dto.primaryConcern ?? null,
@@ -362,6 +393,12 @@ export class UsersService {
 
     if (dto.primaryConcern !== undefined) {
       preferences.primaryConcern = dto.primaryConcern;
+    }
+
+    if (dto.defaultProfileId !== undefined) {
+      // Null is a real choice here — it means "go back to choosing for me".
+      if (dto.defaultProfileId) await this.assertProfileIsReachable(userId, dto.defaultProfileId);
+      preferences.defaultProfileId = dto.defaultProfileId;
     }
 
     if (dto.onboardingCompleted !== undefined) {

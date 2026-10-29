@@ -4,7 +4,10 @@ import Link from 'next/link';
 import { ProfileCard } from '@/components/profiles/profile-card';
 import { AddProfileLink } from '@/components/profiles/add-profile-gate';
 import { profileRoutes } from '@/lib/routes';
+import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/lib/api-client';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
+import { useGetUserPreferencesQuery, useUpdateUserPreferencesMutation } from '@/store/api/usersApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
 
@@ -15,6 +18,23 @@ export default function ProfilesPage() {
     skip: !authInitialized || !isAuthenticated,
   });
   const profileCount = profiles?.length ?? 0;
+
+  // Only worth offering with more than one profile; with a single profile there is nothing
+  // to choose between and the control would be noise.
+  const { data: preferences } = useGetUserPreferencesQuery(undefined, {
+    skip: !authInitialized || !isAuthenticated,
+  });
+  const [updatePreferences, { isLoading: isSavingDefault }] = useUpdateUserPreferencesMutation();
+  const defaultProfileId = preferences?.defaultProfileId ?? null;
+
+  async function handleMakeDefault(profileId: string) {
+    try {
+      await updatePreferences({ defaultProfileId: profileId }).unwrap();
+      toast.success('Welluna will open on this profile from now on.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'We could not set the default profile.'));
+    }
+  }
   const profileGridClassName = 'grid gap-4 md:grid-cols-2 2xl:grid-cols-3';
 
   return (
@@ -43,7 +63,13 @@ export default function ProfilesPage() {
         ) : profiles && profiles.length > 0 ? (
           <section className={profileGridClassName}>
             {profiles.map((profile) => (
-              <ProfileCard key={profile.id} profile={profile} />
+              <ProfileCard
+                key={profile.id}
+                profile={profile}
+                isDefault={profile.id === defaultProfileId}
+                onMakeDefault={profileCount > 1 ? handleMakeDefault : undefined}
+                isSavingDefault={isSavingDefault}
+              />
             ))}
           </section>
         ) : (

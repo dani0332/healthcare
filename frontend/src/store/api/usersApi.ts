@@ -7,7 +7,12 @@ import type { UserPreferences } from '@/types/user';
 export type UpdateUserPreferencesInput = Partial<
   Pick<
     UserPreferences,
-    'mode' | 'notificationSettings' | 'primaryConcern' | 'onboardingCompleted' | 'onboardingChecklistDismissed'
+    | 'mode'
+    | 'notificationSettings'
+    | 'primaryConcern'
+    | 'onboardingCompleted'
+    | 'onboardingChecklistDismissed'
+    | 'defaultProfileId'
   >
 >;
 
@@ -36,7 +41,7 @@ export const usersApi = createApi({
         }
       },
     }),
-    updateMe: builder.mutation<AuthUser, { fullName?: string }>({
+    updateMe: builder.mutation<AuthUser, { fullName?: string; timezone?: string }>({
       query: (body) => ({
         url: '/users/me',
         method: 'PATCH',
