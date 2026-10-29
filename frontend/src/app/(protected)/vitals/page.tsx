@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { printRecords } from '@/lib/record-export';
 import { VitalEntryModal } from '@/components/vitals/vital-entry-modal';
 import { VitalReferenceRanges } from '@/components/vitals/vital-reference-ranges';
 import { VitalsTrendChart } from '@/components/vitals/vitals-trend-chart';
@@ -345,7 +346,32 @@ export default function VitalsPage() {
       return;
     }
 
-    window.print();
+    if (!exportVitals.length) {
+      toast.info('No vitals were logged in the last 30 days.');
+      return;
+    }
+
+    // Was `window.print()`, which printed the navigation, the sidebar and whatever happened
+    // to be scrolled into view. The same columns as the spreadsheet export, so a printout and
+    // a download of the same list say the same thing.
+    const printed = printRecords({
+      title: 'Health vitals',
+      profileName: activeProfileName ?? 'Care profile',
+      rows: exportVitals,
+      note: 'Readings from the last 30 days.',
+      columns: [
+        { header: 'Date and time', value: (vital) => formatVitalDateTime(vital.measuredAt) },
+        { header: 'Type', value: (vital) => getVitalTypeLabel(vital.vitalType) },
+        { header: 'Reading', value: (vital) => vital.displayValue },
+        { header: 'Status', value: (vital) => getVitalDisplayClassification(vital)?.label },
+        { header: 'Logged by', value: (vital) => vital.loggedByName ?? 'Caregiver' },
+        { header: 'Notes', value: (vital) => stripExpectedVitalNote(vital.notes) },
+      ],
+    });
+
+    if (!printed) {
+      toast.error('Your browser blocked the print window. Allow pop-ups for Welluna and try again.');
+    }
   }
 
   function handleExportVitals() {

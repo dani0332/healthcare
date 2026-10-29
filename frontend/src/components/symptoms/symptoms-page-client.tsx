@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { EmptySymptoms } from '@/components/empty-states/empty-symptoms';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { escapePrintableHtml, openPrintablePdf } from '@/lib/pdf-export';
 import { profileRoutes, reportRoutes } from '@/lib/routes';
 import { useAppSelector } from '@/store/hooks';
 import { useDeleteSymptomMutation, useGetSymptomsQuery, useLazyGetSymptomPhotoUrlQuery } from '@/store/api/symptomsApi';
@@ -63,22 +62,6 @@ function severityStyle(severity: number | null) {
   return { backgroundColor: `hsl(${hue}, 55%, 42%)` };
 }
 
-function downloadSymptomReport(profileName: string, rows: SymptomEntry[]) {
-  const body = rows
-    .map(
-      (row) =>
-        `<tr><td>${escapePrintableHtml(formatWhen(row.occurredAt))}</td><td>${escapePrintableHtml(row.symptom)}</td><td>${escapePrintableHtml(row.severity)}</td><td>${escapePrintableHtml(row.duration)}</td><td>${escapePrintableHtml(row.notes)}</td></tr>`,
-    )
-    .join('');
-
-  const generatedAt = new Date().toLocaleString();
-  openPrintablePdf({
-    title: 'Symptom doctor visit report',
-    heading: `${profileName} - symptom journal`,
-    meta: `Generated ${generatedAt}`,
-    bodyHtml: `<p class="notice">For reference only. Consult your doctor for medical advice.</p><table><thead><tr><th>When</th><th>Symptom</th><th>Severity</th><th>Duration</th><th>Notes</th></tr></thead><tbody>${body}</tbody></table>`,
-  });
-}
 
 export function SymptomsPageClient() {
   const authInitialized = useAppSelector(selectAuthInitialized);
@@ -168,8 +151,6 @@ export function SymptomsPageClient() {
       }))
       .filter((group) => group.items.length > 0);
   }, [filter, grouped]);
-
-  const flatRows = useMemo(() => grouped.flatMap((group) => group.items), [grouped]);
   const distinctSymptoms = useMemo(
     () =>
       Array.from(new Set(symptoms.map((entry) => entry.symptom).filter(Boolean))).sort((left, right) =>
@@ -244,7 +225,7 @@ export function SymptomsPageClient() {
         </div>
       ) : null}
 
-      {resolvedProfileId ? <SymptomsNewLayout profileId={resolvedProfileId} profileName={profileName} symptoms={symptoms} isLoading={isLoading} isFetching={isFetching} isError={isError} filter={filter} onFilterChange={setFilter} onViewPhoto={handleViewPhoto} onDelete={handleDelete} canLog={canLogSymptoms} canDelete={canDeleteSymptoms} photoIsLoading={photoUrlState.isFetching} deleteIsLoading={deleteState.isLoading} entryError={entryError} onExport={() => downloadSymptomReport(profileName, flatRows)} /> : null}
+      {resolvedProfileId ? <SymptomsNewLayout profileId={resolvedProfileId} profileName={profileName} symptoms={symptoms} isLoading={isLoading} isFetching={isFetching} isError={isError} filter={filter} onFilterChange={setFilter} onViewPhoto={handleViewPhoto} onDelete={handleDelete} canLog={canLogSymptoms} canDelete={canDeleteSymptoms} photoIsLoading={photoUrlState.isFetching} deleteIsLoading={deleteState.isLoading} entryError={entryError} /> : null}
     </main>
   );
 }

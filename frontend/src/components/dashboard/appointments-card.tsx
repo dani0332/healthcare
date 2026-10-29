@@ -1,7 +1,18 @@
 import Link from "next/link";
 import { appointmentRoutes } from "@/lib/routes";
 import type { DashboardAppointment } from "./dashboard-card-types";
-type Props = { appointments: DashboardAppointment[]; days: number };
+type Props = {
+  appointments: DashboardAppointment[];
+  days: number;
+  /**
+   * Scheduled appointments that fall outside the window, usually because they have passed.
+   *
+   * Without this the card says "none in the next 7 days" to an account with a full history
+   * and to one with nothing at all, which is indistinguishable from the feature being
+   * broken — and was reported as exactly that.
+   */
+  outsideWindowCount?: number;
+};
 function AppointmentRow({ item }: { item: DashboardAppointment }) {
   return (
     <div className="rounded-xl border border-[#E5E7EB] p-4 sm:p-5">
@@ -41,7 +52,7 @@ function AppointmentRow({ item }: { item: DashboardAppointment }) {
     </div>
   );
 }
-export function AppointmentsCard({ appointments, days }: Props) {
+export function AppointmentsCard({ appointments, days, outsideWindowCount = 0 }: Props) {
   return (
     <article className="flex h-full flex-col rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:p-6 2xl:col-span-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -65,16 +76,20 @@ export function AppointmentsCard({ appointments, days }: Props) {
         ) : (
           <div className="rounded-xl border border-dashed border-[#D7E3DA] bg-[#FBFDFC] px-4 py-8 text-center">
             <p className="text-sm font-semibold text-[#24352D]">No appointments in the next {days} days</p>
-            <p className="mt-1 text-sm text-[#789087]">Visits scheduled for the week ahead will appear here.</p>
+            <p className="mt-1 text-sm text-[#789087]">
+              {outsideWindowCount > 0
+                ? `This profile has ${outsideWindowCount} appointment${outsideWindowCount === 1 ? '' : 's'} outside this window.`
+                : 'Visits scheduled for the week ahead will appear here.'}
+            </p>
           </div>
         )}
       </div>
-      {appointments.length > 0 ? (
+      {appointments.length > 0 || outsideWindowCount > 0 ? (
         <Link
           href={appointmentRoutes.list}
           className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
         >
-          View All Appointments
+          {appointments.length > 0 ? 'View All Appointments' : 'View all appointments'}
         </Link>
       ) : null}
     </article>

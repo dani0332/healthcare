@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 import type { SymptomEntry } from '@/types/symptoms';
+import { ExportRecordsButtons } from '@/components/shared/export-records-buttons';
 import { SymptomForm } from './symptom-form';
 
 type SymptomsNewLayoutProps = {
@@ -21,7 +22,6 @@ type SymptomsNewLayoutProps = {
   photoIsLoading: boolean;
   deleteIsLoading: boolean;
   entryError: string | null;
-  onExport: () => void;
 };
 
 function formatWhen(iso: string) {
@@ -75,7 +75,6 @@ export function SymptomsNewLayout({
   photoIsLoading,
   deleteIsLoading,
   entryError,
-  onExport,
 }: SymptomsNewLayoutProps) {
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [recentView, setRecentView] = useState<'table' | 'timeline'>('table');
@@ -147,11 +146,25 @@ export function SymptomsNewLayout({
                 <h2 className="text-base font-bold text-[#263A30]">Recent Symptoms</h2>
                 <p className="mt-1 text-xs text-[#789087]">Review the latest entries in your symptom journal.</p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={onExport} disabled={filteredSymptoms.length === 0} className="inline-flex min-h-9 items-center rounded-lg border border-[#DCE8E0] px-3 py-2 text-xs font-semibold text-[#2D4A38] transition hover:border-[#108135] hover:bg-[#F1F8F3] disabled:cursor-not-allowed disabled:opacity-50">
-                  Export PDF
-                </button>
-              </div>
+              {/* Print and spreadsheet, the same pair as medications and vitals. The button
+                  here used to say "Export PDF" and open a print dialog, which is not the
+                  same thing and left no file behind. */}
+              <ExportRecordsButtons
+                options={{
+                  title: 'Symptom journal',
+                  profileName,
+                  rows: filteredSymptoms,
+                  note: 'For reference only. Consult your doctor for medical advice.',
+                  columns: [
+                    { header: 'When', value: (entry) => formatWhen(entry.occurredAt) },
+                    { header: 'Symptom', value: (entry) => entry.symptom },
+                    { header: 'Severity', value: (entry) => (entry.severity == null ? null : `${entry.severity}/10`) },
+                    { header: 'Duration', value: (entry) => entry.duration },
+                    { header: 'Notes', value: (entry) => entry.notes },
+                  ],
+                }}
+                emptyMessage="There are no symptom entries to export."
+              />
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">

@@ -7,6 +7,7 @@ import type { Medication } from '@/types/medications';
 import { medicationRoutes } from '@/lib/routes';
 import { getMedicationErrorMessage } from '@/lib/medications';
 import { useDeleteMedicationMutation } from '@/store/api/medicationsApi';
+import { ExportRecordsButtons } from '@/components/shared/export-records-buttons';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 
 type LockedMedicationsOverviewProps = {
@@ -26,6 +27,13 @@ const formatDate = (value: string | null) => {
 
 function MedicationIcon() {
   return <img src="/images/dashboard/pills.svg" alt="" className="h-7 w-7" aria-hidden />;
+}
+
+/** Dates print as a plain day; an ISO string in a handout is noise. */
+function formatExportDate(value: string | null) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { dateStyle: 'medium' });
 }
 
 export function LockedMedicationsOverview({ medications, profileId, canAdd, canEdit, canDelete }: LockedMedicationsOverviewProps) {
@@ -70,12 +78,35 @@ export function LockedMedicationsOverview({ medications, profileId, canAdd, canE
           <h1 id="locked-medications-title" className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Medications</h1>
           <p className="mt-2 text-lg leading-7 text-[#789087]">Manage medications, dosage and schedules prescribed by the doctor</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportRecordsButtons
+            options={{
+              title: 'Current medications',
+              profileName: medications[0]?.profileName ?? 'Care profile',
+              rows: medications.filter((medication) => medication.isActive),
+              note: 'Active medications only. Discontinued medications are not listed.',
+              columns: [
+                { header: 'Medication', value: (m) => m.name },
+                { header: 'Dosage', value: (m) => m.dosage },
+                { header: 'Frequency', value: (m) => m.frequency },
+                { header: 'Prescribed by', value: (m) => m.prescribingDoctor },
+                { header: 'Pharmacy', value: (m) => m.pharmacy },
+                { header: 'Started', value: (m) => formatExportDate(m.startDate) },
+                { header: 'Refill due', value: (m) => formatExportDate(m.refillDate) },
+                { header: 'Refills left', value: (m) => m.refillsRemaining },
+                { header: 'Taken for', value: (m) => m.uses },
+                { header: 'Notes', value: (m) => m.notes },
+              ],
+            }}
+            emptyMessage="There are no active medications to export."
+          />
         {canAdd ? (
           <Link href={createHref} className="inline-flex h-12 items-center gap-3 rounded-lg bg-[#0B8738] px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#08712f]">
             <span className="text-2xl font-light leading-none">+</span>
             Add Medication
           </Link>
         ) : null}
+        </div>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">

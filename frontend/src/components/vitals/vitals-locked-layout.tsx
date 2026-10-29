@@ -171,7 +171,7 @@ export function VitalsLockedLayout({
               <p className="mt-1 text-sm text-[#7A9186]">All readings for {new Date(selectedDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={onPrint} className="hidden h-10 rounded-lg border border-[#DCE4DE] px-3 text-xs font-medium text-[#1A2E22]">↥&nbsp; Print</button>
+              <button type="button" onClick={onPrint} className="h-10 rounded-lg border border-[#DCE4DE] px-3 text-xs font-medium text-[#1A2E22] transition hover:bg-[#EBF4EE]">↥&nbsp; Print</button>
               <button type="button" onClick={onExport} className="h-10 rounded-lg border border-[#DCE4DE] px-3 text-xs font-medium text-[#1A2E22] transition hover:bg-[#EBF4EE]">↥&nbsp; Export</button>
             </div>
           </div>

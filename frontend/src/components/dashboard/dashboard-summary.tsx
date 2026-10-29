@@ -186,6 +186,11 @@ export function DashboardSummary() {
       toDashboardAppointment(appointment, formatAppointmentDay(new Date(appointment.appointmentDate), now)),
     );
 
+  // Scheduled appointments the window hides — almost always ones that have passed. The card
+  // reports the number so an empty week reads as "nothing due" rather than "nothing here",
+  // which is how the empty state was being read.
+  const outsideWindowAppointments = scheduled.length - weekDashboardAppointments.length;
+
   const vitalItems = vitals?.items ?? [];
 
   return (
@@ -196,6 +201,7 @@ export function DashboardSummary() {
         todayAppointments={todayDashboardAppointments}
         upcomingAppointments={weekDashboardAppointments}
         upcomingDays={UPCOMING_APPOINTMENT_DAYS}
+        outsideWindowAppointments={Math.max(0, outsideWindowAppointments)}
         latestVital={vitalItems[0] ?? null}
       />
     </div>
