@@ -10,7 +10,7 @@ import { PasswordService } from './services/password.service';
 import { AuthSessionService } from './services/auth-session.service';
 import { MfaService } from './services/mfa.service';
 import { EmailService } from '../notifications/email.service';
-import { AUTH_LOGIN_PORTALS, type AuthLoginPortal } from './auth.constants';
+import { AUTH_LOGIN_PORTALS, type AuthLoginPortal , EMAIL_CODE_TTL_MINUTES } from './auth.constants';
 
 @Injectable()
 export class AuthService {
@@ -36,7 +36,7 @@ export class AuthService {
   private async buildEmailVerificationChallenge(user: UserEntity) {
     const code = randomInt(100000, 1000000).toString();
     const tokenHash = this.passwordService.hashToken(code);
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + EMAIL_CODE_TTL_MINUTES * 60 * 1000);
 
     await this.usersService.createSecurityToken(user.id, SecurityTokenPurpose.EMAIL_VERIFICATION, tokenHash, expiresAt, {
       purpose: SecurityTokenPurpose.EMAIL_VERIFICATION,
@@ -53,7 +53,7 @@ export class AuthService {
   private async buildLoginVerificationChallenge(user: UserEntity) {
     const code = randomInt(100000, 1000000).toString();
     const tokenHash = this.passwordService.hashToken(code);
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + EMAIL_CODE_TTL_MINUTES * 60 * 1000);
 
     await this.usersService.createSecurityToken(user.id, SecurityTokenPurpose.LOGIN_VERIFICATION, tokenHash, expiresAt, {
       purpose: SecurityTokenPurpose.LOGIN_VERIFICATION,

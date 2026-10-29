@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EmailTemplateService } from './email-template.service';
+import { EMAIL_CODE_TTL_MINUTES } from '../auth/auth.constants';
 import { getEnvironment } from '../../config/environment';
 
 type AuthEmailInput = {
@@ -85,6 +86,17 @@ const WELLUNA_BRAND_NAME = 'Welluna';
 const WELLUNA_LEGAL_NAME = 'Welluna, Inc.';
 const WELLUNA_SITE = 'getwelluna.com';
 const WELLUNA_SUPPORT_EMAIL = 'support@getwelluna.com';
+
+/**
+ * The logo, as a hosted image rather than inline.
+ *
+ * Absolute and on the marketing site, not the app: an email is read long after it was sent,
+ * often by someone who is not signed in, and most clients refuse to load an image that needs
+ * a session. Served at twice its display size so it stays sharp on a phone, and every client
+ * that blocks images by default falls back to the alt text, which is why that carries the
+ * brand name.
+ */
+const WELLUNA_LOGO_URL = `https://www.${WELLUNA_SITE}/images/logo-email.png`;
 
 /**
  * Mirrors the onboarding flow's design language (frontend/src/components/onboarding/onboarding-card.tsx
@@ -219,7 +231,9 @@ export class EmailService {
       <td align="center" style="padding:40px 16px 48px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px; margin:0 auto;">
           <tr>
-            <td style="padding:0 2px 40px; font-family:${FONT_HEADING}; font-size:22px; font-weight:700; letter-spacing:-0.03em; color:${BRAND.primary};">${brandName}</td>
+            <td style="padding:0 2px 40px;">
+              <img src="${WELLUNA_LOGO_URL}" width="220" height="60" alt="${brandName}" style="display:block; width:220px; max-width:220px; height:auto; border:0; outline:none; text-decoration:none;" />
+            </td>
           </tr>
           <tr>
             <td style="background:${BRAND.cardBg}; border:1px solid ${BRAND.cardBorder}; border-radius:${BRAND.cardRadius}; box-shadow:${BRAND.cardShadow}; padding:40px 32px;">
@@ -237,6 +251,7 @@ export class EmailService {
                         <td align="center" style="padding:20px 24px;">
                           <div style="font-family:${FONT_BODY}; font-size:12px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:${BRAND.primary}; padding-bottom:10px;">Your verification code</div>
                           <div style="font-family:${FONT_HEADING}; font-size:30px; font-weight:600; letter-spacing:0.2em; color:${BRAND.heading};">${escapeHtml(verificationCode)}</div>
+                          <div style="font-family:${FONT_BODY}; font-size:13px; line-height:1.6; color:${BRAND.muted}; padding-top:10px;">Expires in ${EMAIL_CODE_TTL_MINUTES} minutes.</div>
                         </td>
                       </tr>
                     </table>
@@ -292,9 +307,11 @@ export class EmailService {
           </tr>` : ''}
           <tr>
             <td style="padding:${input.legalNote ? 14 : 28}px 8px 0; font-family:${FONT_BODY}; font-size:12px; line-height:1.7; color:${BRAND.muted};">
-              ${WELLUNA_LEGAL_NAME} &middot; <a href="https://${WELLUNA_SITE}" style="color:${BRAND.muted}; text-decoration:underline;">${WELLUNA_SITE}</a> &middot; Questions? Contact <a href="mailto:${WELLUNA_SUPPORT_EMAIL}" style="color:${BRAND.muted}; text-decoration:underline;">${WELLUNA_SUPPORT_EMAIL}</a>
+              Questions? Contact us at <a href="mailto:${WELLUNA_SUPPORT_EMAIL}" style="color:${BRAND.muted}; text-decoration:underline;">${WELLUNA_SUPPORT_EMAIL}</a>
+              <br />${WELLUNA_LEGAL_NAME} &middot; <a href="https://${WELLUNA_SITE}" style="color:${BRAND.muted}; text-decoration:underline;">${WELLUNA_SITE}</a>
+              <br />This is an automated message, so please don&rsquo;t reply to it.
               ${input.unsubscribeGroupId ? `<br /><a href="${SENDGRID_UNSUBSCRIBE_URL_TAG}" style="color:${BRAND.muted}; text-decoration:underline;">Unsubscribe from these alerts</a>` : ''}
-              <br />&copy; ${year} ${brandName}
+              <br />&copy; ${year} ${WELLUNA_LEGAL_NAME}
             </td>
           </tr>
         </table>
@@ -324,7 +341,10 @@ export class EmailService {
       ...(input.signOff?.length ? ['', ...input.signOff] : []),
       '',
       input.legalNote ?? null,
-      `${WELLUNA_LEGAL_NAME} - ${WELLUNA_SITE} - Questions? Contact ${WELLUNA_SUPPORT_EMAIL}`,
+      `Questions? Contact us at ${WELLUNA_SUPPORT_EMAIL}`,
+      `${WELLUNA_LEGAL_NAME} - ${WELLUNA_SITE}`,
+      `This is an automated message, so please don't reply to it.`,
+      `(c) ${new Date().getFullYear()} ${WELLUNA_LEGAL_NAME}`,
       input.unsubscribeGroupId ? `Unsubscribe from these alerts: ${SENDGRID_UNSUBSCRIBE_URL_TAG}` : null,
     ]
       .filter((line): line is string => line !== null)
