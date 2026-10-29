@@ -221,11 +221,17 @@ export function AppointmentsTable({ appointments, canEdit = true, canDelete = tr
   useEffect(() => setPage(1), [filter]);
   useEffect(() => setPage((current) => Math.min(current, pageCount)), [pageCount]);
 
-  async function remove(appointment: Appointment) {
-    if (!window.confirm('Delete this appointment? This action cannot be undone.')) return;
+  async function remove(appointment: Appointment, scope: 'occurrence' | 'series' = 'occurrence') {
+    const isSeries = scope === 'series';
+    const question = isSeries
+      ? 'Delete this appointment and all later ones in the series? Appointments that have already passed are kept.'
+      : 'Delete this appointment? This action cannot be undone.';
+
+    if (!window.confirm(question)) return;
+
     try {
-      await deleteAppointment(appointment.id).unwrap();
-      toast.success('Appointment deleted.');
+      const result = await deleteAppointment({ appointmentId: appointment.id, scope }).unwrap();
+      toast.success(result?.message ?? 'Appointment deleted.');
     } catch (error) {
       toast.error(getAppointmentErrorMessage(error, 'Could not delete this appointment.'));
     }
@@ -289,7 +295,7 @@ export function AppointmentsTable({ appointments, canEdit = true, canDelete = tr
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={[{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, ...(canEdit ? [{ label: 'Edit', href: appointmentRoutes.edit(appointment.id) }] : []), ...(canDelete ? [{ label: 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }] : [])]} /></td>
+                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={[{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, ...(canEdit ? [{ label: 'Edit', href: appointmentRoutes.edit(appointment.id) }] : []), ...(canDelete ? [{ label: appointment.seriesId ? 'Delete this one' : 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }] : []), ...(canDelete && appointment.seriesId ? [{ label: 'Delete this and later', onSelect: () => remove(appointment, 'series'), disabled: deleteState.isLoading, destructive: true }] : [])]} /></td>
                   </tr>
                 );
               })}

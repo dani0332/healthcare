@@ -11,6 +11,9 @@ export type Appointment = {
   location: string | null;
   appointmentDate: string;
   appointmentDay?: string;
+  /** Set when this appointment is one occurrence of a repeating series. */
+  seriesId?: string | null;
+  detachedFromSeries?: boolean;
   appointmentTime?: string;
   notes: string | null;
   reminderSent: boolean;
@@ -34,6 +37,18 @@ export type AppointmentCreateInput = {
   appointmentTime?: string;
   notes?: string;
   status?: AppointmentStatus;
+  /** Omit for a one-off appointment. */
+  recurrence?: AppointmentRecurrence;
+};
+
+export type AppointmentRecurrence = {
+  frequency: 'daily' | 'weekly' | 'monthly';
+  /** Every N of `frequency`. 2 with 'weekly' is fortnightly. */
+  interval?: number;
+  /** Total appointments including the first. Send this or `until`, never both. */
+  count?: number;
+  /** Inclusive end date. Send this or `count`, never both. */
+  until?: string;
 };
 
 export type AppointmentUpdateInput = Partial<AppointmentCreateInput>;

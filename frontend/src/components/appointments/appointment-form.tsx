@@ -34,6 +34,10 @@ type AppointmentEditorState = {
   appointmentDate: string;
   appointmentTime: string;
   notes: string;
+  /** Empty means a one-off appointment. */
+  repeatFrequency: '' | 'daily' | 'weekly' | 'monthly';
+  repeatInterval: string;
+  repeatCount: string;
 };
 
 type Props = {
@@ -56,6 +60,9 @@ function buildInitialState(appointment?: Appointment): AppointmentEditorState {
     appointmentDate: split.date,
     appointmentTime: split.time,
     notes: appointment?.notes ?? '',
+    repeatFrequency: '',
+    repeatInterval: '1',
+    repeatCount: '4',
   };
 }
 
@@ -153,6 +160,17 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
       location: state.location.trim() || undefined,
       appointmentDate: appointmentTimestamp,
       notes: state.notes.trim() || undefined,
+      // Only ever sent when creating: changing the rule of an existing series is a
+      // different operation from editing one visit, and is not offered here.
+      ...(mode === 'create' && state.repeatFrequency
+        ? {
+            recurrence: {
+              frequency: state.repeatFrequency,
+              interval: Number(state.repeatInterval) || 1,
+              count: Number(state.repeatCount) || 2,
+            },
+          }
+        : {}),
     };
 
     try {
@@ -217,6 +235,61 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
             <div><label className={labelClass} htmlFor="appointment-date">Date <span className="text-[#b85a2c]">*</span></label><input id="appointment-date" type="date" value={state.appointmentDate} onChange={(event) => setField('appointmentDate', event.target.value)} className={createFieldClass} required /></div>
             <div><label className={labelClass} htmlFor="appointment-time">Time</label><input id="appointment-time" type="time" value={state.appointmentTime} onChange={(event) => setField('appointmentTime', event.target.value)} className={createFieldClass} /></div>
           </div>
+
+          {mode === 'create' ? (
+            <div className="rounded-xl border border-[#DCE8E0] bg-[#FBFDFC] p-4">
+              <label className={labelClass} htmlFor="appointment-repeat">Repeat</label>
+              <div className="flex flex-wrap items-end gap-3">
+                <select
+                  id="appointment-repeat"
+                  value={state.repeatFrequency}
+                  onChange={(event) => setField('repeatFrequency', event.target.value as AppointmentEditorState['repeatFrequency'])}
+                  className={`${createFieldClass} max-w-[12rem]`}
+                >
+                  <option value="">Does not repeat</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+
+                {state.repeatFrequency ? (
+                  <>
+                    <div>
+                      <label className={labelClass} htmlFor="appointment-repeat-interval">Every</label>
+                      <input
+                        id="appointment-repeat-interval"
+                        type="number"
+                        min={1}
+                        max={52}
+                        value={state.repeatInterval}
+                        onChange={(event) => setField('repeatInterval', event.target.value)}
+                        className={`${createFieldClass} max-w-[6rem]`}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass} htmlFor="appointment-repeat-count">Times</label>
+                      <input
+                        id="appointment-repeat-count"
+                        type="number"
+                        min={2}
+                        max={120}
+                        value={state.repeatCount}
+                        onChange={(event) => setField('repeatCount', event.target.value)}
+                        className={`${createFieldClass} max-w-[6rem]`}
+                      />
+                    </div>
+                  </>
+                ) : null}
+              </div>
+
+              {state.repeatFrequency ? (
+                <p className="mt-3 text-xs leading-5 text-[#789087]">
+                  Creates {state.repeatCount || '0'} appointments, the first on the date above. Each one can be
+                  changed or cancelled on its own afterwards.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </section>
         <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
           <SectionTitle title="Preparation notes" description="Keep anything the care team should bring or remember in one place." />

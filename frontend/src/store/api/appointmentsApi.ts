@@ -112,15 +112,20 @@ export const appointmentsApi = createApi({
         { type: 'Appointments', id: arg.appointmentId },
       ],
     }),
-    deleteAppointment: builder.mutation<AppointmentDeleteResponse, string>({
-      query: (appointmentId) => ({
-        url: `/appointments/${encodeURIComponent(appointmentId)}`,
-        method: 'DELETE',
-      }),
-      invalidatesTags: (_result, _error, appointmentId) => [
+    deleteAppointment: builder.mutation<AppointmentDeleteResponse, string | { appointmentId: string; scope?: 'occurrence' | 'series' }>({
+      query: (arg) => {
+        const { appointmentId, scope } = typeof arg === 'string' ? { appointmentId: arg, scope: undefined } : arg;
+        return {
+          url: `/appointments/${encodeURIComponent(appointmentId)}`,
+          method: 'DELETE',
+          // Only sent when deleting a whole series, so an ordinary delete is unchanged.
+          params: scope === 'series' ? { scope } : undefined,
+        };
+      },
+      invalidatesTags: (_result, _error, arg) => [
         { type: 'Appointments', id: 'LIST' },
         { type: 'Appointments', id: 'UPCOMING' },
-        { type: 'Appointments', id: appointmentId },
+        { type: 'Appointments', id: typeof arg === 'string' ? arg : arg.appointmentId },
       ],
     }),
     getCalendarSubscription: builder.query<{ url: string; webcalUrl: string; createdAt: string }, void>({

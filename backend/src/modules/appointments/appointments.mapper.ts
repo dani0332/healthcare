@@ -23,6 +23,10 @@ export function mapAppointmentEntity(
     location: entity.location,
     appointmentDate,
     appointmentDay: `${localYear}-${localMonth}-${localDay}`,
+    // Exposed so the app can offer "delete this one" against "delete this and later"; a
+    // series the client cannot see is one it cannot let anybody manage.
+    seriesId: entity.seriesId ?? null,
+    detachedFromSeries: entity.detachedFromSeries ?? false,
     appointmentTime: `${localHours}:${localMinutes}`,
     notes: entity.notes,
     reminderSent: entity.reminderSent,
