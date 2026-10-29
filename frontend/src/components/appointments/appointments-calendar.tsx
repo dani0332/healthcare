@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { appointmentRoutes } from '@/lib/routes';
+import { appointmentRoutes, billRoutes } from '@/lib/routes';
 import { downloadAppointmentsCalendar } from '@/lib/calendar';
+import { useGetBillsQuery } from '@/store/api/billsApi';
 import type { Appointment, AppointmentStatus } from '@/types/appointments';
+import type { BillRecord } from '@/types/bills';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
@@ -87,6 +89,29 @@ export function AppointmentsCalendar({
   const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(new Date()));
   const [selectedKey, setSelectedKey] = useState<string>(() => dayKey(new Date()));
 
+  // Bills are a separate layer rather than being merged into the appointment list: they are
+  // not visits, they have no time of day, and a caregiver scanning for "which days are
+  // already busy" should be able to turn them off.
+  const [showBills, setShowBills] = useState(true);
+  const { data: bills } = useGetBillsQuery(profileId ? { profileId } : undefined, { skip: !profileId });
+
+  const billsByDay = useMemo(() => {
+    const map = new Map<string, BillRecord[]>();
+    if (!showBills) return map;
+
+    (bills ?? []).forEach((bill) => {
+      // due_date is a calendar day, so it is split rather than passed through Date, which
+      // would read it as UTC midnight and land on the day before west of Greenwich.
+      const [year, month, day] = bill.due_date.slice(0, 10).split('-').map(Number);
+      if (!year || !month || !day) return;
+      const key = dayKey(new Date(year, month - 1, day));
+      map.set(key, [...(map.get(key) ?? []), bill]);
+    });
+
+    map.forEach((items) => items.sort((a, b) => a.name.localeCompare(b.name)));
+    return map;
+  }, [bills, showBills]);
+
   const byDay = useMemo(() => {
     const map = new Map<string, Appointment[]>();
     appointments.forEach((appointment) => {
@@ -102,6 +127,7 @@ export function AppointmentsCalendar({
   const days = useMemo(() => monthGrid(visibleMonth), [visibleMonth]);
   const todayKey = dayKey(today);
   const selectedAppointments = byDay.get(selectedKey) ?? [];
+  const selectedBills = billsByDay.get(selectedKey) ?? [];
 
   const monthLabel = visibleMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
@@ -163,6 +189,21 @@ export function AppointmentsCalendar({
           >
             Today
           </button>
+          {bills?.length ? (
+            <button
+              type="button"
+              onClick={() => setShowBills((value) => !value)}
+              aria-pressed={showBills}
+              className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition ${
+                showBills
+                  ? 'border-[#E0A64A] bg-[#FFF8EC] text-[#8A6224]'
+                  : 'border-[#DCE8E0] bg-white text-[#5C6D5F] hover:bg-[#F6FAF7]'
+              }`}
+            >
+              <span className="h-2 w-2 rounded-full bg-[#E0A64A]" aria-hidden />
+              Bill due dates
+            </button>
+          ) : null}
           {appointments.length ? (
             <button
               type="button"
@@ -237,6 +278,17 @@ export function AppointmentsCalendar({
                     +{dayAppointments.length - 2} more
                   </span>
                 ) : null}
+                {(billsByDay.get(key) ?? []).slice(0, 1).map((bill) => (
+                  <span key={bill.id} className="flex items-center gap-1 text-[10px] leading-4 text-[#8A6224]">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E0A64A]" aria-hidden />
+                    <span className="truncate">{bill.name}</span>
+                  </span>
+                ))}
+                {(billsByDay.get(key)?.length ?? 0) > 1 ? (
+                  <span className="block text-[10px] font-semibold text-[#8A6224]">
+                    +{(billsByDay.get(key)?.length ?? 0) - 1} more due
+                  </span>
+                ) : null}
               </span>
             </button>
           );
@@ -266,11 +318,36 @@ export function AppointmentsCalendar({
               </li>
             ))}
           </ul>
-        ) : (
+        ) : selectedBills.length === 0 ? (
           <p className="mt-3 rounded-lg border border-dashed border-[#DCE8E0] bg-[#FBFDFC] px-4 py-6 text-center text-sm text-[#789087]">
             Nothing scheduled on this day.
           </p>
-        )}
+        ) : null}
+
+        {selectedBills.length ? (
+          <ul className="mt-3 space-y-2">
+            {selectedBills.map((bill) => (
+              <li key={bill.id}>
+                <Link
+                  href={billRoutes.list}
+                  className="flex flex-wrap items-center gap-3 rounded-lg border border-[#F0DFC0] bg-[#FFFCF6] px-4 py-3 transition hover:bg-[#FFF8EC]"
+                >
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E0A64A]" aria-hidden />
+                  <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-wide text-[#8A6224]">Bill due</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-[#1A2E22]">{bill.name}</span>
+                    <span className="block truncate text-xs text-[#5C6D5F]">
+                      {bill.amount === null
+                        ? 'Amount not recorded'
+                        : new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(bill.amount)}
+                    </span>
+                  </span>
+                  <span className="text-xs font-semibold capitalize text-[#5C6D5F]">{bill.status}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     </section>
   );

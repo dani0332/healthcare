@@ -5,6 +5,7 @@ import { UserEntity } from '../users/entities/user.entity';
 import { AppointmentStatus } from './appointment-status.enum';
 import { CalendarFeedService } from './calendar-feed.service';
 import { AppointmentEntity } from './entities/appointment.entity';
+import { BillEntity } from '../bills/entities/bill.entity';
 
 function appointment(overrides: Partial<AppointmentEntity> = {}) {
   return {
@@ -32,6 +33,8 @@ describe('CalendarFeedService', () => {
   let service: CalendarFeedService;
   let users: { findOne: jest.Mock; update: jest.Mock };
   let appointments: { createQueryBuilder: jest.Mock };
+  let bills: { createQueryBuilder: jest.Mock };
+  let billRows: unknown[] = [];
   let rows: AppointmentEntity[];
 
   beforeEach(async () => {
@@ -54,11 +57,26 @@ describe('CalendarFeedService', () => {
       })),
     };
 
+    // Bills share the feed; these tests are about appointments, so the list stays empty
+    // unless a test provides one through `billRows`.
+    bills = {
+      createQueryBuilder: jest.fn(() => ({
+        innerJoin: jest.fn().mockReturnThis(),
+        addSelect: jest.fn().mockReturnThis(),
+        leftJoin: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        getMany: jest.fn(async () => billRows),
+      })),
+    };
+
     const moduleRef = await Test.createTestingModule({
       providers: [
         CalendarFeedService,
         { provide: getRepositoryToken(UserEntity), useValue: users },
         { provide: getRepositoryToken(AppointmentEntity), useValue: appointments },
+        { provide: getRepositoryToken(BillEntity), useValue: bills },
       ],
     }).compile();
 
@@ -180,6 +198,70 @@ describe('CalendarFeedService', () => {
 
       expect(feed).not.toContain('BEGIN:VEVENT');
       expect(feed).toContain('END:VCALENDAR');
+    });
+  });
+
+  describe('bill due dates', () => {
+    const bill = (overrides: Record<string, unknown> = {}) => ({
+      id: 'bill-1',
+      name: 'ConEd Electric',
+      dueDate: '2026-10-29',
+      status: 'due',
+      amount: '240.00',
+      updatedAt: new Date('2026-10-01T00:00:00Z'),
+      profile: { id: 'profile-1', fullName: 'Margaret Doyle' },
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      rows = [];
+    });
+
+    it('emits a bill as an all-day event', async () => {
+      // A bill is due on a date, not at a moment. Giving it a time would place it at
+      // midnight in whichever zone the subscriber happens to read it in.
+      billRows = [bill()];
+
+      const feed = await service.buildFeed('tok');
+
+      expect(feed).toContain('DTSTART;VALUE=DATE:20261029');
+      // The iCalendar end of an all-day event is exclusive, so it is the following day.
+      expect(feed).toContain('DTEND;VALUE=DATE:20261030');
+      expect(feed).toContain('SUMMARY:ConEd Electric due (Margaret Doyle)');
+    });
+
+    it('keeps the amount out of the calendar entry', async () => {
+      // A calendar entry shows on a lock screen and on shared displays; the amount owed is
+      // not something to put there on the owner's behalf.
+      billRows = [bill()];
+
+      const feed = await service.buildFeed('tok');
+
+      expect(feed).not.toContain('240');
+    });
+
+    it('namespaces the identifier so a bill cannot collide with an appointment', async () => {
+      billRows = [bill({ id: 'shared-id' })];
+
+      const feed = await service.buildFeed('tok');
+
+      expect(feed).toContain('UID:bill-shared-id@welluna');
+    });
+
+    it('marks a paid bill cancelled rather than dropping it', async () => {
+      billRows = [bill({ status: 'paid' })];
+
+      const feed = await service.buildFeed('tok');
+
+      expect(feed).toContain('STATUS:CANCELLED');
+    });
+
+    it('skips a bill with an unusable due date', async () => {
+      billRows = [bill({ dueDate: 'not a date' })];
+
+      const feed = await service.buildFeed('tok');
+
+      expect(feed).not.toContain('BEGIN:VEVENT');
     });
   });
 });

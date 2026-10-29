@@ -5,6 +5,7 @@ import { Repository } from 'typeorm';
 import { getEnvironment } from '../../config/environment';
 import { UserEntity } from '../users/entities/user.entity';
 import { AppointmentEntity } from './entities/appointment.entity';
+import { BillEntity } from '../bills/entities/bill.entity';
 import { AppointmentStatus } from './appointment-status.enum';
 
 /** How far back the feed reaches. Past visits give a subscribed calendar useful history. */
@@ -46,6 +47,8 @@ export class CalendarFeedService {
     private readonly userRepository: Repository<UserEntity>,
     @InjectRepository(AppointmentEntity)
     private readonly appointmentRepository: Repository<AppointmentEntity>,
+    @InjectRepository(BillEntity)
+    private readonly billRepository: Repository<BillEntity>,
   ) {}
 
   /** The current feed URL, creating the token on first use. */
@@ -121,10 +124,28 @@ export class CalendarFeedService {
       .orderBy('appointment.appointmentDate', 'ASC')
       .getMany();
 
-    return this.render(appointments);
+    // Bills ride the same feed as all-day events, so a due date lands in the calendar
+    // somebody already checks rather than in one they have to remember to open.
+    const bills = await this.billRepository
+      .createQueryBuilder('bill')
+      .innerJoin('bill.profile', 'profile')
+      .addSelect(['profile.id', 'profile.fullName'])
+      .leftJoin(
+        'care_circle_members',
+        'member',
+        'member.profile_id = profile.id AND member.user_id = :userId AND member.status = :active',
+        { userId: user.id, active: 'active' },
+      )
+      .where('profile.deletedAt IS NULL')
+      .andWhere('(profile.ownerId = :userId OR member.id IS NOT NULL)', { userId: user.id })
+      .andWhere('bill.dueDate >= :since', { since: since.toISOString().slice(0, 10) })
+      .orderBy('bill.dueDate', 'ASC')
+      .getMany();
+
+    return this.render(appointments, bills);
   }
 
-  private render(appointments: AppointmentEntity[]) {
+  private render(appointments: AppointmentEntity[], bills: BillEntity[]) {
     const generatedAt = new Date();
 
     const lines = [
@@ -133,16 +154,54 @@ export class CalendarFeedService {
       'PRODID:-//Welluna//Appointments//EN',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
-      'X-WR-CALNAME:Welluna Appointments',
+      'X-WR-CALNAME:Welluna Appointments and Bills',
       // A hint to the client about refresh cadence. Advisory only — Google and Outlook
       // decide for themselves, typically somewhere between a few hours and a day.
       'X-PUBLISHED-TTL:PT6H',
       'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
       ...appointments.flatMap((appointment) => this.renderEvent(appointment, generatedAt)),
+      ...bills.flatMap((bill) => this.renderBillEvent(bill, generatedAt)),
       'END:VCALENDAR',
     ];
 
     return `${lines.map(foldLine).join('\r\n')}\r\n`;
+  }
+
+  /**
+   * A bill due date, as an all-day event.
+   *
+   * All-day rather than an instant: a bill is due on a date, not at a moment, and giving it
+   * a time would put it at midnight in whatever zone the subscriber reads it in. DTEND is
+   * the following day because the iCalendar end of an all-day event is exclusive.
+   *
+   * The amount stays out of the summary. A calendar entry is visible on a shared screen or a
+   * lock screen, and "Mortgage $2,400" tells a room more than the person meant to share.
+   */
+  private renderBillEvent(bill: BillEntity, generatedAt: Date): string[] {
+    const due = bill.dueDate?.slice(0, 10);
+    if (!due || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return [];
+
+    const dayAfter = new Date(`${due}T00:00:00Z`);
+    if (Number.isNaN(dayAfter.getTime())) return [];
+    dayAfter.setUTCDate(dayAfter.getUTCDate() + 1);
+
+    const profileName = bill.profile?.fullName?.trim();
+    const compact = (value: string) => value.replace(/-/g, '');
+
+    return [
+      'BEGIN:VEVENT',
+      // Namespaced separately from appointments so a bill and an appointment can never
+      // collide on the same UID.
+      `UID:bill-${escapeText(bill.id)}@welluna`,
+      `DTSTAMP:${formatUtc(generatedAt)}`,
+      `DTSTART;VALUE=DATE:${compact(due)}`,
+      `DTEND;VALUE=DATE:${compact(dayAfter.toISOString().slice(0, 10))}`,
+      `SUMMARY:${escapeText(profileName ? `${bill.name} due (${profileName})` : `${bill.name} due`)}`,
+      `STATUS:${bill.status === 'paid' ? 'CANCELLED' : 'CONFIRMED'}`,
+      'TRANSP:TRANSPARENT',
+      `SEQUENCE:${Math.floor((bill.updatedAt?.getTime() ?? 0) / 1000)}`,
+      'END:VEVENT',
+    ];
   }
 
   private renderEvent(appointment: AppointmentEntity, generatedAt: Date): string[] {
