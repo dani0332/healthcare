@@ -8,6 +8,7 @@ import { AppointmentReminderService } from './appointment-reminder.service';
 import { AppointmentStatus } from './appointment-status.enum';
 import { AppointmentsService } from './appointments.service';
 import { AppointmentEntity } from './entities/appointment.entity';
+import { AppointmentSeriesEntity } from './entities/appointment-series.entity';
 import { AppointmentSpecialtyEntity } from './entities/appointment-specialty.entity';
 
 /**
@@ -58,6 +59,8 @@ describe('AppointmentsService.rescheduleAppointment', () => {
         { provide: getRepositoryToken(AppointmentEntity), useValue: appointments },
         { provide: getRepositoryToken(AppointmentSpecialtyEntity), useValue: { findOne: jest.fn() } },
         { provide: getRepositoryToken(AuditLogEntity), useValue: audit },
+        // These tests are about rescheduling a single appointment; no series is involved.
+        { provide: getRepositoryToken(AppointmentSeriesEntity), useValue: { create: jest.fn((v) => v), save: jest.fn() } },
         { provide: ProfilesService, useValue: {} },
         { provide: S3StorageService, useValue: { isConfigured: () => false, buildPrivateImageUrl: jest.fn() } },
         { provide: AppointmentReminderService, useValue: { schedule: jest.fn() } },

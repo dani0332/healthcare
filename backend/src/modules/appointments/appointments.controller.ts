@@ -139,13 +139,24 @@ export class AppointmentsController {
   }
 
   @Delete(':id')
-  deleteAppointment(@CurrentUser() user: AuthSessionUser, @Param('id') id: string, @Req() request: Request) {
-    return this.appointmentsService.deleteAppointment(user.id, id, {
-      userId: user.id,
-      userEmail: user.email,
-      userFullName: user.fullName,
-      ipAddress: resolveClientIp(request),
-      userAgent: request.headers['user-agent'] ?? null,
-    });
+  deleteAppointment(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @Req() request: Request,
+    /** `series` also removes the later occurrences of a repeating appointment. */
+    @Query('scope') scope?: 'occurrence' | 'series',
+  ) {
+    return this.appointmentsService.deleteAppointment(
+      user.id,
+      id,
+      {
+        userId: user.id,
+        userEmail: user.email,
+        userFullName: user.fullName,
+        ipAddress: resolveClientIp(request),
+        userAgent: request.headers['user-agent'] ?? null,
+      },
+      scope === 'series' ? 'series' : 'occurrence',
+    );
   }
 }

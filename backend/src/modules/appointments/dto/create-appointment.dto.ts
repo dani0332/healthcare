@@ -1,6 +1,20 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { IsDateString, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsDateString,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
 import { AppointmentStatus } from '../appointment-status.enum';
 
 function normalizeAppointmentDate(value: unknown, obj: { appointmentTime?: string }) {
@@ -17,6 +31,41 @@ function normalizeAppointmentDate(value: unknown, obj: { appointmentTime?: strin
   return `${trimmedDate}T${trimmedTime}:00`;
 }
 
+/**
+ * How an appointment repeats.
+ *
+ * Deliberately not an RRULE string. A free-text rule would have to be parsed and validated
+ * before it could be trusted, and the three cadences people actually ask for here — daily,
+ * weekly, monthly — are expressible without that.
+ */
+export class AppointmentRecurrenceDto {
+  @ApiProperty({ enum: ['daily', 'weekly', 'monthly'] })
+  @IsIn(['daily', 'weekly', 'monthly'])
+  frequency!: 'daily' | 'weekly' | 'monthly';
+
+  /** Every N of `frequency`. 2 with 'weekly' is fortnightly. */
+  @ApiPropertyOptional({ minimum: 1, maximum: 52, default: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(52)
+  interval?: number;
+
+  /** Total appointments including the first. Send this or `until`, never both. */
+  @ApiPropertyOptional({ minimum: 2, maximum: 120 })
+  @IsOptional()
+  @IsInt()
+  @Min(2)
+  @Max(120)
+  count?: number;
+
+  /** Inclusive end date. Send this or `count`, never both. */
+  @ApiPropertyOptional({ example: '2027-03-01T00:00:00.000Z' })
+  @IsOptional()
+  @IsISO8601()
+  until?: string;
+}
+
 export class CreateAppointmentDto {
   @ApiPropertyOptional({ enum: AppointmentStatus, default: AppointmentStatus.UPCOMING })
   @IsOptional()
@@ -26,6 +75,16 @@ export class CreateAppointmentDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   profileId!: string;
+
+  /**
+   * Omit for a one-off appointment. Present, it creates a series whose first occurrence is
+   * `appointmentDate`.
+   */
+  @ApiPropertyOptional({ type: AppointmentRecurrenceDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AppointmentRecurrenceDto)
+  recurrence?: AppointmentRecurrenceDto;
 
   @ApiProperty({ example: 'Cardiology follow-up' })
   @IsString()

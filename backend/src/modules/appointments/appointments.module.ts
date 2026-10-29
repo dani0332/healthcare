@@ -11,12 +11,13 @@ import { CalendarFeedService } from './calendar-feed.service';
 import { AppointmentsController } from './appointments.controller';
 import { AppointmentsService } from './appointments.service';
 import { AppointmentEntity } from './entities/appointment.entity';
+import { AppointmentSeriesEntity } from './entities/appointment-series.entity';
 import { BillEntity } from '../bills/entities/bill.entity';
 import { AppointmentReminderJobEntity } from './entities/appointment-reminder-job.entity';
 import { AppointmentSpecialtyEntity } from './entities/appointment-specialty.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([AppointmentEntity, AppointmentReminderJobEntity, AppointmentSpecialtyEntity, AuditLogEntity, BillEntity, UserEntity]), ProfilesModule, NotificationsModule, StorageModule],
+  imports: [TypeOrmModule.forFeature([AppointmentEntity, AppointmentSeriesEntity, AppointmentReminderJobEntity, AppointmentSpecialtyEntity, AuditLogEntity, BillEntity, UserEntity]), ProfilesModule, NotificationsModule, StorageModule],
   controllers: [AppointmentsController, CalendarFeedController],
   providers: [AppointmentsService, CalendarFeedService, AppointmentReminderService],
   exports: [AppointmentsService],

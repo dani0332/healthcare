@@ -1,11 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { IsNull, MoreThanOrEqual, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { ProfilesService } from '../profiles/profiles.service';
 import { S3StorageService } from '../storage/storage.service';
 import { BufferedUploadFile } from '../storage/types';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
+import { AppointmentSeriesEntity } from './entities/appointment-series.entity';
+import { describeRecurrence, expandRecurrence, InvalidRecurrenceError, type RecurrenceRule } from './recurrence';
 import { ListAppointmentsQueryDto } from './dto/list-appointments-query.dto';
 import { UpcomingAppointmentsQueryDto } from './dto/upcoming-appointments-query.dto';
 import { RescheduleAppointmentDto } from './dto/reschedule-appointment.dto';
@@ -70,6 +72,8 @@ export class AppointmentsService {
     private readonly profilesService: ProfilesService,
     private readonly storageService: S3StorageService,
     private readonly appointmentReminderService: AppointmentReminderService,
+    @InjectRepository(AppointmentSeriesEntity)
+    private readonly seriesRepository: Repository<AppointmentSeriesEntity>,
   ) {}
 
   async listAppointments(ownerId: string, query: ListAppointmentsQueryDto, context: AppointmentAuditContext) {
@@ -167,6 +171,80 @@ export class AppointmentsService {
     return mapAppointmentEntity(appointment, this.storageService);
   }
 
+  /**
+   * Creates the rule and every appointment it produces.
+   *
+   * The occurrences are saved in one go so a failure part-way cannot leave a series with
+   * half its visits missing and no indication that anything went wrong.
+   */
+  private async createSeries(
+    ownerId: string,
+    dto: CreateAppointmentDto,
+    template: AppointmentEntity,
+    context: AppointmentAuditContext,
+  ) {
+    const rule: RecurrenceRule = {
+      frequency: dto.recurrence!.frequency,
+      interval: dto.recurrence!.interval ?? 1,
+      count: dto.recurrence!.count ?? null,
+      until: dto.recurrence!.until ? parseIsoDate(dto.recurrence!.until, 'recurrence.until') : null,
+    };
+
+    let dates: Date[];
+    try {
+      dates = expandRecurrence(template.appointmentDate, rule);
+    } catch (error) {
+      // The rule came from a person, so the reason it was rejected belongs in the response.
+      if (error instanceof InvalidRecurrenceError) throw new BadRequestException(error.message);
+      throw error;
+    }
+
+    const series = await this.seriesRepository.save(
+      this.seriesRepository.create({
+        profileId: dto.profileId,
+        frequency: rule.frequency,
+        interval: rule.interval,
+        untilDate: rule.until ?? null,
+        occurrenceCount: rule.count ?? null,
+      }),
+    );
+
+    const occurrences = dates.map((date) =>
+      this.appointmentRepository.create({
+        ...template,
+        id: undefined,
+        appointmentDate: date,
+        seriesId: series.id,
+        detachedFromSeries: false,
+      }),
+    );
+
+    const saved = await this.appointmentRepository.save(occurrences);
+
+    // Reminders are scheduled per occurrence, the same as a one-off appointment.
+    for (const occurrence of saved) {
+      const hydrated = await this.requireAccessibleAppointment(ownerId, occurrence.id);
+      await this.appointmentReminderService.scheduleAppointmentReminder(hydrated);
+    }
+
+    await this.logAudit(context, {
+      action: 'create_appointment_series',
+      resourceType: 'appointment',
+      resourceId: series.id,
+      profileId: dto.profileId,
+      metadata: {
+        title: template.title,
+        recurrence: describeRecurrence(rule),
+        occurrences: saved.length,
+        firstDate: saved[0]?.appointmentDate?.toISOString() ?? null,
+        lastDate: saved[saved.length - 1]?.appointmentDate?.toISOString() ?? null,
+      },
+    });
+
+    const first = await this.requireAccessibleAppointment(ownerId, saved[0].id);
+    return mapAppointmentEntity(first, this.storageService);
+  }
+
   async createAppointment(ownerId: string, dto: CreateAppointmentDto, context: AppointmentAuditContext) {
     await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'appointments.add');
     const title = dto.title.trim();
@@ -187,6 +265,13 @@ export class AppointmentsService {
       reminderSent: false,
       status: dto.status ?? AppointmentStatus.UPCOMING,
     });
+
+    // A repeating appointment is a series plus real occurrence rows. Each occurrence is an
+    // ordinary appointment, so status, notes, attachments and reminders all keep working on
+    // it without any of that code knowing series exist.
+    if (dto.recurrence) {
+      return this.createSeries(ownerId, dto, appointment, context);
+    }
 
     const saved = await this.appointmentRepository.save(appointment);
     const hydrated = await this.requireAccessibleAppointment(ownerId, saved.id);
@@ -370,8 +455,55 @@ ${note}` : note;
     return mapAppointmentEntity(saved, this.storageService);
   }
 
-  async deleteAppointment(ownerId: string, appointmentId: string, context: AppointmentAuditContext) {
+  /**
+   * Removes one appointment, or the rest of its series.
+   *
+   * `scope: 'series'` deletes this occurrence and every later one, never the past: visits
+   * that already happened are history, and a caregiver ending a repeating course should not
+   * erase the record that the earlier ones took place. Occurrences that were edited on their
+   * own are left alone for the same reason — somebody deliberately moved them.
+   */
+  async deleteAppointment(
+    ownerId: string,
+    appointmentId: string,
+    context: AppointmentAuditContext,
+    scope: 'occurrence' | 'series' = 'occurrence',
+  ) {
     const appointment = await this.requireWritableAppointment(ownerId, appointmentId, 'appointments.delete');
+
+    if (scope === 'series' && appointment.seriesId) {
+      const later = await this.appointmentRepository.find({
+        where: {
+          seriesId: appointment.seriesId,
+          detachedFromSeries: false,
+          appointmentDate: MoreThanOrEqual(appointment.appointmentDate),
+          deletedAt: IsNull(),
+        },
+        select: { id: true },
+      });
+
+      const ids = Array.from(new Set([appointment.id, ...later.map((row) => row.id)]));
+      await this.appointmentRepository.softDelete(ids);
+      for (const id of ids) {
+        await this.appointmentReminderService.cancelAppointmentReminder(id, 'appointment_deleted');
+      }
+
+      await this.logAudit(context, {
+        action: 'delete_appointment_series',
+        resourceType: 'appointment',
+        resourceId: appointment.seriesId,
+        profileId: appointment.profileId,
+        metadata: { title: appointment.title, removed: ids.length },
+      });
+
+      return {
+        message:
+          ids.length === 1
+            ? 'Appointment deleted successfully.'
+            : `${ids.length} appointments in this series were deleted.`,
+      };
+    }
+
     await this.appointmentRepository.softDelete(appointment.id);
     await this.appointmentReminderService.cancelAppointmentReminder(appointment.id, 'appointment_deleted');
 

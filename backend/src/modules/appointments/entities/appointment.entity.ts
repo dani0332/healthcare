@@ -1,5 +1,6 @@
 import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { CareProfileEntity } from '../../profiles/entities/care-profile.entity';
+import { AppointmentSeriesEntity } from './appointment-series.entity';
 import { AppointmentSpecialtyEntity } from './appointment-specialty.entity';
 import { AppointmentStatus } from '../appointment-status.enum';
 
@@ -42,6 +43,23 @@ export class AppointmentEntity {
 
   @Column({ name: 'reminder_sent', type: 'boolean', default: false })
   reminderSent!: boolean;
+
+  /** Set when this appointment is one occurrence of a repeating series. */
+  @Column({ name: 'series_id', type: 'uuid', nullable: true })
+  seriesId!: string | null;
+
+  @ManyToOne(() => AppointmentSeriesEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'series_id' })
+  series!: AppointmentSeriesEntity | null;
+
+  /**
+   * True once this occurrence has been edited on its own.
+   *
+   * Regenerating the series skips it, so moving one visit a week later is not quietly undone
+   * by the next change to the rule.
+   */
+  @Column({ name: 'detached_from_series', type: 'boolean', default: false })
+  detachedFromSeries!: boolean;
 
   @Column({ type: 'varchar', length: 20, default: AppointmentStatus.UPCOMING })
   status!: AppointmentStatus;
