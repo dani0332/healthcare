@@ -307,14 +307,51 @@ function classifySeverity(text: string): InteractionWarning['severity'] {
   return 'mild';
 }
 
+/**
+ * The words worth searching a drug label for, given what somebody typed.
+ *
+ * People enter medications the way the bottle reads — "Aspirin 81mg", "Warfarin Sodium 5 mg
+ * tablet". A label's interactions section names the ingredient, so searching it for the whole
+ * string finds nothing and the warning never fires. That is exactly why warfarin and aspirin
+ * produced no alert: the FDA label for warfarin does name aspirin, but not as "Aspirin 81mg".
+ *
+ * So the strength, the unit and the dose form are stripped and what remains is the
+ * ingredient. Matching stays on word boundaries, so "ace" cannot match inside
+ * "acetaminophen".
+ */
+const DOSE_FORM_WORDS = new Set([
+  'tablet', 'tablets', 'capsule', 'capsules', 'caplet', 'caplets', 'pill', 'pills',
+  'injection', 'solution', 'suspension', 'syrup', 'cream', 'ointment', 'gel', 'patch',
+  'patches', 'drops', 'spray', 'inhaler', 'suppository', 'powder', 'liquid',
+  'er', 'xr', 'sr', 'cr', 'dr', 'la', 'odt',
+  'hcl', 'hydrochloride', 'sodium', 'potassium', 'calcium', 'sulfate', 'succinate',
+  'tartrate', 'maleate', 'citrate', 'besylate', 'mesylate',
+  'oral', 'daily', 'mg', 'mcg', 'ml', 'iu', 'unit', 'units',
+]);
+
+export function medicationSearchTerms(drugName: string): string[] {
+  const words = drugName
+    .toLowerCase()
+    // Strength and unit arrive as one token as often as two — "81mg" and "81 mg" both.
+    .replace(/\d+(?:[.,]\d+)?\s*(?:mg|mcg|ml|g|iu|%)?/g, ' ')
+    .replace(/[^a-z\s-]/g, ' ')
+    .split(/[\s-]+/)
+    .map((word) => word.trim())
+    .filter((word) => word.length >= 3 && !DOSE_FORM_WORDS.has(word));
+
+  return Array.from(new Set(words));
+}
+
 function nameAppearsInText(haystackLower: string, drugName: string) {
-  const clean = drugName.trim().toLowerCase();
-  if (clean.length < 2) return false;
-  if (clean.length >= 4) {
-    const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const terms = medicationSearchTerms(drugName);
+  if (terms.length === 0) return false;
+
+  // Any ingredient word is enough: a combination product entered as "Aspirin Dipyridamole"
+  // should still match a label that only discusses aspirin.
+  return terms.some((term) => {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(`\\b${escaped}\\b`, 'i').test(haystackLower);
-  }
-  return haystackLower.includes(clean);
+  });
 }
 
 function pairKey(first: string, second: string) {

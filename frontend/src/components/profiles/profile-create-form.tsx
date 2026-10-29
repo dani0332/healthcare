@@ -61,6 +61,19 @@ function cleanEmergencyContacts(contacts: CareProfileEmergencyContact[]) {
     .filter((contact) => contact.name && contact.phone);
 }
 
+/**
+ * Today, as the date input wants it.
+ *
+ * Built from local parts rather than `toISOString()`, which converts to UTC first and would
+ * offer tomorrow to anyone east of Greenwich in the evening.
+ */
+function todayForDateInput() {
+  const now = new Date();
+  const month = `${now.getMonth() + 1}`.padStart(2, '0');
+  const day = `${now.getDate()}`.padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 export function ProfileCreateForm() {
   const planLimit = usePlanLimit();
   const router = useRouter();
@@ -181,6 +194,8 @@ export function ProfileCreateForm() {
             <input
               id="dob"
               type="date"
+              max={todayForDateInput()}
+              min="1900-01-01"
               value={dateOfBirth}
               onChange={(event) => setDateOfBirth(event.target.value)}
               className={fieldClass}
