@@ -73,18 +73,15 @@ export default function ProfilesPage() {
           <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
             Your care summary
           </h2>
+          {/* "Access: Private" and "Storage: Photos enabled" sat here as fixed text. Neither
+              reflected a setting and neither could be changed, so the honest question the
+              client asked about them — what are they, and can photos be turned off? — had no
+              answer. Removed rather than left reading like configuration. The profile count
+              is real, so it stays. */}
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-[#E5EEE8] bg-[#F7FBF8] p-4">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Profiles</p>
               <p className="mt-2 text-2xl font-semibold text-[#1a2e22]">{profileCount}</p>
-            </div>
-            <div className="rounded-xl border border-[#E5EEE8] bg-[#F7FBF8] p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Access</p>
-              <p className="mt-2 text-base font-semibold text-[#1a2e22]">Private</p>
-            </div>
-            <div className="rounded-xl border border-[#E5EEE8] bg-[#F7FBF8] p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Storage</p>
-              <p className="mt-2 text-base font-semibold text-[#1a2e22]">Photos enabled</p>
             </div>
           </div>
         </article>

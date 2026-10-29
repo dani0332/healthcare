@@ -6,10 +6,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import clsx from 'clsx';
 import { resetIdentity, trackEvent } from '@/lib/analytics';
+import { NotificationsMenu } from './notifications-menu';
 import { useMeQuery, useLogoutMutation } from '@/store/api/authApi';
 import { useGetUnreadMessageCountQuery } from '@/store/api/messagesApi';
 import { markManualLogoutStarted } from '@/store/api/axios-base-query';
 import { useAppSelector } from '@/store/hooks';
+import { selectActiveProfileId } from '@/store/slices/profileSlice';
 import { selectAuthInitialized, selectAuthStatus, selectAuthUser, selectIsAuthenticated } from '@/store/slices/authSlice';
 import type { ProtectedShellProps, NavItem } from '@/types/layout';
 import {
@@ -70,6 +72,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   const authInitialized = useAppSelector(selectAuthInitialized);
   const authStatus = useAppSelector(selectAuthStatus);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const activeProfileId = useAppSelector(selectActiveProfileId);
   const shouldHydrateSession = !authInitialized || !isAuthenticated;
   const { isLoading: isMeLoading, isFetching: isMeFetching } = useMeQuery(undefined, {
     skip: !shouldHydrateSession,
@@ -387,17 +390,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                       </span>
                     ) : null}
                   </Link>
-                  <button
-                    type="button"
-                    className="relative inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] text-[#1A2E22] shadow-sm shadow-[#1A2E22]/[0.02] transition hover:border-[#D7E5DA] hover:bg-white"
-                    aria-label="Notifications"
-                    title="Notifications"
-                  >
-                    <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
-                      <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    <span className="absolute -right-1 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#16803B] px-1 text-[11px] font-bold leading-none text-white">3</span>
-                  </button>
+                  <NotificationsMenu profileId={activeProfileId ?? null} />
                   
                 </div>
               </div>
