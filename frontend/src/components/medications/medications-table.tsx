@@ -65,10 +65,14 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
   }
 
   return (
-    <div className="mt-6 overflow-hidden rounded-2xl border border-[#DCE7E1] bg-white shadow-[0_10px_30px_rgba(26,46,34,0.06)]">
+    <section className="mt-6 overflow-hidden rounded-xl border border-[#DDE7E1] bg-white" aria-labelledby="medications-table-title">
+      <div className="border-b border-[#E7ECE9] px-6 py-5">
+        <h2 id="medications-table-title" className="text-xl font-semibold text-[#1A2E22]">Current medications</h2>
+        <p className="mt-1 text-sm text-[#789087]">Manage active medications, schedules, refills and status.</p>
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1100px] text-left text-sm text-[#5C6D5F]">
-          <thead className="border-b border-[#DCE7E1] bg-[#F1F6F2] text-[11px] font-bold uppercase tracking-[0.12em] text-[#587365]">
+          <thead className="border-b border-[#E7ECE9] bg-[#F5F8F6] text-[11px] font-bold uppercase tracking-[0.12em] text-[#52675C]">
             <tr><th className="px-5 py-4">Medication</th><th className="px-4 py-4">Dose / frequency</th><th className="px-4 py-4">Prescriber</th><th className="px-4 py-4">Pharmacy</th><th className="px-4 py-4">Refill</th><th className="px-4 py-4">Local price</th><th className="px-4 py-4">Status</th><th className="px-5 py-4 text-right">Actions</th></tr>
           </thead>
           <tbody className="divide-y divide-[#EDF2EE]">
@@ -78,7 +82,7 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
 
               return (
               <tr key={medication.id} className={`align-middle transition-colors hover:bg-[#F7FAF8] ${refillOverdue ? 'bg-[#FFFBF2]' : ''}`}>
-                <td className="px-5 py-5"><Link href={medicationRoutes.detail(medication.id)} className="font-semibold text-[#1A2E22] hover:text-[#108135] hover:underline">{medication.name}</Link>{medication.needsReview ? <span className="ml-2 rounded-full bg-[#EBF4EE] px-2 py-0.5 text-[11px] font-semibold text-[#315C42]">Needs review</span> : null}</td>
+                <td className="px-5 py-5"><Link href={medicationRoutes.detail(medication.id)} className="font-semibold text-[#1A2E22] hover:text-[#108135] hover:underline">{medication.name}</Link>{medication.needsReview ? <span className="ml-2 inline-flex rounded-md border border-[#B8D9C2] bg-[#EBF4EE] px-2.5 py-1 text-[11px] font-semibold text-[#2D6A4F]">Needs review</span> : null}</td>
                 <td className="px-4 py-5">{formatMedicationSchedule(medication)}</td>
                 <td className="px-4 py-5">{medication.prescribingDoctor || '-'}</td>
                 <td className="px-4 py-5">{medication.pharmacy || '-'}</td>
@@ -96,7 +100,7 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
                     </div>
                   ) : (
                     <>
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getRefillToneClasses(refillTone)}`}>
+                      <span className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${getRefillToneClasses(refillTone)}`}>
                         {formatRefillStatus(medication.refillDate)}
                       </span>
                       {medication.refillsRemaining != null ? <span className="mt-1 block text-xs text-[#8A9A8D]">{medication.refillsRemaining} remaining</span> : null}
@@ -133,7 +137,7 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
                     <span className="text-[#8A9A8D]">ZIP not set</span>
                   )}
                 </td>
-                <td className="px-4 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${medication.isActive ? 'bg-[#EBF4EE] text-[#315C42]' : 'bg-[#F1EFE9] text-[#6E6256]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
+                <td className="px-4 py-4"><span className={`inline-flex rounded-md border px-3 py-1 text-xs font-semibold ${medication.isActive ? 'border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]' : 'border-[#DCE4DE] bg-[#F5F8F6] text-[#5C6D5F]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
                 <td className="px-5 py-4"><TableActionsMenu label={`Actions for ${medication.name}`} items={[{ label: 'Open medication', href: medicationRoutes.detail(medication.id) }, ...(canEdit ? [{ label: 'Edit', href: medicationRoutes.edit(medication.id) }, { label: medication.isActive ? 'Deactivate' : 'Activate', onSelect: () => toggle(medication), disabled: statusState.isLoading }] : []), ...(canDelete ? [{ label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }] : [])]} /></td>
               </tr>
             );
@@ -141,6 +145,6 @@ export function MedicationsTable({ medications, profileId, zipCode, canEdit = tr
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
 }

@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { appointmentRoutes, billRoutes } from '@/lib/routes';
-import { downloadAppointmentsCalendar } from '@/lib/calendar';
 import { useGetBillsQuery } from '@/store/api/billsApi';
 import type { Appointment, AppointmentStatus } from '@/types/appointments';
 import type { BillRecord } from '@/types/bills';
@@ -202,15 +201,6 @@ export function AppointmentsCalendar({
             >
               <span className="h-2 w-2 rounded-full bg-[#E0A64A]" aria-hidden />
               Bill due dates
-            </button>
-          ) : null}
-          {appointments.length ? (
-            <button
-              type="button"
-              onClick={() => downloadAppointmentsCalendar(appointments, 'Welluna-appointments')}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#28A65A] bg-white px-4 text-sm font-semibold text-[#078834] transition hover:bg-[#F6FAF7]"
-            >
-              Export (.ics)
             </button>
           ) : null}
           {canAdd ? (

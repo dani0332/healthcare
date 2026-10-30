@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { downloadAppointmentsCalendar } from '@/lib/calendar';
 import {
   useGetCalendarSubscriptionQuery,
   useRotateCalendarSubscriptionMutation,
@@ -129,14 +128,6 @@ export function CalendarSubscribePanel({ appointments }: { appointments: Appoint
                   className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white px-4 text-sm font-semibold text-[#1A2E22] transition hover:bg-[#F6FAF7]"
                 >
                   Copy calendar link
-                </button>
-                <button
-                  type="button"
-                  disabled={!appointments.length}
-                  onClick={() => downloadAppointmentsCalendar(appointments, 'Welluna-appointments')}
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white px-4 text-sm font-semibold text-[#1A2E22] transition hover:bg-[#F6FAF7] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  Download .ics
                 </button>
               </div>
 

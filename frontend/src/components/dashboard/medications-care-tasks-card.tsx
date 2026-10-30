@@ -41,20 +41,20 @@ const todoStatusOptions: { label: string; value: TodoStatus }[] = [
   { label: "Skipped", value: "cancelled" },
 ];
 const tone: Record<TaskStatus, string> = {
-  Pending: "bg-[#FDECEF] text-[#E34B63]",
-  Missed: "bg-[#FEF0E3] text-[#F07825]",
-  Completed: "bg-[#EAF6EE] text-[#21844A]",
-  Skipped: "bg-[#EFEFEF] text-[#777777]",
+  Pending: "border border-[#F2A97E]/60 bg-[#FFF5EE] text-[#8B4A24]",
+  Missed: "border border-[#E4B4AD] bg-[#FDF4F2] text-[#9B4336]",
+  Completed: "border border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]",
+  Skipped: "border border-[#DCE4DE] bg-[#F5F8F6] text-[#5C6D5F]",
 };
 const todoOptionTone: Record<TodoStatus, string> = {
   pending: tone.Pending,
-  in_progress: "bg-[#FEF0E3] text-[#F07825]",
+  in_progress: "border border-[#F2A97E]/60 bg-[#FFF5EE] text-[#8B4A24]",
   completed: tone.Completed,
   cancelled: tone.Skipped,
 };
 const medicationTone: Record<MedicationStatus, string> = {
-  Due: "bg-[#EAF6EE] text-[#21844A]",
-  Missed: "bg-[#FDECEF] text-[#D91C1C]",
+  Due: "border border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]",
+  Missed: "border border-[#E4B4AD] bg-[#FDF4F2] text-[#9B4336]",
 };
 const markTakenButtonClass =
   "border border-[#16803B] bg-[#16803B] text-white shadow-[0_2px_5px_rgba(22,128,59,0.2)] hover:bg-white hover:text-[#16803B] hover:shadow-[0_4px_8px_rgba(22,128,59,0.24)]";
@@ -330,7 +330,7 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
                     setOpenActionsId(null);
                     setOpenStatusId(openStatusId === task.id ? null : task.id);
                   }}
-                  className={`inline-flex w-fit items-center gap-2 rounded px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60 ${tone[task.status]}`}
+                  className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60 ${tone[task.status]}`}
                 >
                   <span>{task.status}</span>
                   <img

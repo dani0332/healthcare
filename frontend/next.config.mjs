@@ -14,6 +14,9 @@ const nextConfig = {
         pathname: '/images/**',
         search: '?v=2',
       },
+      {
+        pathname: '/welluna-logo-primary.png',
+      },
     ],
   },
   async headers() {

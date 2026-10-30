@@ -7,7 +7,7 @@ import type { MessagingAudience, MessagingDirectoryEntry } from '@/types/messagi
 const audienceLabel: Record<MessagingAudience, string> = {
   patient: 'Patient',
   caregiver: 'Caregiver',
-  admin: 'Welluna team',
+  admin: 'Care team',
 };
 
 export type ComposerSubmission = {
@@ -60,11 +60,12 @@ export function ConversationComposer({
   const visible = useMemo(() => {
     const needle = search.toLowerCase().trim();
     return entries
+      .filter((entry) => entry.audience !== 'admin')
       .filter((entry) => (audience === 'all' ? true : entry.audience === audience))
       .filter((entry) => (needle ? `${entry.name} ${entry.email}`.toLowerCase().includes(needle) : true));
   }, [audience, entries, search]);
 
-  const selectedEntries = entries.filter((entry) => selected.includes(keyOf(entry)));
+  const selectedEntries = entries.filter((entry) => entry.audience !== 'admin' && selected.includes(keyOf(entry)));
 
   function toggle(entry: MessagingDirectoryEntry) {
     const key = keyOf(entry);
@@ -165,12 +166,12 @@ export function ConversationComposer({
           ) : null}
 
           <div className="mt-4 flex flex-wrap gap-2">
-            {(['all', 'patient', 'caregiver', 'admin'] as const).map((option) => (
+            {(['all', 'patient', 'caregiver'] as const).map((option) => (
               <button
                 key={option}
                 type="button"
                 onClick={() => setAudience(option)}
-                className={`h-8 rounded-full border px-3 text-xs font-semibold transition ${
+                className={`h-8 rounded-md border px-3 text-xs font-semibold transition ${
                   audience === option
                     ? 'border-[#108135] bg-[#EBF4EE] text-[#108135]'
                     : 'border-[#DDE7E1] bg-white text-[#5C6D5F] hover:bg-[#F7FAF8]'

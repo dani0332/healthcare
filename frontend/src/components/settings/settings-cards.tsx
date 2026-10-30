@@ -28,14 +28,12 @@ const primaryButtonClass =
   'inline-flex min-h-10 items-center justify-center rounded-lg bg-[#108135] px-4 text-sm font-semibold text-white transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60';
 const secondaryButtonClass =
   'inline-flex min-h-10 items-center justify-center rounded-lg border border-[#108135] px-4 text-sm font-semibold text-[#108135] transition hover:bg-[#F3F8F4] disabled:cursor-not-allowed disabled:opacity-60';
+const recordActionClass = `${secondaryButtonClass} w-full shrink-0 self-end sm:w-[148px]`;
 
-function formatBytes(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  const kb = bytes / 1024;
-  if (kb < 1024) return `${kb >= 10 ? kb.toFixed(0) : kb.toFixed(1)} KB`;
-  const mb = kb / 1024;
-  if (mb < 1024) return `${mb >= 10 ? mb.toFixed(0) : mb.toFixed(1)} MB`;
-  return `${(mb / 1024).toFixed(1)} GB`;
+function formatStorage(bytes: number) {
+  const megabytes = Math.max(0, bytes) / (1024 * 1024);
+  const formatted = megabytes < 10 ? megabytes.toFixed(1) : megabytes.toFixed(0);
+  return `${formatted} MB`;
 }
 
 /** Your display name. The only account field that can be edited here. */
@@ -136,7 +134,7 @@ export function CareProfilesCard({ user, profiles }: { user: AuthUser | null; pr
   };
 
   return (
-    <section className={cardClass}>
+    <section className={`${cardClass} xl:min-h-[430px]`}>
       <div className={headerClass}>Care profiles</div>
       <div className="px-5 py-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -293,7 +291,7 @@ export function PlanUsageCard() {
       label: 'Storage',
       used: planUsage.usage.storageBytes,
       limit: planUsage.limits.storageBytes,
-      format: formatBytes,
+      format: formatStorage,
     },
   ];
 
@@ -345,22 +343,22 @@ export function RecordsCard() {
   };
 
   return (
-    <section className={cardClass}>
+    <section className={`${cardClass} xl:min-h-[430px]`}>
       <div className={headerClass}>Your records</div>
       <div className="divide-y divide-[#E7EEE9]">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <div className="flex flex-col items-start gap-3 px-5 py-4">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-[#263A30]">Audit log</p>
             <p className="mt-1 text-xs leading-5 text-[#789087]">
               Every action taken in your account: what was viewed, changed, and deleted.
             </p>
           </div>
-          <Link href={authRoutes.auditLog} className={secondaryButtonClass}>
+          <Link href={authRoutes.auditLog} className={recordActionClass}>
             View audit log
           </Link>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <div className="flex flex-col items-start gap-3 px-5 py-4">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-[#263A30]">Export your data</p>
             <p className="mt-1 text-xs leading-5 text-[#789087]">
@@ -368,17 +366,17 @@ export function RecordsCard() {
               session tokens are never included.
             </p>
           </div>
-          <button type="button" disabled={exportState.isLoading} onClick={() => void handleExport()} className={secondaryButtonClass}>
+          <button type="button" disabled={exportState.isLoading} onClick={() => void handleExport()} className={recordActionClass}>
             {exportState.isLoading ? 'Preparing...' : 'Export data'}
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <div className="flex flex-col items-start gap-3 px-5 py-4">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-[#263A30]">Printable health report</p>
             <p className="mt-1 text-xs leading-5 text-[#789087]">A summary to take to an appointment.</p>
           </div>
-          <Link href={reportRoutes.list} className={secondaryButtonClass}>
+          <Link href={reportRoutes.list} className={recordActionClass}>
             Open report
           </Link>
         </div>
@@ -396,11 +394,11 @@ const statusLabel: Record<SubscriptionStatus, string> = {
 };
 
 const statusTone: Record<SubscriptionStatus, string> = {
-  active: 'bg-[#E8F3EB] text-[#108135]',
-  trialing: 'bg-[#FEF7E8] text-[#9b6a18]',
-  past_due: 'bg-[#FDF1EF] text-[#9B4336]',
-  canceled: 'bg-[#F3F6F4] text-[#5C6D5F]',
-  unpaid: 'bg-[#FDF1EF] text-[#9B4336]',
+  active: 'border border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]',
+  trialing: 'border border-[#F2A97E]/60 bg-[#FFF5EE] text-[#8B4A24]',
+  past_due: 'border border-[#E4B4AD] bg-[#FDF4F2] text-[#9B4336]',
+  canceled: 'border border-[#DCE4DE] bg-[#F5F8F6] text-[#5C6D5F]',
+  unpaid: 'border border-[#E4B4AD] bg-[#FDF4F2] text-[#9B4336]',
 };
 
 /**
@@ -460,7 +458,7 @@ export function SubscriptionCard({ user }: { user: AuthUser | null }) {
                 >
                   {plan.name}
                 </span>
-                <span className={`rounded-md px-2 py-1 text-xs font-semibold ${statusTone[status]}`}>
+                <span className={`rounded-md px-2.5 py-1 text-xs font-semibold ${statusTone[status]}`}>
                   {statusLabel[status]}
                 </span>
               </div>

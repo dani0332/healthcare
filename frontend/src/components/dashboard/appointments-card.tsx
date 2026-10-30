@@ -16,8 +16,8 @@ type Props = {
 function AppointmentRow({ item }: { item: DashboardAppointment }) {
   return (
     <div className="rounded-xl border border-[#E5E7EB] p-4 sm:p-5">
-      <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:items-start sm:gap-4">
-        <p className="w-auto text-[16px] font-medium leading-[1.3] text-[#16803B] sm:w-20">
+      <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:items-start sm:gap-4">
+        <p className="w-auto whitespace-nowrap text-sm font-semibold leading-5 text-[#16803B]">
           {item.date ? (
             <>
               <span className="text-[#1a2e22]">{item.date}</span>

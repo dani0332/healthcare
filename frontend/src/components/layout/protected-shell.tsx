@@ -41,6 +41,8 @@ import { SessionTimeoutController } from './session-timeout-controller';
 import { BrandLogo } from './brand-logo';
 import { HeaderSearchToggle, SearchBar } from '@/components/search/search-bar';
 import { HeaderProfileDropdown } from './header-profile-dropdown';
+import { SupportContactModal } from './support-contact-modal';
+import { TrialCountdownBanner } from './trial-countdown-banner';
 
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
@@ -63,6 +65,7 @@ const navItems: NavItem[] = [
 
 export function ProtectedShell({ children, hideNavigation = false }: ProtectedShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [supportModalOpen, setSupportModalOpen] = useState(false);
   const [sessionExpiredRedirecting, setSessionExpiredRedirecting] = useState(false);
   const sessionExpiredHandledRef = useRef(false);
   const manualLogoutHandledRef = useRef(false);
@@ -200,7 +203,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
       if (pathname.startsWith(todoRoutes.create)) return 'New task';
       if (pathname.match(/^\/todos\/[^/]+\/edit$/)) return 'Edit task';
       if (pathname.match(/^\/todos\/[^/]+$/)) return 'Task detail';
-      return 'Tasks';
+      return 'Care Tasks';
     }
 
     if (pathname.startsWith(medicationRoutes.list)) {
@@ -223,7 +226,8 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }, [pathname]);
 
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
-  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.list || pathname === todoRoutes.create || pathname.startsWith(appointmentRoutes.list) || pathname.startsWith(profileRoutes.list) || pathname.match(/^\/profiles\/[^/]+$/) !== null || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(billRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver) || pathname.startsWith(contactRoutes.list) || pathname.startsWith(qrRoutes.list) || pathname.startsWith(authRoutes.settings) || pathname.startsWith(authRoutes.report) || pathname.startsWith(symptomRoutes.list) || pathname.startsWith(circleRoutes.list) || pathname.startsWith(messageRoutes.list);
+  const todoListOrEditPath = pathname === todoRoutes.list || /^\/todos\/[^/]+\/edit$/.test(pathname);
+  const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.create || (pathname.startsWith(todoRoutes.list) && !todoListOrEditPath) || pathname.startsWith(appointmentRoutes.list) || pathname.startsWith(profileRoutes.list) || pathname.match(/^\/profiles\/[^/]+$/) !== null || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(billRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver) || pathname.startsWith(contactRoutes.list) || pathname.startsWith(qrRoutes.list) || pathname.startsWith(authRoutes.settings) || pathname.startsWith(authRoutes.report) || pathname.startsWith(symptomRoutes.list) || pathname.startsWith(circleRoutes.list) || pathname.startsWith(messageRoutes.list) || pathname.startsWith(preventiveCareRoutes.list);
 
   const handleSignOut = async () => {
     if (manualLogoutHandledRef.current) {
@@ -284,13 +288,14 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                 className="mx-auto h-10 w-10"
               />
               <h2 className="mt-4 text-[22px] font-semibold leading-tight text-[#13251D]">Need Help?</h2>
-              <p className="mt-3 text-[18px] leading-7 text-[#20362C]">Talk to our care<br />support team.</p>
-              <a
-                href="/contact"
+              <p className="mt-3 text-[18px] leading-7 text-[#20362C]">Talk to our<br />support team.</p>
+              <button
+                type="button"
+                onClick={() => setSupportModalOpen(true)}
                 className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-lg border border-[#108135] px-4 text-[16px] font-semibold text-[#108135] transition hover:bg-[#EAF5ED]"
               >
                 Contact Support
-              </a>
+              </button>
             </div>
           </div>
         </aside> : null}
@@ -397,6 +402,8 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
             )}
           </header>
 
+          {!isAdminArea && isAuthenticated ? <TrialCountdownBanner /> : null}
+
           <main
             className={clsx(
               'min-w-0 flex-1 bg-white px-4 py-6 pb-6 sm:px-6 lg:px-6',
@@ -434,6 +441,12 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
         />
       ) : null}
       {isAuthenticated ? <SessionTimeoutController /> : null}
+      <SupportContactModal
+        open={supportModalOpen}
+        onClose={() => setSupportModalOpen(false)}
+        name={user?.fullName ?? ''}
+        email={user?.email ?? ''}
+      />
     </div>
   );
 }

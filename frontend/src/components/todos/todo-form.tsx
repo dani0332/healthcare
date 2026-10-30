@@ -10,6 +10,7 @@ import { useGetCircleMembersQuery } from '@/store/api/circleApi';
 import { useGetContactsQuery } from '@/store/api/contactsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useCreateTodoMutation, useUpdateTodoMutation } from '@/store/api/todosApi';
+import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
 import type { ContactRecord } from '@/types/contacts';
 import type { Todo, TodoPriority, TodoStatus } from '@/types/todos';
 
@@ -99,6 +100,32 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
       ? 'manual'
       : '';
   const showManualAssignee = assigneeSelectValue === 'manual';
+
+  const profileOptions = useMemo<ThemedSelectOption<string>[]>(
+    () => [
+      { value: '', label: 'Select care recipient' },
+      ...editableProfiles.map((profile) => ({ value: profile.id, label: profile.fullName })),
+    ],
+    [editableProfiles],
+  );
+  const assigneeOptions = useMemo<ThemedSelectOption<string>[]>(
+    () => [
+      { value: '', label: 'Unassigned' },
+      ...activeCircleMembers.map((member) => ({
+        value: member.id,
+        label: `${member.fullName}${member.role ? ` (${member.role})` : ''}`,
+      })),
+      { value: 'manual', label: 'Enter a name manually' },
+    ],
+    [activeCircleMembers],
+  );
+  const medicalContactOptions = useMemo<ThemedSelectOption<string>[]>(
+    () => [
+      { value: '', label: 'No medical contact' },
+      ...sortedMedicalContacts.map((contact) => ({ value: contact.id, label: formatMedicalContactName(contact) })),
+    ],
+    [sortedMedicalContacts],
+  );
 
   const busy = createState.isLoading || updateState.isLoading;
   const initialSnapshot = useMemo(() => JSON.stringify(buildInitialState(todo)), [todo]);
@@ -383,7 +410,7 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
       </section>
 
       <section className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
-        <h2 className="text-lg font-bold text-[#1A2E22]">Who it is for, and who has it</h2>
+        <h2 className="text-lg font-bold text-[#1A2E22]">Who is it for, and who is it assigned to</h2>
         <p className="mt-1 text-sm text-[#789087]">Tasks stay attached to a care profile so the whole circle sees them.</p>
 
         <div className="mt-5 space-y-5">
@@ -391,19 +418,16 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
             <label className={labelClass} htmlFor="todo-assigned-profile">
               Care recipient <span className="text-[#b85a2c]">*</span>
             </label>
-            <select
+            <ThemedSelect
               id="todo-assigned-profile"
+              ariaLabel="Care recipient"
               value={state.assignedProfileId}
-              onChange={(event) => handleAssignedProfileSelect(event.target.value)}
-              className={fieldClass}
-            >
-              <option value="">Select care recipient</option>
-              {editableProfiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>
-                  {profile.fullName}
-                </option>
-              ))}
-            </select>
+              options={profileOptions}
+              onChange={handleAssignedProfileSelect}
+              variant="field"
+              chevronVariant="card"
+              menuWidth={360}
+            />
             <p className={hintClass}>The task appears whenever this profile is the active one.</p>
           </div>
 
@@ -411,21 +435,16 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
             <label className={labelClass} htmlFor="todo-assignee">
               Assign caregiver
             </label>
-            <select
+            <ThemedSelect
               id="todo-assignee"
+              ariaLabel="Assign caregiver"
               value={assigneeSelectValue}
-              onChange={(event) => handleAssigneeSelect(event.target.value)}
-              className={fieldClass}
-            >
-              <option value="">Unassigned</option>
-              {activeCircleMembers.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.fullName}
-                  {member.role ? ` (${member.role})` : ''}
-                </option>
-              ))}
-              <option value="manual">Enter a name manually</option>
-            </select>
+              options={assigneeOptions}
+              onChange={handleAssigneeSelect}
+              variant="field"
+              chevronVariant="card"
+              menuWidth={360}
+            />
             {showManualAssignee ? (
               <div className="mt-3 max-w-sm">
                 <label className={labelClass} htmlFor="todo-assignee-name">
@@ -451,19 +470,16 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
             <label className={labelClass} htmlFor="todo-medical-contact">
               Medical contact
             </label>
-            <select
+            <ThemedSelect
               id="todo-medical-contact"
+              ariaLabel="Medical contact"
               value={state.medicalContactId}
-              onChange={(event) => setField('medicalContactId', event.target.value)}
-              className={fieldClass}
-            >
-              <option value="">No medical contact</option>
-              {sortedMedicalContacts.map((contact) => (
-                <option key={contact.id} value={contact.id}>
-                  {formatMedicalContactName(contact)}
-                </option>
-              ))}
-            </select>
+              options={medicalContactOptions}
+              onChange={(value) => setField('medicalContactId', value)}
+              variant="field"
+              chevronVariant="card"
+              menuWidth={360}
+            />
             <p className={hintClass}>Medical contacts come from the Contacts module.</p>
           </div>
 

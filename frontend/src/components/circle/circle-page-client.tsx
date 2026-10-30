@@ -152,7 +152,7 @@ export function CirclePageClient() {
 
   if (isProfilesLoading) {
     return (
-      <section className="rounded-[14px] border border-[#E1EAE5] bg-white p-6 text-sm text-[#5C6D5F]">
+      <section className="rounded-xl border border-[#DDE7E1] bg-white p-6 text-sm text-[#5C6D5F]">
         Loading profiles...
       </section>
     );
@@ -160,7 +160,7 @@ export function CirclePageClient() {
 
   if (!profiles.length) {
     return (
-      <section className="rounded-[14px] border border-[#E1EAE5] bg-white p-6">
+      <section className="rounded-xl border border-[#DDE7E1] bg-white p-6">
         <h2 className="text-[22px] font-bold leading-tight text-[#1A2E22]">
           No profile selected yet
         </h2>
@@ -222,7 +222,7 @@ export function CirclePageClient() {
 
       </header>
 
-      <section className="rounded-[14px] border border-[#E1EAE5] bg-white p-5 sm:p-6">
+      <section className="rounded-xl border border-[#DDE7E1] bg-white p-5 sm:p-6">
         <div className="mb-7 h-1 w-16 rounded-full bg-[#108135]" aria-hidden />
 
         <h3 className="text-lg font-semibold text-[#1a2e22]">Members</h3>
@@ -239,7 +239,7 @@ export function CirclePageClient() {
             {members.map((member) => (
               <li
                 key={member.id}
-                className="rounded-[12px] border border-[#E1EAE5] bg-[#FBFCFB] px-4 py-3"
+                className="rounded-xl border border-[#DDE7E1] bg-[#FBFDFC] px-4 py-3"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
@@ -312,7 +312,7 @@ export function CirclePageClient() {
                       </div>
                     ) : (
                       <span
-                        className={`rounded-full border px-4 py-1.5 text-sm font-semibold capitalize ${roleBadgeClass(member.role)}`}
+                        className={`rounded-md border px-4 py-1.5 text-sm font-semibold capitalize ${roleBadgeClass(member.role)}`}
                       >
                         {member.roleName ?? roleLabel(roleOptions, member.roleSlug)}
                       </span>
@@ -396,7 +396,7 @@ export function CirclePageClient() {
                       </div>
                     ) : (
                       <span
-                        className={`inline-flex min-h-[38px] items-center rounded-lg border px-4 py-1.5 text-sm font-semibold capitalize ${statusBadgeClass(member.status)}`}
+                        className={`inline-flex min-h-[38px] items-center rounded-md border px-4 py-1.5 text-sm font-semibold capitalize ${statusBadgeClass(member.status)}`}
                       >
                         {statusLabel(member.status)}
                       </span>

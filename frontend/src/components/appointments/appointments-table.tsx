@@ -9,7 +9,6 @@ import { appointmentRoutes } from '@/lib/routes';
 import { useDeleteAppointmentMutation, useUpdateAppointmentMutation } from '@/store/api/appointmentsApi';
 import type { Appointment, AppointmentStatus } from '@/types/appointments';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
-import { downloadAppointmentsCalendar } from '@/lib/calendar';
 
 type Props = {
   appointments: Appointment[];
@@ -31,10 +30,10 @@ const appointmentDateFilterOptions: Array<{ value: AppointmentDateFilter; label:
 ];
 
 const statusClasses: Record<AppointmentStatus, string> = {
-  upcoming: 'border-[#3B6B4E]/35 bg-[#EBF4EE] text-[#2D6A4F]',
-  pending: 'border-[#3B6B4E]/35 bg-[#EBF4EE] text-[#2D6A4F]',
-  completed: 'border-[#D9D2EA] bg-[#F0EEF8] text-[#4A3D7A]',
-  cancelled: 'border-[#E8E0D8] bg-[#F3EEE8] text-[#8A6D66]',
+  upcoming: 'border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]',
+  pending: 'border-[#F2A97E]/60 bg-[#FFF5EE] text-[#8B4A24]',
+  completed: 'border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]',
+  cancelled: 'border-[#E4B4AD] bg-[#FDF4F2] text-[#9B4336]',
 };
 
 function appointmentDate(value: string) {
@@ -258,26 +257,26 @@ export function AppointmentsTable({ appointments, canEdit = true, canDelete = tr
       {showFilters ? (
         <div className="mb-4 flex flex-wrap gap-2">
           {appointmentDateFilterOptions.map((option) => (
-            <button key={option.value} type="button" onClick={() => setFilter(option.value)} className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${filter === option.value ? 'border-[#0B8738] bg-[#0B8738] text-white' : 'border-[#DCE8E0] bg-white text-[#5C6D5F] hover:border-[#0B8738]'}`}>
+            <button key={option.value} type="button" onClick={() => setFilter(option.value)} className={`rounded-md border px-4 py-2 text-sm font-semibold transition ${filter === option.value ? 'border-[#108135] bg-[#108135] text-white' : 'border-[#DCE4DE] bg-white text-[#5C6D5F] hover:border-[#108135] hover:bg-[#F5F8F6]'}`}>
               {option.label}
             </button>
           ))}
         </div>
       ) : null}
 
-      <div className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] table-fixed text-left">
-            <thead className="border-b border-[#E8E0D8] bg-[#F9F6F2]">
-              <tr className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6F7F72]">
+            <thead className="border-b border-[#E7ECE9] bg-[#F5F8F6]">
+              <tr className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#52675C]">
                 <th className="w-[110px] px-4 py-4">Date</th><th className="w-[80px] px-3 py-4">Time</th><th className="w-[175px] px-3 py-4">Appointment</th><th className="w-[125px] px-3 py-4">Doctor</th><th className="w-[145px] px-3 py-4">Status</th><th className="w-[125px] px-3 py-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EEE7DF]">
+            <tbody className="divide-y divide-[#E7ECE9]">
               {rows.map((appointment) => {
                 const when = appointmentDate(appointment.appointmentDate);
                 return (
-                  <tr key={appointment.id} className="text-sm text-[#5C6D5F] transition hover:bg-[#FDFBF8]">
+                  <tr key={appointment.id} className="text-sm text-[#5C6D5F] transition hover:bg-[#FBFDFC]">
                     <td className="px-4 py-4 font-medium text-[#1A2E22]">{when.date}</td>
                     <td className="px-3 py-4">{when.time}</td>
                     <td className="px-3 py-4"><Link href={appointmentRoutes.detail(appointment.id)} className="block truncate font-semibold text-[#1A2E22] hover:text-[#315C42] hover:underline">{appointment.title}</Link><span className="mt-1 block truncate text-xs text-[#8A9A8D]">{appointment.specialty || appointment.location || 'General visit'}</span></td>
@@ -290,19 +289,19 @@ export function AppointmentsTable({ appointments, canEdit = true, canDelete = tr
                           onChange={(nextAppointment, nextStatus) => void updateStatus(nextAppointment, nextStatus)}
                         />
                       ) : (
-                        <span className={`inline-flex rounded-full border px-3 py-1.5 text-xs font-semibold ${statusClasses[appointment.status]}`}>
+                        <span className={`inline-flex rounded-md border px-3 py-1.5 text-xs font-semibold ${statusClasses[appointment.status]}`}>
                           {statusLabel(appointment.status)}
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={[{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, { label: 'Add to external calendar (.ics)', onSelect: () => downloadAppointmentsCalendar([appointment], appointment.title) }, ...(canEdit ? [{ label: 'Edit', href: appointmentRoutes.edit(appointment.id) }] : []), ...(canDelete ? [{ label: appointment.seriesId ? 'Delete this one' : 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }] : []), ...(canDelete && appointment.seriesId ? [{ label: 'Delete this and later', onSelect: () => remove(appointment, 'series'), disabled: deleteState.isLoading, destructive: true }] : [])]} /></td>
+                    <td className="px-3 py-4"><TableActionsMenu label={`Actions for ${appointment.title}`} items={[{ label: 'View appointment', href: appointmentRoutes.detail(appointment.id) }, ...(canEdit ? [{ label: 'Edit', href: appointmentRoutes.edit(appointment.id) }] : []), ...(canDelete ? [{ label: appointment.seriesId ? 'Delete this one' : 'Delete', onSelect: () => remove(appointment), disabled: deleteState.isLoading, destructive: true }] : []), ...(canDelete && appointment.seriesId ? [{ label: 'Delete this and later', onSelect: () => remove(appointment, 'series'), disabled: deleteState.isLoading, destructive: true }] : [])]} /></td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E0D8] px-5 py-4 text-sm text-[#5C6D5F]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7ECE9] px-5 py-4 text-sm text-[#5C6D5F]">
           <span>Showing {filtered.length ? (page - 1) * PAGE_SIZE + 1 : 0}-{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}</span>
           {pageCount > 1 ? <div className="flex gap-2"><button type="button" disabled={page === 1} onClick={() => setPage((current) => current - 1)} className="rounded-lg border border-[#DCE8E0] px-4 py-1.5 font-semibold text-[#0B8738] transition hover:bg-[#F7FBF8] disabled:opacity-40">Previous</button><button type="button" disabled={page === pageCount} onClick={() => setPage((current) => current + 1)} className="rounded-lg border border-[#DCE8E0] px-4 py-1.5 font-semibold text-[#0B8738] transition hover:bg-[#F7FBF8] disabled:opacity-40">Next</button></div> : null}
         </div>

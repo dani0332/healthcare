@@ -277,7 +277,7 @@ export function RolesPermissionsPanel({ profileId, profileName }: { profileId: s
 
   if (isLoading) {
     return (
-      <section className="rounded-[14px] border border-[#E1EAE5] bg-white p-6 text-sm text-[#5C6D5F]">
+      <section className="rounded-xl border border-[#DDE7E1] bg-white p-6 text-sm text-[#5C6D5F]">
         Loading roles...
       </section>
     );
@@ -285,7 +285,7 @@ export function RolesPermissionsPanel({ profileId, profileName }: { profileId: s
 
   if (isError || !selectedRole) {
     return (
-      <section className="rounded-[14px] border border-[#E1EAE5] bg-white p-6">
+      <section className="rounded-xl border border-[#DDE7E1] bg-white p-6">
         <p className="text-sm text-[#5C6D5F]">We could not load the roles for this care profile.</p>
         <button
           type="button"
@@ -300,7 +300,7 @@ export function RolesPermissionsPanel({ profileId, profileName }: { profileId: s
 
   return (
     <section className="space-y-5">
-      <div className="rounded-[14px] border border-[#E1EAE5] bg-white p-5 sm:p-6">
+      <div className="rounded-xl border border-[#DDE7E1] bg-white p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-[#1A2E22]">Roles for {profileName}</h2>
@@ -341,7 +341,7 @@ export function RolesPermissionsPanel({ profileId, profileName }: { profileId: s
                 type="button"
                 onClick={() => setSelectedSlug(role.slug)}
                 aria-pressed={isSelected}
-                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                className={`rounded-md border px-4 py-2 text-sm font-semibold transition ${
                   isSelected
                     ? 'border-[#8DC6A1] bg-[#F3F9F5] text-[#0B6B2E] ring-1 ring-[#8DC6A1]'
                     : 'border-[#DDE7E1] bg-white text-[#1A2E22] hover:border-[#B9D8C3]'

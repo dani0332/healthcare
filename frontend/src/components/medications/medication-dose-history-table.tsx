@@ -21,10 +21,10 @@ function formatDateTime(value: string | null) {
 }
 
 function statusForDose(dose: { takenAt: string | null; skipped: boolean; isMissed: boolean }) {
-  if (dose.takenAt) return { label: 'Taken', className: 'bg-[#EBF4EE] text-[#315C42]' };
-  if (dose.skipped) return { label: 'Skipped', className: 'bg-[#FDF4E3] text-[#7A5F1A]' };
-  if (dose.isMissed) return { label: 'Missed', className: 'bg-[#FDF4E3] text-[#8B6A32]' };
-  return { label: 'Pending', className: 'bg-[#F3EEE8] text-[#5C6D5F]' };
+  if (dose.takenAt) return { label: 'Taken', className: 'border border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]' };
+  if (dose.skipped) return { label: 'Skipped', className: 'border border-[#DCE4DE] bg-[#F5F8F6] text-[#5C6D5F]' };
+  if (dose.isMissed) return { label: 'Missed', className: 'border border-[#E4B4AD] bg-[#FDF4F2] text-[#9B4336]' };
+  return { label: 'Pending', className: 'border border-[#F2A97E]/60 bg-[#FFF5EE] text-[#8B4A24]' };
 }
 
 export function MedicationDoseHistoryTable({ profileId }: Props) {

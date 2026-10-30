@@ -209,13 +209,6 @@ export function SymptomsPageClient() {
 
   return (
     <main className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
-          <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Symptoms</h1>
-          <p className="text-sm leading-7 text-[#789087]">Manage your account, preferences, and security.</p>
-        </div>
-      </header>
-
       {selectedPhotoUrl ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80" onClick={() => setSelectedPhotoUrl(null)} role="presentation">
           <button type="button" className="fixed right-4 top-4 z-[60] inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white text-[#1A2E22] shadow-lg transition hover:bg-[#F1F8F3] focus:outline-none focus:ring-2 focus:ring-[#108135]/20" onClick={(event) => { event.stopPropagation(); setSelectedPhotoUrl(null); }} aria-label="Close photo" title="Close">
