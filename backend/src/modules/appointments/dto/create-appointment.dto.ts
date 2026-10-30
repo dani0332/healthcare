@@ -115,6 +115,17 @@ export class CreateAppointmentDto {
   @MaxLength(300)
   location?: string;
 
+  /**
+   * A contact already linked to this care profile. Send `null` to clear it.
+   *
+   * Restricted to the profile's own contacts: attaching a contact from elsewhere would put
+   * somebody's details in front of a care circle that was never given them.
+   */
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @IsOptional()
+  @IsUUID()
+  contactId?: string | null;
+
   @ApiProperty({ example: '2026-06-10T09:30:00.000Z' })
   @Transform(({ value, obj }) => normalizeAppointmentDate(value, obj))
   @IsDateString()

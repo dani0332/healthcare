@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { ContactEntity } from '../contacts/entities/contact.entity';
 import { Test } from '@nestjs/testing';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { ProfilesService } from '../profiles/profiles.service';
@@ -61,6 +62,7 @@ describe('AppointmentsService.rescheduleAppointment', () => {
         { provide: getRepositoryToken(AuditLogEntity), useValue: audit },
         // These tests are about rescheduling a single appointment; no series is involved.
         { provide: getRepositoryToken(AppointmentSeriesEntity), useValue: { create: jest.fn((v) => v), save: jest.fn() } },
+        { provide: getRepositoryToken(ContactEntity), useValue: { findOne: jest.fn() } },
         { provide: ProfilesService, useValue: {} },
         { provide: S3StorageService, useValue: { isConfigured: () => false, buildPrivateImageUrl: jest.fn() } },
         { provide: AppointmentReminderService, useValue: { schedule: jest.fn() } },

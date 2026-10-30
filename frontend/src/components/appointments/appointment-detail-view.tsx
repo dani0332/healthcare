@@ -6,9 +6,9 @@ import { toast } from 'sonner';
 import { formatAppointmentMeta, formatAppointmentWhen, getAppointmentErrorMessage, getAppointmentTimingLabel } from '@/lib/appointments';
 import { formatDisplayDate } from '@/lib/date';
 import { downloadAppointmentsCalendar } from '@/lib/calendar';
-import { appointmentRoutes } from '@/lib/routes';
+import { appointmentRoutes, contactRoutes } from '@/lib/routes';
 import { useDeleteAppointmentMutation } from '@/store/api/appointmentsApi';
-import type { Appointment } from '@/types/appointments';
+import type { Appointment, AppointmentContact } from '@/types/appointments';
 
 const statusLabel = {
   upcoming: 'Upcoming',
@@ -72,6 +72,35 @@ function DetailItem({ label, value }: { label: string; value: string }) {
     <div className="border-b border-[#E7ECE9] pb-4 last:border-0 last:pb-0">
       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#789087]">{label}</p>
       <p className="mt-1 text-sm font-semibold text-[#1A2E22]">{value}</p>
+    </div>
+  );
+}
+
+/**
+ * The attached contact, with the phone number as a link.
+ *
+ * Reaching this contact is the reason it is on the appointment at all, so the number is
+ * dialable from the page rather than something to copy out of it.
+ */
+function ContactCard({ contact }: { contact: AppointmentContact }) {
+  const subtitle = [contact.title, contact.organization].map((part) => part?.trim()).filter(Boolean).join(' · ');
+
+  return (
+    <div className="rounded-lg border border-[#E1EAE5] bg-[#FBFDFC] p-4">
+      <p className="text-sm font-semibold text-[#1A2E22]">{contact.name}</p>
+      {subtitle ? <p className="mt-0.5 text-sm text-[#748A80]">{subtitle}</p> : null}
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        {contact.phone ? (
+          <a href={`tel:${contact.phone.replace(/\s+/g, '')}`} className="font-semibold text-[#078834] hover:underline">
+            {contact.phone}
+          </a>
+        ) : null}
+        {contact.email ? (
+          <a href={`mailto:${contact.email}`} className="font-semibold text-[#078834] hover:underline">
+            {contact.email}
+          </a>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -140,6 +169,22 @@ export function AppointmentDetailView({ appointment }: Props) {
               <DetailItem label="Specialty" value={specialty} />
               <DetailItem label="Location" value={location} />
               <DetailItem label="Reminder" value={appointment.reminderSent ? 'Sent' : 'Pending'} />
+            </div>
+          </section>
+
+          <section className="rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-bold text-[#1A2E22]">Contact</h2>
+              <Link href={contactRoutes.list} className="text-sm font-semibold text-[#078834] transition hover:underline">
+                All contacts
+              </Link>
+            </div>
+            <div className="mt-5">
+              {appointment.contact ? (
+                <ContactCard contact={appointment.contact} />
+              ) : (
+                <p className="text-sm leading-7 text-[#5C6D5F]">No contact attached to this appointment.</p>
+              )}
             </div>
           </section>
 

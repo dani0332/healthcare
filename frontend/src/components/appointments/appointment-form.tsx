@@ -5,9 +5,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { buildAppointmentTimestamp, getAppointmentErrorMessage, splitAppointmentTimestamp } from '@/lib/appointments';
-import { appointmentRoutes } from '@/lib/routes';
+import { appointmentRoutes, contactRoutes } from '@/lib/routes';
 import { useCreateAppointmentMutation, useUpdateAppointmentMutation } from '@/store/api/appointmentsApi';
-import type { Appointment } from '@/types/appointments';
+import { useGetContactsQuery } from '@/store/api/contactsApi';
+import { CONTACT_CATEGORY_LABELS } from '@/lib/contacts';
+import type { Appointment, AppointmentContact } from '@/types/appointments';
+import type { ContactRecord } from '@/types/contacts';
 import { ThemedSelect } from '@/components/shared/themed-select';
 import { SpecialtyCombobox } from './specialty-combobox';
 
@@ -16,11 +19,6 @@ const fieldClass =
 const createFieldClass =
   'w-full rounded-lg border border-[#DCE8E0] bg-white px-4 py-3 text-sm leading-6 text-[#1A2E22] outline-none placeholder:text-[#789087] transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15';
 
-const dummyContactOptions = [
-  { value: 'maria-cannon', label: 'Maria Cannon · Primary contact (Static)' },
-  { value: 'james-cannon', label: 'James Cannon · Family contact (Static)' },
-  { value: 'city-heart-center', label: 'City Heart Center · Clinic contact (Static)' },
-];
 
 type AppointmentFormMode = 'create' | 'edit';
 
@@ -53,7 +51,7 @@ function buildInitialState(appointment?: Appointment): AppointmentEditorState {
   return {
     title: appointment?.title ?? '',
     doctorName: appointment?.doctorName ?? '',
-    contact: '',
+    contact: appointment?.contactId ?? '',
     specialty: appointment?.specialty ?? '',
     specialtyId: appointment?.specialtyId ?? null,
     location: appointment?.location ?? '',
@@ -71,6 +69,102 @@ function SectionTitle({ title, description }: { title: string; description?: str
     <div>
       <h3 className="font-display text-lg font-medium text-[#1A2E22]">{title}</h3>
       {description ? <p className="mt-1 text-sm leading-6 text-[#82958A]">{description}</p> : null}
+    </div>
+  );
+}
+
+function contactDisplayName(contact: ContactRecord) {
+  const name = [contact.first_name, contact.last_name].map((part) => part?.trim()).filter(Boolean).join(' ');
+  return name || contact.organization?.trim() || 'Contact';
+}
+
+/**
+ * The second line of a contact option: where they work, what they do, or failing both, which
+ * list they are filed under. Without it a circle with two people called James is unpickable.
+ */
+function contactDetail(contact: ContactRecord, name: string) {
+  const detail = contact.organization?.trim() || contact.title?.trim() || CONTACT_CATEGORY_LABELS[contact.category];
+  return detail && detail !== name ? detail : null;
+}
+
+/**
+ * Who to call about this visit, chosen from the care profile's own contacts.
+ *
+ * Only contacts linked to this profile are offered, which is also what the server will
+ * accept. A contact of the user's that is not linked to any profile is private to them, and
+ * attaching one here would put their details in front of the whole care circle.
+ */
+function ContactField({
+  profileId,
+  value,
+  attached,
+  onChange,
+  disabled,
+  labelClassName,
+  fieldClassName,
+}: {
+  profileId: string;
+  value: string;
+  /** What the saved appointment points at, for the case where it is no longer selectable. */
+  attached?: AppointmentContact | null;
+  onChange: (contactId: string) => void;
+  disabled?: boolean;
+  labelClassName: string;
+  fieldClassName: string;
+}) {
+  const { data: contacts, isLoading, isError } = useGetContactsQuery({ profileId }, { skip: !profileId });
+
+  const rows = useMemo(() => {
+    const mapped = (contacts ?? []).map((contact) => {
+      const name = contactDisplayName(contact);
+      const detail = contactDetail(contact, name);
+      return { value: contact.id, label: detail ? `${name} · ${detail}` : name };
+    });
+
+    // A contact that has since been deleted or unlinked is no longer in the list, and
+    // dropping it silently would show an empty field for an appointment that does have a
+    // contact — then quietly clear it on the next save.
+    if (value && attached && !mapped.some((row) => row.value === value)) {
+      mapped.unshift({ value, label: `${attached.name} · no longer in this profile's contacts` });
+    }
+
+    return mapped;
+  }, [attached, contacts, value]);
+
+  // "No contact" is offered only once there is something to clear. Offered unconditionally
+  // it would match the empty value and the field would read as a choice already made,
+  // rather than as nothing chosen yet.
+  const options = value ? [{ value: '', label: 'No contact' }, ...rows] : rows;
+  const hasContacts = rows.length > 0;
+
+  return (
+    <div>
+      <span className={labelClassName}>Contact</span>
+      <ThemedSelect
+        id="appointment-contact"
+        ariaLabel="Select contact"
+        value={value}
+        options={options}
+        onChange={onChange}
+        variant="field"
+        menuWidth={360}
+        disabled={disabled || isLoading || !hasContacts}
+        placeholder={isLoading ? 'Loading contacts…' : hasContacts ? 'Select a contact' : 'No contacts yet'}
+        className={fieldClassName}
+      />
+      {isError ? (
+        <p className="mt-1 text-xs text-[#b85a2c]">Contacts could not be loaded. You can still save the appointment without one.</p>
+      ) : !isLoading && !hasContacts ? (
+        <p className="mt-1 text-xs text-[#789087]">
+          No contacts are linked to this care profile yet.{' '}
+          <Link href={`${contactRoutes.list}?profileId=${encodeURIComponent(profileId)}`} className="font-semibold text-[#108135] underline">
+            Add one
+          </Link>
+          .
+        </p>
+      ) : (
+        <p className="mt-1 text-xs text-[#789087]">Contacts linked to this care profile.</p>
+      )}
     </div>
   );
 }
@@ -158,6 +252,9 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
       specialty: state.specialty.trim() || undefined,
       specialtyId: state.specialtyId || undefined,
       location: state.location.trim() || undefined,
+      // Always sent, null included: on an edit, omitting it would leave no way to detach a
+      // contact once one has been chosen.
+      contactId: state.contact || null,
       appointmentDate: appointmentTimestamp,
       notes: state.notes.trim() || undefined,
       // Only ever sent when creating: changing the rule of an existing series is a
@@ -212,21 +309,15 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
             <div><label className={labelClass} htmlFor="appointment-doctor">Doctor name</label><input id="appointment-doctor" value={state.doctorName} onChange={(event) => setField('doctorName', event.target.value)} className={createFieldClass} placeholder="e.g. Dr. Sarah Chen" /></div>
             <div><label className={labelClass} htmlFor="appointment-specialty">Specialty</label><SpecialtyCombobox id="appointment-specialty" value={state.specialty} selectedId={state.specialtyId} onChange={(name, id) => setState((current) => ({ ...current, specialty: name, specialtyId: id }))} disabled={busy} inputClassName={createFieldClass} /></div>
           </div>
-          <div>
-            <span className={labelClass}>Contact</span>
-            <ThemedSelect
-              id="appointment-contact"
-              ariaLabel="Select contact"
-              value={state.contact}
-              options={dummyContactOptions}
-              onChange={(value) => setField('contact', value)}
-              variant="field"
-              menuWidth={360}
-              placeholder="Select a contact"
-              className="border-[#DCE8E0] !bg-white text-[#1A2E22] hover:border-[#108135] hover:!bg-white focus:ring-[#108135]/15"
-            />
-            <p className="mt-1 text-xs text-[#789087]">Demo contacts for this form (Static).</p>
-          </div>
+          <ContactField
+            profileId={profileId}
+            value={state.contact}
+            attached={appointment?.contact}
+            onChange={(value) => setField('contact', value)}
+            disabled={busy}
+            labelClassName={labelClass}
+            fieldClassName="border-[#DCE8E0] !bg-white text-[#1A2E22] hover:border-[#108135] hover:!bg-white focus:ring-[#108135]/15"
+          />
         </section>
         <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
           <SectionTitle title="Time & place" description="Capture where and when the visit will happen." />
@@ -349,6 +440,16 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
             />
           </div>
         </div>
+
+        <ContactField
+          profileId={profileId}
+          value={state.contact}
+          attached={appointment?.contact}
+          onChange={(value) => setField('contact', value)}
+          disabled={busy}
+          labelClassName="mb-2 block text-sm font-medium text-[#344B3D]"
+          fieldClassName="border-[#DCE8E0] !bg-white text-[#1A2E22] hover:border-[#108135] hover:!bg-white focus:ring-[#108135]/15"
+        />
       </section>
 
       <section className="space-y-5 border-t border-[#DCE8E0] pt-7">

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableE
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, MoreThanOrEqual, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
+import { ContactEntity } from '../contacts/entities/contact.entity';
 import { ProfilesService } from '../profiles/profiles.service';
 import { S3StorageService } from '../storage/storage.service';
 import { BufferedUploadFile } from '../storage/types';
@@ -74,6 +75,8 @@ export class AppointmentsService {
     private readonly appointmentReminderService: AppointmentReminderService,
     @InjectRepository(AppointmentSeriesEntity)
     private readonly seriesRepository: Repository<AppointmentSeriesEntity>,
+    @InjectRepository(ContactEntity)
+    private readonly contactRepository: Repository<ContactEntity>,
   ) {}
 
   async listAppointments(ownerId: string, query: ListAppointmentsQueryDto, context: AppointmentAuditContext) {
@@ -81,6 +84,7 @@ export class AppointmentsService {
     const builder = this.appointmentRepository
       .createQueryBuilder('appointment')
       .leftJoinAndSelect('appointment.profile', 'profile')
+      .leftJoinAndSelect('appointment.contact', 'contact')
       .where(accessibleProfile ? 'appointment.profileId = :profileId' : 'profile.ownerId = :ownerId', accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId })
       .andWhere('appointment.deletedAt IS NULL');
 
@@ -127,6 +131,7 @@ export class AppointmentsService {
     const builder = this.appointmentRepository
       .createQueryBuilder('appointment')
       .leftJoinAndSelect('appointment.profile', 'profile')
+      .leftJoinAndSelect('appointment.contact', 'contact')
       .where(accessibleProfile ? 'appointment.profileId = :profileId' : 'profile.ownerId = :ownerId', accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId })
       .andWhere('appointment.deletedAt IS NULL')
       .andWhere('appointment.status IN (:...activeStatuses)', {
@@ -253,12 +258,14 @@ export class AppointmentsService {
     }
 
     const specialty = dto.specialtyId ? await this.requireSpecialty(dto.specialtyId) : null;
+    const contact = dto.contactId ? await this.requireProfileContact(dto.profileId, dto.contactId) : null;
     const appointment = this.appointmentRepository.create({
       profileId: dto.profileId,
       title,
       doctorName: normalizeText(dto.doctorName),
       specialty: specialty?.name ?? normalizeText(dto.specialty),
       specialtyId: specialty?.id ?? null,
+      contactId: contact?.id ?? null,
       location: normalizeText(dto.location),
       appointmentDate: parseIsoDate(dto.appointmentDate, 'appointmentDate'),
       notes: normalizeText(dto.notes),
@@ -298,6 +305,10 @@ export class AppointmentsService {
     if (dto.profileId && dto.profileId !== appointment.profileId) {
       await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'appointments.edit');
       appointment.profileId = dto.profileId;
+      // The contact belonged to the profile this appointment is leaving. Carrying it across
+      // would show one circle a contact that belongs to another, so it is dropped unless
+      // this same request names a replacement.
+      appointment.contactId = null;
     }
 
     if (dto.title !== undefined) {
@@ -323,6 +334,14 @@ export class AppointmentsService {
 
     if (dto.location !== undefined) {
       appointment.location = normalizeText(dto.location);
+    }
+
+    if (dto.contactId !== undefined) {
+      // Checked against the profile the appointment ends up on, which the move above may
+      // already have changed; a contact valid for the old profile need not be for the new.
+      appointment.contactId = dto.contactId
+        ? (await this.requireProfileContact(appointment.profileId, dto.contactId)).id
+        : null;
     }
 
     if (dto.appointmentDate !== undefined) {
@@ -529,6 +548,7 @@ ${note}` : note;
       },
       relations: {
         profile: true,
+        contact: true,
       },
     });
 
@@ -550,6 +570,27 @@ ${note}` : note;
     const specialty = await this.specialtyRepository.findOne({ where: { id: specialtyId } });
     if (!specialty) throw new BadRequestException('Please select a valid specialty.');
     return specialty;
+  }
+
+  /**
+   * Checks the contact is one this care profile may attach.
+   *
+   * The id arrives from the client, so without this an appointment could be pointed at any
+   * contact in the database. Requiring the contact to be linked to the same profile keeps
+   * the details in front of the care circle that was already given them — every role that
+   * can see an appointment can see that profile's contacts, and none can see another
+   * profile's.
+   */
+  private async requireProfileContact(profileId: string, contactId: string) {
+    const contact = await this.contactRepository.findOne({
+      where: { id: contactId, profileId, deletedAt: IsNull() },
+    });
+
+    if (!contact) {
+      throw new BadRequestException('Please choose a contact linked to this care profile.');
+    }
+
+    return contact;
   }
 
   private async logAudit(

@@ -1,5 +1,6 @@
 import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { CareProfileEntity } from '../../profiles/entities/care-profile.entity';
+import { ContactEntity } from '../../contacts/entities/contact.entity';
 import { AppointmentSeriesEntity } from './appointment-series.entity';
 import { AppointmentSpecialtyEntity } from './appointment-specialty.entity';
 import { AppointmentStatus } from '../appointment-status.enum';
@@ -34,6 +35,19 @@ export class AppointmentEntity {
 
   @Column({ type: 'varchar', length: 300, nullable: true })
   location!: string | null;
+
+  /**
+   * The contact to reach about this visit.
+   *
+   * A reference rather than a copied name and number: a clinic that changes its number
+   * should not leave older appointments holding the one it used to have.
+   */
+  @Column({ name: 'contact_id', type: 'uuid', nullable: true })
+  contactId!: string | null;
+
+  @ManyToOne(() => ContactEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'contact_id' })
+  contact!: ContactEntity | null;
 
   @Column({ name: 'appointment_date', type: 'timestamptz' })
   appointmentDate!: Date;

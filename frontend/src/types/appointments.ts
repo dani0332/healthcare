@@ -1,4 +1,22 @@
+import type { ContactCategory } from './contacts';
+
 export type AppointmentStatus = 'upcoming' | 'pending' | 'completed' | 'cancelled';
+
+/**
+ * The attached contact, as much of it as the appointment pages need.
+ *
+ * Sent with the appointment rather than fetched separately so a list of twenty visits is
+ * still one request.
+ */
+export type AppointmentContact = {
+  id: string;
+  name: string;
+  organization: string | null;
+  title: string | null;
+  phone: string | null;
+  email: string | null;
+  category: ContactCategory;
+};
 
 export type Appointment = {
   id: string;
@@ -9,6 +27,8 @@ export type Appointment = {
   specialty: string | null;
   specialtyId: string | null;
   location: string | null;
+  contactId: string | null;
+  contact: AppointmentContact | null;
   appointmentDate: string;
   appointmentDay?: string;
   /** Set when this appointment is one occurrence of a repeating series. */
@@ -33,6 +53,8 @@ export type AppointmentCreateInput = {
   specialty?: string;
   specialtyId?: string;
   location?: string;
+  /** A contact linked to the same care profile. `null` clears it. */
+  contactId?: string | null;
   appointmentDate: string;
   appointmentTime?: string;
   notes?: string;
