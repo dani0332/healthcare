@@ -39,7 +39,7 @@ function formatDate(iso: string) {
 const audienceLabel: Record<MessagingAudience, string> = {
   patient: 'Patient',
   caregiver: 'Caregiver',
-  admin: 'Welluna team',
+  admin: 'Care team',
 };
 
 /** What a direct thread's other side is, for the right-hand panel. */
@@ -185,7 +185,7 @@ export function MessagesPageClient() {
           <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.035em] text-[#20362C] sm:text-[40px]">
             Messages
           </h1>
-          <p className="mt-2 text-base text-[#789087]">Chat with your care team and the Welluna team</p>
+          <p className="mt-2 text-base text-[#789087]">Chat with your care team</p>
         </div>
         <button
           type="button"
@@ -221,7 +221,7 @@ export function MessagesPageClient() {
               <div className="p-5">
                 <p className="text-sm font-semibold text-[#263A30]">No conversations yet</p>
                 <p className="mt-1 text-sm leading-6 text-[#789087]">
-                  Start one with someone in your care circle, or with the Welluna team.
+                  Start one with someone in your care circle.
                 </p>
               </div>
             ) : null}
@@ -291,7 +291,7 @@ export function MessagesPageClient() {
 
       {composerOpen ? (
         <ConversationComposer
-          entries={directoryData?.entries ?? []}
+          entries={(directoryData?.entries ?? []).filter((entry) => entry.audience !== 'admin')}
           isBusy={startDirectState.isLoading || createGroupState.isLoading}
           onClose={() => setComposerOpen(false)}
           onSubmit={handleCompose}

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useDeleteProfilePhotoMutation, useUploadProfilePhotoMutation } from '@/store/api/profilesApi';
 import { toast } from 'sonner';
 import { ProfileAvatarPlaceholder } from './profile-avatar-placeholder';
+import { getApiErrorMessage } from '@/lib/api-client';
 
 const MAX_PROFILE_PHOTO_BYTES = 10 * 1024 * 1024;
 
@@ -42,7 +43,7 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl, var
       setPhotoUrl(result.photoUrl ?? null);
       toast.success('Profile photo updated.');
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Could not upload photo.';
+      const message = getApiErrorMessage(error, 'Could not upload photo.');
       toast.error(message);
     }
   }
@@ -55,7 +56,7 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl, var
       setPhotoUrl(result.photoUrl ?? null);
       toast.success('Profile photo removed.');
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Could not remove photo.';
+      const message = getApiErrorMessage(error, 'Could not remove photo.');
       toast.error(message);
     }
   }

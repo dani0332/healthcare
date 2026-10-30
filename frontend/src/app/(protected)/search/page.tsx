@@ -8,7 +8,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const { q } = await searchParams;
 
   return (
-    <main className="min-h-screen bg-[#F3EEE8] px-4 py-8">
+    <main className="min-h-screen bg-white px-4 py-7 sm:px-6 sm:py-8 lg:px-8">
       <SearchPageClient initialQuery={q ?? ''} />
     </main>
   );

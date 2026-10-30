@@ -343,7 +343,7 @@ export function PreventiveCareTab({ profileId, initialData }: PreventiveCareTabP
           onClick={openAdd}
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#16803B] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-[#0F6B31]"
         >
-          + Add Reminder
+          + Add screening
         </button>
         ) : null}
       </div>

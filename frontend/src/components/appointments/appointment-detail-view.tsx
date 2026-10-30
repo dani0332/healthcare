@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { formatAppointmentMeta, formatAppointmentWhen, getAppointmentErrorMessage, getAppointmentTimingLabel } from '@/lib/appointments';
 import { formatDisplayDate } from '@/lib/date';
-import { downloadAppointmentsCalendar } from '@/lib/calendar';
 import { appointmentRoutes } from '@/lib/routes';
 import { useDeleteAppointmentMutation } from '@/store/api/appointmentsApi';
 import type { Appointment } from '@/types/appointments';
@@ -18,10 +17,10 @@ const statusLabel = {
 } as const;
 
 const statusClass = {
-  upcoming: 'border border-[#BFE0C9] bg-[#EEF8F1] text-[#078834]',
-  pending: 'border border-[#F0D7A6] bg-[#FFF7E8] text-[#8A5A13]',
-  completed: 'border border-[#D9D0F0] bg-[#F4F1FB] text-[#5A478F]',
-  cancelled: 'border border-[#E5D5D1] bg-[#FAF5F3] text-[#86645C]',
+  upcoming: 'border border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]',
+  pending: 'border border-[#F2A97E]/60 bg-[#FFF5EE] text-[#8B4A24]',
+  completed: 'border border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]',
+  cancelled: 'border border-[#E4B4AD] bg-[#FDF4F2] text-[#9B4336]',
 } as const;
 
 type Props = {
@@ -115,7 +114,7 @@ export function AppointmentDetailView({ appointment }: Props) {
             <p className="mt-2 text-base text-[#748A80]">{doctorName} <span aria-hidden>·</span> {specialty}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <span className={`inline-flex h-8 items-center rounded-md px-3 text-xs font-semibold ${statusClass[appointment.status]}`}>
+            <span className={`inline-flex h-8 items-center rounded-full px-3 text-xs font-semibold ${statusClass[appointment.status]}`}>
               {statusLabel[appointment.status]}
             </span>
             <span className="inline-flex h-8 items-center rounded-md border border-[#CFE4D5] bg-[#F5FAF6] px-3 text-xs font-semibold text-[#315C42]">
@@ -166,9 +165,6 @@ export function AppointmentDetailView({ appointment }: Props) {
               <Link href={appointmentRoutes.edit(appointment.id)} className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#0B8738] px-4 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-4 focus:ring-[#0B8738]/15">
                 Edit appointment
               </Link>
-              <button type="button" onClick={() => downloadAppointmentsCalendar([appointment], appointment.title)} className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-[#28A65A] bg-white px-4 text-sm font-semibold text-[#078834] transition hover:bg-[#F6FAF7]">
-                Add to calendar (.ics)
-              </button>
             </div>
           </section>
 

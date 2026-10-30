@@ -13,7 +13,6 @@ import { CareTaskGrid } from '@/components/todos/care-task-grid';
 import { TodoForm } from '@/components/todos/todo-form';
 import { appointmentRoutes } from '@/lib/routes';
 import { useProfilePermissions } from '@/lib/use-profile-permissions';
-import { downloadAppointmentsCalendar } from '@/lib/calendar';
 import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi';
 import { useGetPreventiveCareQuery } from '@/store/api/preventiveCareApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -138,12 +137,12 @@ export default function AppointmentsPage() {
       {profileId ? (
         <>
           <nav className="mt-8 flex gap-1 rounded-xl border border-[#DCE8E0] bg-white p-1.5 shadow-sm">
-            {([['upcoming', 'Upcoming'], ['calendar', 'Calendar'], ['todos', 'To-Dos'], ['preventive', 'Preventive Care']] as const).map(([tab, label]) => <Link key={tab} href={tabHref(profileId, tab)} className={`flex-1 rounded-lg py-2.5 text-center text-sm font-semibold transition ${activeTab === tab ? 'bg-[#0B8738] text-white shadow-sm' : 'text-[#5C6D5F] hover:bg-[#F1F8F3]'}`}>{label}</Link>)}
+            {([['upcoming', 'Upcoming'], ['calendar', 'Calendar'], ['todos', 'Care Tasks'], ['preventive', 'Preventive Care']] as const).map(([tab, label]) => <Link key={tab} href={tabHref(profileId, tab)} className={`flex-1 rounded-lg py-2.5 text-center text-sm font-semibold transition ${activeTab === tab ? 'bg-[#0B8738] text-white shadow-sm' : 'text-[#5C6D5F] hover:bg-[#F1F8F3]'}`}>{label}</Link>)}
           </nav>
 
           {activeTab === 'upcoming' ? (
             <section className="mt-5 rounded-xl border border-[#DCE8E0] bg-linear-to-br from-white to-[#F7FBF8] p-6 shadow-sm sm:p-8">
-              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{allAppointments.length ? <button type="button" onClick={() => downloadAppointmentsCalendar(allAppointments, 'Welluna-appointments')} className="rounded-lg border border-[#B8D9C2] bg-white px-4 py-2 text-sm font-semibold text-[#0B8738] shadow-sm transition hover:bg-[#F1F8F3]">Export calendar (.ics)</button> : null}{canAddAppointment ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#0B8738] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25">Add appointment</Link> : <span className="rounded-lg border border-[#DCE8E0] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><span className="h-1 w-16 rounded-full bg-[#F2A97E]" /><div className="flex flex-wrap gap-2">{canAddAppointment ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="rounded-lg bg-[#0B8738] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25">Add appointment</Link> : <span className="rounded-lg border border-[#DCE8E0] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</span>}</div></div>
               {appointmentsError ? (
                 <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load appointments right now.</p>
               ) : appointmentsLoading || appointmentsFetching ? (

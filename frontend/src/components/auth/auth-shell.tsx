@@ -17,7 +17,7 @@ const copy = {
     badge: 'Healthcare-grade security',
   },
   login: {
-    eyebrow: 'Welcome back',
+    eyebrow: '',
     title: ['Welcome back.', 'Your circle is waiting.'],
     description: 'Everything about their care, right where you left it.',
     points: [
@@ -102,7 +102,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
             <BrandLogo className="w-fit" ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
 
             <div className={clsx('mt-20 max-w-xl', isSplitAuth && 'mt-[102px] max-w-[672px]')}>
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#315C42]">{content.eyebrow}</p>
+              {content.eyebrow ? <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#315C42]">{content.eyebrow}</p> : null}
               <h1 className="text-5xl font-semibold leading-[1.08] tracking-[-1px] text-[#1E2E28]">
                 {content.title.map((line) => (
                   <span key={line} className="block">

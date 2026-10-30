@@ -207,7 +207,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
               placeholder="Select a contact"
               className="border-[#DCE8E0] !bg-white text-[#1A2E22] hover:border-[#108135] hover:!bg-white focus:ring-[#108135]/15"
             />
-            <p className="mt-1 text-xs text-[#789087]">Demo contacts for this form (Static).</p>
+            <p className="mt-1 text-xs text-[#789087]">Demo contacts for this form.</p>
           </div>
         </section>
         <section className="space-y-4 border-t border-[#DCE8E0] pt-6">

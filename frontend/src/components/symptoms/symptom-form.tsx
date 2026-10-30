@@ -21,6 +21,7 @@ const SUGGESTIONS = [
   'Fever',
   'Chills',
   'Constipation',
+  'Other',
 ] as const;
 
 function buildInitialOccurredAt() {
@@ -362,7 +363,7 @@ export function SymptomForm({ profileId, variant = 'default' }: SymptomFormProps
             className="sr-only"
             onChange={handlePhotoChange}
           />
-          <span className="text-xs text-[#5C6D5F]">Tap to take a photo or upload an image</span>
+          <span className="text-xs text-[#5C6D5F]">Upload an image</span>
           <span className="mt-1 block text-xs text-[#5C6D5F]/70">Max 10MB · JPG, PNG, WebP, HEIC</span>
         </label>
 

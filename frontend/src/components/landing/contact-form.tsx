@@ -1,7 +1,6 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { Link } from '@/i18n/navigation';
 
 const topicOptions = [
   'General question',
@@ -13,7 +12,13 @@ const topicOptions = [
   'Senior living or partnership inquiry',
 ];
 
-export function ContactForm() {
+type ContactFormProps = {
+  initialName?: string;
+  initialEmail?: string;
+  idPrefix?: string;
+};
+
+export function ContactForm({ initialName = '', initialEmail = '', idPrefix = 'contact' }: ContactFormProps) {
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [submittedName, setSubmittedName] = useState('there');
 
@@ -52,19 +57,19 @@ export function ContactForm() {
       ) : null}
 
       <div>
-        <label htmlFor="contact-name" className="text-sm font-semibold text-[#1A2E22]">Your name <span className="text-[#B04A43]">*</span></label>
-        <input id="contact-name" name="name" required placeholder="Jane Smith" className="mt-2 h-11 w-full rounded-lg border border-[#D7E0DB] bg-[#FBFCFC] px-3 text-sm text-[#1A2E22] outline-none transition placeholder:text-[#9AA9A2] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/10" />
+        <label htmlFor={`${idPrefix}-name`} className="text-sm font-semibold text-[#1A2E22]">Your name <span className="text-[#B04A43]">*</span></label>
+        <input id={`${idPrefix}-name`} name="name" required defaultValue={initialName} placeholder="Jane Smith" className="mt-2 h-11 w-full rounded-lg border border-[#D7E0DB] bg-[#FBFCFC] px-3 text-sm text-[#1A2E22] outline-none transition placeholder:text-[#9AA9A2] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/10" />
       </div>
 
       <div>
-        <label htmlFor="contact-email" className="text-sm font-semibold text-[#1A2E22]">Email address <span className="text-[#B04A43]">*</span></label>
-        <input id="contact-email" name="email" type="email" required placeholder="you@example.com" className="mt-2 h-11 w-full rounded-lg border border-[#D7E0DB] bg-[#FBFCFC] px-3 text-sm text-[#1A2E22] outline-none transition placeholder:text-[#9AA9A2] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/10" />
+        <label htmlFor={`${idPrefix}-email`} className="text-sm font-semibold text-[#1A2E22]">Email address <span className="text-[#B04A43]">*</span></label>
+        <input id={`${idPrefix}-email`} name="email" type="email" required defaultValue={initialEmail} placeholder="you@example.com" className="mt-2 h-11 w-full rounded-lg border border-[#D7E0DB] bg-[#FBFCFC] px-3 text-sm text-[#1A2E22] outline-none transition placeholder:text-[#9AA9A2] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/10" />
       </div>
 
       <div>
-        <label htmlFor="contact-topic" className="text-sm font-semibold text-[#1A2E22]">What can we help with? <span className="text-[#B04A43]">*</span></label>
+        <label htmlFor={`${idPrefix}-topic`} className="text-sm font-semibold text-[#1A2E22]">What can we help with? <span className="text-[#B04A43]">*</span></label>
         <div className="relative mt-2">
-          <select id="contact-topic" name="topic" defaultValue="" required className="h-11 w-full appearance-none rounded-lg border border-[#D7E0DB] bg-[#FBFCFC] px-3 pr-11 text-sm text-[#1A2E22] outline-none transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/10">
+          <select id={`${idPrefix}-topic`} name="topic" defaultValue="" required className="h-11 w-full appearance-none rounded-lg border border-[#D7E0DB] bg-[#FBFCFC] px-3 pr-11 text-sm text-[#1A2E22] outline-none transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/10">
             <option value="" disabled>Select a topic</option>
             {topicOptions.map((option) => <option key={option} value={option}>{option}</option>)}
           </select>
@@ -75,8 +80,8 @@ export function ContactForm() {
       </div>
 
       <div>
-        <label htmlFor="contact-message" className="text-sm font-semibold text-[#1A2E22]">How can we help? <span className="text-[#B04A43]">*</span></label>
-        <textarea id="contact-message" name="message" required rows={6} placeholder="Tell us a little about what you need." className="mt-2 w-full resize-y rounded-lg border border-[#D7E0DB] bg-[#FBFCFC] px-3 py-3 text-sm leading-6 text-[#1A2E22] outline-none transition placeholder:text-[#9AA9A2] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/10" />
+        <label htmlFor={`${idPrefix}-message`} className="text-sm font-semibold text-[#1A2E22]">How can we help? <span className="text-[#B04A43]">*</span></label>
+        <textarea id={`${idPrefix}-message`} name="message" required rows={6} placeholder="Tell us a little about what you need." className="mt-2 w-full resize-y rounded-lg border border-[#D7E0DB] bg-[#FBFCFC] px-3 py-3 text-sm leading-6 text-[#1A2E22] outline-none transition placeholder:text-[#9AA9A2] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/10" />
       </div>
 
       <p className="rounded-2xl border border-[#DCE8E0] bg-[#F7FBF8] px-4 py-3 text-xs leading-5 text-[#5C6D5F]">
@@ -87,7 +92,7 @@ export function ContactForm() {
         <button type="submit" className="inline-flex h-11 items-center justify-center rounded-lg bg-[#108135] px-5 text-sm font-semibold text-white transition hover:bg-[#0D6D2D] focus:outline-none focus:ring-2 focus:ring-[#108135]/20 focus:ring-offset-2">
           Send message
         </button>
-        <p className="text-xs leading-5 text-[#6C8175]">By sending this message, you agree to our <Link href="/privacy" className="font-semibold text-[#315C42] underline underline-offset-2 hover:text-[#108135]">Privacy Policy</Link>.</p>
+        <p className="text-xs leading-5 text-[#6C8175]">By sending this message, you agree to our <a href="/privacy" className="font-semibold text-[#315C42] underline underline-offset-2 hover:text-[#108135]">Privacy Policy</a>.</p>
       </div>
     </form>
   );

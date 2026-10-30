@@ -31,7 +31,6 @@ export default function EditTodoPage() {
   return (
     <main className="mx-auto w-full max-w-4xl pb-12 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
       <header>
-        <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1A2E22] sm:text-[36px]">Edit task</h1>
         <p className="mt-2 text-base leading-7 text-[#748A80] sm:text-[18px]">
           Update the details, assignment, and due date in one place
         </p>

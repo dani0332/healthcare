@@ -47,7 +47,7 @@ export function EmptyDocuments({
         ].map((category) => (
           <span
             key={category.label}
-            className="rounded-full border px-3 py-1 text-xs font-semibold"
+            className="rounded-md border px-3 py-1 text-xs font-semibold"
             style={{ color: category.color, backgroundColor: category.bg, borderColor: category.border }}
           >
             {category.label}

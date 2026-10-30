@@ -120,9 +120,13 @@ export class ProfilesController {
   uploadPhoto(
     @CurrentUser() user: AuthSessionUser,
     @Param('id') id: string,
-    @UploadedFile() file: StorageUploadFile,
+    @UploadedFile() file: StorageUploadFile | undefined,
     @Req() request: Request,
   ) {
+    if (!file) {
+      throw new BadRequestException('Please select a JPEG, PNG, or WebP image under 10MB.');
+    }
+
     return this.profilesService.uploadProfilePhoto(user.id, id, file, {
       userId: user.id,
       userEmail: user.email,

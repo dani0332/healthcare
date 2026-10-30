@@ -23,10 +23,10 @@ type Props = {
 };
 
 const statusTone: Record<TodoStatus, string> = {
-  pending: 'border-[#DCE8E0] bg-[#F3F6F4] text-[#5C6D5F]',
-  in_progress: 'border-[#B8D9C2] bg-[#EBF4EE] text-[#2d6a4f]',
-  completed: 'border-[#B8D9C2] bg-[#F1F8F3] text-[#0B8738]',
-  cancelled: 'border-[#DCE4DE] bg-[#F3F6F4] text-[#6F8178]',
+  pending: 'border border-[#F2A97E]/60 bg-[#FFF5EE] text-[#8B4A24]',
+  in_progress: 'border border-[#F2A97E]/60 bg-[#FFF5EE] text-[#8B4A24]',
+  completed: 'border border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]',
+  cancelled: 'border border-[#DCE4DE] bg-[#F5F8F6] text-[#5C6D5F]',
 };
 
 const priorityTone: Record<TodoPriority, string> = {

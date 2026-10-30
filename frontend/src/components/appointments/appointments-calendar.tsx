@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { appointmentRoutes } from '@/lib/routes';
-import { downloadAppointmentsCalendar } from '@/lib/calendar';
 import type { Appointment, AppointmentStatus } from '@/types/appointments';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
@@ -163,15 +162,6 @@ export function AppointmentsCalendar({
           >
             Today
           </button>
-          {appointments.length ? (
-            <button
-              type="button"
-              onClick={() => downloadAppointmentsCalendar(appointments, 'Welluna-appointments')}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#28A65A] bg-white px-4 text-sm font-semibold text-[#078834] transition hover:bg-[#F6FAF7]"
-            >
-              Export (.ics)
-            </button>
-          ) : null}
           {canAdd ? (
             <Link
               href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`}

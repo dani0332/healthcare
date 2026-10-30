@@ -16,11 +16,6 @@ const quickLinks = [
   { label: 'Delete my account', href: '/settings' },
 ];
 
-const reassuranceItems = [
-  { title: 'A real person, every time', body: 'Every message is read and answered by the Welluna team.' },
-  { title: 'Your information stays private', body: 'We only use what you send us to help with your request.' },
-  { title: 'Built for families', body: "We know caregiving is demanding. We'll keep things simple." },
-];
 
 export default function ContactPage() {
   return (
@@ -76,15 +71,6 @@ export default function ContactPage() {
                 </div>
               </aside>
             </div>
-          </section>
-
-          <section className="mt-8 grid gap-4 md:grid-cols-3">
-            {reassuranceItems.map((item) => (
-              <article key={item.title} className="rounded-2xl border border-[#DCE8E0] bg-[#F7FBF8] p-5">
-                <h2 className="text-base font-semibold text-[#1A2E22]">{item.title}</h2>
-                <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">{item.body}</p>
-              </article>
-            ))}
           </section>
         </div>
       </main>
