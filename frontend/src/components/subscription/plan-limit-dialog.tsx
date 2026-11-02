@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { authRoutes } from '@/lib/routes';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { trackEvent } from '@/lib/analytics';
 
@@ -126,7 +127,9 @@ function PlanLimitDialog({ details, onClose }: { details: PlanLimitDetails; onCl
 
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
           <Link
-            href="/pricing"
+            // Settings, not the marketing site: the plan comparison now opens as a dialog
+            // there, so the whole upgrade path stays inside the app.
+            href={`${authRoutes.settings}#subscription`}
             onClick={onClose}
             className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[#108135] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0D6D2D]"
           >

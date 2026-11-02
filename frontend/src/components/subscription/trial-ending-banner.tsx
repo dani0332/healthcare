@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { checkoutRoutes } from '@/lib/routes';
 import { useGetCurrentSubscriptionQuery } from '@/store/api/subscriptionApi';
 
 /** Shown once a trial is this close to converting. Matches the email's lead time. */
@@ -65,7 +66,8 @@ export function TrialEndingBanner() {
         </p>
       </div>
       <Link
-        href="/pricing"
+        // In-app checkout rather than the public pricing page.
+        href={checkoutRoutes.list}
         className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-[#9b6a18] bg-white px-4 text-sm font-semibold text-[#7a5312] transition hover:bg-[#FDF6E6]"
       >
         Review plan

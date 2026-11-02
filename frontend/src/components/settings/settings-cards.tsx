@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { ChangePlanDialog } from '@/components/subscription/change-plan-dialog';
 import { useAddProfileGate } from '@/components/profiles/add-profile-gate';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
@@ -383,6 +384,7 @@ export function SubscriptionCard({ user }: { user: AuthUser | null }) {
   const { data: remotePlans } = useGetSubscriptionPlansQuery();
   const [cancelSubscription, cancelState] = useCancelSubscriptionMutation();
   const [pendingCancel, setPendingCancel] = useState(false);
+  const [planDialogOpen, setPlanDialogOpen] = useState(false);
 
   const plans = remotePlans?.length ? remotePlans : FALLBACK_SUBSCRIPTION_PLANS;
   const planKey = (subscription?.plan ?? user?.plan ?? 'essential') as SubscriptionPlanKey;
@@ -469,9 +471,12 @@ export function SubscriptionCard({ user }: { user: AuthUser | null }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Link href="/pricing" className={primaryButtonClass}>
+              {/* A dialog, not a link to /pricing. That link dropped somebody managing their
+                  subscription onto the public marketing site, outside the app, with the
+                  navigation gone and no obvious way back. */}
+              <button type="button" onClick={() => setPlanDialogOpen(true)} className={primaryButtonClass}>
                 {isFreePlan ? 'Choose a plan' : 'Change plan'}
-              </Link>
+              </button>
               {isFreePlan ? null : (
                 <button
                   type="button"
@@ -503,6 +508,13 @@ export function SubscriptionCard({ user }: { user: AuthUser | null }) {
           onCancel={() => setPendingCancel(false)}
         />
       ) : null}
+
+      <ChangePlanDialog
+        open={planDialogOpen}
+        onClose={() => setPlanDialogOpen(false)}
+        currentPlan={planKey}
+        currentBilling={subscription?.billing_period ?? null}
+      />
     </section>
   );
 }
