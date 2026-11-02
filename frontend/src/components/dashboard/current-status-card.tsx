@@ -1,5 +1,5 @@
-import { useGetUpcomingDosesQuery } from '@/store/api/medicationsApi';
 import type { DashboardAppointment } from './dashboard-card-types';
+import { useTodayCareLoad } from './use-today-care-load';
 
 type Props = {
   profileId: string;
@@ -7,15 +7,11 @@ type Props = {
 };
 
 export function CurrentStatusCard({ profileId, appointments }: Props) {
-  const { data: upcomingData } = useGetUpcomingDosesQuery(
-    { profileId, count: 20, includeMissed: true },
-    { skip: !profileId },
-  );
-  const today = new Date();
-  const todayDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  const dueMedicationCount = (upcomingData?.doses ?? []).filter(
-    (dose) => dose.scheduledAt?.slice(0, 10) === todayDate && !dose.isMissed,
-  ).length;
+  // Shared with the Today's Medications card so the two numbers on the same screen cannot
+  // disagree. This one used to subtract the missed doses, which is why it read "1 medication
+  // due today" beside a list of four.
+  const { doses } = useTodayCareLoad(profileId);
+  const dueMedicationCount = doses.filter((dose) => !dose.takenAt && !dose.skipped).length;
   const appointment = appointments[0] ?? null;
   const appointmentCountLabel = `${appointments.length} appointment${appointments.length === 1 ? '' : 's'}`;
   const medicationCountLabel = `${dueMedicationCount} medication${dueMedicationCount === 1 ? '' : 's'}`;

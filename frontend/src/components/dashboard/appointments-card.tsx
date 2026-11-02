@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { appointmentRoutes } from "@/lib/routes";
+import { appointmentRoutes, todoRoutes } from "@/lib/routes";
 import type { DashboardAppointment } from "./dashboard-card-types";
 type Props = {
   appointments: DashboardAppointment[];
@@ -33,12 +33,12 @@ function AppointmentRow({ item }: { item: DashboardAppointment }) {
           <p className="mt-1 text-sm tracking-[-0.02em] text-[#5C6D5F]">
             {item.detail}
           </p>
-          <p className="mt-2 text-sm">⌖ &nbsp;{item.location}</p>
+          {item.location ? <p className="mt-2 text-sm">⌖ &nbsp;{item.location}</p> : null}
         </div>
         {item.id ? (
           <Link
-            href={appointmentRoutes.detail(item.id)}
-            className={`h-fit w-fit rounded-md px-3 py-1 text-xs font-semibold transition focus:outline-none focus:ring-4 focus:ring-[#16803B]/15 hover:brightness-95 ${item.status === "Confirmed" ? "bg-[#EBF4EE] text-[#16803B]" : "bg-[#F3F4F3] text-[#24352D]"}`}
+            href={item.kind === "task" ? todoRoutes.detail(item.id) : appointmentRoutes.detail(item.id)}
+            className={`h-fit w-fit rounded-md px-3 py-1 text-xs font-semibold transition focus:outline-none focus:ring-4 focus:ring-[#16803B]/15 hover:brightness-95 ${item.status === "Confirmed" ? "bg-[#EBF4EE] text-[#16803B]" : item.status === "Care task" ? "bg-[#FFF7E8] text-[#8A5A13]" : "bg-[#F3F4F3] text-[#24352D]"}`}
             aria-label={`View details for ${item.detail}`}
           >
             {item.status}
@@ -62,7 +62,7 @@ export function AppointmentsCard({ appointments, days, outsideWindowCount = 0 }:
             alt=""
             className="h-6 w-6"
           />
-          Upcoming Appointments
+          Upcoming Appointments &amp; Tasks
         </h2>
         {/* The window is stated rather than implied: an empty card means nothing is booked
             for the next week, not that nothing is booked at all. */}
@@ -75,11 +75,11 @@ export function AppointmentsCard({ appointments, days, outsideWindowCount = 0 }:
           appointments.map((appointment) => <AppointmentRow key={appointment.id ?? `${appointment.date ?? ""}-${appointment.time}-${appointment.title}`} item={appointment} />)
         ) : (
           <div className="rounded-xl border border-dashed border-[#D7E3DA] bg-[#FBFDFC] px-4 py-8 text-center">
-            <p className="text-sm font-semibold text-[#24352D]">No appointments in the next {days} days</p>
+            <p className="text-sm font-semibold text-[#24352D]">Nothing scheduled in the next {days} days</p>
             <p className="mt-1 text-sm text-[#789087]">
               {outsideWindowCount > 0
                 ? `This profile has ${outsideWindowCount} appointment${outsideWindowCount === 1 ? '' : 's'} outside this window.`
-                : 'Visits scheduled for the week ahead will appear here.'}
+                : 'Visits and care tasks for the week ahead will appear here.'}
             </p>
           </div>
         )}

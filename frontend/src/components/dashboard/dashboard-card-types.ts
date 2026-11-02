@@ -19,5 +19,13 @@ export type DashboardAppointment = {
   title: string;
   detail: string;
   location: string;
-  status: 'Confirmed' | 'Scheduled';
+  status: 'Confirmed' | 'Scheduled' | 'Care task';
+  /**
+   * Which list the row came from.
+   *
+   * The Upcoming card carries care tasks as well as visits, and the two are not
+   * interchangeable: a task links to the task, a visit links to the appointment, and showing
+   * a task with a Confirmed badge would read as an arrangement with a clinic.
+   */
+  kind?: 'appointment' | 'task';
 };

@@ -15,15 +15,11 @@ import { medicationRoutes, todoRoutes } from "@/lib/routes";
 import { getApiErrorMessage } from "@/lib/api-client";
 import {
   useGetMedicationsQuery,
-  useGetUpcomingDosesQuery,
   useRecordDoseMutation,
 } from "@/store/api/medicationsApi";
-import {
-  useDeleteTodoMutation,
-  useGetTodosQuery,
-  useUpdateTodoMutation,
-} from "@/store/api/todosApi";
+import { useDeleteTodoMutation, useUpdateTodoMutation } from "@/store/api/todosApi";
 import type { TodoStatus } from "@/types/todos";
+import { useTodayCareLoad } from "./use-today-care-load";
 import type { MedicationDoseInput } from "@/types/medications";
 import { formatMedicationTime } from "@/lib/medication-time";
 
@@ -82,17 +78,13 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
     top: 0,
     left: 0,
   });
-  const { data: upcomingData, isLoading: dosesLoading } =
-    useGetUpcomingDosesQuery(
-      { profileId, count: 20, includeMissed: true },
-      { skip: !profileId },
-    );
+  // Shared with Today's Summary, so the count there and the total here are the same number
+  // arrived at the same way. It also reads the day's doses including the ones already taken,
+  // which `upcoming-doses` drops — the reason "n of m completed" could never move off zero.
+  const { doses: todayDoses, careTasks: todayCareTasks, completed, total, isLoading: careLoadLoading } =
+    useTodayCareLoad(profileId);
   const { data: medications = [], isLoading: medicationsLoading } =
     useGetMedicationsQuery({ profileId, isActive: true }, { skip: !profileId });
-  const { data: todos = [], isLoading: todosLoading } = useGetTodosQuery(
-    { profileId },
-    { skip: !profileId },
-  );
 
   // These write through the same endpoints the Medications and Care Tasks pages use, and
   // their `invalidatesTags` already cover both lists — which is what keeps the three views
@@ -106,9 +98,8 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
     deleteTodoState.isLoading;
 
   const displayTasks = useMemo<DashboardTask[]>(() => {
-    const today = getTodayDate();
     const medicationById = new Map(medications.map((medication) => [medication.id, medication]));
-    const doses = (upcomingData?.doses ?? []).filter((dose) => dose.scheduledAt?.slice(0, 10) === today).map((dose) => {
+    const doses = todayDoses.map((dose) => {
       const medication = medicationById.get(dose.medicationId);
       const status: TaskStatus = dose.takenAt ? 'Completed' : dose.skipped ? 'Skipped' : dose.isMissed ? 'Missed' : 'Pending';
       return {
@@ -122,18 +113,16 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
         medicationStatus: (status === 'Missed' ? 'Missed' : 'Due') as MedicationStatus
       };
     });
-    const careTasks = todos
-      .filter((todo) => todo.dueDate === today && (todo.status === 'pending' || todo.status === 'in_progress'))
-      .map((todo) => ({
-        id: todo.id,
-        time: todo.dueDate ? new Date(`${todo.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Time unavailable',
-        title: todo.title,
-        detail: todo.description ?? 'Task details unavailable',
-        icon: 'careTaskIcon.svg',
-        status: 'Pending',
-      } as DashboardTask));
+    const careTasks = todayCareTasks.map((todo) => ({
+      id: todo.id,
+      time: todo.dueDate ? new Date(`${todo.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Time unavailable',
+      title: todo.title,
+      detail: todo.description ?? 'Task details unavailable',
+      icon: 'careTaskIcon.svg',
+      status: 'Pending',
+    } as DashboardTask));
     return [...doses, ...careTasks];
-  }, [medications, todos, upcomingData]);
+  }, [medications, todayCareTasks, todayDoses]);
   const tasksToRender = displayTasks;
 
   useEffect(() => {
@@ -250,16 +239,14 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
         </h2>
         {tasksToRender.length > 0 ? (
           <span className="text-sm font-semibold text-[#16803B]">
-            {tasksToRender.filter((task) => task.status === "Completed").length}{" "}
-            of {tasksToRender.length} Completed
+            {completed} of {total} Completed
           </span>
         ) : null}
       </div>
       <div
         className={`mt-5 min-h-0 flex-1 pr-1 ${tasksToRender.length > 0 ? "welluna-card-scrollbar max-h-[352px] space-y-2 overflow-y-auto" : "flex items-center justify-center"}`}
       >
-        {(dosesLoading || medicationsLoading || todosLoading) &&
-        !displayTasks.length ? (
+        {(careLoadLoading || medicationsLoading) && !displayTasks.length ? (
           <p className="py-4 text-sm text-[#5C6D5F]">
             Loading today&apos;s medications and care tasks...
           </p>
@@ -414,7 +401,7 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
           href={medicationRoutes.list}
           className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
         >
-          View All Medication &amp; Tasks
+          View All Medications
         </Link>
       ) : null}
 

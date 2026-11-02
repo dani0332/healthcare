@@ -6,11 +6,13 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { authRoutes, profileRoutes } from '@/lib/routes';
 import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
+import { useGetTodosQuery } from '@/store/api/todosApi';
 import { useGetVitalsQuery } from '@/store/api/vitalsApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthUser } from '@/store/slices/authSlice';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import type { Appointment } from '@/types/appointments';
+import type { Todo } from '@/types/todos';
 import { DashboardPhase3 } from './dashboard-cards';
 import type { DashboardAppointment } from './dashboard-card-types';
 
@@ -75,6 +77,29 @@ function toDashboardAppointment(appointment: Appointment, day?: string): Dashboa
   };
 }
 
+/**
+ * A care task as a row in the Upcoming card.
+ *
+ * Tasks are due on a date, not at a time, so the time column carries the priority instead of
+ * a fabricated "12:00 AM" — which is what a date-only value renders as, and which would read
+ * as a midnight appointment. The location is left empty rather than filled with "Location
+ * not listed": a task does not have one, and saying so is noise.
+ */
+function toDashboardTask(todo: Todo, now: Date): DashboardAppointment {
+  const due = new Date(todo.dueDate as string);
+
+  return {
+    id: todo.id,
+    date: formatAppointmentDay(due, now),
+    time: todo.priority === 'high' ? 'High priority' : todo.priority === 'low' ? 'Low priority' : 'Due',
+    title: todo.title,
+    detail: todo.assignedToName?.trim() || todo.description?.trim() || 'Care task',
+    location: '',
+    status: 'Care task',
+    kind: 'task',
+  };
+}
+
 function EmptyDashboard() {
   return (
     <section className="rounded-[1.75rem] border border-[#E8E0D8] bg-white p-8 text-center shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
@@ -135,6 +160,12 @@ export function DashboardSummary() {
     resolvedProfileId ? { profileId: resolvedProfileId, limit: 50 } : undefined,
     { skip: user?.isAdmin === true || !resolvedProfileId },
   );
+  // The Upcoming card carries care tasks as well as visits, so the week has to be assembled
+  // from both lists rather than from appointments alone.
+  const { data: todos } = useGetTodosQuery(
+    resolvedProfileId ? { profileId: resolvedProfileId } : undefined,
+    { skip: user?.isAdmin === true || !resolvedProfileId },
+  );
 
   if (user?.isAdmin) return null;
 
@@ -176,20 +207,43 @@ export function DashboardSummary() {
   const windowEnd = new Date(windowStart);
   windowEnd.setDate(windowEnd.getDate() + UPCOMING_APPOINTMENT_DAYS);
 
-  const weekDashboardAppointments = scheduled
-    .filter((appointment) => {
-      const date = new Date(appointment.appointmentDate);
-      return !Number.isNaN(date.getTime()) && date >= windowStart && date < windowEnd;
-    })
-    .sort((a, b) => a.appointmentDate.localeCompare(b.appointmentDate))
-    .map((appointment) =>
-      toDashboardAppointment(appointment, formatAppointmentDay(new Date(appointment.appointmentDate), now)),
-    );
+  const weekAppointments = scheduled.filter((appointment) => {
+    const date = new Date(appointment.appointmentDate);
+    return !Number.isNaN(date.getTime()) && date >= windowStart && date < windowEnd;
+  });
+
+  // Open care tasks falling in the same window. Completed and cancelled ones are left out:
+  // the card answers "what is still to be done", and a finished task is not that.
+  const weekTasks = (todos ?? []).filter((todo) => {
+    if (todo.status !== 'pending' && todo.status !== 'in_progress') return false;
+    if (!todo.dueDate) return false;
+    const due = new Date(todo.dueDate);
+    return !Number.isNaN(due.getTime()) && due >= windowStart && due < windowEnd;
+  });
+
+  const weekDashboardAppointments = [
+    ...weekAppointments.map((appointment) => ({
+      sortKey: new Date(appointment.appointmentDate).getTime(),
+      row: toDashboardAppointment(appointment, formatAppointmentDay(new Date(appointment.appointmentDate), now)),
+    })),
+    ...weekTasks.map((todo) => ({
+      sortKey: new Date(todo.dueDate as string).getTime(),
+      row: toDashboardTask(todo, now),
+    })),
+  ]
+    .sort((a, b) => a.sortKey - b.sortKey)
+    .map((entry) => entry.row)
+    // One row per record. Two sources feeding one list is exactly where a repeated entry
+    // would come from, and a caregiver seeing the same task twice has no way to tell whether
+    // there are really two of them.
+    .filter((row, index, rows) => !row.id || rows.findIndex((other) => other.id === row.id) === index);
 
   // Scheduled appointments the window hides — almost always ones that have passed. The card
   // reports the number so an empty week reads as "nothing due" rather than "nothing here",
   // which is how the empty state was being read.
-  const outsideWindowAppointments = scheduled.length - weekDashboardAppointments.length;
+  // Counts appointments only: it explains an empty week of *visits*, and folding tasks in
+  // would make the sentence about appointments report a number that is not about them.
+  const outsideWindowAppointments = scheduled.length - weekAppointments.length;
 
   const vitalItems = vitals?.items ?? [];
 
