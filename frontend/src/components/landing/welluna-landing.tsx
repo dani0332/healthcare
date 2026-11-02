@@ -138,8 +138,11 @@ export function WellunaLanding({ fontClassName }: Props) {
               </motion.p>
 
               <motion.div variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                {/* Pricing first, then registration. A visitor who signs up without
+                    choosing a plan lands in the app on Essential and has to go looking for
+                    the trial they were offered. */}
                 {registrationEnabled ? (
-                  <Link href="/signup" className="inline-flex items-center justify-center rounded-[8px] bg-[#108135] px-6 py-[18px] text-[16px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D]">
+                  <Link href="/pricing" className="inline-flex items-center justify-center rounded-[8px] bg-[#108135] px-6 py-[18px] text-[16px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D]">
                     {t('hero.getStartedFree')}
                   </Link>
                 ) : null}

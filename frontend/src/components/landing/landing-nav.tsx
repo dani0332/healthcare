@@ -104,7 +104,7 @@ export function LandingNav() {
 
           {registrationEnabled ? (
             <Link
-              href="/signup"
+              href="/pricing"
               className="inline-flex items-center justify-center whitespace-nowrap rounded-[4px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] lg:px-8 lg:py-3.5 lg:text-base"
             >
               {t('getStarted')}
@@ -130,7 +130,7 @@ export function LandingNav() {
         <div className="flex items-center gap-2 md:hidden">
           {registrationEnabled ? (
             <Link
-              href="/signup"
+              href="/pricing"
               className="whitespace-nowrap rounded-[8px] bg-[#108135] px-2.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#0D6D2D] sm:px-4 sm:py-2.5 sm:text-sm"
             >
               {t('getStartedShort')}
