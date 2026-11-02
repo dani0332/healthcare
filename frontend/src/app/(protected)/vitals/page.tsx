@@ -18,6 +18,16 @@ import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/aut
 import { selectActiveProfile, selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import type { Vital, VitalTrendDirection, VitalType } from '@/types/vitals';
 
+/**
+ * How far back the vitals history and its exports reach.
+ *
+ * A view and export bound, not a deletion policy. Older readings stay on file: the client's
+ * own note asks for the retention policy to be checked against privacy and deletion
+ * requirements first, and removing health records is not something to do ahead of that
+ * answer.
+ */
+const VITALS_RETENTION_DAYS = 90;
+
 type ExportRow = Record<string, string>;
 
 function escapeXml(value: string) {
@@ -180,7 +190,9 @@ export default function VitalsPage() {
 
   const [selectedType, setSelectedType] = useState<VitalType>('blood_pressure');
   const [trendRange, setTrendRange] = useState<'30' | '90' | 'all'>('30');
-  const [printRange, setPrintRange] = useState<'7' | '30' | '60'>('30');
+  // 90 is the retention window the client asked for, and the ceiling on what an export
+  // covers. Nothing older is deleted — see the note by `exportVitals`.
+  const [printRange, setPrintRange] = useState<'7' | '30' | '90'>('30');
   const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVital, setEditingVital] = useState<Vital | null>(null);
@@ -251,14 +263,27 @@ export default function VitalsPage() {
     () => [...(printVitalsResponse?.items ?? [])].sort((left, right) => new Date(right.measuredAt).getTime() - new Date(left.measuredAt).getTime()),
     [printVitalsResponse?.items],
   );
+  /**
+   * The readings a print or export covers.
+   *
+   * This used to filter to a hardcoded 30 days whatever the period buttons said, so choosing
+   * "Last 60 days" still produced thirty — the query widened and the filter threw the rest
+   * away. It now follows the selected period, capped at the 90-day window.
+   *
+   * Nothing older is deleted. The client's own note asks for the retention policy to be
+   * checked against privacy and deletion requirements first, and removing health records is
+   * not a thing to do ahead of that answer — so this bounds what is *shown and exported*,
+   * and every reading stays on file.
+   */
   const exportVitals = useMemo(() => {
     const now = Date.now();
-    const thirtyDaysAgo = now - 30 * 24 * 60 * 60 * 1000;
+    const windowDays = Math.min(Number(printRange), VITALS_RETENTION_DAYS);
+    const windowStart = now - windowDays * 24 * 60 * 60 * 1000;
     return printVitals.filter((vital) => {
       const measuredAt = new Date(vital.measuredAt).getTime();
-      return Number.isFinite(measuredAt) && measuredAt >= thirtyDaysAgo && measuredAt <= now;
+      return Number.isFinite(measuredAt) && measuredAt >= windowStart && measuredAt <= now;
     });
-  }, [printVitals]);
+  }, [printRange, printVitals]);
   const trendForChart = useMemo(() => {
     if (trendVitals.length < 2) {
       return {
@@ -347,7 +372,7 @@ export default function VitalsPage() {
     }
 
     if (!exportVitals.length) {
-      toast.info('No vitals were logged in the last 30 days.');
+      toast.info(`No vitals were logged in the last ${printRange} days.`);
       return;
     }
 
@@ -358,7 +383,7 @@ export default function VitalsPage() {
       title: 'Health vitals',
       profileName: activeProfileName ?? 'Care profile',
       rows: exportVitals,
-      note: 'Readings from the last 30 days.',
+      note: `Readings from the last ${printRange} days.`,
       columns: [
         { header: 'Date and time', value: (vital) => formatVitalDateTime(vital.measuredAt) },
         { header: 'Type', value: (vital) => getVitalTypeLabel(vital.vitalType) },
@@ -381,7 +406,7 @@ export default function VitalsPage() {
     }
 
     if (!exportVitals.length) {
-      toast.info('No vitals were logged in the last 30 days.');
+      toast.info(`No vitals were logged in the last ${printRange} days.`);
       return;
     }
 
@@ -427,6 +452,13 @@ export default function VitalsPage() {
           onLogVital={openCreateModal}
           onPrint={handlePrintVitals}
           onExport={handleExportVitals}
+          onViewHistory={() => {
+            // The history table is driven by the trend range, which defaults to 30 days. A
+            // link labelled "90-day history" that lands on 30 would be a lie.
+            setTrendRange('90');
+            setPage(1);
+            document.getElementById('vitals-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
           onEdit={openEditModal}
           onDelete={handleDelete}
           canLog={canLogVitals}
@@ -507,7 +539,7 @@ export default function VitalsPage() {
             <div className="mt-4 flex flex-col gap-3 border-t border-[#efe7de] pt-4 md:flex-row md:items-center md:justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#8b7d6d]">Print period</span>
-                {([['7', 'Last 7 days'], ['30', 'Last 30 days'], ['60', 'Last 60 days']] as const).map(([value, label]) => (
+                {([['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days']] as const).map(([value, label]) => (
                   <button
                     key={value}
                     type="button"

@@ -25,6 +25,8 @@ type Props = {
   onLogVital: () => void;
   onPrint: () => void;
   onExport: () => void;
+  /** Jumps to the history table with the 90-day window selected. */
+  onViewHistory: () => void;
   onEdit: (vital: Vital) => void;
   onDelete: (vitalId: string) => void;
   canLog: boolean;
@@ -91,6 +93,7 @@ export function VitalsLockedLayout({
   onLogVital,
   onPrint,
   onExport,
+  onViewHistory,
   onEdit,
   onDelete,
   canLog,
@@ -173,6 +176,15 @@ export function VitalsLockedLayout({
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={onPrint} className="h-10 rounded-lg border border-[#DCE4DE] px-3 text-xs font-medium text-[#1A2E22] transition hover:bg-[#EBF4EE]">↥&nbsp; Print</button>
               <button type="button" onClick={onExport} className="h-10 rounded-lg border border-[#DCE4DE] px-3 text-xs font-medium text-[#1A2E22] transition hover:bg-[#EBF4EE]">↥&nbsp; Export</button>
+              {/* Asked for beside Export: this table shows one day only, and the 90-day
+                  history further down the page was reachable only by scrolling to find it. */}
+              <button
+                type="button"
+                onClick={onViewHistory}
+                className="inline-flex h-10 items-center rounded-lg border border-[#B8D9C2] px-3 text-xs font-medium text-[#0B8738] transition hover:bg-[#F1F8F3]"
+              >
+                View 90-day history
+              </button>
             </div>
           </div>
           <div className="mt-5 overflow-x-auto">
