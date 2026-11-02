@@ -246,7 +246,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
             ))}
           </div>
           <div className="mt-5 flex items-center gap-3 rounded-xl bg-[#F3FAF5] px-4 py-3 text-sm leading-5 text-[#61786A]">
-            <span className="text-xl text-[#108135]" aria-hidden>✦</span>
+            <svg className="h-5 w-5 shrink-0 text-[#108135]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><circle cx="12" cy="12" r="8.5" /><path d="M9 14.5c.9.9 1.9 1.3 3 1.3s2.1-.4 3-1.3M9.5 9.8v.1M14.5 9.8v.1" strokeLinecap="round" /></svg>
             <span>Today&apos;s mood helps track emotional wellbeing over time.</span>
           </div>
         </section>

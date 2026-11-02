@@ -529,15 +529,48 @@ function ModalFrame({
   );
 }
 
+/**
+ * The icon beside a screening.
+ *
+ * These were single characters chosen for vaguely resembling something — a dagger for a flu
+ * shot, a lozenge for a blood test. They render in whatever the system font supplies and
+ * match nothing else in the app, so each is now a drawn icon in the same stroked style.
+ */
+type ScreeningIconName = 'syringe' | 'droplet' | 'heart' | 'bone' | 'scan' | 'tooth' | 'check';
+
+function ScreeningIcon({ name }: { name: ScreeningIconName }) {
+  const props = { className: 'h-6 w-6', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, 'aria-hidden': true } as const;
+
+  if (name === 'syringe') {
+    return <svg {...props}><path d="m14 4 6 6M17 7l-8.5 8.5L5 19l-1-1 3.5-3.5L16 6" strokeLinecap="round" strokeLinejoin="round" /><path d="m11 9 4 4" strokeLinecap="round" /></svg>;
+  }
+  if (name === 'droplet') {
+    return <svg {...props}><path d="M12 3.5s6 6.4 6 10.2A6 6 0 0 1 6 13.7C6 9.9 12 3.5 12 3.5Z" strokeLinejoin="round" /></svg>;
+  }
+  if (name === 'heart') {
+    return <svg {...props}><path d="M4.6 12.2C2.4 7.8 7.5 4.4 10.5 7.5l1.5 1.6 1.6-1.6c3-3.1 8.1.3 5.9 4.7-1.6 3.4-7.5 7.3-7.5 7.3s-5.9-3.9-7.4-7.3Z" strokeLinejoin="round" /></svg>;
+  }
+  if (name === 'bone') {
+    return <svg {...props}><path d="M7 17a2.5 2.5 0 1 1 2-4.2l3.2-3.2A2.5 2.5 0 1 1 16.5 7a2.5 2.5 0 1 1-.3 4.9l-3.3 3.3A2.5 2.5 0 1 1 7 17Z" strokeLinejoin="round" /></svg>;
+  }
+  if (name === 'scan') {
+    return <svg {...props}><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" strokeLinecap="round" /><path d="M4 12h16" strokeLinecap="round" /></svg>;
+  }
+  if (name === 'tooth') {
+    return <svg {...props}><path d="M12 4c2 0 2.5-1 4.5-1S20 4.7 20 7.5c0 3-1.4 4.2-1.9 7.2-.4 2.4-.7 5.3-2.3 5.3-1.4 0-1.6-2.2-1.9-4.1-.2-1.3-.7-2.4-1.9-2.4s-1.7 1.1-1.9 2.4C9.8 17.8 9.6 20 8.2 20c-1.6 0-1.9-2.9-2.3-5.3C5.4 11.7 4 10.5 4 7.5 4 4.7 5.5 3 7.5 3S10 4 12 4Z" strokeLinejoin="round" /></svg>;
+  }
+  return <svg {...props}><circle cx="12" cy="12" r="8.5" /><path d="m8.5 12 2.5 2.5 4.5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
 function getScreeningTone(careType: string) {
   const name = careType.toLowerCase();
-  if (name.includes('flu') || name.includes('vaccine')) return { background: 'bg-[#FFF4E2]', color: 'text-[#E8A526]', icon: '✣' };
-  if (name.includes('diabetes') || name.includes('blood')) return { background: 'bg-[#E7F5FC]', color: 'text-[#20A4DF]', icon: '◊' };
-  if (name.includes('heart') || name.includes('physical')) return { background: 'bg-[#FFF0F0]', color: 'text-[#F04B5F]', icon: '♡' };
-  if (name.includes('bone')) return { background: 'bg-[#FFF4E2]', color: 'text-[#E8A526]', icon: '⌁' };
-  if (name.includes('hearing') || name.includes('lung') || name.includes('cancer')) return { background: 'bg-[#F3ECFF]', color: 'text-[#8E52E8]', icon: '◌' };
-  if (name.includes('dental')) return { background: 'bg-[#E6F6FA]', color: 'text-[#1C9EBA]', icon: '◇' };
-  return { background: 'bg-[#EBF4EE]', color: 'text-[#16803B]', icon: '◎' };
+  if (name.includes('flu') || name.includes('vaccine')) return { background: 'bg-[#FFF4E2]', color: 'text-[#E8A526]', icon: 'syringe' as const };
+  if (name.includes('diabetes') || name.includes('blood')) return { background: 'bg-[#E7F5FC]', color: 'text-[#20A4DF]', icon: 'droplet' as const };
+  if (name.includes('heart') || name.includes('physical')) return { background: 'bg-[#FFF0F0]', color: 'text-[#F04B5F]', icon: 'heart' as const };
+  if (name.includes('bone')) return { background: 'bg-[#FFF4E2]', color: 'text-[#E8A526]', icon: 'bone' as const };
+  if (name.includes('hearing') || name.includes('lung') || name.includes('cancer')) return { background: 'bg-[#F3ECFF]', color: 'text-[#8E52E8]', icon: 'scan' as const };
+  if (name.includes('dental')) return { background: 'bg-[#E6F6FA]', color: 'text-[#1C9EBA]', icon: 'tooth' as const };
+  return { background: 'bg-[#EBF4EE]', color: 'text-[#16803B]', icon: 'check' as const };
 }
 
 function ScreeningCard({
@@ -567,8 +600,8 @@ function ScreeningCard({
   return (
     <article className="group py-5 sm:py-6">
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[3.5rem_minmax(0,1.2fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-5">
-        <div className={`flex h-12 w-12 items-center justify-center rounded-xl text-2xl ${tone.background} ${tone.color}`} aria-hidden>
-          {tone.icon}
+        <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${tone.background} ${tone.color}`} aria-hidden>
+          <ScreeningIcon name={tone.icon} />
         </div>
 
         <div className="min-w-0">

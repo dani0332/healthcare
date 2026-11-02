@@ -32,8 +32,13 @@ function DynamicValue({ value }: { value: string | null | undefined }) {
   return <span>{normalizedValue || 'Not provided'}</span>;
 }
 
-function IconBox({ symbol }: { symbol: string }) {
-  return <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EBF6EE] text-sm font-semibold text-[#108135]" aria-hidden>{symbol}</span>;
+/** The tinted square an icon sits in, on the notification preference rows. */
+function IconBox({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EBF6EE] text-[#108135]" aria-hidden>
+      {children}
+    </span>
+  );
 }
 
 function DetailIcon({ src, alt }: { src: string; alt: string }) {
@@ -111,14 +116,61 @@ function AccountInformationCard({ user }: { user: AuthUser | null }) {
   // "Member Type" and "Preferred Language" used to be read off the care profile, which put
   // the care recipient's details under a heading about the reader's own account — the same
   // confusion the card above it had.
-  const rows: Array<{ icon: string; label: string; value: string | null | undefined }> = [
-    { icon: '▣', label: 'Member Since', value: formatMonthYear(user?.createdAt) },
-    { icon: '♢', label: 'Account Status', value: accountStatus },
-    { icon: '◷', label: 'Last Login', value: formatDateTime(user?.lastLoginAt) },
-    { icon: '♙', label: 'Plan', value: user?.plan ? user.plan.charAt(0).toUpperCase() + user.plan.slice(1) : null },
+  const rows: Array<{ icon: RowIconName; label: string; value: string | null | undefined }> = [
+    { icon: 'calendar', label: 'Member Since', value: formatMonthYear(user?.createdAt) },
+    { icon: 'status', label: 'Account Status', value: accountStatus },
+    { icon: 'clock', label: 'Last Login', value: formatDateTime(user?.lastLoginAt) },
+    { icon: 'plan', label: 'Plan', value: user?.plan ? user.plan.charAt(0).toUpperCase() + user.plan.slice(1) : null },
   ];
 
-  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><SectionTitle>Account Information</SectionTitle><div className="divide-y divide-[#E7EEE9]">{rows.map(({ icon, label, value }) => <div key={label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="text-[#108135]">{icon}</span>{label}</span><div className="min-w-0 text-right font-medium text-[#263A30]"><DynamicValue value={value} /></div></div>)}<TimezoneRow currentTimezone={user?.timezone} /></div></section>;
+  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><SectionTitle>Account Information</SectionTitle><div className="divide-y divide-[#E7EEE9]">{rows.map(({ icon, label, value }) => <div key={label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="text-[#108135]"><RowIcon name={icon} /></span>{label}</span><div className="min-w-0 text-right font-medium text-[#263A30]"><DynamicValue value={value} /></div></div>)}<TimezoneRow currentTimezone={user?.timezone} /></div></section>;
+}
+
+/**
+ * Row icons for the settings lists.
+ *
+ * These rows carried single characters picked for roughly looking like something — playing
+ * card suits, a chess pawn, a clock face glyph. They render in whatever the system font
+ * offers, which on Windows is often a black-and-white card suit, and they match nothing else
+ * in the app. Drawn here in the same stroked style as `SecurityIcon` below.
+ */
+type RowIconName =
+  | 'calendar'
+  | 'status'
+  | 'clock'
+  | 'plan'
+  | 'pill'
+  | 'refill'
+  | 'appointment'
+  | 'bill'
+  | 'checkin';
+
+function RowIcon({ name }: { name: RowIconName }) {
+  const common = 'h-4 w-4';
+  const props = { className: common, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, 'aria-hidden': true } as const;
+
+  if (name === 'calendar' || name === 'appointment') {
+    return <svg {...props}><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M8 3v4M16 3v4M3.5 10h17" strokeLinecap="round" /></svg>;
+  }
+  if (name === 'status') {
+    return <svg {...props}><circle cx="12" cy="12" r="8.5" /><path d="m8.5 12 2.5 2.5 4.5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  }
+  if (name === 'clock') {
+    return <svg {...props}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 1.8" strokeLinecap="round" /></svg>;
+  }
+  if (name === 'plan') {
+    return <svg {...props}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18M7 14.5h4" strokeLinecap="round" /></svg>;
+  }
+  if (name === 'pill') {
+    return <svg {...props}><rect x="3.2" y="8.5" width="17.6" height="7" rx="3.5" transform="rotate(-40 12 12)" /><path d="M9.2 14.8 14.8 9.2" strokeLinecap="round" /></svg>;
+  }
+  if (name === 'refill') {
+    return <svg {...props}><path d="M20 12a8 8 0 1 1-2.5-5.8" strokeLinecap="round" /><path d="M20 4v4h-4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  }
+  if (name === 'bill') {
+    return <svg {...props}><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4v-17Z" strokeLinejoin="round" /><path d="M9.5 8.5h5M9.5 12h5" strokeLinecap="round" /></svg>;
+  }
+  return <svg {...props}><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5c0 4.7-3.8 8.5-8.5 8.5a8.4 8.4 0 0 1-4-1L3.5 20.5l1-4.5a8.4 8.4 0 0 1-1-4c0-4.7 3.8-8.5 8.5-8.5Z" strokeLinejoin="round" /></svg>;
 }
 
 type SecurityIconName = 'password' | 'mfa' | 'alerts' | 'sessions' | 'roles';
@@ -177,11 +229,11 @@ function NotificationPreferencesCard({ user }: { user: AuthUser | null }) {
   }, [remoteSettings]);
 
   const rows = [
-    ['⌕', 'Medication reminders', 'Reminders when medications are due to be taken', 'notify_medication_reminders'],
-    ['▣', 'Refill alerts', 'Alerts when a medication refill is coming up', 'notify_refill_alerts'],
-    ['♧', 'Appointment reminders', 'Reminders before upcoming appointments', 'notify_appointment_reminders'],
-    ['♢', 'Bill alerts', 'Alerts for overdue or upcoming bills', 'notify_bill_alerts'],
-    ['◎', 'Evening check-in reminder', 'A reminder after 5pm to complete the daily check-in', 'notify_checkin_reminder'],
+    ['pill', 'Medication reminders', 'Reminders when medications are due to be taken', 'notify_medication_reminders'],
+    ['refill', 'Refill alerts', 'Alerts when a medication refill is coming up', 'notify_refill_alerts'],
+    ['appointment', 'Appointment reminders', 'Reminders before upcoming appointments', 'notify_appointment_reminders'],
+    ['bill', 'Bill alerts', 'Alerts for overdue or upcoming bills', 'notify_bill_alerts'],
+    ['checkin', 'Evening check-in reminder', 'A reminder after 5pm to complete the daily check-in', 'notify_checkin_reminder'],
   ] as const;
 
   function toggle(key: NotificationSettingKey) {
@@ -196,7 +248,7 @@ function NotificationPreferencesCard({ user }: { user: AuthUser | null }) {
       .catch(() => undefined);
   }
 
-  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="border-b border-[#DDE7E1] px-5 py-5"><h2 className="text-base font-bold text-[#263A30]">Notification Preferences</h2></div><div className="divide-y divide-[#E7EEE9]">{rows.map(([icon, label, description, key]) => <div key={label} className="flex min-h-[69px] items-center justify-between gap-4 px-5 py-5"><div className="flex min-w-0 flex-1 items-center gap-3"><IconBox symbol={icon} /><div className="min-w-0"><p className="text-sm font-semibold text-[#263A30]">{label}</p><p className="line-clamp-2 text-xs leading-4 text-[#789087] xl:truncate xl:whitespace-nowrap">{description}</p></div></div><Toggle label={label} enabled={notificationSettings[key as NotificationSettingKey]} onClick={() => toggle(key as NotificationSettingKey)} /></div>)}</div></section>;
+  return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><div className="border-b border-[#DDE7E1] px-5 py-5"><h2 className="text-base font-bold text-[#263A30]">Notification Preferences</h2></div><div className="divide-y divide-[#E7EEE9]">{rows.map(([icon, label, description, key]) => <div key={label} className="flex min-h-[69px] items-center justify-between gap-4 px-5 py-5"><div className="flex min-w-0 flex-1 items-center gap-3"><IconBox><RowIcon name={icon} /></IconBox><div className="min-w-0"><p className="text-sm font-semibold text-[#263A30]">{label}</p><p className="line-clamp-2 text-xs leading-4 text-[#789087] xl:truncate xl:whitespace-nowrap">{description}</p></div></div><Toggle label={label} enabled={notificationSettings[key as NotificationSettingKey]} onClick={() => toggle(key as NotificationSettingKey)} /></div>)}</div></section>;
 }
 
 function SecurityCard({ user }: { user: AuthUser | null }) {

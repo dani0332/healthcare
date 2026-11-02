@@ -35,7 +35,8 @@ export function ProfileCard({ profile, isDefault = false, onMakeDefault, isSavin
           <p className="mt-1 text-sm text-[#5c6d5f]">{subtitle}</p>
           {isDefault ? (
             <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#EBF4EE] px-2.5 py-1 text-xs font-semibold text-[#0B6B2E]">
-              <span aria-hidden>★</span> Opens by default
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8L12 3.6Z" /></svg>
+              Opens by default
             </p>
           ) : null}
           <div className="mt-3 flex flex-wrap gap-2">

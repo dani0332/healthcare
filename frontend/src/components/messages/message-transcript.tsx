@@ -151,7 +151,8 @@ export function MessageTranscript({
             disabled={!draft.trim() || isSending}
             className="inline-flex items-center gap-2 rounded-lg bg-[#108135] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isSending ? 'Sending…' : 'Send'} <span aria-hidden>➤</span>
+            {isSending ? 'Sending…' : 'Send'}
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden><path d="m4 12 16-7-7 16-2.2-6.8L4 12Z" strokeLinejoin="round" /></svg>
           </button>
         </div>
       </div>

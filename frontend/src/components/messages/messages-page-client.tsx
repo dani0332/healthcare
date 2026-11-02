@@ -192,7 +192,8 @@ export function MessagesPageClient() {
           onClick={() => setComposerOpen(true)}
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#108135] px-5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
         >
-          <span aria-hidden>✎</span> New Message
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" strokeLinejoin="round" /><path d="m14.5 7.5 2 2" strokeLinecap="round" /></svg>
+          New Message
         </button>
       </header>
 

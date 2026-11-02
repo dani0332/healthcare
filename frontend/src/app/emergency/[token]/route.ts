@@ -208,7 +208,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
   <body>
     <div class="card">
       <div class="emergency-banner">
-        <span style="font-size:22px;" aria-hidden>🚨</span>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.9" aria-hidden><path d="M12 3.5 2.5 20h19L12 3.5Z" stroke-linejoin="round"/><path d="M12 10v4.2M12 17.2v.1" stroke-linecap="round"/></svg>
         <div>
           <div style="font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.85;">Emergency</div>
           <div style="color:#ffffff;font-weight:700;font-size:20px;">Call 911</div>
