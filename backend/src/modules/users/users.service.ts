@@ -609,6 +609,24 @@ export class UsersService {
     );
   }
 
+  /**
+   * Moves the account's login email, having already confirmed the new address.
+   *
+   * Sets `emailVerified` in the same write: the change is only applied after a code sent to
+   * the new address came back, so the address is proven by the time this runs. Leaving it
+   * false would push the owner into a verification loop on an address they just verified.
+   */
+  async updateEmailAddress(userId: string, email: string) {
+    await this.userRepository.update(
+      { id: userId },
+      {
+        email,
+        emailVerified: true,
+        emailVerifiedAt: new Date(),
+      },
+    );
+  }
+
   async updateEmailVerification(userId: string) {
     await this.userRepository.update(
       { id: userId },

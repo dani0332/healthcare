@@ -483,6 +483,66 @@ export class EmailService {
     });
   }
 
+  /**
+   * The code that confirms a new login address, sent to that new address.
+   *
+   * Deliberately not routed through the stored templates: this one is only ever sent to an
+   * address the account has not yet proven it controls, and an operator editing the template
+   * must not be able to turn it into something that reads like a routine notice.
+   */
+  async sendEmailChangeVerificationEmail(to: string, name: string | null, code: string, previousEmail: string) {
+    await this.deliver({
+      to,
+      name,
+      link: `${this.env.frontendUrl}/settings`,
+      subject: `${code} is your Welluna email change code`,
+      heading: 'Confirm your new email address',
+      preheader: `Use ${code} to finish changing the email on your Welluna account.`,
+      greeting: firstName(name) ? `Hi ${firstName(name)},` : 'Hi,',
+      intro: `A request was made to change the email on the Welluna account currently using ${previousEmail} to this address. Enter this code in Welluna to confirm it.`,
+      verificationCode: code,
+      actionText: 'Open Welluna settings',
+      sections: [
+        {
+          heading: "Didn't request this?",
+          body: 'Ignore this email and nothing will change. The address on the account stays as it is, and this code expires on its own.',
+        },
+      ],
+      signOff: ['Take care,', 'The Welluna Team'],
+      footerNote: `Expires in ${EMAIL_CODE_TTL_MINUTES} minutes.`,
+    });
+  }
+
+  /**
+   * Tells the old address that the login email moved.
+   *
+   * Sent after the change, to the address that is losing access. Somebody who takes over an
+   * unlocked session can change the address; this is the only notice the real owner gets,
+   * and without it the first they would know is a failed sign-in.
+   */
+  async sendEmailChangedNoticeEmail(to: string, name: string | null, newEmail: string) {
+    await this.deliver({
+      to,
+      name,
+      link: `${this.env.frontendUrl}/forgot-password`,
+      subject: 'The email on your Welluna account was changed',
+      heading: 'Your account email was changed',
+      preheader: `Welluna sign-in for this account has moved to ${newEmail}.`,
+      greeting: firstName(name) ? `Hi ${firstName(name)},` : 'Hi,',
+      intro: `The email used to sign in to your Welluna account was changed to ${newEmail}. Sign-in and all future notifications now go there instead of here.`,
+      actionText: 'Secure your account',
+      sections: [
+        {
+          heading: "Didn't do this?",
+          body:
+            'Someone else may have access to your account. Reset the password immediately using the button above, and contact support@getwelluna.com so we can help you recover it.',
+        },
+      ],
+      signOff: ['Take care,', 'The Welluna Team'],
+      footerNote: 'You are receiving this at the previous address because the change affects access to the account.',
+    });
+  }
+
   async sendCareCircleInviteEmail(input: CareCircleInviteInput) {
     const roleDescriptions: Record<string, string> = {
       admin: 'Full access, including care coordination and inviting others.',

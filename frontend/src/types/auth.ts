@@ -17,6 +17,8 @@ export type AuthUser = {
   guideProgress: UserGuideProgress | null;
   /** Shown on Settings. Null until the account has signed in once. */
   lastLoginAt?: string | null;
+  /** When the account itself was created, for "Member since". */
+  createdAt?: string | null;
   credentialsUpdatedAt: string;
   deletionRequestedAt?: string | null;
   deletionDueAt?: string | null;

@@ -175,6 +175,30 @@ export const authApi = createApi({
         }
       },
     }),
+    /** Step one of changing the login email: sends a code to the new address. */
+    requestEmailChange: builder.mutation<AuthResponse, { email: string; password: string }>({
+      query: (body) => ({
+        url: '/auth/change-email',
+        method: 'POST',
+        data: body,
+      }),
+    }),
+    /** Step two: the code proves the new address, and the account moves to it. */
+    confirmEmailChange: builder.mutation<AuthResponse, { code: string }>({
+      query: (body) => ({
+        url: '/auth/change-email/confirm',
+        method: 'POST',
+        data: body,
+      }),
+      async onQueryStarted(_, { queryFulfilled, dispatch }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (hasUser(data)) dispatch(authSlice.actions.setSession(data.user));
+        } catch {
+          // handled by the caller
+        }
+      },
+    }),
     resendLoginCode: builder.mutation<AuthResponse, void>({
       query: () => ({
         url: '/auth/resend-login-code',
@@ -219,6 +243,8 @@ export const authApi = createApi({
 
 export const {
   useChangePasswordMutation,
+  useRequestEmailChangeMutation,
+  useConfirmEmailChangeMutation,
   useForgotPasswordMutation,
   useResendVerificationMutation,
   useLoginMutation,

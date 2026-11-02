@@ -21,6 +21,7 @@ import { MfaVerifyDto } from './dto/mfa-verify.dto';
 import { MfaDisableDto } from './dto/mfa-disable.dto';
 import { VerifyLoginMfaDto } from './dto/verify-login-mfa.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ConfirmEmailChangeDto, RequestEmailChangeDto } from '../users/dto/change-email.dto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { AUTH_LOGIN_VERIFICATION_COOKIE, AUTH_MFA_COOKIE, AUTH_REFRESH_COOKIE } from './auth.constants';
@@ -234,6 +235,51 @@ export class AuthController {
       resourceType: 'auth',
       ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
+    });
+    return this.formatResponse(result);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('change-email')
+  async requestEmailChange(
+    @CurrentUser() user: AuthSessionUser,
+    @Body() dto: RequestEmailChangeDto,
+    @Req() request: Request,
+  ) {
+    const result = await this.authService.requestEmailChange(user.id, dto.email, dto.password);
+    await this.auditService.record({
+      userId: user.id,
+      userEmail: user.email,
+      userName: user.fullName,
+      action: 'email_change_requested',
+      resourceType: 'auth',
+      ipAddress: resolveClientIp(request),
+      userAgent: request.headers['user-agent'] ?? null,
+      // The requested address is the point of the record: it is what somebody would need to
+      // see if an account were taken over this way.
+      metadata: { requestedEmail: dto.email.trim().toLowerCase() },
+    });
+    return this.formatResponse(result);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('change-email/confirm')
+  async confirmEmailChange(
+    @CurrentUser() user: AuthSessionUser,
+    @Body() dto: ConfirmEmailChangeDto,
+    @Req() request: Request,
+  ) {
+    const result = await this.authService.confirmEmailChange(user.id, dto.code);
+    await this.auditService.record({
+      userId: user.id,
+      // The address it moved *from*, so the trail reads in the order it happened.
+      userEmail: user.email,
+      userName: user.fullName,
+      action: 'email_changed',
+      resourceType: 'auth',
+      ipAddress: resolveClientIp(request),
+      userAgent: request.headers['user-agent'] ?? null,
+      metadata: { newEmail: result.user?.email ?? null },
     });
     return this.formatResponse(result);
   }

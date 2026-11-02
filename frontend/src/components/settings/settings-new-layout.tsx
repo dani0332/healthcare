@@ -7,6 +7,7 @@ import { useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId } from '@/store/slices/profileSlice';
 import { authRoutes, circleRoutes, profileRoutes } from '@/lib/routes';
 import { TimezoneRow } from './timezone-row';
+import { AccountHolderCard } from './account-holder-card';
 import { TrialEndingBanner } from '@/components/subscription/trial-ending-banner';
 import {
   CareProfilesCard,
@@ -87,36 +88,6 @@ function formatLongDate(value: string | null | undefined) {
   return new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(date);
 }
 
-function relationshipLabel(profile: CareProfile | undefined) {
-  if (!profile) return null;
-  if (profile.isSelf) return 'Primary Patient';
-  return profile.relationship.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function ProfileInformationCard({ user, profile }: { user: AuthUser | null; profile: CareProfile | undefined }) {
-  const displayName = profile?.fullName || user?.fullName;
-  const photoUrl = profile?.photoUrl;
-  const initials = (displayName || 'Profile').split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
-  const relationship = relationshipLabel(profile);
-
-  return (
-    <section className="rounded-xl border border-[#DDE7E1] bg-white">
-      <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-5">
-        <div><h2 className="text-base font-bold text-[#263A30]">Profile Information</h2><p className="mt-1 text-xs text-[#789087]">Manage your account, preferences, and security.</p></div>
-        {profile ? <Link href={profileRoutes.edit(profile.id)} className="inline-flex items-center rounded-lg border border-[#DDE7E1] px-3 py-2 text-xs font-semibold text-[#108135] hover:bg-[#F3F8F4]">♙ Edit Profile</Link> : null}
-      </div>
-      <div className="flex flex-wrap items-center gap-5 px-5 pb-6">
-        {photoUrl ? <img src={photoUrl} alt={displayName || 'Profile'} className="h-20 w-20 rounded-full object-cover" /> : <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#E8F3EB] text-xl font-semibold text-[#108135]"><span>{initials}</span></div>}
-        <div className="min-w-0 space-y-1.5 text-sm leading-5 text-[#43584B]">
-          <div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-bold text-[#263A30]"><DynamicValue value={displayName} /></h3><span className="rounded-md bg-[#E8F3EB] px-2 py-1 text-[11px] font-semibold text-[#108135]"><DynamicValue value={relationship} /></span></div>
-          <p><DetailIcon src="/images/dashboard/email_v2.svg" alt="Email" /><DynamicValue value={user?.email} /></p>
-          <p><DetailIcon src="/images/dashboard/calendar_v2.svg" alt="Date of birth" /><DynamicValue value={formatLongDate(profile?.dateOfBirth)} /></p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function formatDateTime(value: string | null | undefined) {
   if (!value) return null;
   const date = new Date(value);
@@ -130,18 +101,21 @@ function formatDateTime(value: string | null | undefined) {
   }).format(date);
 }
 
-function AccountInformationCard({ user, profile }: { user: AuthUser | null; profile: CareProfile | undefined }) {
+function AccountInformationCard({ user }: { user: AuthUser | null }) {
   // Account Status read "Active" and Last Login read "Today, 8:45 AM" for everyone — both
   // hardcoded. The status now follows whether deletion has been requested, and the login
   // time comes from the account, which the API had but was not sending.
   const accountStatus = user?.deletionRequestedAt ? 'Deletion scheduled' : 'Active';
 
+  // Every row here is about the account, not about whichever care profile is selected.
+  // "Member Type" and "Preferred Language" used to be read off the care profile, which put
+  // the care recipient's details under a heading about the reader's own account — the same
+  // confusion the card above it had.
   const rows: Array<{ icon: string; label: string; value: string | null | undefined }> = [
-    { icon: '♙', label: 'Member Type', value: relationshipLabel(profile) },
-    { icon: '▣', label: 'Member Since', value: formatMonthYear(profile?.createdAt) },
+    { icon: '▣', label: 'Member Since', value: formatMonthYear(user?.createdAt) },
     { icon: '♢', label: 'Account Status', value: accountStatus },
     { icon: '◷', label: 'Last Login', value: formatDateTime(user?.lastLoginAt) },
-    { icon: '◎', label: 'Preferred Language', value: profile?.preferredLanguage },
+    { icon: '♙', label: 'Plan', value: user?.plan ? user.plan.charAt(0).toUpperCase() + user.plan.slice(1) : null },
   ];
 
   return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><SectionTitle>Account Information</SectionTitle><div className="divide-y divide-[#E7EEE9]">{rows.map(({ icon, label, value }) => <div key={label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="text-[#108135]">{icon}</span>{label}</span><div className="min-w-0 text-right font-medium text-[#263A30]"><DynamicValue value={value} /></div></div>)}<TimezoneRow currentTimezone={user?.timezone} /></div></section>;
@@ -334,8 +308,8 @@ export function SettingsNewLayout({ user, profiles }: SettingsNewLayoutProps) {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_418px]">
         <div className="space-y-6">
-          <ProfileInformationCard user={activeUser} profile={profile} />
-          <AccountInformationCard user={activeUser} profile={profile} />
+          <AccountHolderCard user={activeUser} />
+          <AccountInformationCard user={activeUser} />
           <SecurityCard user={activeUser} />
           <CareProfilesCard user={activeUser} profiles={profiles} />
         </div>

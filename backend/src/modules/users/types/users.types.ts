@@ -14,6 +14,7 @@ export interface UserProfileResponse {
   preferences: UserPreferencesEntity | null;
   guideProgress: UserGuideProgressEntity | null;
   lastLoginAt: Date | null;
+  createdAt: Date;
   credentialsUpdatedAt: Date;
   deletionRequestedAt: Date | null;
   deletionDueAt: Date | null;

@@ -501,6 +501,104 @@ export class AuthService {
     };
   }
 
+  /**
+   * Starts a change of login email.
+   *
+   * Nothing is written to the account here. The requested address lives on a short-lived
+   * security token until a code sent *to that address* comes back, so an address nobody
+   * controls can never become the account's own — which matters because the login email is
+   * the account's recovery path.
+   */
+  async requestEmailChange(userId: string, newEmail: string, password: string): Promise<AuthResponsePayload> {
+    const user = await this.usersService.requireById(userId, { includeSensitive: true });
+
+    // Re-authentication. An unlocked session is otherwise enough to point the account at
+    // somebody else's inbox and take it over through "forgot password".
+    if (!(await this.passwordService.compare(password, user.passwordHash))) {
+      throw new UnauthorizedException('Your password is incorrect.');
+    }
+
+    const normalized = newEmail.trim().toLowerCase();
+    if (normalized === user.email.trim().toLowerCase()) {
+      throw new BadRequestException('That is already the email on this account.');
+    }
+
+    const existing = await this.usersService.findByEmail(normalized);
+    if (existing && existing.id !== user.id) {
+      // Deliberately the same wording whether or not the address is taken: a different
+      // answer here tells a stranger which addresses have Welluna accounts.
+      throw new BadRequestException('We could not start a change to that address. Try a different one.');
+    }
+
+    const code = randomInt(100000, 1000000).toString();
+    const expiresAt = new Date(Date.now() + EMAIL_CODE_TTL_MINUTES * 60 * 1000);
+
+    await this.usersService.createSecurityToken(
+      user.id,
+      SecurityTokenPurpose.EMAIL_CHANGE,
+      this.passwordService.hashToken(code),
+      expiresAt,
+      { newEmail: normalized, previousEmail: user.email, requestedAt: new Date().toISOString() },
+    );
+
+    // Sent to the new address, not the current one: the point is to prove the person asking
+    // can read mail there.
+    await this.emailService.sendEmailChangeVerificationEmail(normalized, user.fullName, code, user.email);
+
+    return {
+      authenticated: true,
+      user: mapUserToAuthResponse(await this.usersService.requireById(user.id)),
+      message: `We sent a 6-digit code to ${normalized}. Enter it to finish the change.`,
+    };
+  }
+
+  /**
+   * Finishes a change of login email.
+   *
+   * The address comes from the stored token, never from the request: taking it from the body
+   * would let a code issued for one address be redeemed against another.
+   */
+  async confirmEmailChange(userId: string, code: string): Promise<AuthResponsePayload> {
+    const user = await this.usersService.requireById(userId);
+    const token = await this.usersService.findSecurityToken(
+      user.id,
+      SecurityTokenPurpose.EMAIL_CHANGE,
+      this.passwordService.hashToken(code),
+    );
+
+    if (!token || token.expiresAt.getTime() < Date.now()) {
+      throw new BadRequestException('That code is invalid or has expired. Request a new one.');
+    }
+
+    const newEmail = typeof token.metadata?.newEmail === 'string' ? token.metadata.newEmail : null;
+    if (!newEmail) {
+      throw new BadRequestException('That code is invalid or has expired. Request a new one.');
+    }
+
+    // Re-checked at the moment of the change: somebody else may have registered the address
+    // in the minutes between the request and the code coming back.
+    const existing = await this.usersService.findByEmail(newEmail);
+    if (existing && existing.id !== user.id) {
+      throw new BadRequestException('That address is no longer available. Try a different one.');
+    }
+
+    const previousEmail = user.email;
+    await this.usersService.updateEmailAddress(user.id, newEmail);
+    await this.usersService.consumeSecurityToken(token.id);
+
+    // To the address losing access, and best-effort: the change has already happened, and
+    // failing the request now would tell the owner it did not.
+    await this.deliverAuthEmailBestEffort('Email change notice to the previous address', () =>
+      this.emailService.sendEmailChangedNoticeEmail(previousEmail, user.fullName, newEmail),
+    );
+
+    return {
+      authenticated: true,
+      user: mapUserToAuthResponse(await this.usersService.requireById(user.id)),
+      message: 'Your email address has been updated.',
+    };
+  }
+
   async me(userId: string): Promise<AuthResponsePayload> {
     const user = await this.usersService.requireById(userId);
     return {
