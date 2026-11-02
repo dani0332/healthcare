@@ -121,6 +121,13 @@ function buildInitialState(medication?: Medication): MedicationEditorState {
 }
 
 export function MedicationForm({ mode, profileId, profileName, medication }: Props) {
+  // The earliest start the server will accept for a schedule that does not have one yet.
+  // Offered as the picker's floor so a past date cannot be chosen and then rejected — which
+  // is how this was being hit during onboarding.
+  const todayDateValue = new Date().toLocaleDateString('en-CA');
+  // An existing schedule keeps whatever start it has: a medication begun three weeks ago is
+  // a fact about the past, and marking its own stored value invalid would be nonsense.
+  const scheduleStartFloor = medication?.startAt ? undefined : todayDateValue;
   const router = useRouter();
   const [createMedication, createState] = useCreateMedicationMutation();
   const [updateMedication, updateState] = useUpdateMedicationMutation();
@@ -526,6 +533,7 @@ export function MedicationForm({ mode, profileId, profileName, medication }: Pro
               type="date"
               required
               value={state.startDate}
+              min={scheduleStartFloor}
               onChange={(event) => handleStartDateChange(event.target.value)}
               className={fieldClass}
             />

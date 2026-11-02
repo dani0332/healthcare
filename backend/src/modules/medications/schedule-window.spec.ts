@@ -148,4 +148,55 @@ describe('resolveScheduleWindow', () => {
       resolveScheduleWindow({ startAt: todayAt('00:00:00'), endAt: daysFromToday(10) }, NO_WINDOW, null, ZONE),
     ).toThrow(/Choose a frequency/);
   });
+
+  describe('editing a medication that started in the past', () => {
+    // The reported bug: a caregiver could not change anything about an active medication
+    // without being told its start date was invalid, because an edit form resends every
+    // field it loaded and the rule fired on presence rather than on change.
+    const startedThreeWeeksAgo = {
+      startAt: new Date(daysFromToday(-21)),
+      endAt: new Date(daysFromToday(10)),
+    };
+
+    it('accepts an unchanged past start date', () => {
+      expect(() =>
+        resolveScheduleWindow(
+          { startAt: daysFromToday(-21), endAt: daysFromToday(10) },
+          startedThreeWeeksAgo,
+          'Once daily',
+          ZONE,
+        ),
+      ).not.toThrow();
+    });
+
+    it('keeps the original start date rather than moving it forward', () => {
+      const window = resolveScheduleWindow(
+        { startAt: daysFromToday(-21), endAt: daysFromToday(20) },
+        startedThreeWeeksAgo,
+        'Once daily',
+        ZONE,
+      );
+
+      // Losing when the course actually began is the part that matters clinically; the
+      // error message was only how it showed up.
+      expect(window.startAt).toEqual(new Date(daysFromToday(-21)));
+    });
+
+    it('still refuses to move a start date further into the past', () => {
+      expect(() =>
+        resolveScheduleWindow(
+          { startAt: daysFromToday(-30), endAt: daysFromToday(10) },
+          startedThreeWeeksAgo,
+          'Once daily',
+          ZONE,
+        ),
+      ).toThrow(/cannot start before today/);
+    });
+
+    it('still refuses a past start on a schedule that did not have one', () => {
+      expect(() =>
+        resolveScheduleWindow({ startAt: daysFromToday(-1), endAt: daysFromToday(10) }, NO_WINDOW, 'Once daily', ZONE),
+      ).toThrow(/cannot start before today/);
+    });
+  });
 });

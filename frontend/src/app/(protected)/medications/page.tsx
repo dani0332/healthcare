@@ -4,6 +4,7 @@ import { LockedMedicationsOverview } from '@/components/medications/locked-medic
 import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { MedicationsTable } from '@/components/medications/medications-table';
 import { MedicationDoseHistoryTable } from '@/components/medications/medication-dose-history-table';
+import { MedicationInteractionChecker } from '@/components/medications/medication-interaction-checker';
 import {
   SkeletonAnnounce,
   SkeletonList,
@@ -38,6 +39,9 @@ export default function MedicationsPage() {
   const canAdd = can('medications.add');
   const canEdit = can('medications.edit');
   const canDelete = can('medications.delete');
+  // Inactive medications are not being taken, so pairing them with the rest would report
+  // interactions nobody is exposed to.
+  const activeMedications = (medications ?? []).filter((medication) => medication.isActive);
   const ready = !profilesLoading && profileId && !isLoading && !isFetching && !isError;
 
   return (
@@ -45,6 +49,13 @@ export default function MedicationsPage() {
       {ready ? (
         <>
           <LockedMedicationsOverview medications={medications ?? []} profileId={profileId} canAdd={canAdd} canEdit={canEdit} canDelete={canDelete} />
+          {/* Between the active list and the dose history, where a caregiver reviewing the
+              whole regimen will pass it. It used to be reachable only by opening a single
+              medication, which is the one place a pairwise check is least useful. No
+              `onlyForMedicationId`, so it reports every interaction in the regimen. */}
+          <div className="mt-8">
+            <MedicationInteractionChecker medications={activeMedications} />
+          </div>
           <MedicationDoseHistoryTable profileId={profileId} />
           <MedicationsTable
             medications={medications ?? []}

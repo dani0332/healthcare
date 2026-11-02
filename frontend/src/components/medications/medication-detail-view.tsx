@@ -9,10 +9,8 @@ import { formatMedicationSchedule, getMedicationErrorMessage, stripMedicationSec
 import { medicationRoutes, profileRoutes } from '@/lib/routes';
 import { buildGoodRxEstimateUrl } from '@/lib/goodrx';
 import { useDeleteMedicationMutation, useUpdateMedicationStatusMutation } from '@/store/api/medicationsApi';
-import { useGetMedicationsQuery } from '@/store/api/medicationsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import type { Medication } from '@/types/medications';
-import { MedicationInteractionChecker } from './medication-interaction-checker';
 import { MedicationRefillPanel } from './medication-refill-panel';
 import { MedicationDoseTracker } from './medication-dose-tracker';
 
@@ -42,7 +40,6 @@ export function MedicationDetailView({ medication }: Props) {
   const router = useRouter();
   const [deleteMedication, deleteState] = useDeleteMedicationMutation();
   const [updateStatus, statusState] = useUpdateMedicationStatusMutation();
-  const { data: activeMedications = [] } = useGetMedicationsQuery({ profileId: medication.profileId, isActive: true });
   const { data: profiles = [] } = useGetProfilesQuery();
   const zipCode = profiles.find((profile) => profile.id === medication.profileId)?.zipCode?.trim() || null;
   const medicationUses = stripMedicationSectionNumber(medication.uses);
@@ -177,9 +174,6 @@ export function MedicationDetailView({ medication }: Props) {
           ) : null}
           <MedicationRefillPanel medication={medication} />
 
-          {activeMedications.length >= 2 ? (
-            <MedicationInteractionChecker medications={activeMedications} onlyForMedicationId={medication.id} />
-          ) : null}
 
           <article className="rounded-2xl border border-[#F0C8C1] bg-[#FFF8F6] p-5 sm:p-6">
             <p className="text-sm font-semibold text-[#C45C4A]">Danger Zone</p>

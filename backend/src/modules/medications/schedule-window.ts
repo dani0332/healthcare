@@ -62,7 +62,17 @@ export function resolveScheduleWindow(
     throw new BadRequestException(`"${catalogEntry.label}" medications are recorded as needed and cannot have a schedule.`);
   }
 
-  if (input.startAt !== undefined) {
+  // Only when the start date is actually being set or moved.
+  //
+  // This used to fire whenever `startAt` was *present*, and an edit form resends every field
+  // it loaded. So changing a medication's pharmacy, or its end date, re-validated the
+  // original start date against today and failed — forcing the caregiver to move a start
+  // date that was correct, and losing when the course really began. A medication started
+  // three weeks ago is a fact about the past; it is not an invalid one.
+  const startIsNew = current.startAt === null;
+  const startMoved = current.startAt !== null && startAt.getTime() !== current.startAt.getTime();
+
+  if (input.startAt !== undefined && (startIsNew || startMoved)) {
     // "Not in the past" is measured against the start of today in the caller's own zone —
     // the same zone `startAt` was resolved against above, whether or not they sent an offset.
     const startOfCallerToday = dayjs().tz(zone).startOf('day');
