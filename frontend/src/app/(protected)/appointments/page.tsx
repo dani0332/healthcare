@@ -277,7 +277,6 @@ export default function AppointmentsPage() {
           ) : null}
 
           {activeTab === 'preventive' ? <section className="mt-7">{preventiveError ? <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load preventive care reminders.</p> : preventiveLoading ? <p className="rounded-xl bg-white p-4 text-sm text-[#5C6D5F]">Loading preventive care...</p> : <PreventiveCareTab profileId={profileId} initialData={preventiveCare} />}</section> : null}
-          <p className="mt-9 text-center"><Link href="/dashboard" className="text-sm font-medium text-[#315C42] hover:underline">Back to dashboard</Link></p>
         </>
       ) : !profilesLoading && !profilesError ? <p className="mt-8 text-sm text-[#5C6D5F]">Preparing your care profile...</p> : null}
 

@@ -408,11 +408,6 @@ export function CirclePageClient() {
           </ul>
         )}
 
-        <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-              <Link href="/dashboard" className="font-medium text-[#315C42] underline-offset-2 hover:underline">
-            Back to dashboard
-          </Link>
-        </p>
       </section>
 
     </main>

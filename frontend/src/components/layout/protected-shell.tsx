@@ -39,6 +39,7 @@ import { SidebarNav } from './sidebar-nav';
 import { MobileNav } from './mobile-nav';
 import { SessionTimeoutController } from './session-timeout-controller';
 import { SupportModalProvider } from './support-modal-context';
+import { BackToDashboard } from '@/components/shared/back-to-dashboard';
 import { BrandLogo } from './brand-logo';
 import { HeaderSearchToggle, SearchBar } from '@/components/search/search-bar';
 import { HeaderProfileDropdown } from './header-profile-dropdown';
@@ -229,6 +230,24 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }, [pathname]);
 
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
+
+  /**
+   * Whether this page gets a "Back to dashboard" link at its foot.
+   *
+   * Rendered here rather than pasted onto each page: the handful that had one had drifted
+   * into different spacing and wording, and the rest left the sidebar as the only way out,
+   * which on a phone is behind a menu.
+   *
+   * Top-level sections only. A detail or edit page already links back to its own list, and
+   * two back links pointing at different places is worse than one. Checkout is excluded
+   * because wandering off mid-payment is not a thing to invite.
+   */
+  const showBackToDashboard = useMemo(() => {
+    if (isDashboard) return false;
+    const segments = pathname.split('/').filter(Boolean);
+    if (segments.length !== 1) return false;
+    return !['checkout', 'onboarding'].includes(segments[0]);
+  }, [isDashboard, pathname]);
   const todoListOrEditPath = pathname === todoRoutes.list || /^\/todos\/[^/]+\/edit$/.test(pathname);
   const usesLockedPageHeading = pathname === caregiverGuideRoutes.list || pathname === todoRoutes.create || (pathname.startsWith(todoRoutes.list) && !todoListOrEditPath) || pathname.startsWith(appointmentRoutes.list) || pathname.startsWith(profileRoutes.list) || pathname.match(/^\/profiles\/[^/]+$/) !== null || pathname.startsWith(medicationRoutes.list) || pathname.startsWith(checkinRoutes.list) || pathname.startsWith(documentRoutes.list) || pathname.startsWith(vitalRoutes.list) || pathname.startsWith(billRoutes.list) || pathname.startsWith(authRoutes.inviteCaregiver) || pathname.startsWith(contactRoutes.list) || pathname.startsWith(qrRoutes.list) || pathname.startsWith(authRoutes.settings) || pathname.startsWith(authRoutes.report) || pathname.startsWith(symptomRoutes.list) || pathname.startsWith(circleRoutes.list) || pathname.startsWith(messageRoutes.list) || pathname.startsWith(preventiveCareRoutes.list);
 
@@ -427,6 +446,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                     </h1>
                   ) : null}
                   {children}
+                  {showBackToDashboard ? <BackToDashboard /> : null}
                 </>
               )}
             </div>
