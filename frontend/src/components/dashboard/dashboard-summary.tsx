@@ -14,6 +14,7 @@ import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profil
 import type { Appointment } from '@/types/appointments';
 import type { Todo } from '@/types/todos';
 import { DashboardPhase3 } from './dashboard-cards';
+import { VitalTrendAlerts } from './vital-trend-alerts';
 import type { DashboardAppointment } from './dashboard-card-types';
 
 /** How far ahead the Upcoming Appointments card looks, counting today as day one. */
@@ -249,6 +250,9 @@ export function DashboardSummary() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+      {/* Above the cards: a vital that has been running high for three readings is the thing
+          to notice first, and under them it would be below the fold. */}
+      <VitalTrendAlerts profileId={resolvedProfileId} vitals={vitalItems} />
       <DashboardPhase3
         name={firstName(caregiverName)}
         profileId={resolvedProfileId}
