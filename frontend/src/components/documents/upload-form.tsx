@@ -128,8 +128,8 @@ export function UploadForm({ profileId, idPrefix = 'doc', onUploaded }: Props) {
       trackEvent('document_uploaded');
       setProgress(100);
       setError(null);
-      setSuccessMessage(`✓ ${file.name} uploaded to your vault`);
-      toast.success('Document uploaded.');
+      setSuccessMessage(`Document uploaded successfully. “${file.name}” is in your vault.`);
+      toast.success('Document uploaded successfully.');
       setName('');
       setDescription('');
       setCategory('general');
@@ -254,12 +254,12 @@ export function UploadForm({ profileId, idPrefix = 'doc', onUploaded }: Props) {
       ) : null}
 
       {successMessage ? (
-        <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#EBF4EE] px-3 py-2 text-sm text-[#315C42]">
+        <p role="status" className="mt-2 flex items-center gap-2 rounded-lg border border-[#B8D9C2] bg-[#EBF4EE] px-3 py-2 text-sm text-[#315C42]">
           {successMessage}
         </p>
       ) : null}
 
-      <div className="border-t border-[#DCE8E0] pt-6">
+      <div className="flex border-t border-[#DCE8E0] pt-6 sm:justify-end">
         <button
           type="submit"
           disabled={isLoading}

@@ -41,9 +41,17 @@ export const metadata: Metadata = {
   },
   description: 'Care, coordinated. Family, connected.',
   icons: {
-    icon: '/images/logo_icon.svg',
-    apple: '/images/logo_icon.svg',
+    // iOS ignores an SVG apple-touch-icon outright and falls back to a letter tile, which is
+    // where the large "W" on the home screen came from. It needs a real PNG at a declared
+    // size, opaque — a transparent one composites against black on some iOS versions.
+    icon: [
+      { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/images/logo_icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
+  manifest: '/site.webmanifest',
 };
 
 export default async function RootLayout({ children }: RootLayoutProps) {
