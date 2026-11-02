@@ -1,20 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { appointmentRoutes, preventiveCareRoutes, todoRoutes } from '@/lib/routes';
-import { useGetOverdueTodoCountQuery } from '@/store/api/todosApi';
-import { useGetPreventiveCareAlertsQuery } from '@/store/api/preventiveCareApi';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { appointmentRoutes, todoRoutes } from '@/lib/routes';
+import { useGetTodosQuery } from '@/store/api/todosApi';
 import { useGetUpcomingAppointmentsQuery } from '@/store/api/appointmentsApi';
+import { useGetNotificationReadsQuery, useMarkNotificationsReadMutation } from '@/store/api/notificationsApi';
 
 /**
  * What currently needs attention on this care profile.
  *
- * The bell used to carry a hardcoded "3" above a button that did nothing, so it said the same
- * thing to a caregiver with nothing outstanding and to one three weeks behind. There is no
- * notifications table behind this and none is invented: every line is counted from something
- * the app already tracks, which is why the number can be trusted and why dismissing one is
- * not offered — the way to clear a notice is to deal with the thing it points at.
+ * The bell used to carry a hardcoded "3" above a button that did nothing. It then counted
+ * real work but had no idea what had been seen, so the number never moved until the
+ * underlying task was dealt with — reading a notice changed nothing, and the count came back
+ * identical on every refresh.
+ *
+ * There is still no notifications table and none is invented: each notice is derived from
+ * something the app already tracks, which is why the number can be trusted. What is stored is
+ * the read side, keyed by notice, per user — so the badge drops when something is opened and
+ * stays down across refreshes and sessions.
+ *
+ * Preventive-care screenings are deliberately not here. They are scheduled months out and
+ * every profile has several, so they filled the bell with things that were not due for
+ * weeks and buried the overdue task underneath.
  */
 type Notice = {
   key: string;
@@ -48,14 +56,19 @@ export function NotificationsMenu({ profileId }: { profileId: string | null }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const skip = !profileId;
-  const { data: overdueTodos } = useGetOverdueTodoCountQuery(profileId ? { profileId } : undefined, {
+
+  /**
+   * Individual overdue tasks, not a count.
+   *
+   * The bell used to carry one aggregate row saying "3 care tasks are overdue". There is no
+   * way to mark that read: read it at three and it would stay hidden at four, or re-appear
+   * on every change. One notice per task is the only version where reading means something.
+   */
+  const { data: todos } = useGetTodosQuery(profileId ? { profileId, overdueOnly: true } : undefined, {
     skip,
     pollingInterval: 300_000,
   });
-  const { data: screenings } = useGetPreventiveCareAlertsQuery(
-    { profileId: profileId ?? '' },
-    { skip, pollingInterval: 300_000 },
-  );
+
   // The window is sent as an explicit end date; the endpoint takes from/to, not a day count.
   const windowEnd = useMemo(() => {
     const end = new Date();
@@ -68,28 +81,23 @@ export function NotificationsMenu({ profileId }: { profileId: string | null }) {
     { skip, pollingInterval: 300_000 },
   );
 
+  const { data: reads } = useGetNotificationReadsQuery(profileId ? { profileId } : undefined, { skip });
+  const [markRead] = useMarkNotificationsReadMutation();
+
+  const readKeys = useMemo(() => new Set(reads?.keys ?? []), [reads?.keys]);
+
   const notices = useMemo<Notice[]>(() => {
     const list: Notice[] = [];
 
-    const overdueCount = overdueTodos?.count ?? 0;
-    if (overdueCount > 0) {
+    for (const todo of todos ?? []) {
+      if (todo.status === 'completed' || todo.status === 'cancelled') continue;
+      const days = todo.dueDate ? daysUntil(todo.dueDate) : null;
       list.push({
-        key: 'todos-overdue',
-        label: `${overdueCount} care ${overdueCount === 1 ? 'task is' : 'tasks are'} overdue`,
-        detail: 'Past their due date',
-        href: todoRoutes.list,
+        key: `todo-${todo.id}`,
+        label: todo.title,
+        detail: `Care task ${whenLabel(days)}`,
+        href: todoRoutes.detail(todo.id),
         tone: 'urgent',
-      });
-    }
-
-    for (const screening of screenings ?? []) {
-      const days = screening.nextDueDate ? daysUntil(screening.nextDueDate) : null;
-      list.push({
-        key: `screening-${screening.id}`,
-        label: screening.careType,
-        detail: `Screening ${whenLabel(days)}`,
-        href: preventiveCareRoutes.list,
-        tone: days !== null && days < 0 ? 'urgent' : 'due',
       });
     }
 
@@ -107,12 +115,23 @@ export function NotificationsMenu({ profileId }: { profileId: string | null }) {
     }
 
     return list;
-  }, [overdueTodos, screenings, appointments]);
+  }, [appointments, todos]);
 
-  // Urgent first, so a bell showing one number opens on the thing that earned it.
-  const ordered = useMemo(
-    () => [...notices].sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'urgent' ? -1 : 1)),
-    [notices],
+  // Urgent first, then unread before read, so a bell showing one number opens on the thing
+  // that earned it rather than on something already dealt with.
+  const ordered = useMemo(() => {
+    const weight = (notice: Notice) => (readKeys.has(notice.key) ? 2 : 0) + (notice.tone === 'urgent' ? 0 : 1);
+    return [...notices].sort((a, b) => weight(a) - weight(b));
+  }, [notices, readKeys]);
+
+  const unread = useMemo(() => ordered.filter((notice) => !readKeys.has(notice.key)), [ordered, readKeys]);
+
+  const markNoticesRead = useCallback(
+    (keys: string[]) => {
+      if (!profileId || keys.length === 0) return;
+      void markRead({ keys, profileId });
+    },
+    [markRead, profileId],
   );
 
   useEffect(() => {
@@ -133,14 +152,15 @@ export function NotificationsMenu({ profileId }: { profileId: string | null }) {
     };
   }, [open]);
 
-  const count = ordered.length;
+  const count = unread.length;
+  const total = ordered.length;
 
   return (
     <div className="relative" ref={containerRef}>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        aria-label={count > 0 ? `Notifications, ${count} needing attention` : 'Notifications, nothing needs attention'}
+        aria-label={count > 0 ? `Notifications, ${count} unread` : 'Notifications, nothing unread'}
         aria-haspopup="menu"
         aria-expanded={open}
         title="Notifications"
@@ -162,35 +182,62 @@ export function NotificationsMenu({ profileId }: { profileId: string | null }) {
           aria-label="Notifications"
           className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[#E1EAE5] bg-white shadow-[0_18px_40px_rgba(26,46,34,0.14)]"
         >
-          <div className="border-b border-[#EDF3EF] px-4 py-3">
-            <p className="text-sm font-semibold text-[#1A2E22]">Needs attention</p>
-            <p className="mt-0.5 text-xs text-[#789087]">
-              {count === 0 ? 'Nothing outstanding on this profile.' : `${count} ${count === 1 ? 'item' : 'items'} on this profile.`}
-            </p>
+          <div className="flex items-start justify-between gap-3 border-b border-[#EDF3EF] px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[#1A2E22]">Needs attention</p>
+              <p className="mt-0.5 text-xs text-[#789087]">
+                {total === 0
+                  ? 'Nothing outstanding on this profile.'
+                  : count === 0
+                    ? `${total} ${total === 1 ? 'item' : 'items'}, all read.`
+                    : `${count} unread of ${total}.`}
+              </p>
+            </div>
+            {count > 0 ? (
+              <button
+                type="button"
+                onClick={() => markNoticesRead(unread.map((notice) => notice.key))}
+                className="shrink-0 text-xs font-semibold text-[#108135] hover:underline"
+              >
+                Mark all read
+              </button>
+            ) : null}
           </div>
 
-          {count === 0 ? (
+          {total === 0 ? (
             <p className="px-4 py-6 text-center text-sm text-[#789087]">You are all caught up.</p>
           ) : (
             <ul className="max-h-[22rem] overflow-y-auto">
-              {ordered.map((notice) => (
-                <li key={notice.key} className="border-b border-[#F2F6F3] last:border-0">
-                  <Link
-                    href={notice.href}
-                    onClick={() => setOpen(false)}
-                    className="flex items-start gap-3 px-4 py-3 transition hover:bg-[#F7FBF8]"
-                  >
-                    <span
-                      aria-hidden
-                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notice.tone === 'urgent' ? 'bg-[#C9524A]' : 'bg-[#0B8738]'}`}
-                    />
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-[#1A2E22]">{notice.label}</span>
-                      <span className="block text-xs text-[#789087]">{notice.detail}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
+              {ordered.map((notice) => {
+                const isRead = readKeys.has(notice.key);
+                return (
+                  <li key={notice.key} className="border-b border-[#F2F6F3] last:border-0">
+                    <Link
+                      href={notice.href}
+                      onClick={() => {
+                        // Opening it is reading it. The badge drops before the navigation
+                        // completes, because the mutation patches the cache optimistically.
+                        markNoticesRead([notice.key]);
+                        setOpen(false);
+                      }}
+                      className={`flex items-start gap-3 px-4 py-3 transition hover:bg-[#F7FBF8] ${isRead ? 'opacity-55' : ''}`}
+                    >
+                      <span
+                        aria-hidden
+                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                          isRead ? 'bg-[#C7D3CB]' : notice.tone === 'urgent' ? 'bg-[#C9524A]' : 'bg-[#0B8738]'
+                        }`}
+                      />
+                      <span className="min-w-0">
+                        <span className={`block truncate text-sm text-[#1A2E22] ${isRead ? 'font-normal' : 'font-medium'}`}>
+                          {notice.label}
+                        </span>
+                        <span className="block text-xs text-[#789087]">{notice.detail}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
