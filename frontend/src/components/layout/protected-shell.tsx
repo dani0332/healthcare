@@ -38,6 +38,7 @@ import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboard
 import { SidebarNav } from './sidebar-nav';
 import { MobileNav } from './mobile-nav';
 import { SessionTimeoutController } from './session-timeout-controller';
+import { SupportModalProvider } from './support-modal-context';
 import { BrandLogo } from './brand-logo';
 import { HeaderSearchToggle, SearchBar } from '@/components/search/search-bar';
 import { HeaderProfileDropdown } from './header-profile-dropdown';
@@ -66,6 +67,8 @@ const navItems: NavItem[] = [
 export function ProtectedShell({ children, hideNavigation = false }: ProtectedShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
+  // Memoised: a fresh object each render would re-render every consumer of the context.
+  const supportModal = useMemo(() => ({ openSupportModal: () => setSupportModalOpen(true) }), []);
   const [sessionExpiredRedirecting, setSessionExpiredRedirecting] = useState(false);
   const sessionExpiredHandledRef = useRef(false);
   const manualLogoutHandledRef = useRef(false);
@@ -257,6 +260,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }
 
   return (
+    <SupportModalProvider value={supportModal}>
     <div className="min-h-screen bg-white">
       <div className="flex min-h-screen">
         {!hideNavigation ? <aside className="welluna-card-scrollbar welluna-sidebar-scrollbar hidden h-screen w-[280px] shrink-0 flex-col border-r border-[#E8E0D8] bg-white lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
@@ -448,5 +452,6 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
         email={user?.email ?? ''}
       />
     </div>
+    </SupportModalProvider>
   );
 }

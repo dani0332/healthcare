@@ -24,11 +24,28 @@ type AuthEmailInput = {
   /** Why this person is receiving the email. Rendered below the card, above the company line. */
   legalNote?: string;
   /**
+   * Where a reply should go, when that is not the sending address.
+   *
+   * A support request is sent from Welluna's own verified sender — SendGrid will not accept
+   * an arbitrary person's address as `from` — so without this, hitting reply in the support
+   * inbox answers Welluna rather than the person who wrote in.
+   */
+  replyTo?: { email: string; name?: string };
+  /**
    * SendGrid Unsubscribe Group id. Set only on emails the recipient may opt out of, which is why it
    * is per-send rather than global: suppressing a password reset or a verification code would lock
    * someone out of their account. When set, the footer offers SendGrid's hosted opt-out link.
    */
   unsubscribeGroupId?: number;
+};
+
+type SupportRequestInput = {
+  name: string;
+  email: string;
+  topic?: string;
+  message: string;
+  /** Present when the message came from inside the app rather than the marketing site. */
+  accountId?: string | null;
 };
 
 type CareCircleInviteInput = {
@@ -85,6 +102,8 @@ const WELLUNA_FROM_ADDRESS = 'Welluna <noreply@getwelluna.com>';
 const WELLUNA_BRAND_NAME = 'Welluna';
 const WELLUNA_LEGAL_NAME = 'Welluna, Inc.';
 const WELLUNA_SITE = 'getwelluna.com';
+/** Where the Contact Support form delivers. Overridable so staging can be pointed elsewhere. */
+const SUPPORT_INBOX = process.env.SUPPORT_INBOX_EMAIL?.trim() || `support@${WELLUNA_SITE}`;
 const WELLUNA_SUPPORT_EMAIL = 'support@getwelluna.com';
 
 /**
@@ -371,6 +390,7 @@ export class EmailService {
           },
         ],
         from: sender,
+        ...(input.replyTo ? { reply_to: input.replyTo } : {}),
         content: [
           {
             type: 'text/plain',
@@ -600,6 +620,43 @@ export class EmailService {
       // The one email in this service a recipient may switch off. Handled wholly by SendGrid, so
       // opting out is invisible to the app: the app still calls this method and SendGrid drops it.
       unsubscribeGroupId: this.env.sendgridLunaTagUnsubscribeGroupId || undefined,
+    });
+  }
+
+  /**
+   * A message someone sent through the Contact Support form.
+   *
+   * Goes to Welluna's own support inbox, from Welluna's verified sender, with the writer's
+   * address as reply-to — SendGrid will not accept an arbitrary person's address as `from`,
+   * and support needs to be able to just hit reply.
+   *
+   * It throws when delivery fails. The form shows success only on a resolved promise, which
+   * is the whole point of the change: it used to open a `mailto:` link and then claim the
+   * message was on its way whether or not anything happened.
+   */
+  async sendSupportRequestEmail(input: SupportRequestInput) {
+    const topic = input.topic?.trim() || 'General question';
+    const senderName = input.name.trim();
+
+    await this.deliver({
+      to: SUPPORT_INBOX,
+      name: 'Welluna Support',
+      replyTo: { email: input.email, name: senderName || undefined },
+      link: `https://${WELLUNA_SITE}`,
+      subject: `Support request: ${topic}`,
+      heading: 'New support request',
+      preheader: `${senderName || input.email} wrote in about ${topic}.`,
+      greeting: 'Hi,',
+      intro: `${senderName || 'Someone'} (${input.email}) sent a message through the Contact Support form.`,
+      // The button is noise on an internal notification, but the template requires one.
+      actionText: 'Open Welluna',
+      sections: [
+        { heading: 'Topic', body: topic },
+        { heading: 'Message', body: input.message.trim() },
+        ...(input.accountId ? [{ heading: 'Account', body: `${input.email} (user ${input.accountId})` }] : []),
+      ],
+      signOff: [],
+      footerNote: `Reply to this email to answer ${senderName || input.email} directly.`,
     });
   }
 }

@@ -24,13 +24,6 @@ export type CaregiverGuideSection = {
   kinCareFeature?: 'medications' | 'documents' | 'qr-card' | 'circle';
 };
 
-export type CaregiverQuickResource = {
-  id: string;
-  title: string;
-  description: string;
-  icon: 'pdf' | 'phone' | 'support' | 'documents';
-};
-
 export const caregiverGuideOverviewData = {
   sections: [
     {
@@ -154,14 +147,4 @@ export const caregiverGuideOverviewData = {
       proTip: ['Without POA, you may be legally barred from managing bank accounts, signing documents, or making healthcare decisions — even in an emergency.'],
     },
   ] satisfies CaregiverGuideSection[],
-  medication: {
-    name: 'Metfromin',
-    dose: '500mg',
-  },
-  quickResources: [
-    { id: 'printable-care-checklist', title: 'Printable Care Checklist', description: 'Download PDF', icon: 'pdf' },
-    { id: 'emergency-contacts', title: 'Emergency Contacts', description: 'View & Manage', icon: 'phone' },
-    { id: 'local-support-services', title: 'Local Support Services', description: 'Find Help', icon: 'support' },
-    { id: 'helpful-documents', title: 'Helpful Documents', description: 'View Library', icon: 'documents' },
-  ] satisfies CaregiverQuickResource[],
 } as const;

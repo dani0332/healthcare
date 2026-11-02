@@ -1,6 +1,8 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
+import { useSendSupportRequestMutation } from '@/store/api/supportApi';
+import { getApiErrorMessage } from '@/lib/api-client';
 
 const topicOptions = [
   'General question',
@@ -16,13 +18,29 @@ type ContactFormProps = {
   initialName?: string;
   initialEmail?: string;
   idPrefix?: string;
+  /**
+   * How the message actually leaves the browser.
+   *
+   * `api` posts to Welluna and reports success only once the server confirms the mail went
+   * out. `mailto` hands off to the visitor's own mail client, which is all the signed-out
+   * marketing page can do: the endpoint requires a session, because an open one would be a
+   * relay pointed at Welluna's own inbox.
+   */
+  delivery?: 'api' | 'mailto';
 };
 
-export function ContactForm({ initialName = '', initialEmail = '', idPrefix = 'contact' }: ContactFormProps) {
-  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
+export function ContactForm({
+  initialName = '',
+  initialEmail = '',
+  idPrefix = 'contact',
+  delivery = 'mailto',
+}: ContactFormProps) {
+  const [status, setStatus] = useState<'idle' | 'success' | 'handoff' | 'error'>('idle');
   const [submittedName, setSubmittedName] = useState('there');
+  const [errorMessage, setErrorMessage] = useState('Something went wrong and your message was not sent.');
+  const [sendSupportRequest, sendState] = useSendSupportRequestMutation();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
@@ -30,29 +48,48 @@ export function ContactForm({ initialName = '', initialEmail = '', idPrefix = 'c
     const email = String(formData.get('email') ?? '').trim();
     const topic = String(formData.get('topic') ?? '').trim();
     const message = String(formData.get('message') ?? '').trim();
+    const firstName = name.split(/\s+/)[0] || 'there';
 
-    try {
-      const subject = encodeURIComponent(`Welluna contact: ${topic}`);
-      const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nTopic: ${topic}\n\n${message}`);
-      window.location.href = `mailto:support@getwelluna.com?subject=${subject}&body=${body}`;
-      setSubmittedName(name.split(/\s+/)[0] || 'there');
-      setStatus('success');
-      form.reset();
-    } catch {
-      setStatus('error');
+    if (delivery === 'api') {
+      try {
+        await sendSupportRequest({ name, email, topic: topic || undefined, message }).unwrap();
+        setSubmittedName(firstName);
+        setStatus('success');
+        form.reset();
+      } catch (error) {
+        setErrorMessage(getApiErrorMessage(error, 'Something went wrong and your message was not sent.'));
+        setStatus('error');
+      }
+      return;
     }
+
+    // Handing off to a mail client tells us nothing about whether anything was sent, so this
+    // says what actually happened rather than claiming the message is on its way.
+    const subject = encodeURIComponent(`Welluna contact: ${topic}`);
+    const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\nTopic: ${topic}\n\n${message}`);
+    window.location.href = `mailto:support@getwelluna.com?subject=${subject}&body=${body}`;
+    setSubmittedName(firstName);
+    setStatus('handoff');
   }
 
   return (
     <form onSubmit={handleSubmit} className="mt-7 space-y-5">
       {status === 'success' ? (
         <div role="status" className="rounded-2xl border border-[#B8D9C2] bg-[#EBF4EE] px-4 py-3 text-sm leading-6 text-[#315C42]">
-          Thank you, {submittedName}. Your message is on its way to our team. We&apos;ll reply as soon as we can.
+          Thank you, {submittedName}. Your message is with our care support team and we&apos;ll reply by email as soon
+          as we can.
+        </div>
+      ) : null}
+      {status === 'handoff' ? (
+        <div role="status" className="rounded-2xl border border-[#B8D9C2] bg-[#EBF4EE] px-4 py-3 text-sm leading-6 text-[#315C42]">
+          We&apos;ve opened your email app with the message ready, {submittedName}. Press send there and it will reach
+          us. If nothing opened, email us at{' '}
+          <a className="font-semibold underline" href="mailto:support@getwelluna.com">support@getwelluna.com</a>.
         </div>
       ) : null}
       {status === 'error' ? (
         <div role="alert" className="rounded-2xl border border-[#E4B4AD] bg-[#FDF4F2] px-4 py-3 text-sm leading-6 text-[#7A3D32]">
-          Something went wrong and your message wasn&apos;t sent. Please try again, or email us at <a className="font-semibold underline" href="mailto:support@getwelluna.com">support@getwelluna.com</a>.
+          {errorMessage} Please try again, or email us at <a className="font-semibold underline" href="mailto:support@getwelluna.com">support@getwelluna.com</a>.
         </div>
       ) : null}
 
@@ -89,8 +126,12 @@ export function ContactForm({ initialName = '', initialEmail = '', idPrefix = 'c
       </p>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <button type="submit" className="inline-flex h-11 items-center justify-center rounded-lg bg-[#108135] px-5 text-sm font-semibold text-white transition hover:bg-[#0D6D2D] focus:outline-none focus:ring-2 focus:ring-[#108135]/20 focus:ring-offset-2">
-          Send message
+        <button
+          type="submit"
+          disabled={sendState.isLoading}
+          className="inline-flex h-11 items-center justify-center rounded-lg bg-[#108135] px-5 text-sm font-semibold text-white transition hover:bg-[#0D6D2D] focus:outline-none focus:ring-2 focus:ring-[#108135]/20 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {sendState.isLoading ? 'Sending...' : 'Send message'}
         </button>
         <p className="text-xs leading-5 text-[#6C8175]">By sending this message, you agree to our <a href="/privacy" className="font-semibold text-[#315C42] underline underline-offset-2 hover:text-[#108135]">Privacy Policy</a>.</p>
       </div>

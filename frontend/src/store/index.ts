@@ -17,6 +17,7 @@ import { circleApi } from './api/circleApi';
 import { profileRolesApi } from './api/profileRolesApi';
 import { checkinsApi } from './api/checkinsApi';
 import { contactsApi } from './api/contactsApi';
+import { supportApi } from './api/supportApi';
 import { documentsApi } from './api/documentsApi';
 import { medicationsApi } from './api/medicationsApi';
 import { messagesApi } from './api/messagesApi';
@@ -59,6 +60,7 @@ export const store = configureStore({
     [profileRolesApi.reducerPath]: profileRolesApi.reducer,
     [checkinsApi.reducerPath]: checkinsApi.reducer,
     [contactsApi.reducerPath]: contactsApi.reducer,
+    [supportApi.reducerPath]: supportApi.reducer,
     [documentsApi.reducerPath]: documentsApi.reducer,
     [medicationsApi.reducerPath]: medicationsApi.reducer,
     [messagesApi.reducerPath]: messagesApi.reducer,
@@ -97,6 +99,7 @@ export const store = configureStore({
       profileRolesApi.middleware,
       checkinsApi.middleware,
       contactsApi.middleware,
+      supportApi.middleware,
       documentsApi.middleware,
       medicationsApi.middleware,
       messagesApi.middleware,

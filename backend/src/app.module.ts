@@ -35,6 +35,7 @@ import { SubscriptionsModule } from './modules/subscriptions/subscriptions.modul
 import { TodosModule } from './modules/todos/todos.module';
 import { UsersModule } from './modules/users/users.module';
 import { VitalsModule } from './modules/vitals/vitals.module';
+import { SupportModule } from './modules/support/support.module';
 import { WaitlistModule } from './modules/waitlist/waitlist.module';
 
 @Module({
@@ -73,6 +74,7 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     TodosModule,
     VitalsModule,
     WaitlistModule,
+    SupportModule,
     CaregiverGuideModule,
     OnboardingModule,
     UsersModule,

@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { useAddProfileGate } from '@/components/profiles/add-profile-gate';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { escapePrintableHtml, openPrintablePdf } from '@/lib/pdf-export';
 import { authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
 import { useDeleteProfileMutation } from '@/store/api/profilesApi';
 import {
@@ -17,7 +16,7 @@ import {
 } from '@/store/api/subscriptionApi';
 import { formatDisplayDate } from '@/lib/date';
 import { FALLBACK_SUBSCRIPTION_PLANS, getPlan, PLAN_COLORS } from '@/lib/subscription';
-import { useExportMyDataMutation, useUpdateMeMutation } from '@/store/api/usersApi';
+import { useUpdateMeMutation } from '@/store/api/usersApi';
 import type { AuthUser } from '@/types/auth';
 import type { CareProfile } from '@/types/profiles';
 import type { SubscriptionPlanKey, SubscriptionStatus } from '@/types/subscription';
@@ -320,30 +319,11 @@ export function PlanUsageCard() {
   );
 }
 
-/** The audit log and the data export: the two ways to see what is on record. */
+/** What is on record: the audit log, and the summary to take to an appointment. */
 export function RecordsCard() {
-  const [exportMyData, exportState] = useExportMyDataMutation();
-
-  const handleExport = async () => {
-    try {
-      const data = await exportMyData().unwrap();
-      const opened = openPrintablePdf({
-        title: 'Welluna data export',
-        heading: 'Welluna data export',
-        meta: `Generated ${new Date().toLocaleString()}`,
-        bodyHtml: `<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 Consolas,Monaco,monospace;border:1px solid #e8e0d8;background:#fbf8f4;padding:14px;">${escapePrintableHtml(
-          JSON.stringify(data, null, 2),
-        )}</pre>`,
-      });
-      if (!opened) throw new Error('Please allow pop-ups for this site to export your data PDF.');
-      toast.success('Your data export PDF is ready.');
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, 'Could not export your data. Please try again.'));
-    }
-  };
-
   return (
-    <section className={`${cardClass} xl:min-h-[430px]`}>
+    // No forced height: with one row fewer it would read as a gap at the foot of the card.
+    <section className={cardClass}>
       <div className={headerClass}>Your records</div>
       <div className="divide-y divide-[#E7EEE9]">
         <div className="flex flex-col items-start gap-3 px-5 py-4">
@@ -356,19 +336,6 @@ export function RecordsCard() {
           <Link href={authRoutes.auditLog} className={recordActionClass}>
             View audit log
           </Link>
-        </div>
-
-        <div className="flex flex-col items-start gap-3 px-5 py-4">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#263A30]">Export your data</p>
-            <p className="mt-1 text-xs leading-5 text-[#789087]">
-              A PDF of your account and the profiles you own. Passwords, authentication secrets, and
-              session tokens are never included.
-            </p>
-          </div>
-          <button type="button" disabled={exportState.isLoading} onClick={() => void handleExport()} className={recordActionClass}>
-            {exportState.isLoading ? 'Preparing...' : 'Export data'}
-          </button>
         </div>
 
         <div className="flex flex-col items-start gap-3 px-5 py-4">

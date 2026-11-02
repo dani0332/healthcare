@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { caregiverGuideOverviewData, type CaregiverGuideSection, type CaregiverGuideSectionIcon, type CaregiverQuickResource } from './caregiver-guide-overview-data';
+import { useSupportModal } from '@/components/layout/support-modal-context';
+import { caregiverGuideOverviewData, type CaregiverGuideSection, type CaregiverGuideSectionIcon } from './caregiver-guide-overview-data';
 import {
   useGetCaregiverGuideContentQuery,
   useGetCaregiverGuideProgressQuery,
   useUpdateCaregiverGuideProgressMutation,
 } from '@/store/api/caregiverGuideApi';
-import { messageRoutes } from '@/lib/routes';
 import type { CaregiverGuideResource, CaregiverGuideResourceCategory } from '@/types/caregiver-guide';
 
 const featureHrefs: Record<string, string> = {
@@ -19,7 +19,7 @@ const featureHrefs: Record<string, string> = {
   circle: '/circle',
 };
 
-function GuideIcon({ type, className = 'h-7 w-7' }: { type: CaregiverGuideSectionIcon | CaregiverQuickResource['icon'] | 'reminder' | 'help'; className?: string }) {
+function GuideIcon({ type, className = 'h-7 w-7' }: { type: CaregiverGuideSectionIcon | 'reminder' | 'help'; className?: string }) {
   const common = `${className}`;
 
   if (type === 'heart') {
@@ -58,15 +58,15 @@ function GuideIcon({ type, className = 'h-7 w-7' }: { type: CaregiverGuideSectio
     return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z" /><path d="M9 12h6M12 9v6" strokeLinecap="round" /></svg>;
   }
 
-  if (type === 'pdf' || type === 'documents' || type === 'getting-started' || type === 'resources') {
+  if (type === 'documents' || type === 'getting-started' || type === 'resources') {
     return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M7 20h10a2 2 0 0 0 2-2V9l-5-5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" /><path d="M14 4v5h5M8 13h8M8 16h5" strokeLinecap="round" /></svg>;
   }
 
-  if (type === 'phone' || type === 'help') {
+  if (type === 'help') {
     return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M5 12a7 7 0 0 1 14 0v4a3 3 0 0 1-3 3h-2M5 12v4a2 2 0 0 0 2 2h1v-6H5Zm14 0h-3v6h1a2 2 0 0 0 2-2v-4Z" strokeLinecap="round" strokeLinejoin="round" /></svg>;
   }
 
-  if (type === 'support' || type === 'self-care') {
+  if (type === 'self-care') {
     return <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-4 4-6 7-6s5.8 2 7 6" strokeLinecap="round" /></svg>;
   }
 
@@ -82,20 +82,6 @@ function ChevronDown({ open }: { open: boolean }) {
     <svg className={`h-5 w-5 transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
       <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-  );
-}
-
-function QuickResourceCard({ resource }: { resource: CaregiverQuickResource }) {
-  return (
-    <button type="button" className="flex min-h-[72px] items-center gap-4 rounded-lg border border-[#DCE8E0] bg-white px-4 text-left transition hover:border-[#28A65A] hover:bg-[#FCFEFD]">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#EEF8F1] text-[#28A65A]">
-        <GuideIcon type={resource.icon} className="h-6 w-6" />
-      </span>
-      <span>
-        <span className="block text-sm font-bold text-[#1A2E22]">{resource.title}</span>
-        <span className="mt-1 block text-sm text-[#8A9590]">{resource.description}</span>
-      </span>
-    </button>
   );
 }
 
@@ -205,6 +191,7 @@ function DisclaimerCard() {
 }
 
 export function CaregiverGuideOverview() {
+  const { openSupportModal } = useSupportModal();
   const [openSectionId, setOpenSectionId] = useState<string | null>(null);
   const [reminderDismissed, setReminderDismissed] = useState(false);
   const { data: legacyContent } = useGetCaregiverGuideContentQuery();
@@ -397,23 +384,6 @@ export function CaregiverGuideOverview() {
         </section>
       ) : null}
 
-      <section className="mt-6 rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
-        <div className="flex items-center gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#EEF8F1] text-[#28A65A]">
-            <GuideIcon type="documents" />
-          </span>
-          <div>
-            <h2 className="text-base font-bold text-[#1A2E22]">{caregiverGuideOverviewData.medication.name}</h2>
-            <p className="mt-1 text-sm text-[#8A9590]">{caregiverGuideOverviewData.medication.dose}</p>
-          </div>
-        </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {caregiverGuideOverviewData.quickResources.map((resource) => (
-            <QuickResourceCard key={resource.id} resource={resource} />
-          ))}
-        </div>
-      </section>
-
       {reminderDismissed ? null : (
         <section className="mt-6 flex items-start gap-4 rounded-xl bg-[#EEF8F1] px-5 py-5 text-[#1A2E22] sm:px-6">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/70 text-[#28A65A]">
@@ -450,12 +420,13 @@ export function CaregiverGuideOverview() {
             <p className="mt-1 text-sm text-[#8A9590]">Our care support team is here to help you every step of the way.</p>
           </div>
         </div>
-        <Link
-          href={messageRoutes.list}
+        <button
+          type="button"
+          onClick={openSupportModal}
           className="inline-flex h-12 w-full items-center justify-center rounded-lg border border-[#28A65A] bg-white px-8 text-sm font-bold text-[#078834] transition hover:bg-[#F6FAF7] sm:w-auto"
         >
           Contact Care Support
-        </Link>
+        </button>
       </section>
     </section>
   );
