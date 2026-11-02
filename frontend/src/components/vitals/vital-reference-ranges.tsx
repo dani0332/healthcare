@@ -26,7 +26,7 @@ export function VitalReferenceRanges({ type }: Props) {
   }
 
   return (
-    <section className="rounded-[1.35rem] border border-[#efe7de] bg-white p-5 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+    <section className="rounded-[1.35rem] border border-[#DDE7E1] bg-white p-5 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
       <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8A9A8D]">Reference ranges</p>
       <h2 className="mt-1 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
         {getVitalTypeLabel(type)} guide
@@ -38,7 +38,7 @@ export function VitalReferenceRanges({ type }: Props) {
             type="button"
             onClick={() => setSelected(range)}
             aria-haspopup="dialog"
-            className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#E8E0D8] bg-[#FDFBF8] px-3 py-2 text-xs font-semibold text-[#5C6D5F] transition hover:border-[#108135] hover:bg-[#F1F8F3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#108135]/25"
+            className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[#DDE7E1] bg-[#FDFBF8] px-3 py-2 text-xs font-semibold text-[#5C6D5F] transition hover:border-[#108135] hover:bg-[#F1F8F3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#108135]/25"
           >
             <span className={`h-2.5 w-2.5 rounded-full ${getVitalDotClass(range.tone)}`} aria-hidden />
             <span className="text-[#1A2E22]">{range.label}</span>
@@ -88,7 +88,7 @@ function ReferenceDialog({ type, range, onClose }: { type: VitalType; range: Vit
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl"
+        className="w-full max-w-sm rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8A9A8D]">{getVitalTypeLabel(type)}</p>
@@ -101,7 +101,7 @@ function ReferenceDialog({ type, range, onClose }: { type: VitalType; range: Vit
         </div>
 
         {/* Large and selectable: this is the number being read out or written down. */}
-        <p className="mt-4 select-all rounded-xl border border-[#E8E0D8] bg-[#FDFBF8] px-4 py-4 text-center text-2xl font-semibold tracking-tight text-[#1A2E22]">
+        <p className="mt-4 select-all rounded-xl border border-[#DDE7E1] bg-[#FDFBF8] px-4 py-4 text-center text-2xl font-semibold tracking-tight text-[#1A2E22]">
           {range.range}
         </p>
 

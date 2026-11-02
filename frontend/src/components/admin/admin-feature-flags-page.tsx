@@ -27,7 +27,7 @@ import {
 function DisableConfirm({ flag, onConfirm, onCancel }: { flag: FeatureFlag; onConfirm: () => void; onCancel: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A2E22]/40 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
+      <div className="w-full max-w-md rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-xl">
         <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
           Turn off {flag.label}?
         </h2>
@@ -84,7 +84,7 @@ function FlagRow({ flag, canEdit, onRequestDisable }: { flag: FeatureFlag; canEd
               {flag.enabled ? 'On' : 'Off'}
             </span>
             {flag.isOverridden ? (
-              <span className="rounded-full bg-[#F3EEE8] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">
+              <span className="rounded-full bg-[#F5F8F6] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">
                 Default is {flag.defaultEnabled ? 'on' : 'off'}
               </span>
             ) : null}

@@ -67,9 +67,9 @@ function FrequencyRow({ row, canEdit }: { row: MedicationFrequencyRow; canEdit: 
     <div className={`${ADMIN_CARD_CLASS} p-4 ${row.isActive ? '' : 'bg-[#FBFAF8] opacity-75'}`}>
       <div className="flex flex-wrap items-center gap-2">
         <code className="font-mono text-xs text-[#8A9A8D]">{row.key}</code>
-        {!row.isActive ? <span className="rounded-full bg-[#F3EEE8] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Inactive</span> : null}
+        {!row.isActive ? <span className="rounded-full bg-[#F5F8F6] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Inactive</span> : null}
         {!row.schedulable ? (
-          <span className="rounded-full bg-[#F3EEE8] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Generates no doses</span>
+          <span className="rounded-full bg-[#F5F8F6] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Generates no doses</span>
         ) : null}
       </div>
 
@@ -179,8 +179,8 @@ function RuleRow({ row, canEdit }: { row: PreventiveRuleRow; canEdit: boolean })
     <div className={`${ADMIN_CARD_CLASS} p-4`}>
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-medium text-[#1A2E22]">{row.name}</p>
-        <span className="rounded-full bg-[#F3EEE8] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">{row.source}</span>
-        {!row.isActive ? <span className="rounded-full bg-[#F3EEE8] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Inactive</span> : null}
+        <span className="rounded-full bg-[#F5F8F6] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">{row.source}</span>
+        {!row.isActive ? <span className="rounded-full bg-[#F5F8F6] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Inactive</span> : null}
       </div>
       <p className="mt-1 text-sm text-[#5C6D5F]">{row.description}</p>
 
@@ -290,7 +290,7 @@ function GuideEditor({ canEdit }: { canEdit: boolean }) {
 
   return (
     <div className="space-y-6">
-      <p className="rounded-lg border border-[#E8E0D8] bg-white px-4 py-3 text-sm text-[#5C6D5F]">
+      <p className="rounded-lg border border-[#DDE7E1] bg-white px-4 py-3 text-sm text-[#5C6D5F]">
         The caregiver guide is a nested document, so it is edited as structured JSON. Invalid JSON is rejected before it is saved —
         a malformed document would break the Resources page for every user.
       </p>
@@ -300,7 +300,7 @@ function GuideEditor({ canEdit }: { canEdit: boolean }) {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-bold text-[#1A2E22]">{doc.key === 'checklist' ? 'Checklist categories' : 'Resource links'}</h3>
             {doc.usesFallback ? (
-              <span className="rounded-full bg-[#F3EEE8] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Using built-in copy</span>
+              <span className="rounded-full bg-[#F5F8F6] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Using built-in copy</span>
             ) : null}
             {doc.updatedByEmail ? <span className="text-xs text-[#8A9A8D]">last edited by {doc.updatedByEmail}</span> : null}
           </div>
@@ -310,7 +310,7 @@ function GuideEditor({ canEdit }: { canEdit: boolean }) {
             value={drafts[doc.key] ?? ''}
             disabled={!canEdit}
             onChange={(e) => setDrafts({ ...drafts, [doc.key]: e.target.value })}
-            className="w-full rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 font-mono text-xs text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20 disabled:opacity-60"
+            className="w-full rounded-xl border border-[#DDE7E1] bg-white px-4 py-3 font-mono text-xs text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20 disabled:opacity-60"
           />
 
           {canEdit ? (
@@ -375,7 +375,7 @@ export function AdminCatalogsPageClient() {
             <p className="mt-1 text-sm text-[#5C6D5F]">Option lists and reference content that used to live in the code.</p>
           </div>
 
-          <div className="mb-5 flex min-w-0 flex-nowrap gap-1 overflow-x-auto border-b border-[#E8E0D8] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="mb-5 flex min-w-0 flex-nowrap gap-1 overflow-x-auto border-b border-[#DDE7E1] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {tabs.map((item) => (
               <button
                 key={item.key}

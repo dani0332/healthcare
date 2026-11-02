@@ -72,7 +72,7 @@ export function RescheduleDialog({ appointment, onClose }: { appointment: Appoin
       <form
         onSubmit={submit}
         onClick={(event) => event.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl"
+        className="w-full max-w-md rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-xl"
       >
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#108135]">Reschedule</p>
         <h2 id="reschedule-title" className="mt-1 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">

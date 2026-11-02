@@ -72,7 +72,7 @@ export function getRefillToneClasses(tone: MedicationRefillTone) {
     case 'ok':
       return 'bg-[#ebf4ee] text-[#315C42] border border-[#3B6B4E]/20';
     default:
-      return 'bg-[#f1efe9] text-[#5c6d5f] border border-[#e6ddd3]';
+      return 'bg-[#F5F8F6] text-[#5c6d5f] border border-[#DDE7E1]';
   }
 }
 

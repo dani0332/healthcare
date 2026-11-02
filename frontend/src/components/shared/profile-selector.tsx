@@ -57,7 +57,7 @@ export function ProfileSelector({ profiles, selectedProfileId, onChange }: Profi
             className={`flex min-w-[200px] max-w-[240px] shrink-0 items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-all duration-200 ${
               selected
                 ? 'border-[#3B6B4E] bg-[#EBF4EE] shadow-sm ring-1 ring-[#3B6B4E]/25'
-                : 'border-[#E8E0D8] bg-white hover:border-[#3B6B4E]/45'
+                : 'border-[#DDE7E1] bg-white hover:border-[#3B6B4E]/45'
             }`}
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#3B6B4E]/25 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-sm font-semibold text-[#2d5c3d]" aria-hidden>

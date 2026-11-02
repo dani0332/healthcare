@@ -103,7 +103,7 @@ function toDashboardTask(todo: Todo, now: Date): DashboardAppointment {
 
 function EmptyDashboard() {
   return (
-    <section className="rounded-[1.75rem] border border-[#E8E0D8] bg-white p-8 text-center shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+    <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-8 text-center shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
       <h2 className="font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-3xl text-[#1A2E22]">Create your first care profile</h2>
       <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#5C6D5F]">
         Add a profile to unlock medications, appointments, emergency details, vitals, and reminders.
@@ -179,7 +179,7 @@ export function DashboardSummary() {
   }
 
   if (profilesLoading) {
-    return <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 text-sm text-[#5C6D5F]">Loading dashboard...</section>;
+    return <section className="rounded-2xl border border-[#DDE7E1] bg-white p-6 text-sm text-[#5C6D5F]">Loading dashboard...</section>;
   }
 
   if (!profiles?.length || !resolvedProfileId || !activeProfile) {

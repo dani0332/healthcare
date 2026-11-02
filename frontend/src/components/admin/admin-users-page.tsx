@@ -180,7 +180,7 @@ function UserRow({ user }: { user: AdminUserDetails }) {
           </div>
 
           {user.deletionScheduled ? (
-            <div className="mb-4 border-t border-[#E8E0D8] pt-3">
+            <div className="mb-4 border-t border-[#DDE7E1] pt-3">
               <p className="mb-2 text-xs font-medium text-[#5C6D5F]">This account is scheduled for deletion</p>
               <button type="button" onClick={() => void run(() => cancelDeletion(user.id).unwrap(), 'Deletion cancelled.')} className="rounded-lg border border-[#3B6B4E] bg-[#EBF4EE] px-3 py-2 text-sm font-medium text-[#2D6A4F] transition-colors hover:bg-[#D4EDDA]">
                 Cancel scheduled deletion
@@ -189,7 +189,7 @@ function UserRow({ user }: { user: AdminUserDetails }) {
           ) : null}
 
           {canDelete ? (
-            <div className="mb-4 border-t border-[#E8E0D8] pt-3">
+            <div className="mb-4 border-t border-[#DDE7E1] pt-3">
               {!confirmDelete ? (
                 <button
                   type="button"

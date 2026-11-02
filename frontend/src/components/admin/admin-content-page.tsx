@@ -63,7 +63,7 @@ function BlockEditor({ block, canWrite, canPublish }: { block: ContentBlock; can
               <span className="rounded-full border border-[#c45c4a]/30 bg-[#fdf4f2] px-2 py-0.5 text-xs font-bold text-[#9b4336]">Legal</span>
             ) : null}
             {active?.usesFallback ? (
-              <span className="rounded-full bg-[#F3EEE8] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Using built-in copy</span>
+              <span className="rounded-full bg-[#F5F8F6] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Using built-in copy</span>
             ) : (
               <span className="rounded-full bg-[#EBF4EE] px-2 py-0.5 text-xs font-bold text-[#315C42]">Published</span>
             )}
@@ -83,7 +83,7 @@ function BlockEditor({ block, canWrite, canPublish }: { block: ContentBlock; can
       </button>
 
       {open ? (
-        <div className="border-t border-[#E8E0D8] p-4">
+        <div className="border-t border-[#DDE7E1] p-4">
           {/* One tab per language. Each has its own draft, its own publish state and its own
               publish button — translating is not a single atomic change across languages. */}
           <div className="mb-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Language">
@@ -155,7 +155,7 @@ function BlockEditor({ block, canWrite, canPublish }: { block: ContentBlock; can
             disabled={!canWrite || busy}
             onChange={(event) => setDraft(event.target.value)}
             rows={16}
-            className="w-full rounded-xl border border-[#E8E0D8] bg-white px-4 py-3 font-mono text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20 disabled:opacity-60"
+            className="w-full rounded-xl border border-[#DDE7E1] bg-white px-4 py-3 font-mono text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20 disabled:opacity-60"
             placeholder="Leave empty to keep using the copy shipped in the app."
           />
 

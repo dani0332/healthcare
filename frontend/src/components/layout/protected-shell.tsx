@@ -282,13 +282,13 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
     <SupportModalProvider value={supportModal}>
     <div className="min-h-screen bg-white">
       <div className="flex min-h-screen">
-        {!hideNavigation ? <aside className="welluna-card-scrollbar welluna-sidebar-scrollbar hidden h-screen w-[280px] shrink-0 flex-col border-r border-[#E8E0D8] bg-white lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
-          <div className="flex justify-center border-b border-[#E8E0D8] px-5 py-5">
+        {!hideNavigation ? <aside className="welluna-card-scrollbar welluna-sidebar-scrollbar hidden h-screen w-[280px] shrink-0 flex-col border-r border-[#DDE7E1] bg-white lg:sticky lg:top-0 lg:flex lg:self-start lg:overflow-y-auto">
+          <div className="flex justify-center border-b border-[#DDE7E1] px-5 py-5">
             <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[164px]" />
           </div>
 
           {!isAdminArea ? (
-            <div className="border-b border-[#E8E0D8] px-5 py-4">
+            <div className="border-b border-[#DDE7E1] px-5 py-4">
               <HeaderProfileDropdown placement="sidebar" />
             </div>
           ) : null}
@@ -324,13 +324,13 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
         </aside> : null}
 
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-[#e8e0d8] bg-white px-4 py-4 sm:px-6 lg:min-h-[74px] lg:px-8">
+          <header className="sticky top-0 z-30 border-b border-[#DDE7E1] bg-white px-4 py-4 sm:px-6 lg:min-h-[74px] lg:px-8">
             {isAdminArea ? (
               <div className="flex items-center justify-end">
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-4 py-2 text-sm font-semibold text-[#315C42] transition hover:border-[#3B6B4E]/60 hover:bg-[#EBF4EE]"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#DDE7E1] bg-[#F5F8F6] px-4 py-2 text-sm font-semibold text-[#315C42] transition hover:border-[#3B6B4E]/60 hover:bg-[#EBF4EE]"
                   aria-label="Sign out"
                   title="Sign out"
                 >
@@ -350,7 +350,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                     <button
                       type="button"
                       onClick={() => setMobileMenuOpen(true)}
-                      className="inline-flex h-10 w-10 items-center justify-center border border-[#E8E0D8] bg-white text-[#315C42] transition hover:bg-[#EBF4EE] lg:hidden"
+                      className="inline-flex h-10 w-10 items-center justify-center border border-[#DDE7E1] bg-white text-[#315C42] transition hover:bg-[#EBF4EE] lg:hidden"
                       aria-label="Open menu"
                       aria-expanded={mobileMenuOpen}
                     >

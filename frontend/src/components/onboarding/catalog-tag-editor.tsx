@@ -92,7 +92,7 @@ export function CatalogTagEditor({ catalogType, label, placeholder, tags, onChan
         <svg className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C6D5F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
 
         {open ? (
-          <div id={listboxId} role="listbox" className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-[#E8E0D8] bg-white p-1.5 shadow-xl">
+          <div id={listboxId} role="listbox" className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-[#DDE7E1] bg-white p-1.5 shadow-xl">
             {query.isFetching ? <p className="px-3 py-2 text-sm text-[#8A9A8D]">Searching...</p> : null}
             {query.isError ? <p className="px-3 py-2 text-sm text-[#9b4336]">Could not load suggestions.</p> : null}
             {!query.isFetching && availableItems.map((item) => (
@@ -102,7 +102,7 @@ export function CatalogTagEditor({ catalogType, label, placeholder, tags, onChan
             ))}
             {!query.isFetching && availableItems.length === 0 ? <p className="px-3 py-2 text-sm text-[#8A9A8D]">No matching options found.</p> : null}
             {canAdd ? (
-              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => void addCustom()} disabled={isAdding} className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-[#E8E0D8] px-3 py-2.5 text-left text-sm font-semibold text-[#315C42] hover:bg-[#EBF4EE] disabled:opacity-60">
+              <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => void addCustom()} disabled={isAdding} className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-[#DDE7E1] px-3 py-2.5 text-left text-sm font-semibold text-[#315C42] hover:bg-[#EBF4EE] disabled:opacity-60">
                 <span className="text-lg leading-none">+</span>{isAdding ? 'Adding...' : `Add "${draft.trim()}"`}
               </button>
             ) : null}

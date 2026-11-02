@@ -106,7 +106,7 @@ export default function ProfilesPage() {
               is real, so it stays. */}
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-[#E5EEE8] bg-[#F7FBF8] p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Profiles</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#789087]">Profiles</p>
               <p className="mt-2 text-2xl font-semibold text-[#1a2e22]">{profileCount}</p>
             </div>
           </div>

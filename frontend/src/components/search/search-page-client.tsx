@@ -29,7 +29,7 @@ const TYPE_COLORS: Record<SearchResultType, { bg: string; text: string }> = {
   preventive_care: { bg: '#F5F0FA', text: '#6E4E8F' },
   contact: { bg: '#ECF7F7', text: '#2E6F73' },
   checkin: { bg: '#EBF4EE', text: '#2D6A4F' },
-  care_feed: { bg: '#F3EEE8', text: '#5C6D5F' },
+  care_feed: { bg: '#F5F8F6', text: '#5C6D5F' },
   todo: { bg: '#FDF0E8', text: '#8B4A24' },
   symptom: { bg: '#FCEBEB', text: '#A32D2D' },
   vital: { bg: '#FEF9C3', text: '#854D0E' },

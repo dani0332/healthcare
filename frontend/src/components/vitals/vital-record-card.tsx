@@ -23,10 +23,10 @@ export function VitalRecordCard({ vital, onEdit, onDelete, isDeleting = false }:
   const note = stripExpectedVitalNote(vital.notes);
 
   return (
-    <article className="rounded-[1.35rem] border border-[#efe7de] bg-white p-5 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+    <article className="rounded-[1.35rem] border border-[#DDE7E1] bg-white p-5 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">{getVitalTypeLabel(vital.vitalType)}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#789087]">{getVitalTypeLabel(vital.vitalType)}</p>
           <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl leading-tight text-[#1a2e22]">
             {vital.displayValue}
           </h3>
@@ -44,7 +44,7 @@ export function VitalRecordCard({ vital, onEdit, onDelete, isDeleting = false }:
       </div>
 
       {expected || note ? (
-        <div className="mt-4 rounded-2xl bg-[#fbf8f4] px-4 py-3 text-sm leading-6 text-[#5c6d5f]">
+        <div className="mt-4 rounded-2xl bg-[#FBFDFC] px-4 py-3 text-sm leading-6 text-[#5c6d5f]">
           {expected ? <p className="font-medium text-[#315C42]">✓ Marked as within expected range</p> : null}
           {note ? <p className={expected ? 'mt-1' : ''}>{note}</p> : null}
         </div>
@@ -54,7 +54,7 @@ export function VitalRecordCard({ vital, onEdit, onDelete, isDeleting = false }:
         <button
           type="button"
           onClick={() => onEdit(vital)}
-          className="rounded-full border border-[#e6ddd3] bg-white px-4 py-2 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+          className="rounded-full border border-[#DDE7E1] bg-white px-4 py-2 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
         >
           Edit
         </button>

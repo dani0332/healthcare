@@ -29,7 +29,7 @@ export default function AskPage() {
 
   if (isLoading) {
     return (
-      <main className="min-h-[60vh] rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <main className="min-h-[60vh] rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         Loading Welluna AI...
       </main>
     );
@@ -37,7 +37,7 @@ export default function AskPage() {
 
   if (isError) {
     return (
-      <main className="min-h-[60vh] rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#9b4336] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <main className="min-h-[60vh] rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 text-sm text-[#9b4336] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         We could not load your care profiles right now.
       </main>
     );
@@ -45,7 +45,7 @@ export default function AskPage() {
 
   if (!activeProfile) {
     return (
-      <main className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <main className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
           Ask about this care profile
         </h1>

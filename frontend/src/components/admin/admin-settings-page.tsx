@@ -76,7 +76,7 @@ function SettingRow({ setting, canEdit }: { setting: PlatformSetting; canEdit: b
             {setting.isOverridden ? (
               <span className="rounded-full bg-[#EBF4EE] px-2 py-0.5 text-xs font-bold text-[#315C42]">Customised</span>
             ) : (
-              <span className="rounded-full bg-[#F3EEE8] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Default</span>
+              <span className="rounded-full bg-[#F5F8F6] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Default</span>
             )}
             {setting.clinical ? (
               <span className="rounded-full border border-[#c45c4a]/30 bg-[#fdf4f2] px-2 py-0.5 text-xs font-bold text-[#9b4336]">
@@ -162,7 +162,7 @@ export function AdminSettingsPageClient() {
               Limits and thresholds that used to require a code change. A setting left at its default has no stored value.
             </p>
             {!canEdit ? (
-              <p className="mt-3 rounded-lg border border-[#E8E0D8] bg-white px-4 py-2.5 text-sm text-[#5C6D5F]">
+              <p className="mt-3 rounded-lg border border-[#DDE7E1] bg-white px-4 py-2.5 text-sm text-[#5C6D5F]">
                 You have read-only access to settings.
               </p>
             ) : null}

@@ -108,7 +108,7 @@ export function ProfileSwitcher() {
         <p className="text-[11px] font-bold uppercase leading-5 tracking-[0.22em] text-[#315C42]">Active profile</p>
         <AddProfileLink
           href={profileRoutes.create}
-          className="rounded-full border border-dashed border-[#e6ddd3] bg-[#fbf8f4] px-3 py-1 text-[11px] font-semibold text-[#5c6d5f] transition hover:border-[#3B6B4E] hover:bg-[#EBF4EE] hover:text-[#315C42]"
+          className="rounded-full border border-dashed border-[#DDE7E1] bg-[#FBFDFC] px-3 py-1 text-[11px] font-semibold text-[#5c6d5f] transition hover:border-[#3B6B4E] hover:bg-[#EBF4EE] hover:text-[#315C42]"
         >
           New
         </AddProfileLink>
@@ -119,7 +119,7 @@ export function ProfileSwitcher() {
         <select
           value={activeProfile?.id ?? ''}
           onChange={(event) => handleSelect(event.target.value)}
-          className="w-full rounded-2xl border border-[#e6ddd3] bg-[#fbf8f4] px-4 py-3 text-sm font-semibold text-[#1a2e22] shadow-sm outline-none transition hover:border-[#cfded4] focus:border-[#3B6B4E] focus:ring-4 focus:ring-[#3B6B4E]/15"
+          className="w-full rounded-2xl border border-[#DDE7E1] bg-[#FBFDFC] px-4 py-3 text-sm font-semibold text-[#1a2e22] shadow-sm outline-none transition hover:border-[#cfded4] focus:border-[#3B6B4E] focus:ring-4 focus:ring-[#3B6B4E]/15"
         >
           {profiles.length > 0 ? (
             profiles.map((profile) => (

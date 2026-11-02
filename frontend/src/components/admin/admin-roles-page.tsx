@@ -61,7 +61,7 @@ function PermissionPicker({
         const selectedCount = keys.filter((key) => selectedSet.has(key)).length;
 
         return (
-          <fieldset key={group.key} className="rounded-xl border border-[#E8E0D8] bg-[#FBFAF8] p-4">
+          <fieldset key={group.key} className="rounded-xl border border-[#DDE7E1] bg-[#FBFAF8] p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <legend className="text-sm font-bold text-[#1A2E22]">
                 {group.label}{' '}
@@ -85,7 +85,7 @@ function PermissionPicker({
                   key={permission.key}
                   className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 transition ${
                     selectedSet.has(permission.key) ? 'border-[#3B6B4E]/40 bg-[#EBF4EE]' : 'border-transparent bg-white'
-                  } ${disabled ? 'cursor-not-allowed opacity-60' : 'hover:border-[#E8E0D8]'}`}
+                  } ${disabled ? 'cursor-not-allowed opacity-60' : 'hover:border-[#DDE7E1]'}`}
                 >
                   <input
                     type="checkbox"
@@ -163,7 +163,7 @@ function RoleEditor({
   };
 
   return (
-    <form onSubmit={submit} className="rounded-2xl border border-[#E8E0D8] bg-white p-5">
+    <form onSubmit={submit} className="rounded-2xl border border-[#DDE7E1] bg-white p-5">
       <h2 className="mb-4 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">
         {role ? `Edit ${role.name}` : 'Create a role'}
       </h2>
@@ -291,7 +291,7 @@ export function AdminRolesPageClient() {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium text-[#1A2E22]">{role.name}</p>
                       {role.isSystem ? (
-                        <span className="rounded-full bg-[#F3EEE8] px-2.5 py-0.5 text-xs font-bold text-[#5C6D5F]">Built-in</span>
+                        <span className="rounded-full bg-[#F5F8F6] px-2.5 py-0.5 text-xs font-bold text-[#5C6D5F]">Built-in</span>
                       ) : null}
                       {!role.isEditable ? (
                         <span className="rounded-full bg-[#EBF1FB] px-2.5 py-0.5 text-xs font-bold text-[#1A5FA0]">Locked</span>

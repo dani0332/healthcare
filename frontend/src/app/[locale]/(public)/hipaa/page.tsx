@@ -15,7 +15,7 @@ export const metadata: Metadata = {
  */
 export default function HipaaPage() {
   return (
-    <div className="min-h-screen bg-[#F3EEE8]">
+    <div className="min-h-screen bg-[#F5F8F6]">
       <LandingNav />
       <main className="mx-auto w-full max-w-3xl px-4 pb-20 pt-12 sm:px-6">
         <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium tracking-[-0.03em] text-[#1A2E22]">
@@ -26,7 +26,7 @@ export default function HipaaPage() {
           <ManagedContent
             slug="legal.hipaa"
             fallback={
-              <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-8">
+              <div className="rounded-2xl border border-[#DDE7E1] bg-white px-6 py-8">
                 <p className="leading-7 text-[#5C6D5F]">
                   Welluna&rsquo;s notice of privacy practices is being prepared. For questions about how your health information is
                   handled in the meantime, see our{' '}

@@ -28,7 +28,7 @@ import {
 const PAGE_SIZE = 25;
 
 const STATUS_CHIP: Record<WaitlistStatus, string> = {
-  pending: 'bg-[#F3EEE8] text-[#5C6D5F]',
+  pending: 'bg-[#F5F8F6] text-[#5C6D5F]',
   invited: 'bg-[#FEF7E8] text-[#9b6a18] border border-[#E8B86D]/40',
   converted: 'bg-[#EBF4EE] text-[#315C42]',
   declined: 'bg-[#fdf4f2] text-[#9b4336] border border-[#c45c4a]/30',
@@ -106,7 +106,7 @@ function WaitlistRow({ entry, canManage }: { entry: WaitlistEntry; canManage: bo
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_CHIP[entry.status]}`}>
               {WAITLIST_STATUS_LABELS[entry.status]}
             </span>
-            {entry.notes ? <span className="rounded-full bg-[#F3EEE8] px-2.5 py-0.5 text-xs text-[#5C6D5F]">Note</span> : null}
+            {entry.notes ? <span className="rounded-full bg-[#F5F8F6] px-2.5 py-0.5 text-xs text-[#5C6D5F]">Note</span> : null}
           </div>
           <p className="mt-0.5 text-sm text-[#5C6D5F]">{entry.email}</p>
           <div className="mt-2 flex flex-wrap gap-3 text-xs text-[#8A9A8D]">
@@ -119,7 +119,7 @@ function WaitlistRow({ entry, canManage }: { entry: WaitlistEntry; canManage: bo
       </button>
 
       {expanded ? (
-        <div className="border-t border-[#E8E0D8] p-4">
+        <div className="border-t border-[#DDE7E1] p-4">
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-[#8A9A8D]">Status</p>
           <div className="mb-5 flex flex-wrap gap-2">
             {WAITLIST_STATUSES.map((status) => (
@@ -131,7 +131,7 @@ function WaitlistRow({ entry, canManage }: { entry: WaitlistEntry; canManage: bo
                 className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                   entry.status === status
                     ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#315C42]'
-                    : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F6FAF7]'
+                    : 'border-[#DDE7E1] bg-white text-[#5C6D5F] hover:bg-[#F6FAF7]'
                 }`}
               >
                 {WAITLIST_STATUS_LABELS[status]}
@@ -170,7 +170,7 @@ function WaitlistRow({ entry, canManage }: { entry: WaitlistEntry; canManage: bo
           ) : null}
 
           {canManage ? (
-            <div className="mt-4 border-t border-[#E8E0D8] pt-3">
+            <div className="mt-4 border-t border-[#DDE7E1] pt-3">
               {!confirmDelete ? (
                 <button
                   type="button"

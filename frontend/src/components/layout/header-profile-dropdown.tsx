@@ -184,7 +184,7 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
           isOpen ? 'bg-[#F8FAFC]' : '',
         )}
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EBF4EE] text-sm text-[#315C42] ring-1 ring-[#E8E0D8]">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EBF4EE] text-sm text-[#315C42] ring-1 ring-[#DDE7E1]">
           {activeProfile?.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={activeProfile.photoUrl} alt="" className="h-full w-full object-cover" />
@@ -210,7 +210,7 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
 
       {isOpen ? (
         <div className={clsx(
-          'absolute top-[calc(100%+0.65rem)] z-50 w-[260px] overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)]',
+          'absolute top-[calc(100%+0.65rem)] z-50 w-[260px] overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)]',
           isSidebar ? 'left-0' : 'right-0',
         )}>
           <div role="listbox" aria-label="Select active care profile" className="welluna-card-scrollbar max-h-72 overflow-y-auto">

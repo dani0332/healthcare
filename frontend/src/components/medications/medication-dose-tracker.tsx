@@ -133,7 +133,7 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
                     {isActioned ? (
                       <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${dose.skipped ? 'border border-[#C9A66B] bg-[#FDF4E3] text-[#8B6A32]' : 'bg-[#3B6B4E] text-white'}`}>{dose.skipped ? '—' : 'OK'}</span>
                     ) : (
-                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${dose.isMissed ? 'border-[#c45c4a] bg-[#fdf4f2]' : 'border-[#E8E0D8] bg-white'}`} />
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${dose.isMissed ? 'border-[#c45c4a] bg-[#fdf4f2]' : 'border-[#DDE7E1] bg-white'}`} />
                     )}
                     <div>
                       <p className="text-sm font-medium text-[#1A2E22]">{formatMedicationTime(dose.scheduledAt)}</p>

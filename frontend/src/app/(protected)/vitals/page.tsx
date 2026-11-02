@@ -500,10 +500,10 @@ export default function VitalsPage() {
           We could not load the active care profile. Please refresh and try again.
         </section>
       ) : isProfilesLoading || !resolvedProfileId ? (
-        <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 text-sm text-[#5C6D5F] shadow-sm">Preparing your care profile...</section>
+        <section className="rounded-2xl border border-[#DDE7E1] bg-white p-6 text-sm text-[#5C6D5F] shadow-sm">Preparing your care profile...</section>
       ) : (
         <>
-          <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+          <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
             <div className="flex flex-wrap gap-2">
               {vitalTypeOptions.map((option) => {
                 const active = option.value === selectedType;
@@ -521,8 +521,8 @@ export default function VitalsPage() {
                 );
               })}
             </div>
-            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#efe7de] pt-4">
-              <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#8b7d6d]">Trend range</span>
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#DDE7E1] pt-4">
+              <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#789087]">Trend range</span>
               {([['30', '30 days'], ['90', '90 days'], ['all', 'All time']] as const).map(([value, label]) => (
                 <button
                   key={value}
@@ -536,9 +536,9 @@ export default function VitalsPage() {
                 </button>
               ))}
             </div>
-            <div className="mt-4 flex flex-col gap-3 border-t border-[#efe7de] pt-4 md:flex-row md:items-center md:justify-between">
+            <div className="mt-4 flex flex-col gap-3 border-t border-[#DDE7E1] pt-4 md:flex-row md:items-center md:justify-between">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#8b7d6d]">Print period</span>
+                <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#789087]">Print period</span>
                 {([['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days']] as const).map(([value, label]) => (
                   <button
                     key={value}
@@ -565,8 +565,8 @@ export default function VitalsPage() {
 
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {statCards.map((card) => (
-              <article key={card.label} className="rounded-[1.35rem] border border-[#efe7de] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">{card.label}</p>
+              <article key={card.label} className="rounded-[1.35rem] border border-[#DDE7E1] bg-white p-4 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#789087]">{card.label}</p>
                 <p className="mt-2 text-2xl font-semibold text-[#1a2e22]">{card.value}</p>
               </article>
             ))}
@@ -575,7 +575,7 @@ export default function VitalsPage() {
           <VitalReferenceRanges type={selectedType} />
 
           {isLoading || isFetching ? (
-            <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+            <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
               Loading {getVitalTypeLabel(selectedType).toLowerCase()} readings...
             </section>
           ) : isError ? (
@@ -589,7 +589,7 @@ export default function VitalsPage() {
               </div>
 
               {(vitalsResponse?.total ?? 0) > 25 ? (
-                <nav className="flex flex-col gap-3 rounded-2xl border border-[#E8E0D8] bg-white px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between" aria-label="Reading history pages">
+                <nav className="flex flex-col gap-3 rounded-2xl border border-[#DDE7E1] bg-white px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between" aria-label="Reading history pages">
                   <p className="text-sm text-[#5C6D5F]">
                     Showing {(page - 1) * 25 + 1}-{Math.min(page * 25, vitalsResponse?.total ?? 0)} of {vitalsResponse?.total ?? 0} readings
                   </p>
@@ -615,8 +615,8 @@ export default function VitalsPage() {
               ) : null}
             </>
           ) : (
-            <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-              <div className="rounded-[1.35rem] border border-dashed border-[#e6ddd3] bg-[#fbf8f4] p-6">
+            <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+              <div className="rounded-[1.35rem] border border-dashed border-[#DDE7E1] bg-[#FBFDFC] p-6">
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">No readings yet</p>
                 <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
                   Start the {getVitalTypeLabel(selectedType).toLowerCase()} log
@@ -664,7 +664,7 @@ export default function VitalsPage() {
         {printVitals.length > 0 ? (
           <table className="mt-6 w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#d8d0c8] bg-[#F3EEE8]">
+              <tr className="border-b border-[#d8d0c8] bg-[#F5F8F6]">
                 <th className="p-2">Date and time</th>
                 <th className="p-2">Type</th>
                 <th className="p-2">Reading</th>

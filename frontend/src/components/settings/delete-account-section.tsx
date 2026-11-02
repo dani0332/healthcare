@@ -27,7 +27,7 @@ export function DeleteAccountSection() {
   }
 
   return (
-    <div className="rounded-2xl border border-[#E8E0D8] bg-white p-6">
+    <div className="rounded-2xl border border-[#DDE7E1] bg-white p-6">
       <h3 className="font-display text-lg font-medium text-[#1A2E22]">Delete Account</h3>
       <p className="mt-2 text-sm text-[#5C6D5F]">Permanently delete your Welluna account and all associated data. You will have a 30-day grace period to cancel before data is permanently removed.</p>
       {!showConfirm ? <button type="button" onClick={() => setShowConfirm(true)} className="mt-4 rounded-md border border-[#E4B4AD] bg-white px-5 py-2 text-sm font-semibold text-[#9B4336] hover:bg-[#FDF4F2]">Delete my account</button> : (

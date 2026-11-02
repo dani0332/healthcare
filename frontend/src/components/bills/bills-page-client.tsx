@@ -136,7 +136,7 @@ export function BillsPageClient() {
 
   if (isProfilesLoading) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         Loading profiles...
       </section>
     );
@@ -144,7 +144,7 @@ export function BillsPageClient() {
 
   if (!profiles.length) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1a2e22]">Create a care profile first</h2>
         <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">Bills are attached to care profiles. Create a profile first, then return here to track premiums and healthcare costs.</p>
         <Link href={profileRoutes.create} className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25">

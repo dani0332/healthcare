@@ -70,7 +70,7 @@ export function TableActionsMenu({ label, items }: Props) {
       id={menuId}
       role="menu"
       aria-label={label}
-      className="fixed z-[100] w-48 rounded-lg border border-[#E8E0D8] bg-white p-1.5 shadow-[0_16px_40px_rgba(26,46,34,0.18)]"
+      className="fixed z-[100] w-48 rounded-lg border border-[#DDE7E1] bg-white p-1.5 shadow-[0_16px_40px_rgba(26,46,34,0.18)]"
       style={position}
     >
       {items.map((item) => {
@@ -109,7 +109,7 @@ export function TableActionsMenu({ label, items }: Props) {
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => open ? setOpen(false) : openMenu()}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E8E0D8] bg-white text-[#5C6D5F] transition hover:border-[#8CBD99] hover:bg-[#F4F8F5] hover:text-[#0B8738]"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DDE7E1] bg-white text-[#5C6D5F] transition hover:border-[#8CBD99] hover:bg-[#F4F8F5] hover:text-[#0B8738]"
         title={label}
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>

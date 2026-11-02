@@ -20,7 +20,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const headingId = slugify(title);
 
   return (
-    <section aria-labelledby={headingId} className="rounded-2xl border border-[#E8E0D8] bg-white p-6 sm:p-8">
+    <section aria-labelledby={headingId} className="rounded-2xl border border-[#DDE7E1] bg-white p-6 sm:p-8">
       <h2 id={headingId} className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1A2E22]">
         {title}
       </h2>
@@ -66,12 +66,12 @@ const accessibilityFeatures = [
 
 export default async function AccessibilityPage() {
   return (
-    <div className="min-h-screen bg-[#F3EEE8] text-[#1A2E22]">
+    <div className="min-h-screen bg-[#F5F8F6] text-[#1A2E22]">
       <LandingNav />
 
       <main className="px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-5xl space-y-8">
-          <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 sm:p-8">
+          <section className="rounded-2xl border border-[#DDE7E1] bg-white p-6 sm:p-8">
             <span className="inline-flex rounded-full bg-[#EBF4EE] px-3 py-1 text-sm font-semibold uppercase tracking-[0.14em] text-[#315C42]">
               Accessibility
             </span>
@@ -105,7 +105,7 @@ export default async function AccessibilityPage() {
           <Section title="Accessibility Features">
             <div className="grid gap-4 sm:grid-cols-2">
               {accessibilityFeatures.map((feature) => (
-                <article key={feature.title} className="rounded-2xl border border-[#E8E0D8] bg-white p-4">
+                <article key={feature.title} className="rounded-2xl border border-[#DDE7E1] bg-white p-4">
                   <p className="font-semibold text-[#1A2E22]">{feature.title}</p>
                   <p className="mt-1 text-base leading-7 text-[#5C6D5F]">{feature.description}</p>
                 </article>
@@ -159,7 +159,7 @@ export default async function AccessibilityPage() {
             </div>
           </Section>
 
-          <section className="rounded-2xl border border-[#E8E0D8] bg-white p-6 sm:p-8">
+          <section className="rounded-2xl border border-[#DDE7E1] bg-white p-6 sm:p-8">
             <p className="text-base leading-7 text-[#5C6D5F]">
               Accessibility matters because caregiving is human work that often happens under stress. Welluna is built so every family can act with confidence, regardless of ability or device.
             </p>
@@ -170,7 +170,7 @@ export default async function AccessibilityPage() {
         </div>
       </main>
 
-      <footer className="border-t border-[#E8E0D8] bg-white">
+      <footer className="border-t border-[#DDE7E1] bg-white">
         <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="text-base text-[#5C6D5F]">© {new Date().getFullYear()} Welluna. All rights reserved.</p>
           <nav aria-label="Legal links" className="flex flex-wrap gap-x-4 gap-y-2 text-base">

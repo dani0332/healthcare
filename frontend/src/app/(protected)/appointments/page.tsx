@@ -172,7 +172,7 @@ export default function AppointmentsPage() {
                   {filteredAppointments.length ? (
                     <AppointmentsTable appointments={filteredAppointments} canEdit={canEditAppointment} canDelete={canDeleteAppointment} />
                   ) : (
-                    <div className="rounded-2xl border border-[#E8E0D8] bg-white p-8 text-center text-sm text-[#5C6D5F] shadow-sm">
+                    <div className="rounded-2xl border border-[#DDE7E1] bg-white p-8 text-center text-sm text-[#5C6D5F] shadow-sm">
                       No {appointmentFilter === 'all' ? '' : appointmentFilter} appointments found.
                     </div>
                   )}

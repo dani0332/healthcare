@@ -108,14 +108,14 @@ export function MfaSetupPanel({ initialMessage }: MfaSetupPanelProps) {
         </button>
 
         {setupData ? (
-          <div className="rounded-2xl border border-[#efe7de] bg-[#fbf8f4] p-4">
+          <div className="rounded-2xl border border-[#DDE7E1] bg-[#FBFDFC] p-4">
             <p className="text-sm font-semibold text-[#1A2E22]">Step 1. Add to authenticator</p>
             <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">
               Scan the QR code with Google Authenticator or any TOTP app. If scanning fails, use the setup key below.
             </p>
             {setupData.otpauthUrl ? (
-              <div className="mt-4 flex flex-col items-center gap-4 rounded-2xl border border-[#e8e0d8] bg-white p-4">
-                <div className="rounded-2xl border border-[#e8e0d8] bg-white p-3">
+              <div className="mt-4 flex flex-col items-center gap-4 rounded-2xl border border-[#DDE7E1] bg-white p-4">
+                <div className="rounded-2xl border border-[#DDE7E1] bg-white p-3">
                   <QRCodeSVG value={setupData.otpauthUrl} size={220} includeMargin />
                 </div>
                 <div className="w-full rounded-2xl bg-[#f8faf6] px-4 py-3">
@@ -129,7 +129,7 @@ export function MfaSetupPanel({ initialMessage }: MfaSetupPanelProps) {
                 <p className="text-sm font-semibold text-[#1A2E22]">Backup codes</p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   {backupCodes.map((code) => (
-                    <span key={code} className="rounded-2xl border border-[#e8e0d8] bg-white px-3 py-2 text-sm font-mono text-[#1A2E22]">
+                    <span key={code} className="rounded-2xl border border-[#DDE7E1] bg-white px-3 py-2 text-sm font-mono text-[#1A2E22]">
                       {code}
                     </span>
                   ))}
@@ -153,7 +153,7 @@ export function MfaSetupPanel({ initialMessage }: MfaSetupPanelProps) {
         <button
           type="submit"
           disabled={isVerifying || !setupData}
-          className="h-12 w-full rounded-full border border-[#e6ddd3] bg-[#faf7f3] px-4 text-[16px] font-medium text-[#1A2E22] transition hover:bg-[#f3ece3] disabled:cursor-not-allowed disabled:opacity-75"
+          className="h-12 w-full rounded-full border border-[#DDE7E1] bg-[#faf7f3] px-4 text-[16px] font-medium text-[#1A2E22] transition hover:bg-[#f3ece3] disabled:cursor-not-allowed disabled:opacity-75"
         >
           {isVerifying ? 'Verifying...' : 'Verify and enable MFA'}
         </button>

@@ -243,7 +243,7 @@ export function BillForm({ profileId, idPrefix, variant = 'default', isSaving = 
       <div className="border-t border-[#3B6B4E]/20 pt-5">
         <div className="flex flex-wrap gap-3">
           {onCancel ? (
-            <button type="button" onClick={onCancel} className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#E8E0D8] bg-white px-6 py-2.5 text-sm font-semibold text-[#5C6D5F] shadow-sm transition hover:bg-[#FDF8F4]">
+            <button type="button" onClick={onCancel} className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#DDE7E1] bg-white px-6 py-2.5 text-sm font-semibold text-[#5C6D5F] shadow-sm transition hover:bg-[#FDF8F4]">
               Cancel
             </button>
           ) : null}

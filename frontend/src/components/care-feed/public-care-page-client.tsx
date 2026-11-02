@@ -16,8 +16,8 @@ export function PublicCarePageClient({ slug }: Props) {
 
   if (isLoading) {
     return (
-      <main className="min-h-screen bg-[#F3EEE8] px-4 py-12 sm:px-6">
-        <div className="mx-auto max-w-2xl rounded-2xl border border-[#E8E0D8] bg-white p-6">
+      <main className="min-h-screen bg-[#F5F8F6] px-4 py-12 sm:px-6">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-[#DDE7E1] bg-white p-6">
           <p className="text-sm text-[#5C6D5F]">Loading care page...</p>
         </div>
       </main>
@@ -26,7 +26,7 @@ export function PublicCarePageClient({ slug }: Props) {
 
   if (isError || !data) {
     return (
-      <main className="min-h-screen bg-[#F3EEE8] px-4 py-12 sm:px-6">
+      <main className="min-h-screen bg-[#F5F8F6] px-4 py-12 sm:px-6">
         <div className="mx-auto max-w-2xl">
           <Link
             href="/"
@@ -34,7 +34,7 @@ export function PublicCarePageClient({ slug }: Props) {
           >
             Back to home
           </Link>
-          <div className="mt-8 rounded-2xl border border-[#E8E0D8] bg-white p-6">
+          <div className="mt-8 rounded-2xl border border-[#DDE7E1] bg-white p-6">
             <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg font-medium text-[#1A2E22]">
               This page is not available
             </h1>
@@ -48,11 +48,11 @@ export function PublicCarePageClient({ slug }: Props) {
   }
 
   return (
-    <main className="min-h-screen bg-[#F3EEE8]">
+    <main className="min-h-screen bg-[#F5F8F6]">
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         <BrandLogo ariaLabel="Welluna home" priority />
 
-        <section className="mt-6 rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
+        <section className="mt-6 rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Care Circle</p>
           <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">
             {data.firstName}&apos;s Care Page
@@ -62,7 +62,7 @@ export function PublicCarePageClient({ slug }: Props) {
           ) : null}
         </section>
 
-        <section className="mt-6 rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-sm">
+        <section className="mt-6 rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm">
           <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">
             Well-Wishes
           </h2>
@@ -71,7 +71,7 @@ export function PublicCarePageClient({ slug }: Props) {
           ) : (
             <div className="mt-4 space-y-3">
               {data.wishes.map((wish) => (
-                <article key={wish.id} className="rounded-xl border border-[#E8E0D8] bg-[#FDF8F4] p-4">
+                <article key={wish.id} className="rounded-xl border border-[#DDE7E1] bg-[#FDF8F4] p-4">
                   <p className="font-medium text-[#1A2E22]">{wish.senderName}</p>
                   <p className="mt-1 text-sm leading-relaxed text-[#1A2E22]">{wish.message}</p>
                   <p className="mt-2 text-xs text-[#8A9A8D]">
@@ -91,7 +91,7 @@ export function PublicCarePageClient({ slug }: Props) {
           <PublicWellWishForm profileId={data.profileId} />
         </section>
 
-        <section className="mt-12 border-t border-[#E8E0D8] py-8 text-center">
+        <section className="mt-12 border-t border-[#DDE7E1] py-8 text-center">
           <p className="text-sm font-semibold text-[#1A2E22]">Welluna</p>
           <p className="mt-1 text-xs text-[#5C6D5F]">Care, coordinated. Family, connected.</p>
           <p className="mt-1 text-xs text-[#5C6D5F]">

@@ -106,7 +106,7 @@ export default async function PricingPage() {
               Start Protecting Your Family Today
             </h2>
             <p className="mt-4 text-base leading-7 text-white/80">Keep medications, appointments, documents, and emergency details in one calm place.</p>
-            <Link href="/signup" className="mt-8 inline-flex h-12 items-center justify-center rounded-[4px] bg-white px-7 text-[14px] font-semibold text-[#1A2E22] shadow-sm hover:bg-[#F3EEE8]">
+            <Link href="/signup" className="mt-8 inline-flex h-12 items-center justify-center rounded-[4px] bg-white px-7 text-[14px] font-semibold text-[#1A2E22] shadow-sm hover:bg-[#F5F8F6]">
               Start Free
             </Link>
           </div>

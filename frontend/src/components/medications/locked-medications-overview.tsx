@@ -261,7 +261,7 @@ export function LockedMedicationsOverview({ medications, profileId, zipCode = nu
                           <button type="button" disabled={updateProfileState.isLoading} onClick={saveZipCode} className="rounded-lg bg-[#0B8738] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#08712F] disabled:opacity-60">
                             Save
                           </button>
-                          <button type="button" onClick={() => { setZipFormMedicationId(null); setZipError(null); }} className="rounded-full border border-[#E8E0D8] px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F6F3EE]">
+                          <button type="button" onClick={() => { setZipFormMedicationId(null); setZipError(null); }} className="rounded-full border border-[#DDE7E1] px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F5F8F6]">
                             Cancel
                           </button>
                         </div>

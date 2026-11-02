@@ -67,7 +67,7 @@ export function TrialCountdownBanner() {
     <div
       role="status"
       className={`border-b px-4 py-2.5 sm:px-6 lg:px-8 ${
-        urgent ? 'border-[#E8D8C8] bg-[#FFF8F1]' : 'border-[#DDEBE2] bg-[#EEF6F0]'
+        urgent ? 'border-[#DDE7E1] bg-[#FFF8F1]' : 'border-[#DDEBE2] bg-[#EEF6F0]'
       }`}
     >
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4">

@@ -53,19 +53,19 @@ export function MobileNav({ items, open, onClose, onSignOut }: MobileNavProps) {
       />
 
       <div
-        className={`relative flex h-full w-[min(86vw,320px)] flex-col border-r border-[#E8E0D8] bg-white transition-[transform,box-shadow] duration-200 ${
+        className={`relative flex h-full w-[min(86vw,320px)] flex-col border-r border-[#DDE7E1] bg-white transition-[transform,box-shadow] duration-200 ${
           open ? 'translate-x-0 shadow-[20px_0_50px_rgba(26,46,34,0.18)]' : '-translate-x-full shadow-none'
         }`}
         role="dialog"
         aria-modal="true"
         aria-label="Mobile navigation"
       >
-        <div className="flex items-center justify-between border-b border-[#E8E0D8] px-5 py-5">
+        <div className="flex items-center justify-between border-b border-[#DDE7E1] px-5 py-5">
           <BrandLogo href={authRoutes.dashboard} ariaLabel="Welluna home" priority imageClassName="w-[168px]" />
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 w-10 items-center justify-center border border-[#E8E0D8] bg-white text-[#315C42] transition hover:bg-[#EBF4EE]"
+            className="inline-flex h-10 w-10 items-center justify-center border border-[#DDE7E1] bg-white text-[#315C42] transition hover:bg-[#EBF4EE]"
             aria-label="Close menu"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>

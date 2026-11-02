@@ -151,7 +151,7 @@ export function LandingNav() {
           ) : null}
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#e8e0d8] text-[#1A2E22] transition hover:bg-[#faf7f3]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#DDE7E1] text-[#1A2E22] transition hover:bg-[#faf7f3]"
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? t('closeMenu') : t('openMenu')}
@@ -170,7 +170,7 @@ export function LandingNav() {
         </div>
       </div>
 
-      <div id="mobile-nav" className={`border-t border-[#e8e0d8] bg-white md:hidden ${open ? 'block' : 'hidden'}`}>
+      <div id="mobile-nav" className={`border-t border-[#DDE7E1] bg-white md:hidden ${open ? 'block' : 'hidden'}`}>
         <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-1 px-4 py-4 sm:px-5 lg:px-6">
           {onHome ? navLink('#features', t('features')) : <Link href="/#features" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>{t('features')}</Link>}
           {onHome ? navLink('#how-it-works', t('howItWorks')) : <Link href="/#how-it-works" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>{t('howItWorks')}</Link>}
@@ -179,7 +179,7 @@ export function LandingNav() {
             {t('pricing')}
           </Link>
           {signInEnabled ? (
-            <Link href="/login" className="mt-2 border-t border-[#e8e0d8] pt-3 text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
+            <Link href="/login" className="mt-2 border-t border-[#DDE7E1] pt-3 text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
               {t('signIn')}
             </Link>
           ) : null}

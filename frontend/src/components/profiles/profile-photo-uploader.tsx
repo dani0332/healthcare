@@ -62,8 +62,8 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl, var
   }
 
   return (
-    <div className={`flex flex-col gap-4 p-4 sm:flex-row sm:items-center ${variant === 'theme' ? 'rounded-lg border border-[#DCE8E0] bg-[#F7FAF8]' : 'rounded-[1.35rem] border border-[#e8e0d8] bg-[#fbf8f4]'}`}>
-      <div className={`relative h-24 w-24 shrink-0 overflow-hidden bg-white ${variant === 'theme' ? 'rounded-lg border border-[#DCE8E0]' : 'rounded-[1.35rem] border border-[#e8e0d8]'}`}>
+    <div className={`flex flex-col gap-4 p-4 sm:flex-row sm:items-center ${variant === 'theme' ? 'rounded-lg border border-[#DCE8E0] bg-[#F7FAF8]' : 'rounded-[1.35rem] border border-[#DDE7E1] bg-[#FBFDFC]'}`}>
+      <div className={`relative h-24 w-24 shrink-0 overflow-hidden bg-white ${variant === 'theme' ? 'rounded-lg border border-[#DCE8E0]' : 'rounded-[1.35rem] border border-[#DDE7E1]'}`}>
         {photoUrl ? (
           <Image
             src={photoUrl}
@@ -99,7 +99,7 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl, var
               type="button"
               onClick={handleDelete}
               disabled={busy}
-              className={`rounded-lg border bg-white px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${variant === 'theme' ? 'border-[#DCE8E0] text-[#20362C] hover:bg-[#F3F8F4]' : 'border-[#e6ddd3] text-[#5c6d5f] hover:bg-[#faf7f3]'}`}
+              className={`rounded-lg border bg-white px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${variant === 'theme' ? 'border-[#DCE8E0] text-[#20362C] hover:bg-[#F3F8F4]' : 'border-[#DDE7E1] text-[#5c6d5f] hover:bg-[#faf7f3]'}`}
             >
               Remove photo
             </button>

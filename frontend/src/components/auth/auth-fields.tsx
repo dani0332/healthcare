@@ -156,7 +156,7 @@ export function PasswordField<TFieldValues extends FieldValues>({
 
 export function MfaFields<TFieldValues extends FieldValues>({ register, errors }: MfaFieldsProps<TFieldValues>) {
   return (
-    <div className="rounded-2xl border border-[#E8E0D8] bg-[#fcfbf8] p-4">
+    <div className="rounded-2xl border border-[#DDE7E1] bg-[#fcfbf8] p-4">
       <div className="space-y-1">
         <p className="text-sm font-semibold text-[#1A2E22]">Multi-factor authentication</p>
         <p className="text-sm leading-6 text-[#5C6D5F]">

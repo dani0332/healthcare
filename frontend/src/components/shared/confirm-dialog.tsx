@@ -44,7 +44,7 @@ export function ConfirmDialog({
       onClick={() => !isPending && onCancel()}
     >
       <div
-        className="w-full max-w-sm rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl"
+        className="w-full max-w-sm rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         <h2 id="confirm-title" className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">

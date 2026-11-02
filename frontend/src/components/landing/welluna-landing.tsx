@@ -155,7 +155,7 @@ export function WellunaLanding({ fontClassName }: Props) {
 
               <div className="mt-10 hidden flex-wrap gap-3 sm:gap-4">
                 {['HIPAA-aligned', 'Free forever', 'No credit card'].map((label) => (
-                  <span key={label} className="inline-flex items-center gap-2 rounded-full border border-[#e8e0d8] bg-white/80 px-3 py-1.5 text-sm text-[#5C6D5F] shadow-sm backdrop-blur-sm">
+                  <span key={label} className="inline-flex items-center gap-2 rounded-full border border-[#DDE7E1] bg-white/80 px-3 py-1.5 text-sm text-[#5C6D5F] shadow-sm backdrop-blur-sm">
                     <CheckIcon />
                     {label}
                   </span>

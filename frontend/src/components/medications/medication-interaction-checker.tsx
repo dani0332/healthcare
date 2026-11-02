@@ -125,7 +125,7 @@ export function MedicationInteractionChecker({ medications, onlyForMedicationId 
           </ul>
         )}
 
-        <p className="mt-6 border-t border-[#E8E0D8] pt-4 text-xs leading-relaxed text-[#5C6D5F]">{DISCLAIMER}</p>
+        <p className="mt-6 border-t border-[#DDE7E1] pt-4 text-xs leading-relaxed text-[#5C6D5F]">{DISCLAIMER}</p>
       </div>
     </section>
   );

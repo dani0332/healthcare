@@ -11,7 +11,7 @@ type Props = {
 
 export function AppointmentCard({ appointment }: Props) {
   return (
-    <article className="rounded-[1.5rem] border border-[#e8e0d8] bg-white p-5 shadow-[0_18px_40px_rgba(26,46,34,0.08)] transition hover:-translate-y-px">
+    <article className="rounded-[1.5rem] border border-[#DDE7E1] bg-white p-5 shadow-[0_18px_40px_rgba(26,46,34,0.08)] transition hover:-translate-y-px">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -24,15 +24,15 @@ export function AppointmentCard({ appointment }: Props) {
           <p className="mt-2 text-sm text-[#5c6d5f]">{formatAppointmentMeta(appointment)}</p>
         </div>
 
-        <div className="rounded-[1.2rem] bg-[#fbf8f4] px-3 py-2 text-right">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b7d6d]">Reminder</p>
+        <div className="rounded-[1.2rem] bg-[#FBFDFC] px-3 py-2 text-right">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#789087]">Reminder</p>
           <p className="mt-1 text-sm font-semibold text-[#1a2e22]">{appointment.reminderSent ? 'Queued' : 'Pending'}</p>
         </div>
       </div>
 
       {appointment.notes ? (
-        <div className="mt-4 rounded-[1.2rem] border border-[#efe7de] bg-[#fbf8f4] p-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8b7d6d]">Notes</p>
+        <div className="mt-4 rounded-[1.2rem] border border-[#DDE7E1] bg-[#FBFDFC] p-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#789087]">Notes</p>
           <p className="mt-2 text-sm leading-7 text-[#5c6d5f]">{appointment.notes}</p>
         </div>
       ) : null}

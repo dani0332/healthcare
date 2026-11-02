@@ -66,7 +66,7 @@ export default function MedicationsTodayPage() {
 
   if (!resolvedProfileId || !activeProfileName) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <p className="text-sm text-[#5c6d5f]">Select or create a care profile before viewing today&apos;s medications.</p>
         <div className="mt-4 flex gap-3">
           <Link href={profileRoutes.create} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25">
@@ -82,7 +82,7 @@ export default function MedicationsTodayPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Today</p>
@@ -98,7 +98,7 @@ export default function MedicationsTodayPage() {
       </section>
 
       {isLoading ? (
-        <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+        <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           Loading today&apos;s medications...
         </section>
       ) : isError ? (
@@ -107,7 +107,7 @@ export default function MedicationsTodayPage() {
         </section>
       ) : medications.length > 0 ? (
         <>
-          <section className={`rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm sm:p-6 ${allTakenToday ? 'border-[#3B6B4E]/50 ring-1 ring-[#3B6B4E]/25' : ''}`}>
+          <section className={`rounded-2xl border border-[#DDE7E1] bg-white p-5 shadow-sm sm:p-6 ${allTakenToday ? 'border-[#3B6B4E]/50 ring-1 ring-[#3B6B4E]/25' : ''}`}>
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-3xl" aria-hidden>{allTakenToday ? '*' : '+'}</span>
               <div>
@@ -151,7 +151,7 @@ export default function MedicationsTodayPage() {
           </section>
         </>
       ) : (
-        <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+        <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
           <p className="text-sm text-[#5c6d5f]">No active medications are available for this profile yet.</p>
         </section>
       )}

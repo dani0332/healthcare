@@ -89,7 +89,7 @@ export function getAppointmentTimingLabel(appointmentDate: string) {
 export function getAppointmentTimingClasses(appointmentDate: string) {
   switch (getAppointmentTimingTone(appointmentDate)) {
     case 'past':
-      return 'bg-[#f1efe9] text-[#6e6256] border border-[#e6ddd3]';
+      return 'bg-[#F5F8F6] text-[#6e6256] border border-[#DDE7E1]';
     case 'today':
       return 'bg-[#fdf0e8] text-[#8b4a24] border border-[#f2a97e]/25';
     case 'soon':

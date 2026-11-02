@@ -141,7 +141,7 @@ export function CompletionPanel() {
               className={`flex cursor-pointer items-start gap-3 rounded-[8px] border px-4 py-3 text-sm leading-6 transition ${
                 showConsentError
                   ? 'border-[#c45c4a] bg-[#fdf4f2] text-[#7a3d32] ring-2 ring-[#c45c4a]/15'
-                  : 'border-[#E8E0D8] bg-white text-[#1A2E22]'
+                  : 'border-[#DDE7E1] bg-white text-[#1A2E22]'
               }`}
             >
               <input
@@ -152,7 +152,7 @@ export function CompletionPanel() {
                   setError(null);
                 }}
                 className={`mt-1 h-4 w-4 shrink-0 rounded text-[#3B6B4E] focus:ring-[#3B6B4E] ${
-                  showConsentError ? 'border-[#c45c4a]' : 'border-[#cfc3b5]'
+                  showConsentError ? 'border-[#c45c4a]' : 'border-[#DDE7E1]'
                 }`}
               />
               <span>

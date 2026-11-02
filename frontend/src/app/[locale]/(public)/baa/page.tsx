@@ -14,7 +14,7 @@ export const metadata: Metadata = {
  */
 export default function BaaPage() {
   return (
-    <div className="min-h-screen bg-[#F3EEE8]">
+    <div className="min-h-screen bg-[#F5F8F6]">
       <LandingNav />
       <main className="mx-auto w-full max-w-3xl px-4 pb-20 pt-12 sm:px-6">
         <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium tracking-[-0.03em] text-[#1A2E22]">
@@ -25,7 +25,7 @@ export default function BaaPage() {
           <ManagedContent
             slug="legal.baa"
             fallback={
-              <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-8">
+              <div className="rounded-2xl border border-[#DDE7E1] bg-white px-6 py-8">
                 <p className="leading-7 text-[#5C6D5F]">
                   Welluna&rsquo;s Business Associate Agreement is available on request for covered entities and their business
                   associates. Please get in touch and we will share the current agreement.

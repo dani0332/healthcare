@@ -113,7 +113,7 @@ function PlanLimitDialog({ details, onClose }: { details: PlanLimitDetails; onCl
       // itself stops propagation so a click inside does not close it.
       onClick={onClose}
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl" onClick={(event) => event.stopPropagation()}>
+      <div className="w-full max-w-md rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-xl" onClick={(event) => event.stopPropagation()}>
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c45c4a]">Not in your plan</p>
         <h2 id="plan-limit-title" className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
           {FEATURE_TITLES[details.feature]}
@@ -122,7 +122,7 @@ function PlanLimitDialog({ details, onClose }: { details: PlanLimitDetails; onCl
         <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">{details.message}</p>
 
         {usage ? (
-          <p className="mt-3 rounded-lg bg-[#F3EEE8] px-3 py-2 text-sm font-medium text-[#5C6D5F]">{usage}</p>
+          <p className="mt-3 rounded-lg bg-[#F5F8F6] px-3 py-2 text-sm font-medium text-[#5C6D5F]">{usage}</p>
         ) : null}
 
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">

@@ -44,7 +44,7 @@ function ContactCard({
   const fullName = contact.display_name;
 
   return (
-    <article className="rounded-2xl border border-[#E8E0D8] bg-white shadow-sm transition-all duration-200">
+    <article className="rounded-2xl border border-[#DDE7E1] bg-white shadow-sm transition-all duration-200">
       <div className="flex cursor-pointer items-start justify-between gap-3 p-5" onClick={() => setExpanded((value) => !value)}>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -68,7 +68,7 @@ function ContactCard({
       </div>
 
       {expanded ? (
-        <div className="border-t border-[#E8E0D8] px-5 pb-5 pt-4">
+        <div className="border-t border-[#DDE7E1] px-5 pb-5 pt-4">
           <dl className="space-y-2 text-sm">
             {contact.phone_alt ? (
               <div className="flex gap-2">
@@ -375,11 +375,11 @@ export function ContactsPageClient() {
         </div>
 
         {isLoading || isFetching ? (
-          <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center text-[#5C6D5F]">Loading contacts...</div>
+          <div className="rounded-2xl border border-[#DDE7E1] bg-white px-6 py-12 text-center text-[#5C6D5F]">Loading contacts...</div>
         ) : isError ? (
           <div className="rounded-2xl border border-[#c45c4a]/30 bg-[#fdf4f2] px-6 py-8 text-sm text-[#7a3d32]">We could not load contacts right now.</div>
         ) : filteredContacts.length === 0 ? (
-          <div className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center">
+          <div className="rounded-2xl border border-[#DDE7E1] bg-white px-6 py-12 text-center">
             <p className="text-[#5C6D5F]">No contacts yet.</p>
             {canAddContact ? (
             <button

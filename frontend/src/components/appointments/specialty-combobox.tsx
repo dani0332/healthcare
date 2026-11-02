@@ -75,7 +75,7 @@ export function SpecialtyCombobox({ id, value, selectedId, onChange, disabled, i
       {selectedId ? <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#315C42]">Selected</span> : null}
 
       {open ? (
-        <div id={listboxId} role="listbox" className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-[#E8E0D8] bg-white p-1 shadow-xl">
+        <div id={listboxId} role="listbox" className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-[#DDE7E1] bg-white p-1 shadow-xl">
           {search.isFetching ? <p className="px-3 py-2 text-sm text-[#8A9A8D]">Searching specialties...</p> : null}
           {!search.isFetching && items.length === 0 ? <p className="px-3 py-2 text-sm text-[#8A9A8D]">No matching specialty found.</p> : null}
           {items.map((item, index) => (

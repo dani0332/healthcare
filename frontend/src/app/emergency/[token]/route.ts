@@ -98,11 +98,11 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
               .filter(Boolean)
               .join('');
 
-            return `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;margin-bottom:10px;">
+            return `<div style="background:#ffffff;border:1px solid #DDE7E1;border-radius:10px;padding:14px;margin-bottom:10px;">
               <div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(medication.name)}</div>
               <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;">
                 <span style="background:#EBF4EE;color:#2d5c3d;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600;">${htmlEscape(medication.dosage ?? 'Dosage not listed')}</span>
-                <span style="background:#F3EEE8;color:#5C6D5F;padding:3px 10px;border-radius:20px;font-size:13px;">${htmlEscape(medication.frequency ?? 'Frequency not listed')}</span>
+                <span style="background:#F5F8F6;color:#5C6D5F;padding:3px 10px;border-radius:20px;font-size:13px;">${htmlEscape(medication.frequency ?? 'Frequency not listed')}</span>
               </div>
               ${lines}
             </div>`;
@@ -111,7 +111,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
 
   const medicalDirectiveCards = medical_directives
     .map(
-      (directive) => `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;align-items:center;">
+      (directive) => `<div style="background:#ffffff;border:1px solid #DDE7E1;border-radius:10px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;align-items:center;">
         <div style="font-weight:700;font-size:15px;color:#1A2E22;">${htmlEscape(directive.label)}</div>
         <span style="white-space:nowrap;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;background:${directive.available ? '#EBF4EE' : '#F9F6F2'};color:${directive.available ? '#3B6B4E' : '#8A9A8D'};">${directive.available ? 'Available' : 'Not Available'}</span>
       </div>`,
@@ -167,7 +167,7 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
 
   const emergencyContactCards = emergencyContacts
     .map(
-      (contact) => `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;margin-bottom:10px;">
+      (contact) => `<div style="background:#ffffff;border:1px solid #DDE7E1;border-radius:10px;padding:14px;margin-bottom:10px;">
         ${contact.name ? `<div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(contact.name)}${contact.relationship ? ` (${htmlEscape(contact.relationship)})` : ''}</div>` : ''}
         ${contact.phone ? `<div style="margin-top:4px;font-size:20px;font-weight:700;color:#1A5FA0;">${htmlEscape(contact.phone)}</div>` : ''}
       </div>`,
@@ -175,13 +175,13 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
     .join('');
 
   const preferredHospitalCard = hasPreferredHospital
-    ? `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;">
+    ? `<div style="background:#ffffff;border:1px solid #DDE7E1;border-radius:10px;padding:14px;">
         ${emergency_preferences.preferred_hospital_name ? `<div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(emergency_preferences.preferred_hospital_name)}</div>` : ''}
         ${emergency_preferences.preferred_hospital_location ? `<div style="margin-top:4px;color:#5C6D5F;font-size:15px;">${htmlEscape(emergency_preferences.preferred_hospital_location)}</div>` : ''}
       </div>`
     : '';
   const preferredLanguageCard = hasPreferredLanguage
-    ? `<div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;">
+    ? `<div style="background:#ffffff;border:1px solid #DDE7E1;border-radius:10px;padding:14px;">
         <div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(emergency_preferences.language ?? '')}</div>
       </div>`
     : '';
@@ -194,15 +194,15 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
     <title>Welluna LunaTag\u2122 - ${htmlEscape(elder_name)}</title>
     <style>
       * { box-sizing: border-box; }
-      body { margin: 0; background: #F3EEE8; color: #1A2E22; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
+      body { margin: 0; background: #F5F8F6; color: #1A2E22; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
       .card { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
-      .section { background: #ffffff; border: 1px solid #E8E0D8; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+      .section { background: #ffffff; border: 1px solid #DDE7E1; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
       .section-label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #3B6B4E; margin: 0 0 10px 0; }
       h1 { margin: 6px 0 0 0; font-size: 32px; line-height: 1.15; color: #1A2E22; }
       .blood-type { display: inline-block; background: #FCEBEB; color: #A32D2D; border: 1.5px solid #f0c0c0; padding: 6px 18px; border-radius: 20px; font-size: 20px; font-weight: 700; margin-top: 12px; }
       .emergency-banner { background: #A32D2D; color: #ffffff; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
       .emergency-banner a { color: #ffffff; font-weight: 700; font-size: 20px; text-decoration: none; }
-      .footer { margin-top: 20px; padding-top: 14px; border-top: 1px solid #E8E0D8; }
+      .footer { margin-top: 20px; padding-top: 14px; border-top: 1px solid #DDE7E1; }
     </style>
   </head>
   <body>
@@ -231,8 +231,8 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
       ${visibility.show_allergies ? `<div class="section"><p class="section-label">Allergies &amp; Reactions</p><div>${allergyChips}</div></div>` : ''}
       ${visibility.show_medications ? `<div class="section"><p class="section-label">Active Medications</p>${medicationCards}</div>` : ''}
       ${visibility.show_medical_directives ? `<div class="section"><p class="section-label">Medical Directive</p>${medicalDirectiveCards}</div>` : ''}
-      ${visibility.show_primary_care_doctor && profile.primary_care_doctor ? `<div class="section"><p class="section-label">Primary Care Doctor</p><div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;"><div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(profile.primary_care_doctor)}</div>${profile.primary_care_doctor_phone ? `<div style="margin-top:4px;color:#5C6D5F;font-size:15px;">${htmlEscape(profile.primary_care_doctor_phone)}</div>` : ''}</div></div>` : ''}
-      ${visibility.show_insurance && profile.insurance_provider ? `<div class="section"><p class="section-label">Insurance</p><div style="background:#ffffff;border:1px solid #E8E0D8;border-radius:10px;padding:14px;"><div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(profile.insurance_provider)}</div>${profile.insurance_policy_number ? `<div style="margin-top:4px;color:#5C6D5F;font-size:15px;">Policy: ${htmlEscape(profile.insurance_policy_number)}</div>` : ''}</div></div>` : ''}
+      ${visibility.show_primary_care_doctor && profile.primary_care_doctor ? `<div class="section"><p class="section-label">Primary Care Doctor</p><div style="background:#ffffff;border:1px solid #DDE7E1;border-radius:10px;padding:14px;"><div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(profile.primary_care_doctor)}</div>${profile.primary_care_doctor_phone ? `<div style="margin-top:4px;color:#5C6D5F;font-size:15px;">${htmlEscape(profile.primary_care_doctor_phone)}</div>` : ''}</div></div>` : ''}
+      ${visibility.show_insurance && profile.insurance_provider ? `<div class="section"><p class="section-label">Insurance</p><div style="background:#ffffff;border:1px solid #DDE7E1;border-radius:10px;padding:14px;"><div style="font-weight:700;font-size:16px;color:#1A2E22;">${htmlEscape(profile.insurance_provider)}</div>${profile.insurance_policy_number ? `<div style="margin-top:4px;color:#5C6D5F;font-size:15px;">Policy: ${htmlEscape(profile.insurance_policy_number)}</div>` : ''}</div></div>` : ''}
       ${visibility.show_pinned_notes && profile.pinned_notes ? `<div class="section"><p class="section-label">Notes</p><div style="background:#FEF7E8;border:1px solid #E8B86D;border-radius:10px;padding:14px;color:#5C6D5F;font-size:15px;">${htmlEscape(profile.pinned_notes)}</div></div>` : ''}
 
       <div class="footer">

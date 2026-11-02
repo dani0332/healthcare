@@ -55,7 +55,7 @@ function statusLabel(status: AppointmentStatus) {
 function editableStatusClass(status: AppointmentStatus) {
   return status === 'completed' || status === 'cancelled'
     ? statusClasses[status]
-    : 'border-[#E8E0D8] bg-white text-[#5C6D5F]';
+    : 'border-[#DDE7E1] bg-white text-[#5C6D5F]';
 }
 
 type StatusDropdownProps = {
