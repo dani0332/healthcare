@@ -2,9 +2,9 @@
 
 import { LockedMedicationsOverview } from '@/components/medications/locked-medications-overview';
 import { useProfilePermissions } from '@/lib/use-profile-permissions';
-import { MedicationsTable } from '@/components/medications/medications-table';
 import { MedicationDoseHistoryTable } from '@/components/medications/medication-dose-history-table';
 import { MedicationInteractionChecker } from '@/components/medications/medication-interaction-checker';
+import { MedicationRefillReminders } from '@/components/medications/medication-refill-reminders';
 import {
   SkeletonAnnounce,
   SkeletonList,
@@ -48,7 +48,18 @@ export default function MedicationsPage() {
     <main className="mx-auto w-full pb-10">
       {ready ? (
         <>
-          <LockedMedicationsOverview medications={medications ?? []} profileId={profileId} canAdd={canAdd} canEdit={canEdit} canDelete={canDelete} />
+          <LockedMedicationsOverview
+            medications={medications ?? []}
+            profileId={profileId}
+            zipCode={profile?.zipCode?.trim() || null}
+            canAdd={canAdd}
+            canEdit={canEdit}
+            canDelete={canDelete}
+          />
+          {/* Above the interaction check: a prescription about to run out is the more
+              immediate thing, and both were previously only visible by scanning a table
+              column or opening a medication. */}
+          <MedicationRefillReminders medications={medications ?? []} />
           {/* Between the active list and the dose history, where a caregiver reviewing the
               whole regimen will pass it. It used to be reachable only by opening a single
               medication, which is the one place a pairwise check is least useful. No
@@ -57,13 +68,6 @@ export default function MedicationsPage() {
             <MedicationInteractionChecker medications={activeMedications} />
           </div>
           <MedicationDoseHistoryTable profileId={profileId} />
-          <MedicationsTable
-            medications={medications ?? []}
-            profileId={profileId}
-            zipCode={profile?.zipCode?.trim() || null}
-            canEdit={canEdit}
-            canDelete={canDelete}
-          />
         </>
       ) : isError ? (
         <p className="rounded-xl border border-[#F4B8C0] bg-[#FFF0F2] p-4 text-sm text-[#A9293D]">
