@@ -74,8 +74,8 @@ function SectionTitle({ title, description }: { title: string; description?: str
 }
 
 function contactDisplayName(contact: ContactRecord) {
-  const name = [contact.first_name, contact.last_name].map((part) => part?.trim()).filter(Boolean).join(' ');
-  return name || contact.organization?.trim() || 'Contact';
+  // Composed by the server, which knows whether the row is a person or a business.
+  return contact.display_name;
 }
 
 /**

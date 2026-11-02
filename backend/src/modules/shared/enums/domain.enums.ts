@@ -114,6 +114,12 @@ export enum BillStatus {
   OVERDUE = 'overdue',
 }
 
+/** Whether a contact is a person or a business. */
+export enum ContactType {
+  INDIVIDUAL = 'individual',
+  ORGANIZATION = 'organization',
+}
+
 export enum ContactCategory {
   MEDICAL = 'medical',
   CARE_CIRCLE = 'care_circle',

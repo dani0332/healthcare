@@ -39,7 +39,9 @@ function ContactCard({
   canDelete: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const fullName = [contact.first_name, contact.last_name].filter(Boolean).join(' ');
+  // The server composes this: a business has no first or last name, so joining those two
+  // fields renders an empty cell for one.
+  const fullName = contact.display_name;
 
   return (
     <article className="rounded-2xl border border-[#E8E0D8] bg-white shadow-sm transition-all duration-200">
@@ -151,7 +153,7 @@ function ContactsTable({
           </thead>
           <tbody className="divide-y divide-[#E1E9E4]">
             {contacts.map((contact) => {
-              const fullName = [contact.first_name, contact.last_name].filter(Boolean).join(' ');
+              const fullName = contact.display_name;
               return (
                 <tr key={contact.id} className="h-[88px] align-middle transition-colors hover:bg-[#F8FBF9]">
                   <td className="px-6 py-4 font-semibold text-[#1A2E22]">{contact.is_favorite ? <span className="mr-2 text-[#C28B2C]" title="Favorite">*</span> : null}{fullName}</td>

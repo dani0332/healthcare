@@ -60,8 +60,14 @@ function buildInitialState(todo?: Todo): TodoEditorState {
 }
 
 function formatMedicalContactName(contact: ContactRecord) {
+  // People read better as "Chen, Sarah" in a long list; a business has no surname to lead
+  // with, so it falls through to the name the server composed.
+  if (contact.contact_type === 'organization') {
+    return contact.display_name || contact.email?.trim() || 'Medical contact';
+  }
+
   const lastFirst = [contact.last_name, contact.first_name].map((value) => value?.trim()).filter(Boolean).join(', ');
-  return lastFirst || contact.organization?.trim() || contact.email?.trim() || 'Medical contact';
+  return lastFirst || contact.display_name || contact.email?.trim() || 'Medical contact';
 }
 
 export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props) {

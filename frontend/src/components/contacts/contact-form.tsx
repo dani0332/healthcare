@@ -2,11 +2,16 @@
 
 import { useState } from 'react';
 import type { CareProfile } from '@/types/profiles';
-import type { ContactCategory, ContactRecord, ContactUpsertInput } from '@/types/contacts';
+import type { ContactCategory, ContactRecord, ContactType, ContactUpsertInput } from '@/types/contacts';
 import { CONTACT_CATEGORY_LABELS } from '@/lib/contacts';
 import { ThemedSelect } from '@/components/shared/themed-select';
 
 const categories: ContactCategory[] = ['medical', 'care_circle', 'legal', 'general'];
+
+const contactTypes: { value: ContactType; label: string }[] = [
+  { value: 'individual', label: 'Individual' },
+  { value: 'organization', label: 'Business / Organization' },
+];
 
 type ContactFormProps = {
   profiles: CareProfile[];
@@ -17,6 +22,7 @@ type ContactFormProps = {
 };
 
 export function ContactForm({ profiles, initialValues, isSaving = false, onCancel, onSubmit }: ContactFormProps) {
+  const [contactType, setContactType] = useState<ContactType>(initialValues?.contact_type ?? 'individual');
   const [firstName, setFirstName] = useState(initialValues?.first_name ?? '');
   const [lastName, setLastName] = useState(initialValues?.last_name ?? '');
   const [organization, setOrganization] = useState(initialValues?.organization ?? '');
@@ -39,11 +45,16 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const isOrganization = contactType === 'organization';
+
     await onSubmit({
       profileId: profileId || null,
       category,
-      firstName,
-      lastName,
+      contactType,
+      // A business has neither. Sending whatever was typed before the type was switched
+      // would save a stray personal name against a company.
+      firstName: isOrganization ? undefined : firstName,
+      lastName: isOrganization ? '' : lastName,
       organization,
       title,
       email,
@@ -60,6 +71,26 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      <div>
+        <label className={labelClass}>Contact type</label>
+        <div className="flex flex-wrap gap-2">
+          {contactTypes.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => setContactType(item.value)}
+              className={`inline-flex h-8 items-center rounded-[4px] border px-5 text-xs font-medium transition-colors ${
+                contactType === item.value
+                  ? 'border-[#0B8738] bg-[#0B8738] text-white'
+                  : 'border-[#D6E0DA] bg-white text-[#26382E] hover:border-[#0B8738] hover:bg-[#F3F8F4]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div>
         <label className={labelClass}>Category</label>
         <div className="flex flex-wrap gap-2">
@@ -78,47 +109,51 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className={labelClass} htmlFor="contact-first-name">
-            First name <span className="text-[#b85a2c]">*</span>
-          </label>
-          <input
-            id="contact-first-name"
-            className={inputClass}
-            value={firstName}
-            onChange={(event) => setFirstName(event.target.value)}
-            placeholder="First name"
-            required
-            disabled={isSaving}
-          />
+      {contactType === 'individual' ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className={labelClass} htmlFor="contact-first-name">
+              First name <span className="text-[#b85a2c]">*</span>
+            </label>
+            <input
+              id="contact-first-name"
+              className={inputClass}
+              value={firstName}
+              onChange={(event) => setFirstName(event.target.value)}
+              placeholder="First name"
+              required
+              disabled={isSaving}
+            />
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="contact-last-name">
+              Last name
+            </label>
+            <input
+              id="contact-last-name"
+              className={inputClass}
+              value={lastName}
+              onChange={(event) => setLastName(event.target.value)}
+              placeholder="Last name"
+              disabled={isSaving}
+            />
+          </div>
         </div>
-        <div>
-          <label className={labelClass} htmlFor="contact-last-name">
-            Last name
-          </label>
-          <input
-            id="contact-last-name"
-            className={inputClass}
-            value={lastName}
-            onChange={(event) => setLastName(event.target.value)}
-            placeholder="Last name"
-            disabled={isSaving}
-          />
-        </div>
-      </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={labelClass} htmlFor="contact-organization">
-            Organization
+            {contactType === 'organization' ? 'Business / Organization name' : 'Organization'}
+            {contactType === 'organization' ? <span className="text-[#b85a2c]"> *</span> : null}
           </label>
           <input
             id="contact-organization"
             className={inputClass}
             value={organization}
             onChange={(event) => setOrganization(event.target.value)}
-            placeholder="e.g. Memorial Hospital"
+            placeholder={contactType === 'organization' ? 'e.g. Paramount Landscapers' : 'e.g. Memorial Hospital'}
+            required={contactType === 'organization'}
             disabled={isSaving}
           />
         </div>
