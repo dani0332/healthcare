@@ -83,6 +83,11 @@ describe('QR mapping', () => {
 
     expect(snapshot).toEqual({
       full_name: 'Alice Ewing',
+      // Neither is ever on the public card, whatever the toggles say. The emergency link is
+      // a bearer credential, and a photograph of the care recipient is not something to put
+      // behind it uninvited.
+      photo_url: null,
+      gender: null,
       age: null,
       date_of_birth: null,
       blood_type: null,

@@ -9,6 +9,7 @@ import { MedicationEntity } from '../medications/entities/medication.entity';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { MedicationScheduleService } from '../medication-schedule/medication-schedule.service';
 import { EmailService } from '../notifications/email.service';
+import { S3StorageService } from '../storage/storage.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { DocumentCategory } from '../shared/enums/domain.enums';
 import { QrVisibilityEntity } from './entities/qr-visibility.entity';
@@ -100,6 +101,7 @@ export class QrService {
     private readonly profilesService: ProfilesService,
     private readonly emailService: EmailService,
     private readonly medicationScheduleService: MedicationScheduleService,
+    private readonly storageService: S3StorageService,
   ) {}
 
   async getVisibility(ownerId: string, profileId: string, context: QrAuditContext): Promise<QrVisibilityResponse> {
@@ -229,7 +231,7 @@ export class QrService {
       last_updated: profile.updatedAt.toISOString(),
       visibility: mapQrVisibility(visibility),
       emergency_preferences: mapQrEmergencyPreferences(profile),
-      profile: mapQrProfileSnapshot(profile),
+      profile: mapQrProfileSnapshot(profile, this.storageService),
       medications: medications.map((medication) => mapQrMedicationSnapshot(medication)),
       medical_directives: mapQrMedicalDirectives(medicalDirectives),
     };

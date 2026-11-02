@@ -33,6 +33,9 @@ export type QrEmergencyPreferences = {
 
 export type QrProfileSnapshot = {
   full_name: string;
+  /** The care recipient's photo. Null when none is uploaded, or on the public card. */
+  photo_url: string | null;
+  gender: string | null;
   age: number | null;
   date_of_birth: string | null;
   blood_type: string | null;

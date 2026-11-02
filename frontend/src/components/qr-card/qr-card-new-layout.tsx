@@ -18,8 +18,6 @@ type QrCardNewLayoutProps = {
   onPreviewCard: () => void;
 };
 
-const STATIC_AVATAR_INITIALS = 'NC';
-const STATIC_GENDER_SYMBOL = '♂';
 
 const VISIBILITY_GROUPS: { label: string; fields: (keyof QrVisibility)[]; combined?: boolean }[] = [
   { label: 'Identity', fields: ['show_age', 'show_date_of_birth', 'show_blood_type'] },
@@ -76,21 +74,59 @@ function SectionIcon({ type }: { type: 'alert' | 'pill' | 'phone' }) {
   );
 }
 
-function StaticAvatar() {
+/** Up to two initials from a name. "David Johnson" gives DJ. */
+function initialsFor(name: string) {
+  const letters = name
+    .split(/\s+/)
+    .map((part) => part.trim()[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('');
+  return letters.toUpperCase() || '?';
+}
+
+/**
+ * The care recipient's picture, or their initials.
+ *
+ * This was a hardcoded "NC" over every profile, so the LunaTag page showed the same two
+ * letters whoever it was about. The photo is read from the profile on each load, so
+ * replacing the picture shows here with nothing to clear; the initials are the fallback for
+ * a profile that has none, rather than a placeholder standing in for a real one.
+ */
+function ProfileAvatar({ name, photoUrl }: { name: string; photoUrl: string | null }) {
   return (
     <div className="flex shrink-0 flex-col items-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E8F3EB] text-lg font-semibold text-[#108135]" aria-label="Static avatar placeholder">
-        {STATIC_AVATAR_INITIALS}
-      </div>
-      <span className="mt-1 text-[10px] font-bold text-[#108135]">Static</span>
+      {photoUrl ? (
+        <img src={photoUrl} alt={name} className="h-14 w-14 rounded-full object-cover" />
+      ) : (
+        <div
+          className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E8F3EB] text-lg font-semibold text-[#108135]"
+          aria-label={name}
+        >
+          {initialsFor(name)}
+        </div>
+      )}
     </div>
   );
 }
 
+/** The stored enum spelled for a reader. Null when not recorded or withheld. */
+function genderLabel(gender: string | null) {
+  if (!gender || gender === 'prefer_not_to_say' || gender === 'unknown') return null;
+  return gender.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
+}
+
+/**
+ * A count or summary pill.
+ *
+ * It used to append the word "Static" to whatever it was given, so "3 listed" rendered as
+ * "3 listed Static" — the counts beside allergies and medications are read from the record
+ * and always were.
+ */
 function DesignStatus({ children }: { children: string }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-md bg-[#E8F3EB] px-2.5 py-1 text-xs font-semibold text-[#108135]">
-      {children} <StaticMarker />
+      {children}
     </span>
   );
 }
@@ -203,17 +239,23 @@ function NewVisibilityPanel({ profileId, initialVisibility }: { profileId: strin
 
 function IdentityCard({ qrCard, visibility }: { qrCard: QrCardRecord; visibility: QrVisibility }) {
   const age = qrCard.profile.age ?? calculateAge(qrCard.profile.date_of_birth);
+  // A missing field says it is missing. It used to fall back to "56 Years", "October 8,
+  // 1966" and "O+" — invented identity and, in the case of a blood type, invented clinical
+  // information on a card meant for an emergency. A small "Static" label beside it is not
+  // enough of a correction for that.
+  const notRecorded = <span className="text-[#9AA9A2]">Not recorded</span>;
   const fields = [
-    visibility.show_age ? ['Age', age !== null ? `${age} Years` : <StaticValue>56 Years</StaticValue>] : null,
-    visibility.show_date_of_birth ? ['Date of birth', qrCard.profile.date_of_birth ? formatQrDate(qrCard.profile.date_of_birth) : <StaticValue>October 8, 1966</StaticValue>] : null,
-    visibility.show_blood_type ? ['Blood type', qrCard.profile.blood_type ?? <StaticValue>O+</StaticValue>] : null,
+    visibility.show_age ? ['Age', age !== null ? `${age} Years` : notRecorded] : null,
+    visibility.show_date_of_birth
+      ? ['Date of birth', qrCard.profile.date_of_birth ? formatQrDate(qrCard.profile.date_of_birth) : notRecorded]
+      : null,
+    visibility.show_blood_type ? ['Blood type', qrCard.profile.blood_type ?? notRecorded] : null,
   ].filter(Boolean) as [string, ReactNode][];
 
   return (
     <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
       <div className="flex items-center justify-between gap-3 border-b border-[#E7EEE9] pb-3">
         <h2 className="text-base font-semibold text-[#263A30]">Identity</h2>
-        <StaticMarker />
       </div>
       <div className="divide-y divide-[#E7EEE9]">
         {fields.map(([label, value]) => (
@@ -230,8 +272,18 @@ function IdentityCard({ qrCard, visibility }: { qrCard: QrCardRecord; visibility
 function NewPreviewCards({ qrCard, visibility }: { qrCard: QrCardRecord; visibility: QrVisibility }) {
   const allergies = qrCard.profile.allergies.filter(Boolean);
   const medications = qrCard.medications;
-  const displayName = qrCard.profile.full_name.trim() || 'Nick Cannon';
+  // "Nick Cannon" was the placeholder a nameless profile fell back to, which reads as a real
+  // care recipient. A profile with no name says so instead.
+  const displayName = qrCard.profile.full_name.trim() || 'Care recipient';
   const isNameStatic = !qrCard.profile.full_name.trim();
+  // Age and gender, each included only when the profile records it and the owner has chosen
+  // to show it. Previously a fixed "56" and a male symbol regardless of either.
+  const summaryLine = [
+    visibility.show_age && qrCard.profile.age !== null ? `Age ${qrCard.profile.age}` : null,
+    genderLabel(qrCard.profile.gender),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const primaryContact =
     (visibility.show_emergency_contact_name && qrCard.profile.emergency_contact_name) || (visibility.show_emergency_contact_phone && qrCard.profile.emergency_contact_phone)
       ? {
@@ -242,26 +294,28 @@ function NewPreviewCards({ qrCard, visibility }: { qrCard: QrCardRecord; visibil
       : null;
   const extraContacts = visibility.show_additional_emergency_contacts ? qrCard.emergency_preferences.emergency_contacts : [];
   const contacts = [primaryContact, ...extraContacts].filter(Boolean) as { name: string | null; phone: string | null; relationship: string | null }[];
-  const displayContacts = contacts.length
-    ? contacts.map((contact) => ({ ...contact, isStatic: false }))
-    : [
-        { name: 'Maria Cannon', phone: '(555) 012-3456', relationship: 'Spouse', isStatic: true },
-        { name: 'James Cannon', phone: '(555) 098-7654', relationship: 'Son', isStatic: true },
-      ];
+  /**
+   * No invented contacts.
+   *
+   * An empty list used to render "Maria Cannon · Spouse · (555) 012-3456" and a second
+   * fabricated son, marked "Static" in small green text beside them. On a card whose whole
+   * purpose is to be read in an emergency, that is a number somebody might actually dial.
+   * An empty list now says it is empty.
+   */
+  const displayContacts = contacts;
 
   return (
     <div className="space-y-5">
       <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
         <div className="flex flex-wrap items-center gap-4">
-          <StaticAvatar />
+          <ProfileAvatar name={displayName} photoUrl={qrCard.profile.photo_url} />
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#108135]">Welcome, caregiver</p>
             <h2 className="mt-1 text-2xl font-semibold text-[#1F3328]">{displayName}</h2>
             {isNameStatic ? <p className="text-sm"><StaticMarker /></p> : null}
-            <p className="mt-1 text-sm text-[#789087]">
-              {visibility.show_age ? <>Age {qrCard.profile.age ?? <StaticValue>56</StaticValue>} · </> : null}
-              {STATIC_GENDER_SYMBOL} <StaticMarker />
-            </p>
+            {/* Built from whatever the profile actually records. A line with nothing in it
+                is omitted rather than filled with a placeholder age and a fixed symbol. */}
+            {summaryLine ? <p className="mt-1 text-sm text-[#789087]">{summaryLine}</p> : null}
           </div>
         </div>
       </section>
@@ -292,11 +346,16 @@ function NewPreviewCards({ qrCard, visibility }: { qrCard: QrCardRecord; visibil
         {visibility.show_emergency_contact_name || visibility.show_emergency_contact_phone || visibility.show_additional_emergency_contacts ? (
           <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
             <div className="flex items-center gap-3 border-b border-[#E7EEE9] pb-3"><SectionIcon type="phone" /><h2 className="text-base font-semibold text-[#263A30]">Emergency Contacts</h2></div>
+            {displayContacts.length === 0 ? (
+              <p className="py-4 text-sm text-[#789087]">
+                No emergency contacts recorded yet. Add one on the care profile so it appears on this card.
+              </p>
+            ) : null}
             <div className="divide-y divide-[#E7EEE9]">
               {displayContacts.map((contact, index) => (
                 <div key={`${contact.name ?? 'contact'}-${contact.phone ?? index}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div><p className="font-semibold text-[#263A30]">{contact.name || 'Name not listed'}</p><p className="text-sm text-[#789087]">{contact.relationship || 'Relationship not listed'} · {contact.phone || 'Phone not listed'}</p>{contact.isStatic ? <p className="mt-1 text-xs"><StaticMarker /></p> : null}</div>
-                  <span className="rounded-md bg-[#E8F3EB] px-2.5 py-1 text-xs text-[#108135]">{index === 0 ? 'Primary' : 'Secondary'} · <StaticMarker /></span>
+                  <div><p className="font-semibold text-[#263A30]">{contact.name || 'Name not listed'}</p><p className="text-sm text-[#789087]">{contact.relationship || 'Relationship not listed'} · {contact.phone || 'Phone not listed'}</p></div>
+                  <span className="rounded-md bg-[#E8F3EB] px-2.5 py-1 text-xs text-[#108135]">{index === 0 ? 'Primary' : 'Secondary'}</span>
                 </div>
               ))}
             </div>
@@ -309,6 +368,13 @@ function NewPreviewCards({ qrCard, visibility }: { qrCard: QrCardRecord; visibil
 
 export function QrCardNewLayout({ qrCard, qrUrl, lastUpdated, canEdit, isRegenerating, onRegenerate, onPreviewCard }: QrCardNewLayoutProps) {
   const [visibility, setVisibility] = useState(() => normalizeQrVisibility(qrCard.visibility));
+  // Age and gender as the profile records them, rather than a fixed "56" and a male symbol.
+  const summaryLine = [
+    qrCard.profile.age !== null ? `Age ${qrCard.profile.age}` : null,
+    genderLabel(qrCard.profile.gender),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   useEffect(() => {
     setVisibility(normalizeQrVisibility(qrCard.visibility));
@@ -337,12 +403,11 @@ export function QrCardNewLayout({ qrCard, qrUrl, lastUpdated, canEdit, isRegener
       <section className="rounded-xl border border-[#DDE7E1] bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><h2 className="text-xl font-semibold text-[#108135]">Your LunaTag™ Code</h2><p className="mt-1 text-sm text-[#789087]">Show or share this card in an emergency</p></div>
-          <DesignStatus>Up to date</DesignStatus>
         </div>
         <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-center">
           <div className="flex h-40 w-40 shrink-0 items-center justify-center rounded-lg border border-[#DDE7E1] bg-[#FBFDFC] p-3"><QRCodeSVG value={qrUrl} size={132} includeMargin /></div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-3"><StaticAvatar /><div className="min-w-0"><h3 className="text-xl font-semibold text-[#1F3328]">{qrCard.elder_name}</h3><p className="mt-1 text-sm text-[#789087]">Age {qrCard.profile.age ?? '56'} · {STATIC_GENDER_SYMBOL} <StaticMarker /></p><div className="mt-2 flex flex-wrap items-center gap-2"><DesignStatus>Field up to date</DesignStatus>{lastUpdated ? <span className="text-xs text-[#789087]">Last updated: {lastUpdated}</span> : null}</div></div></div>
+            <div className="flex items-center gap-3"><ProfileAvatar name={qrCard.elder_name} photoUrl={qrCard.profile.photo_url} /><div className="min-w-0"><h3 className="text-xl font-semibold text-[#1F3328]">{qrCard.elder_name}</h3>{summaryLine ? <p className="mt-1 text-sm text-[#789087]">{summaryLine}</p> : null}<div className="mt-2 flex flex-wrap items-center gap-2">{lastUpdated ? <span className="text-xs text-[#789087]">Last updated: {lastUpdated}</span> : null}</div></div></div>
             <div className="mt-5 flex flex-wrap gap-2"><button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0B6E2D]">▣ Print QR card</button><button type="button" onClick={onPreviewCard} className="inline-flex items-center gap-2 rounded-lg border border-[#DDE7E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#263A30] hover:bg-[#F3F8F4]">◉ Preview card</button><button type="button" onClick={handleShare} className="inline-flex items-center gap-2 rounded-lg border border-[#DDE7E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#263A30] hover:bg-[#F3F8F4]">↥ Share</button></div>
           </div>
         </div>

@@ -39,6 +39,17 @@ export type QrEmergencyPreferencesResponse = {
 
 export type QrProfileSnapshotResponse = {
   full_name: string;
+  /**
+   * The care recipient's photo, for the owner's own LunaTag page.
+   *
+   * Absent from the public snapshot below on purpose: the emergency card is readable by
+   * anyone holding the link, and a photograph is not something to add to that without being
+   * asked. Null when no photo has been uploaded, which is what makes the initials fallback
+   * necessary rather than decorative.
+   */
+  photo_url: string | null;
+  /** 'male' | 'female' | 'other' | 'prefer_not_to_say', as stored on the profile. */
+  gender: string | null;
   age: number | null;
   date_of_birth: string | null;
   blood_type: string | null;
@@ -160,9 +171,16 @@ export function mapPublicQrEmergencyPreferences(
   };
 }
 
-export function mapQrProfileSnapshot(profile: CareProfileEntity): QrProfileSnapshotResponse {
+export function mapQrProfileSnapshot(
+  profile: CareProfileEntity,
+  photoStorage?: { buildImageUrl: (key: string) => string | null },
+): QrProfileSnapshotResponse {
   return {
     full_name: profile.fullName,
+    // Built from the stored key on every read, the same way the profile pages do it, so
+    // changing the picture is reflected here with nothing to invalidate.
+    photo_url: profile.photoKey ? (photoStorage?.buildImageUrl(profile.photoKey) ?? null) : null,
+    gender: profile.gender ?? null,
     age: calculateAge(profile.dateOfBirth),
     date_of_birth: profile.dateOfBirth,
     blood_type: profile.bloodType === 'unknown' ? null : profile.bloodType,
@@ -185,6 +203,10 @@ export function mapPublicQrProfileSnapshot(
 ): QrProfileSnapshotResponse {
   return {
     full_name: profile.fullName,
+    // Never on the public card: the emergency link is a bearer credential, and a photograph
+    // of the care recipient is not something to put behind it uninvited.
+    photo_url: null,
+    gender: null,
     age: visibility.showAge ? calculateAge(profile.dateOfBirth) : null,
     date_of_birth: visibility.showDateOfBirth ? profile.dateOfBirth : null,
     blood_type: visibility.showBloodType && profile.bloodType !== 'unknown' ? profile.bloodType : null,
