@@ -1,9 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { NotDisposableEmail } from '../../../common/validators/not-disposable-email';
 
 export class RegisterDto {
   @ApiProperty({ example: 'caregiver@example.com' })
   @IsEmail()
+  @NotDisposableEmail()
   email!: string;
 
   @ApiProperty({ example: 'VeryStrongPass!123' })

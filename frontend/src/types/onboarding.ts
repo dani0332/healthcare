@@ -18,6 +18,9 @@ export type OnboardingStateResponse = {
   guideProgress: UserGuideProgress | null;
   currentTermsVersion: string;
   hasAcceptedCurrentTerms: boolean;
+  /** Which wording of the care-authority consent is current. */
+  careAuthorityVersion: string;
+  hasAcceptedCareAuthority: boolean;
   latestProfile: CareProfile | null;
   profileCount: number;
   medicationCount: number;
@@ -36,6 +39,8 @@ export type UpdateOnboardingStateInput = {
 export type CompleteOnboardingInput = {
   termsVersion?: string;
   destination?: string;
+  /** The care-authority attestation from the final onboarding screen. */
+  careAuthorityAccepted?: boolean;
 };
 
 export type CompleteOnboardingResponse = {

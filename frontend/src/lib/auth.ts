@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ApiError, readApiMessage } from './api-client';
+import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmailDomain } from './disposable-email';
 import type {
   ForgotPasswordFormValues,
   LoginFormValues,
@@ -13,6 +14,14 @@ import type {
 const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/;
 
 const emailSchema = z.string().trim().email('Enter a valid email address.');
+
+/**
+ * Registration only. Sign-in deliberately keeps the plain schema: somebody who registered
+ * before a domain was blocked still needs to be able to get in and change their address.
+ */
+const registrationEmailSchema = emailSchema.refine((value) => !isDisposableEmailDomain(value), {
+  message: DISPOSABLE_EMAIL_MESSAGE,
+});
 
 const signupPasswordSchema = z
   .string()
@@ -42,7 +51,7 @@ export const signupSchema = z.object({
     .trim()
     .min(1, 'Please enter your last name.')
     .max(50, 'Last name must be 50 characters or fewer.'),
-  email: emailSchema,
+  email: registrationEmailSchema,
   password: signupPasswordSchema,
 });
 

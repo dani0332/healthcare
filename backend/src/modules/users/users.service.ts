@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, InternalServerError
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
 import { TermsAcceptanceEntity } from './entities/terms-acceptance.entity';
+import { CareAuthorityConsentEntity } from './entities/care-authority-consent.entity';
 import { UserGuideProgressEntity } from './entities/user-guide-progress.entity';
 import { UserPreferencesEntity } from './entities/user-preferences.entity';
 import { SecurityTokenPurpose, UserMode, UserPlan } from './entities/user.enums';
@@ -45,6 +46,8 @@ export class UsersService {
     private readonly guideProgressRepository: Repository<UserGuideProgressEntity>,
     @InjectRepository(TermsAcceptanceEntity)
     private readonly termsAcceptanceRepository: Repository<TermsAcceptanceEntity>,
+    @InjectRepository(CareAuthorityConsentEntity)
+    private readonly careAuthorityConsentRepository: Repository<CareAuthorityConsentEntity>,
     @InjectRepository(UserSecurityTokenEntity)
     private readonly securityTokenRepository: Repository<UserSecurityTokenEntity>,
     private readonly dataSource: DataSource,
@@ -464,6 +467,36 @@ export class UsersService {
     });
 
     return this.termsAcceptanceRepository.save(acceptance);
+  }
+
+  /**
+   * Records that someone attested to having authority over a care recipient's health data.
+   *
+   * Idempotent on (user, version): the onboarding page can be completed more than once —
+   * a refresh, a double click — and a second row would misrepresent one attestation as two.
+   */
+  async recordCareAuthorityConsent(
+    userId: string,
+    consentVersion: string,
+    ipAddress?: string | null,
+    userAgent?: string | null,
+  ) {
+    const existing = await this.careAuthorityConsentRepository.findOne({ where: { userId, consentVersion } });
+    if (existing) return existing;
+
+    return this.careAuthorityConsentRepository.save(
+      this.careAuthorityConsentRepository.create({
+        userId,
+        consentVersion,
+        ipAddress: ipAddress ?? null,
+        userAgent: userAgent?.slice(0, 500) ?? null,
+      }),
+    );
+  }
+
+  async hasAcceptedCareAuthority(userId: string, consentVersion: string) {
+    const consent = await this.careAuthorityConsentRepository.findOne({ where: { userId, consentVersion } });
+    return Boolean(consent);
   }
 
   async hasAcceptedTermsVersion(userId: string, termsVersion: string) {
