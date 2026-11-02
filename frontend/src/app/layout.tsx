@@ -11,26 +11,23 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { getLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
-// Turbopack in Next 16 resolves next/font/google one family per import statement; two
-// families in a single statement fail the production build with "queries have exactly one
-// entry". Only bites on a cold cache, which is why `npm run build` (and therefore the Docker
-// build) hit it while an incremental `next build` did not.
-import { DM_Sans } from 'next/font/google';
-import { Lora } from 'next/font/google';
-
-const lora = Lora({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-lora',
-  display: 'swap',
-});
-
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  weight: ['300', '400', '500'],
-  variable: '--font-dm-sans',
-  display: 'swap',
-});
+/**
+ * No `next/font/google` here, deliberately.
+ *
+ * DM Sans and Lora used to be imported and configured on this page, and then nothing used
+ * them: the variables they define were never put on `<html>`, and `globals.css` redefines
+ * `--font-dm-sans` and `--font-lora` to resolve to Inter anyway. Both families were being
+ * downloaded at build time purely to be thrown away.
+ *
+ * That download is also what broke the staging deploy. `next/font/google` fetches from
+ * Google at build time, so a runner that cannot reach `fonts.gstatic.com` fails the build —
+ * and Turbopack surfaced it as "next/font/google queries have exactly one entry", which
+ * reads like a syntax problem rather than a network one. It only bit in CI because a local
+ * build serves the fonts from `.next/cache`.
+ *
+ * Inter and Nunito Sans are self-hosted in `public/fonts` and declared with `@font-face` in
+ * `globals.css`, so the app's typography does not depend on Google being reachable.
+ */
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://getwelluna.com'),
