@@ -76,7 +76,7 @@ export default function ProfilesPage() {
           <section className="rounded-2xl border border-[#DCE8E0] bg-white p-6">
             <div className="rounded-xl border border-dashed border-[#D7E5DA] bg-[#F7FBF8] p-6">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">No profiles yet</p>
-              <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
+              <h2 className="mt-2 font-display text-2xl text-[#1a2e22]">
                 Add your first care profile
               </h2>
               <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
@@ -96,7 +96,7 @@ export default function ProfilesPage() {
       <section className="grid gap-4">
         <article className="rounded-2xl border border-[#DCE8E0] bg-white p-6">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Overview</p>
-          <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
+          <h2 className="mt-2 font-display text-2xl font-medium tracking-[-0.03em] text-[#1a2e22]">
             Your care summary
           </h2>
           {/* "Access: Private" and "Storage: Photos enabled" sat here as fixed text. Neither

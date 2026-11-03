@@ -60,7 +60,7 @@ export function SessionTimeoutController() {
       aria-labelledby="session-warning-title"
       aria-describedby="session-warning-description"
     >
-        <h2 id="session-warning-title" className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-base font-semibold text-white">
+        <h2 id="session-warning-title" className="font-display text-base font-semibold text-white">
           Session expiring soon
         </h2>
         <p id="session-warning-description" className="mt-1 text-sm text-white/80">

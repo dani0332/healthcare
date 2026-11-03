@@ -45,7 +45,7 @@ const sections = [
 
 export default async function SecurityPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+    <div className="flex min-h-screen flex-col bg-white font-body">
       <LandingNav />
       <main className="flex-1">
         <section className="bg-white px-4 pb-4 pt-12 sm:px-5 sm:pb-6 sm:pt-16 lg:px-6">

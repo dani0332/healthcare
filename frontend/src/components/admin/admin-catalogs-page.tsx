@@ -369,7 +369,7 @@ export function AdminCatalogsPageClient() {
       <main className="pb-16 pt-8">
         <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-5">
-            <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+            <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
               Catalogs
             </h1>
             <p className="mt-1 text-sm text-[#5C6D5F]">Option lists and reference content that used to live in the code.</p>

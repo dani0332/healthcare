@@ -39,7 +39,7 @@ function EmptyAppointments({ profileId, canEdit }: { profileId: string; canEdit:
   return (
     <div className="flex min-h-[450px] flex-col items-center justify-center rounded-xl border border-[#DCE8E0] bg-white p-10 text-center shadow-sm">
       <span className="flex h-[84px] w-[84px] items-center justify-center rounded-3xl bg-[#EBF4EE] text-[#3B6B4E]"><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 11h16M8 15h8" /></svg></span>
-      <h3 className="mt-8 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">No upcoming appointments</h3>
+      <h3 className="mt-8 font-display text-2xl text-[#1A2E22]">No upcoming appointments</h3>
       <p className="mt-3 max-w-md text-base leading-7 text-[#5C6D5F]">Add your next appointment and your care circle<br className="hidden sm:block" /> will always know where you need to be.</p>
       {canEdit ? <Link href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`} className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"><span className="text-xl font-light">+</span>Schedule first appointment</Link> : <p className="mt-6 rounded-lg border border-[#DCE8E0] bg-[#F7FBF8] px-4 py-2 text-sm font-semibold text-[#5C6D5F]">View-only access</p>}
     </div>
@@ -282,7 +282,7 @@ export default function AppointmentsPage() {
 
       </section>
 
-      {taskModalOpen && profileId ? <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4"><button type="button" aria-label="Close task form" onClick={() => setTaskModalOpen(false)} className="absolute inset-0 bg-black/30 backdrop-blur-sm" /><div className="relative max-h-[90vh] w-full max-w-[760px] overflow-y-auto bg-white p-9 shadow-2xl"><h2 className="mb-7 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">Add task</h2><TodoForm mode="create" profileId={profileId} onSaved={() => setTaskModalOpen(false)} /></div></div> : null}
+      {taskModalOpen && profileId ? <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center p-4"><button type="button" aria-label="Close task form" onClick={() => setTaskModalOpen(false)} className="absolute inset-0 bg-black/30 backdrop-blur-sm" /><div className="relative max-h-[90vh] w-full max-w-[760px] overflow-y-auto bg-white p-9 shadow-2xl"><h2 className="mb-7 font-display text-2xl text-[#1A2E22]">Add task</h2><TodoForm mode="create" profileId={profileId} onSaved={() => setTaskModalOpen(false)} /></div></div> : null}
     </main>
   );
 }

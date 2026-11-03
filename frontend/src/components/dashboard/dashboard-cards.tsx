@@ -26,7 +26,7 @@ export function DashboardPhase3({
   latestVital: Vital | null;
 }) {
   return (
-    <div className="space-y-6 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+    <div className="space-y-6 font-body">
       <header>
         <h1 className="text-[32px] font-semibold leading-[1.15] tracking-tight text-[#1F3028]">
           Hi, {name}!

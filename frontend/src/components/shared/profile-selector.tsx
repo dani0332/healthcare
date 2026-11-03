@@ -60,11 +60,11 @@ export function ProfileSelector({ profiles, selectedProfileId, onChange }: Profi
                 : 'border-[#DDE7E1] bg-white hover:border-[#3B6B4E]/45'
             }`}
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#3B6B4E]/25 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-sm font-semibold text-[#2d5c3d]" aria-hidden>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#3B6B4E]/25 font-display text-sm font-semibold text-[#2d5c3d]" aria-hidden>
               {initialsFromName(profile.full_name)}
             </span>
             <span className="min-w-0">
-              <span className="block truncate font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-base font-medium tracking-[-0.02em] text-[#1A2E22]">
+              <span className="block truncate font-display text-base font-medium tracking-[-0.02em] text-[#1A2E22]">
                 {profile.full_name}
               </span>
               {subtitle ? <span className="mt-0.5 block text-xs text-[#5C6D5F]">{subtitle}</span> : null}

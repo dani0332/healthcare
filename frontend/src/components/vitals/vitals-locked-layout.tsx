@@ -25,7 +25,7 @@ type Props = {
   onLogVital: () => void;
   onPrint: () => void;
   onExport: () => void;
-  /** Jumps to the history table with the 90-day window selected. */
+  /** Opens the full reading history below, with the retention window selected. */
   onViewHistory: () => void;
   onEdit: (vital: Vital) => void;
   onDelete: (vitalId: string) => void;
@@ -176,15 +176,6 @@ export function VitalsLockedLayout({
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={onPrint} className="h-10 rounded-lg border border-[#DCE4DE] px-3 text-xs font-medium text-[#1A2E22] transition hover:bg-[#EBF4EE]">↥&nbsp; Print</button>
               <button type="button" onClick={onExport} className="h-10 rounded-lg border border-[#DCE4DE] px-3 text-xs font-medium text-[#1A2E22] transition hover:bg-[#EBF4EE]">↥&nbsp; Export</button>
-              {/* Asked for beside Export: this table shows one day only, and the 90-day
-                  history further down the page was reachable only by scrolling to find it. */}
-              <button
-                type="button"
-                onClick={onViewHistory}
-                className="inline-flex h-10 items-center rounded-lg border border-[#B8D9C2] px-3 text-xs font-medium text-[#0B8738] transition hover:bg-[#F1F8F3]"
-              >
-                View 90-day history
-              </button>
             </div>
           </div>
           <div className="mt-5 overflow-x-auto">
@@ -211,7 +202,20 @@ export function VitalsLockedLayout({
             </table>
           </div>
           <div className="mt-5 border-t border-[#DCE4DE] pt-4 text-center">
-            <a href="#vitals-history" className="inline-flex text-sm font-semibold text-[#108135] hover:underline">View All Vitals</a>
+            {/* A button, not an `#vitals-history` anchor. The anchor did nothing when the
+                history section had not rendered, which is why it looked broken. */}
+            <button
+              type="button"
+              onClick={onViewHistory}
+              className="inline-flex text-sm font-semibold text-[#108135] hover:underline"
+            >
+              View All Vitals
+            </button>
+            {/* Stated on the page, not only in the download dialog: somebody who never
+                exports should still know how long their readings are held. */}
+            <p className="mt-2 text-xs leading-5 text-[#789087]">
+              Vitals are kept for 120 days. Download anything you need to keep for longer.
+            </p>
           </div>
         </section>
 

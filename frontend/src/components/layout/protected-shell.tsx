@@ -470,7 +470,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
               ) : (
                 <>
                   {!isDashboard && !usesLockedPageHeading ? (
-                    <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[28px] font-medium tracking-[-0.03em] text-[#1a2e22]">
+                    <h1 className="font-display text-[28px] font-medium tracking-[-0.03em] text-[#1a2e22]">
                       {pageTitle}
                     </h1>
                   ) : null}

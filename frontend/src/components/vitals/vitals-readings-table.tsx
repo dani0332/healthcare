@@ -35,7 +35,7 @@ export function VitalsReadingsTable({ type, vitals, onEdit, onDelete, isDeleting
       <div className="flex items-center justify-between border-b border-[#DDE7E1] px-5 py-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#3B6B4E]">Reading history</p>
-          <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
+          <h2 className="font-display text-xl text-[#1A2E22]">
             {getVitalTypeLabel(type)} readings
           </h2>
         </div>

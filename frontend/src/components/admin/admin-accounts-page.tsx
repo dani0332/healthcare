@@ -46,7 +46,7 @@ function OneTimeSecret({ title, secret, onDismiss }: { title: string; secret: st
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A2E22]/40 px-4">
       <div className="w-full max-w-md rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-xl">
-        <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">{title}</h2>
+        <h2 className="font-display text-xl text-[#1A2E22]">{title}</h2>
         <p className="mt-1.5 text-sm text-[#5C6D5F]">
           Copy this now and share it over a secure channel. It cannot be shown again.
         </p>
@@ -123,7 +123,7 @@ function CreateAdminForm({ onCreated }: { onCreated: (secret: string) => void })
 
   return (
     <form onSubmit={submit} className="w-full rounded-2xl border border-[#DDE7E1] bg-white p-5">
-      <h2 className="mb-4 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">Create an admin</h2>
+      <h2 className="mb-4 font-display text-lg text-[#1A2E22]">Create an admin</h2>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -398,7 +398,7 @@ export function AdminAccountsPageClient() {
         <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+              <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
                 Admin accounts
               </h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">

@@ -78,7 +78,7 @@ export function TodoDetailView({ todo }: Props) {
   }
 
   return (
-    <div className="pb-12 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+    <div className="pb-12 font-body">
       <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">
           <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1A2E22] sm:text-[36px]">

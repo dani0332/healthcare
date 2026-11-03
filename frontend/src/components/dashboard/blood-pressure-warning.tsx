@@ -3,12 +3,9 @@
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { vitalRoutes } from '@/lib/routes';
-import { classifyBloodPressureReading, isExpectedVitalReading } from '@/lib/vitals';
+import { BP_RUN_LENGTH, resolveBloodPressureWarning } from '@/lib/blood-pressure-warning';
 import { useGetNotificationReadsQuery, useMarkNotificationsReadMutation } from '@/store/api/notificationsApi';
 import type { Vital } from '@/types/vitals';
-
-/** Past this, a reading is old news rather than something to act on now. */
-const RECENT_DAYS = 7;
 
 function WarningIcon() {
   return (
@@ -20,11 +17,11 @@ function WarningIcon() {
 }
 
 /**
- * Warns on the dashboard when the latest blood pressure reading is above the normal range.
+ * Warns on the dashboard when blood pressure has been running above normal.
  *
- * One reading, one warning — no trend analysis, and nothing about any other vital. An
- * earlier version watched for runs across several vitals; this is the simpler behaviour that
- * was asked for in its place.
+ * Blood pressure only — nothing about any other vital. It appears when the last three
+ * readings are all above normal, and dismissing it keeps it away until three further
+ * elevated readings have been taken. The rules live in `resolveBloodPressureWarning`.
  *
  * Severity follows the thresholds already used to classify a single reading elsewhere in the
  * app, so the dashboard and the vitals page cannot disagree about what counts as high. A
@@ -39,31 +36,10 @@ export function BloodPressureWarning({ profileId, vitals }: { profileId: string 
   const { data: reads } = useGetNotificationReadsQuery(profileId ? { profileId } : undefined, { skip: !profileId });
   const [markRead] = useMarkNotificationsReadMutation();
 
-  const warning = useMemo(() => {
-    const latest = vitals
-      .filter((vital) => vital.vitalType === 'blood_pressure' && vital.systolic != null && vital.diastolic != null)
-      .sort((left, right) => new Date(right.measuredAt).getTime() - new Date(left.measuredAt).getTime())[0];
-
-    if (!latest) return null;
-
-    const measuredAt = new Date(latest.measuredAt).getTime();
-    if (!Number.isFinite(measuredAt)) return null;
-    if (Date.now() - measuredAt > RECENT_DAYS * 24 * 60 * 60 * 1000) return null;
-
-    const classification = classifyBloodPressureReading(latest.systolic as number, latest.diastolic as number);
-    if (classification.bucket === 'normal') return null;
-    if (classification.bucket !== 'crisis' && isExpectedVitalReading(latest.notes)) return null;
-
-    return {
-      key: `bp-warning-${latest.id}`,
-      reading: `${latest.systolic}/${latest.diastolic} mmHg`,
-      bucket: classification.bucket,
-      label: classification.label,
-    };
-  }, [vitals]);
+  const dismissed = useMemo(() => new Set(reads?.keys ?? []), [reads?.keys]);
+  const warning = useMemo(() => resolveBloodPressureWarning(vitals, dismissed), [dismissed, vitals]);
 
   if (!warning) return null;
-  if ((reads?.keys ?? []).includes(warning.key)) return null;
 
   // Red for high and crisis, orange for elevated — so severity is legible before the words.
   const severe = warning.bucket === 'high' || warning.bucket === 'crisis';
@@ -82,8 +58,8 @@ export function BloodPressureWarning({ profileId, vitals }: { profileId: string 
           {warning.bucket === 'crisis' ? 'Blood pressure is very high' : 'Blood pressure is elevated'}
         </p>
         <p className={`mt-1 text-sm leading-6 ${tone.text}`}>
-          The latest reading was <span className="font-semibold">{warning.reading}</span> ({warning.label}), which is
-          above the normal range.{' '}
+          The last {BP_RUN_LENGTH} readings were all above the normal range. The most recent was{' '}
+          <span className="font-semibold">{warning.reading}</span> ({warning.label}).{' '}
           {warning.bucket === 'crisis'
             ? 'Contact a doctor without delay.'
             : 'Consider logging another reading or speaking to the care team.'}

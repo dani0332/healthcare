@@ -73,7 +73,7 @@ function NoAccessScreen({
     <main className="flex min-h-screen items-center justify-center bg-white px-6 py-12 text-[#1A2E22]">
       <div className="w-full max-w-md rounded-2xl border border-[#DDE7E1] bg-white p-7 text-center shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c45c4a]">Welluna Admin</p>
-        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+        <h1 className="mt-2 font-display text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
           You do not have access to that section
         </h1>
         <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">

@@ -34,7 +34,10 @@ export function CompletionPanel() {
   const searchParams = useSearchParams();
   const { state, isLoading } = useOnboardingStep('done', '/onboarding/done', { allowCompleted: true });
   const [completeOnboarding, completeMeta] = useCompleteOnboardingMutation();
+  // Two separate confirmations, because they are two different promises: one about this
+  // person's authority over the care recipient's data, one about accepting the Terms.
   const [accepted, setAccepted] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,8 +56,8 @@ export function CompletionPanel() {
   }
 
   async function handleComplete() {
-    if (!consentOnRecord && !accepted) {
-      setError('Please confirm the statement above before continuing.');
+    if (!consentOnRecord && (!accepted || !termsAccepted)) {
+      setError('Please tick both boxes above before continuing.');
       return;
     }
 
@@ -83,8 +86,8 @@ export function CompletionPanel() {
   // Both consents are already on file for an account passing back through this page, so it
   // is not asked to tick the same statement twice.
   const consentOnRecord = state.hasAcceptedCareAuthority && state.hasAcceptedCurrentTerms;
-  const canComplete = consentOnRecord || accepted;
-  const showConsentError = !canComplete && error === 'Please confirm the statement above before continuing.';
+  const canComplete = consentOnRecord || (accepted && termsAccepted);
+  const showConsentError = !canComplete && error === 'Please tick both boxes above before continuing.';
   const completeButton = (
     <button
       type="button"
@@ -133,7 +136,7 @@ export function CompletionPanel() {
             <h3 id="care-authority-heading" className="font-display text-lg font-medium text-[#1A2E22]">
               One last thing
             </h3>
-            <p className="text-sm leading-6 text-[#5C6D5F]">
+            <p className="text-base leading-7 text-[#43584B]">
               Welluna helps you care for the people who matter most. Before you add health information, please confirm:
             </p>
 
@@ -161,11 +164,47 @@ export function CompletionPanel() {
               </span>
             </label>
 
-            <p className="text-xs leading-5 text-[#789087]">
+            {/* Larger and darker than the xs grey it was. This is the text that explains who
+                the statement above actually covers, so it is the last thing that should be
+                set in fine print. */}
+            <p className="text-sm leading-6 text-[#5C6D5F]">
               This includes parents and legal guardians, caregivers acting with the care recipient&rsquo;s consent, and
               those named as a health care proxy or power of attorney. You are responsible for keeping this true, and
               you should stop managing a profile if that permission is withdrawn.
             </p>
+
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-[8px] border px-4 py-3 text-sm leading-6 transition ${
+                showConsentError
+                  ? 'border-[#c45c4a] bg-[#fdf4f2] text-[#7a3d32] ring-2 ring-[#c45c4a]/15'
+                  : 'border-[#E8E0D8] bg-white text-[#1A2E22]'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(event) => {
+                  setTermsAccepted(event.target.checked);
+                  setError(null);
+                }}
+                className={`mt-1 h-4 w-4 shrink-0 rounded text-[#3B6B4E] focus:ring-[#3B6B4E] ${
+                  showConsentError ? 'border-[#c45c4a]' : 'border-[#DDE7E1]'
+                }`}
+              />
+              <span>
+                I have read the terms and conditions and accept the{' '}
+                <a
+                  href="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#315C42] underline decoration-[#315C42]/30 underline-offset-4"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  Terms of Service
+                </a>
+                .
+              </span>
+            </label>
 
             <div>
               <button

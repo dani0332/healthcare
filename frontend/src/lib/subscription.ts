@@ -94,11 +94,14 @@ export function getPlanPrice(plan: SubscriptionPlan, billing: BillingPeriod) {
 /**
  * The signup link for a chosen plan.
  *
- * A plan is always carried through now. Registration without one used to be possible and
- * landed the account on the free tier, which no longer exists.
+ * The plan is carried through so registration can start its trial, but there is deliberately
+ * no `returnTo` pointing at checkout. Sending it there meant a brand new account's first
+ * screen was Stripe asking for $143.88 — during what is supposed to be a free trial with no
+ * card required. Registration leads to onboarding and the dashboard; checkout is where the
+ * trial ends, not where it begins.
  */
 export function getSignupHref(plan: SubscriptionPlanKey, billing: BillingPeriod) {
-  const params = new URLSearchParams({ plan, billing, returnTo: getCheckoutHref(plan, billing) });
+  const params = new URLSearchParams({ plan, billing });
   return `/signup?${params.toString()}`;
 }
 

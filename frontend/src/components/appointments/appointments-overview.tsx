@@ -195,15 +195,10 @@ function AppointmentCard({
           </div>
         </div>
         <div className="flex flex-col gap-3 border-t border-[#DCE8E0] pt-4 sm:flex-row sm:items-center sm:justify-between lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#EEF8F1] text-[#078834]">
-              <UserIcon />
-            </span>
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-[#1A2E22]">Assigned Caregiver</p>
-              <p className="mt-1 truncate text-xs text-[#8A9590]"><StaticValue value={appointment.caregiverName} /></p>
-            </div>
-          </div>
+          {/* "Assigned Caregiver" used to sit here showing a hardcoded "Sarah Johnson" on
+              every appointment, labelled Static — and on a profile for David Johnson it read
+              as though the care recipient were their own caregiver. Appointments have no
+              assigned-caregiver field, so there is nothing truthful to put here. */}
           <Link
             href={appointmentRoutes.detail(appointment.id)}
             className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#28A65A] bg-white px-4 text-sm font-medium text-[#1A2E22] transition hover:bg-[#F6FAF7] sm:w-auto"
@@ -234,16 +229,6 @@ function NextAppointmentCard({ appointment }: { appointment: AppointmentOverview
         <p className="flex items-center gap-3"><CalendarIcon className="h-5 w-5" /><StaticValue value={appointment.dateLabel} /></p>
         <p className="flex items-center gap-3"><ClockIcon className="h-5 w-5" /><StaticValue value={appointment.timeLabel} /></p>
         <p className="flex items-center gap-3"><LocationIcon className="h-5 w-5" /><StaticValue value={appointment.clinic} /></p>
-      </div>
-
-      <div className="mt-8 flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[#EEF8F1] text-[#078834]">
-          <UserIcon />
-        </span>
-        <div>
-          <p className="text-sm font-bold text-[#1A2E22]">Assigned Caregiver</p>
-          <p className="mt-1 text-sm text-[#8A9590]"><StaticValue value={appointment.caregiverName} /></p>
-        </div>
       </div>
 
       <div className="mt-8 space-y-3">
@@ -396,7 +381,7 @@ export function AppointmentsOverview({
   }
 
   return (
-    <section className="w-full pb-10 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+    <section className="w-full pb-10 font-body">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1A2E22] sm:text-[36px]">Appointment</h1>

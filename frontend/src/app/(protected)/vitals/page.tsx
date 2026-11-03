@@ -490,11 +490,15 @@ export default function VitalsPage() {
           onPrint={() => setExportDialogOpen(true)}
           onExport={() => setExportDialogOpen(true)}
           onViewHistory={() => {
-            // The history table is driven by the trend range, which defaults to 30 days. A
-            // link labelled "90-day history" that lands on 30 would be a lie.
-            setTrendRange('90');
+            // Widen to everything held, then scroll. The scroll is deferred a frame because
+            // changing the range re-renders the history section, and scrolling to an element
+            // that is about to be replaced lands in the wrong place — which is part of why
+            // this read as doing nothing.
+            setTrendRange('all');
             setPage(1);
-            document.getElementById('vitals-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            requestAnimationFrame(() => {
+              document.getElementById('vitals-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
           }}
           onEdit={openEditModal}
           onDelete={handleDelete}
@@ -645,7 +649,7 @@ export default function VitalsPage() {
             <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
               <div className="rounded-[1.35rem] border border-dashed border-[#DDE7E1] bg-[#FBFDFC] p-6">
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">No readings yet</p>
-                <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">
+                <h2 className="mt-2 font-display text-2xl text-[#1a2e22]">
                   Start the {getVitalTypeLabel(selectedType).toLowerCase()} log
                 </h2>
                 <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
@@ -680,7 +684,7 @@ export default function VitalsPage() {
       <section className="hidden bg-white text-[#1A2E22] print:block">
         <header className="border-b border-[#d8d0c8] pb-4">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Welluna vitals report</p>
-          <h1 className="mt-2 font-serif text-3xl">Vitals for {activeProfileName ?? 'active profile'}</h1>
+          <h1 className="mt-2 font-display text-3xl">Vitals for {activeProfileName ?? 'active profile'}</h1>
           <div className="mt-3 grid gap-1 text-sm text-[#5C6D5F]">
             <p>Period: {exportSelection ? `${exportSelection.from} to ${exportSelection.to}` : `Last ${VITALS_EXPORT_MAX_DAYS} days`}</p>
             <p>Generated: {formatVitalDateTime(new Date().toISOString())}</p>

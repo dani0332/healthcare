@@ -34,7 +34,7 @@ export function FamiliarSection() {
         <div className="mt-10 space-y-3 sm:mt-12 sm:space-y-4">
           {conversations.map((conversation, index) => (
             <motion.article key={`${conversation}-${index}`} variants={{ hidden: { opacity: 0, x: -18 }, visible: { opacity: 1, x: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className={`rounded-[8px] border border-[#E6EDEB] bg-[#FBFCFB] p-5 sm:p-7 lg:w-[68%] ${index === 1 ? 'lg:ml-[16%]' : ''} ${index === 2 ? 'lg:ml-[32%]' : ''}`}>
-              <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[20px] font-medium italic leading-[1.45] text-[#1E2E28]">
+              <p className="font-display text-[20px] font-medium italic leading-[1.45] text-[#1E2E28]">
                 &quot;{conversation.question}&quot;
               </p>
               <p className="mt-5 border-t border-[#E6EDEB] pt-4 text-[12px] leading-[1.5] text-[#1E2E28]">

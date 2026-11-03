@@ -72,14 +72,29 @@ export function ContactForm({
     setStatus('handoff');
   }
 
-  return (
-    <form onSubmit={handleSubmit} className="mt-7 space-y-5">
-      {status === 'success' ? (
-        <div role="status" className="rounded-2xl border border-[#B8D9C2] bg-[#EBF4EE] px-4 py-3 text-sm leading-6 text-[#315C42]">
+  /**
+   * Once a message has gone, the form is replaced by the confirmation rather than sitting
+   * underneath it. Leaving a filled-in form on screen beside "your message is with our care
+   * support team" invites somebody to send it a second time.
+   */
+  if (status === 'success') {
+    return (
+      <div role="status" className="mt-7 rounded-2xl border border-[#B8D9C2] bg-[#EBF4EE] px-5 py-6 text-center">
+        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#0B8738] text-white" aria-hidden>
+          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6">
+            <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+        <p className="mt-3 text-sm leading-6 text-[#315C42]">
           Thank you, {submittedName}. Your message is with our care support team and we&apos;ll reply by email as soon
           as we can.
-        </div>
-      ) : null}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-7 space-y-5">
       {status === 'handoff' ? (
         <div role="status" className="rounded-2xl border border-[#B8D9C2] bg-[#EBF4EE] px-4 py-3 text-sm leading-6 text-[#315C42]">
           We&apos;ve opened your email app with the message ready, {submittedName}. Press send there and it will reach

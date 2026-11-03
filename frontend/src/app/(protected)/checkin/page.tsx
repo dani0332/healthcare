@@ -98,7 +98,7 @@ export default function CheckinPage() {
       <section className="rounded-2xl border border-[#DCE8E0] bg-white p-6">
         <div className="rounded-xl border border-dashed border-[#DCE8E0] bg-[#F7FAF8] p-6">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Profiles required</p>
-          <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">Create a care profile first</h2>
+          <h2 className="mt-2 font-display text-2xl text-[#1a2e22]">Create a care profile first</h2>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[#5c6d5f]">
             Daily check-ins are attached to care profiles, not directly to the account. Create a profile first, then return here to start tracking wellbeing.
           </p>

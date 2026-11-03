@@ -86,7 +86,7 @@ export default function MedicationsTodayPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Today</p>
-            <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1a2e22]">Today&apos;s medications</h1>
+            <h1 className="mt-2 font-display text-3xl text-[#1a2e22]">Today&apos;s medications</h1>
             <p className="mt-2 text-sm text-[#5c6d5f]">For {activeProfileName}</p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -111,7 +111,7 @@ export default function MedicationsTodayPage() {
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-3xl" aria-hidden>{allTakenToday ? '*' : '+'}</span>
               <div>
-                <p className={`font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium ${allTakenToday ? 'text-[#2d5c3d]' : 'text-[#1A2E22]'}`}>
+                <p className={`font-display text-2xl font-medium ${allTakenToday ? 'text-[#2d5c3d]' : 'text-[#1A2E22]'}`}>
                   {medicationIds.length === 0 ? 'No medications' : `${streak} day streak`}
                 </p>
                 <p className="mt-1 text-sm text-[#5C6D5F]">{isHistoryLoading ? 'Loading adherence...' : message}</p>

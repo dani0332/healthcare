@@ -85,7 +85,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           <AnalyticsProvider />
           <CustomerAccessProvider value={customerAccess}>
             <PlanLimitProvider>
-            <div className="min-h-screen bg-[#F5F8F6] font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1a2e22] antialiased [&_a]:cursor-pointer [&_button:not(:disabled)]:cursor-pointer">
+            <div className="min-h-screen bg-[#F5F8F6] font-body text-[#1a2e22] antialiased [&_a]:cursor-pointer [&_button:not(:disabled)]:cursor-pointer">
               {children}
             </div>
             </PlanLimitProvider>

@@ -155,7 +155,7 @@ export function AdminSettingsPageClient() {
       <main className="pb-16 pt-8">
         <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-6">
-            <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+            <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
               Platform settings
             </h1>
             <p className="mt-1 text-sm text-[#5C6D5F]">

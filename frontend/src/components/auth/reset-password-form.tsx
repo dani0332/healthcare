@@ -60,7 +60,7 @@ export function ResetPasswordForm({ token, initialMessage }: ResetPasswordFormPr
     <div className="w-full max-w-md">
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
-      <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+      <h2 className="font-display text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
         Reset password
       </h2>
       <p className="mt-2 text-sm text-[#5C6D5F]">

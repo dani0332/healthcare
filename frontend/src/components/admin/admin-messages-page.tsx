@@ -171,7 +171,7 @@ export function AdminMessagesPageClient() {
         <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+              <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
                 Messages
               </h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">

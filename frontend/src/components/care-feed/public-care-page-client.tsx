@@ -35,7 +35,7 @@ export function PublicCarePageClient({ slug }: Props) {
             Back to home
           </Link>
           <div className="mt-8 rounded-2xl border border-[#DDE7E1] bg-white p-6">
-            <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg font-medium text-[#1A2E22]">
+            <h1 className="font-display text-lg font-medium text-[#1A2E22]">
               This page is not available
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[#5C6D5F]">
@@ -54,7 +54,7 @@ export function PublicCarePageClient({ slug }: Props) {
 
         <section className="mt-6 rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Care Circle</p>
-          <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+          <h1 className="mt-2 font-display text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">
             {data.firstName}&apos;s Care Page
           </h1>
           {data.bio?.trim() ? (
@@ -63,7 +63,7 @@ export function PublicCarePageClient({ slug }: Props) {
         </section>
 
         <section className="mt-6 rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-sm">
-          <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">
+          <h2 className="font-display text-2xl text-[#1A2E22]">
             Well-Wishes
           </h2>
           {data.wishes.length === 0 ? (

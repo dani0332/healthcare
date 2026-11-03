@@ -40,10 +40,10 @@ export default async function PricingPage() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-white">
       <LandingNav />
-      <main className="font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+      <main className="font-body">
         <section className="bg-[linear-gradient(to_bottom,#E1F0E4_0%,#E1F0E4_12%,#F7FBF8_30%,#FFFFFF_53%)]">
           <div className="mx-auto w-full max-w-[1280px] px-4 pt-28 sm:px-5 sm:pt-36 lg:px-6 lg:pt-[170px]">
-          <p className="font-[family-name:var(--font-dm-sans),ui-sans-serif,system-ui,sans-serif] text-center text-[12px] font-semibold uppercase tracking-[1.12px] text-[#108135]"><span className="mr-2 text-[16px] leading-none">•</span>Simple, honest pricing</p>
+          <p className="font-display text-center text-[12px] font-semibold uppercase tracking-[1.12px] text-[#108135]"><span className="mr-2 text-[16px] leading-none">•</span>Simple, honest pricing</p>
           <h1 className="mx-auto mt-5 max-w-[1200px] text-center text-[40px] font-semibold leading-[1.05] tracking-[-1.8px] text-[#1E2E28] sm:text-[56px] lg:text-[72px]">
             Simple Pricing For Every Family
           </h1>

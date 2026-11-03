@@ -28,7 +28,7 @@ export function VitalReferenceRanges({ type }: Props) {
   return (
     <section className="rounded-[1.35rem] border border-[#DDE7E1] bg-white p-5 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
       <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8A9A8D]">Reference ranges</p>
-      <h2 className="mt-1 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
+      <h2 className="mt-1 font-display text-xl text-[#1A2E22]">
         {getVitalTypeLabel(type)} guide
       </h2>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -95,7 +95,7 @@ function ReferenceDialog({ type, range, onClose }: { type: VitalType; range: Vit
 
         <div className="mt-2 flex items-center gap-2.5">
           <span className={`h-3 w-3 rounded-full ${getVitalDotClass(range.tone)}`} aria-hidden />
-          <h3 id="vital-reference-title" className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
+          <h3 id="vital-reference-title" className="font-display text-xl text-[#1A2E22]">
             {range.label}
           </h3>
         </div>

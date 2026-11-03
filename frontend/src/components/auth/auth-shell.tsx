@@ -69,7 +69,9 @@ const copy = {
       'Passwords are never placed in the URL.',
       'You will be redirected once verification is complete.',
     ],
-    badge: 'Code protected',
+    // No badge here. "Code protected" told the reader nothing they needed on the one screen
+    // where the only task is to type a code from their inbox.
+    badge: null,
   },
   admin: {
     eyebrow: 'Admin access',
@@ -94,7 +96,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
   const isSplitAuth = isLogin || isSignup || isForgot || isVerify;
 
   return (
-    <main className={clsx('min-h-screen bg-[#E1F0E4] font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1E2E28]')}>
+    <main className={clsx('min-h-screen bg-[#E1F0E4] font-body text-[#1E2E28]')}>
       <div className={clsx('mx-auto grid min-h-screen max-w-none', isSplitAuth ? 'lg:grid-cols-2 lg:min-h-[1080px]' : 'lg:grid-cols-[55fr_45fr]')}>
         <section className={clsx('relative hidden overflow-hidden border-r border-[#CDE5D3] bg-[#E1F0E4] px-10 py-12 lg:block xl:px-14', isSplitAuth && 'lg:px-[144px] lg:py-[60px] xl:px-[144px]')}>
 
@@ -125,10 +127,12 @@ export function AuthShell({ variant, children }: AuthShellProps) {
 
             {isSplitAuth ? <Image src="/images/cta-background-mark.png?v=2" alt="" width={394} height={362} className="pointer-events-none absolute bottom-[72px] left-1/2 w-[300px] -translate-x-1/2 opacity-[0.05] sm:w-[360px]" aria-hidden /> : null}
 
-            <p className="mt-auto inline-flex w-fit items-center gap-2 rounded-full border border-[#3B6B4E]/30 bg-[#EBF4EE] px-3 py-1.5 text-xs font-medium text-[#315C42]">
-              <span className="h-2 w-2 rounded-full bg-[#3B6B4E]" aria-hidden />
-              {content.badge}
-            </p>
+            {content.badge ? (
+              <p className="mt-auto inline-flex w-fit items-center gap-2 rounded-full border border-[#3B6B4E]/30 bg-[#EBF4EE] px-3 py-1.5 text-xs font-medium text-[#315C42]">
+                <span className="h-2 w-2 rounded-full bg-[#3B6B4E]" aria-hidden />
+                {content.badge}
+              </p>
+            ) : null}
           </div>
         </section>
 

@@ -13,6 +13,14 @@ import { EmailService } from '../notifications/email.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { AUTH_LOGIN_PORTALS, type AuthLoginPortal , EMAIL_CODE_TTL_MINUTES } from './auth.constants';
 
+/**
+ * The plan a trial starts on when registration carried no choice.
+ *
+ * The entry tier, so somebody who signed up without passing through pricing still gets a
+ * working account for fourteen days and can change plan from Settings.
+ */
+const DEFAULT_TRIAL_PLAN = UserPlan.SOLO;
+
 @Injectable()
 export class AuthService {
   private readonly env = getEnvironment();
@@ -119,18 +127,26 @@ export class AuthService {
       fullName: dto.fullName,
     });
 
-    // The plan chosen on the pricing page starts its 14-day trial here, with no Stripe
-    // object and no card. Without this the account keeps the column default and lands on a
-    // free plan that no longer exists.
-    //
-    // Best-effort: a trial that failed to start is recoverable from the paywall, whereas
-    // failing registration would leave an account created but unusable and unverifiable.
-    if (dto.plan) {
-      try {
-        await this.subscriptionsService.startTrial(user.id, dto.plan, dto.billingPeriod ?? 'annual');
-      } catch (error) {
-        this.logger.error(`Could not start the trial for ${user.email}: ${(error as Error).message}`);
-      }
+    /**
+     * Every new account gets its 14-day trial, with no Stripe object and no card.
+     *
+     * The plan chosen at pricing is used when there is one. When there is not — somebody who
+     * reached /signup directly — the entry plan is used rather than no plan at all. Leaving
+     * it unset meant the account kept the column default of `essential`, which the paywall
+     * treats as unpaid, so a brand new account's first screen was a demand for payment
+     * instead of the dashboard.
+     *
+     * Best-effort: a trial that failed to start is recoverable, whereas failing registration
+     * would leave an account created but unusable and unverifiable.
+     */
+    try {
+      await this.subscriptionsService.startTrial(
+        user.id,
+        dto.plan ?? DEFAULT_TRIAL_PLAN,
+        dto.billingPeriod ?? 'annual',
+      );
+    } catch (error) {
+      this.logger.error(`Could not start the trial for ${user.email}: ${(error as Error).message}`);
     }
 
     const verification = await this.buildEmailVerificationChallenge(user);

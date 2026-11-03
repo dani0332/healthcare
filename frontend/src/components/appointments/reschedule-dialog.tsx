@@ -75,7 +75,7 @@ export function RescheduleDialog({ appointment, onClose }: { appointment: Appoin
         className="w-full max-w-md rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-xl"
       >
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#108135]">Reschedule</p>
-        <h2 id="reschedule-title" className="mt-1 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
+        <h2 id="reschedule-title" className="mt-1 font-display text-xl text-[#1A2E22]">
           {appointment.title}
         </h2>
         {existing ? (

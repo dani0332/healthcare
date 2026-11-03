@@ -74,6 +74,29 @@ function todayForDateInput() {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
+/**
+ * A date of birth that could belong to a living person.
+ *
+ * Mirrors the server's rule so the two cannot disagree: no future dates, nothing before
+ * 1900, and no impossible day such as 31 February — which `new Date` would otherwise roll
+ * forward into March rather than reject.
+ */
+function validateDateOfBirth(value: string): string | null {
+  if (!value) return null;
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return 'Enter a date of birth as YYYY-MM-DD.';
+
+  const parsed = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return 'That is not a real date.';
+  if (parsed.toISOString().slice(0, 10) !== value) return 'That is not a real date.';
+
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  if (parsed.getTime() > todayUtc) return 'Date of birth cannot be in the future.';
+  if (parsed.getUTCFullYear() < 1900) return 'Enter a date of birth from 1900 onwards.';
+
+  return null;
+}
+
 export function ProfileCreateForm() {
   const planLimit = usePlanLimit();
   const router = useRouter();
@@ -83,6 +106,7 @@ export function ProfileCreateForm() {
   const [relationship, setRelationship] = useState<CareProfileRelationship>('self');
   const [gender, setGender] = useState<CareProfileGender>('prefer_not_to_say');
   const [dateOfBirth, setDateOfBirth] = useState('');
+  const [dobError, setDobError] = useState<string | null>(null);
   const [bloodType, setBloodType] = useState<BloodType>('unknown');
   const [zipCode, setZipCode] = useState('');
   const [careSituation, setCareSituation] = useState<CareSituation>('family');
@@ -118,6 +142,19 @@ export function ProfileCreateForm() {
       setZipError('Please enter a valid 5-digit ZIP code.');
       return;
     }
+
+    // Checked here as well as on the server, so the field highlights without a round trip.
+    // `max` on a date input constrains the picker but does not stop a date being typed,
+    // which is how a 2027 birth date reached the save button.
+    const nextDobError = validateDateOfBirth(dateOfBirth);
+    if (nextDobError) {
+      setDobError(nextDobError);
+      toast.error(nextDobError);
+      document.getElementById('dob')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('dob')?.focus({ preventScroll: true });
+      return;
+    }
+    setDobError(null);
 
     try {
       const profile = await createProfile({
@@ -196,10 +233,20 @@ export function ProfileCreateForm() {
               type="date"
               max={todayForDateInput()}
               min="1900-01-01"
+              aria-invalid={Boolean(dobError)}
+              aria-describedby={dobError ? 'dob-error' : undefined}
               value={dateOfBirth}
-              onChange={(event) => setDateOfBirth(event.target.value)}
-              className={fieldClass}
+              onChange={(event) => {
+                setDateOfBirth(event.target.value);
+                if (dobError) setDobError(null);
+              }}
+              className={`${fieldClass} ${dobError ? 'border-[#c45c4a] ring-2 ring-[#c45c4a]/20' : ''}`}
             />
+            {dobError ? (
+              <p id="dob-error" role="alert" className="mt-1.5 text-xs font-medium text-[#9B4336]">
+                {dobError}
+              </p>
+            ) : null}
           </div>
         </div>
 

@@ -16,7 +16,7 @@ export default async function NotFound() {
 
   return (
     <NextIntlClientProvider messages={messages}>
-    <div className="min-h-screen bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+    <div className="min-h-screen bg-white font-body">
       <LandingNav />
       <main>
       <section className="relative flex min-h-[810px] items-center justify-center overflow-hidden bg-[#E1F0E4] px-4 py-20 sm:px-6">

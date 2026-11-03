@@ -57,7 +57,18 @@ export function useTodayCareLoad(profileId: string | null, now: Date = new Date(
   });
 
   return useMemo(() => {
-    const doses = doseData?.doses ?? [];
+    /**
+     * Chronological, earliest first.
+     *
+     * `medications/doses` is a history endpoint and returns newest first, so a day's list
+     * arrived with 9:00 PM above 9:00 AM. Reading down a day's schedule only makes sense
+     * forwards.
+     */
+    const doses = [...(doseData?.doses ?? [])].sort((left, right) => {
+      const leftAt = left.scheduledAt ? new Date(left.scheduledAt).getTime() : 0;
+      const rightAt = right.scheduledAt ? new Date(right.scheduledAt).getTime() : 0;
+      return leftAt - rightAt;
+    });
     const careTasks = (todos ?? []).filter(
       (todo) => todo.dueDate === today && (todo.status === 'pending' || todo.status === 'in_progress'),
     );

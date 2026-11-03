@@ -5,12 +5,14 @@ import { vitalTypeOptions } from '@/lib/vitals';
 import type { VitalType } from '@/types/vitals';
 
 /**
- * How far back an export may reach.
+ * How far back vitals are retained, and how far an export may reach.
  *
- * A limit on *downloading*, not on keeping: readings older than this stay on file and are
- * still visible in the history. Nothing is deleted.
+ * Nothing is deleted by the application. This bounds what is shown and downloaded, and the
+ * dialog states the window so people know what to expect rather than discovering it when a
+ * file comes back short.
  */
-export const VITALS_EXPORT_MAX_DAYS = 90;
+export const VITALS_RETENTION_DAYS = 120;
+export const VITALS_EXPORT_MAX_DAYS = VITALS_RETENTION_DAYS;
 
 export type VitalsExportSelection = {
   from: string;
@@ -97,7 +99,7 @@ export function VitalsExportDialog({
       return;
     }
     if (from < dateKey(earliest)) {
-      setError(`Exports reach back ${VITALS_EXPORT_MAX_DAYS} days. Older readings stay in your history.`);
+      setError(`Vitals are kept for ${VITALS_RETENTION_DAYS} days, so exports reach back that far.`);
       return;
     }
 
@@ -180,9 +182,9 @@ export function VitalsExportDialog({
             </div>
           </div>
 
-          <p className="rounded-lg border border-[#DDE7E1] bg-[#F5F8F6] px-3 py-2 text-xs leading-5 text-[#5C6D5F]">
-            Downloads cover up to the last {VITALS_EXPORT_MAX_DAYS} days. Older readings are kept and stay visible in
-            your history — this limit applies only to the file.
+          <p className="rounded-lg border border-[#E8B86D]/60 bg-[#FEF7E8] px-3 py-2.5 text-xs leading-5 text-[#7a5312]">
+            <span className="font-semibold">Vitals are kept for {VITALS_RETENTION_DAYS} days.</span> Downloads cover up
+            to that period. If you need a longer record, download it before readings pass {VITALS_RETENTION_DAYS} days.
           </p>
 
           <div>

@@ -137,7 +137,7 @@ export function ProfileSwitcher() {
         <div className="mt-3 max-h-0 overflow-hidden opacity-0 transition-all duration-300 group-hover:max-h-44 group-hover:opacity-100 group-focus-within:max-h-44 group-focus-within:opacity-100">
           <div className="rounded-2xl border border-[#e7efe9] bg-[#f4f8f5] px-4 py-3 shadow-inner">
             <div className="flex items-start gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#ebf4ee] font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-sm font-semibold text-[#315C42] ring-8 ring-white/45">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#ebf4ee] font-display text-sm font-semibold text-[#315C42] ring-8 ring-white/45">
                 {activeProfile.photoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={activeProfile.photoUrl} alt={activeProfile.label} className="h-full w-full object-cover" />

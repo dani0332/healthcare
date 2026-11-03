@@ -318,6 +318,29 @@ function todayForDateInput() {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
+/**
+ * A date of birth that could belong to a living person.
+ *
+ * Mirrors the server's rule so the two cannot disagree: no future dates, nothing before
+ * 1900, and no impossible day such as 31 February — which `new Date` would otherwise roll
+ * forward into March rather than reject.
+ */
+function validateDateOfBirth(value: string): string | null {
+  if (!value) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Enter a date of birth as YYYY-MM-DD.';
+
+  const parsed = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return 'That is not a real date.';
+  if (parsed.toISOString().slice(0, 10) !== value) return 'That is not a real date.';
+
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  if (parsed.getTime() > todayUtc) return 'Date of birth cannot be in the future.';
+  if (parsed.getUTCFullYear() < 1900) return 'Enter a date of birth from 1900 onwards.';
+
+  return null;
+}
+
 export function ProfileEditForm({ profile }: Props) {
   const router = useRouter();
   const [updateProfile, updateState] = useUpdateProfileMutation();
@@ -423,6 +446,16 @@ export function ProfileEditForm({ profile }: Props) {
     event.preventDefault();
     setFieldErrors({});
     setFormError(null);
+
+    // Checked here as well as on the server, so the field highlights and scrolls into view
+    // without a round trip. `max` on a date input constrains the picker but does not stop a
+    // date being typed, which is how 07/06/2027 reached the save button.
+    const dobError = validateDateOfBirth(state.dateOfBirth);
+    if (dobError) {
+      showFieldErrors({ dateOfBirth: dobError });
+      toast.error(dobError);
+      return;
+    }
 
     const trimmedName = state.fullName.trim();
     if (!trimmedName) {

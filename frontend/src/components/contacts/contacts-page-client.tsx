@@ -49,7 +49,7 @@ function ContactCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {contact.is_favorite ? <span className="text-xs font-semibold text-[#E8B86D]">Favorite</span> : null}
-            <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg font-medium text-[#1A2E22]">{fullName}</h3>
+            <h3 className="font-display text-lg font-medium text-[#1A2E22]">{fullName}</h3>
             <CategoryBadge category={contact.category} />
           </div>
           {contact.title || contact.organization ? <p className="mt-1 text-sm text-[#5C6D5F]">{[contact.title, contact.organization].filter(Boolean).join(' - ')}</p> : null}
@@ -322,7 +322,7 @@ export function ContactsPageClient() {
       <section>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[36px] font-medium leading-tight tracking-[-0.03em] text-[#1A2E22] sm:text-[38px]">Contacts</h1>
+            <h1 className="font-display text-[36px] font-medium leading-tight tracking-[-0.03em] text-[#1A2E22] sm:text-[38px]">Contacts</h1>
             <p className="mt-2 text-lg leading-6 text-[#789087]">Medical providers, legal advisors, care team, and more.</p>
           </div>
           {canAddContact ? (
@@ -423,7 +423,7 @@ export function ContactsPageClient() {
             aria-hidden
           />
           <div ref={modalRef} className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#E1E9E4] bg-white p-6 shadow-[0_24px_70px_rgba(26,46,34,0.2)] sm:p-10">
-            <h2 className="mb-6 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-[26px] font-medium leading-tight text-[#1A2E22]">{editingContact ? 'Edit Contact' : 'Add Contact'}</h2>
+            <h2 className="mb-6 font-display text-[26px] font-medium leading-tight text-[#1A2E22]">{editingContact ? 'Edit Contact' : 'Add Contact'}</h2>
             <ContactForm
               profiles={profiles}
               initialValues={editingContact}

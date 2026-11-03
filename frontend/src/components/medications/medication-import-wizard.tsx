@@ -363,7 +363,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
       <main className="mx-auto w-full max-w-[1180px] pb-12">
         <Link href={medicationRoutes.list} className="inline-flex items-center gap-2 text-sm font-medium text-[#315C42] hover:text-[#1A2E22]"><span aria-hidden>‹</span> Back to medications</Link>
         <p className="mt-10 text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Medication import</p>
-        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium text-[#1A2E22]">Import medications for {profileName}</h1>
+        <h1 className="mt-2 font-display text-4xl font-medium text-[#1A2E22]">Import medications for {profileName}</h1>
 
         <section className="mt-10 rounded-2xl border border-[#DDE7E1] bg-white p-10 shadow-sm">
           <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
@@ -375,24 +375,24 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
             ))}
           </div>
 
-          <h2 className="mt-12 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1A2E22]">Choose import method</h2>
+          <h2 className="mt-12 font-display text-3xl text-[#1A2E22]">Choose import method</h2>
           <div className="mt-7 grid gap-4 md:grid-cols-3">
             <button type="button" onClick={() => setMethod('csv')} className={`min-h-[180px] rounded-2xl border p-6 text-left transition ${method === 'csv' ? 'border-[#3B6B4E] bg-[#EBF4EE]' : 'border-[#DDE7E1] bg-white hover:border-[#3B6B4E]'}`}>
               <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F5F8F6] text-[#8B7D9D]"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M6 3h8l4 4v14H6V3Z" /><path d="M14 3v5h5M9 12h6M9 16h6" /></svg></span>
-              <span className="mt-4 block font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">Upload CSV</span>
+              <span className="mt-4 block font-display text-2xl text-[#1A2E22]">Upload CSV</span>
               <span className="mt-2 block text-sm leading-6 text-[#5C6D5F]">From Medisafe, CareZone export, or any spreadsheet</span>
             </button>
 
             <div className="relative min-h-[180px] rounded-2xl border border-[#DDE7E1] bg-[#FAFAF9] p-6 opacity-70">
               <span className="absolute right-5 top-5 rounded-full bg-[#FDF3EC] px-3 py-1 text-xs font-semibold text-[#B06A2A]">Coming soon</span>
               <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F5F8F6] text-[#8A9A8D]"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M4 8h16v10H4V8Z" /><circle cx="12" cy="13" r="3" /><path d="m8 8 1.5-2h5L16 8" /></svg></span>
-              <span className="mt-4 block font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#5C6D5F]">Scan bottle</span>
+              <span className="mt-4 block font-display text-2xl text-[#5C6D5F]">Scan bottle</span>
               <span className="mt-2 block text-sm text-[#8A9A8D]">Photo of prescription label</span>
             </div>
 
             <button type="button" onClick={() => setMethod('manual')} className={`min-h-[180px] rounded-2xl border p-6 text-left transition ${method === 'manual' ? 'border-[#3B6B4E] bg-[#EBF4EE]' : 'border-[#DDE7E1] bg-white hover:border-[#3B6B4E]'}`}>
               <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#FDF3EC] text-[#F28B68]"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="m4 20 4.5-1L19 8.5 15.5 5 5 15.5 4 20Z" /><path d="m13.5 7 3.5 3.5" /></svg></span>
-              <span className="mt-4 block font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1A2E22]">Type manually</span>
+              <span className="mt-4 block font-display text-2xl text-[#1A2E22]">Type manually</span>
               <span className="mt-2 block text-sm text-[#5C6D5F]">Enter each medication</span>
             </button>
           </div>
@@ -408,7 +408,7 @@ export function MedicationImportWizard({ profileId, profileName, existingMedicat
     <div className="space-y-6">
       <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <Progress current={reviewMode ? 3 : 2} />
-        <h1 className="mt-8 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#1a2e22]">
+        <h1 className="mt-8 font-display text-3xl text-[#1a2e22]">
           {reviewMode ? 'Import medications' : 'Add medications'}
         </h1>
         <p className="mt-3 text-sm leading-7 text-[#5c6d5f]">

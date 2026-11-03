@@ -18,7 +18,7 @@ export default function HipaaPage() {
     <div className="min-h-screen bg-[#F5F8F6]">
       <LandingNav />
       <main className="mx-auto w-full max-w-3xl px-4 pb-20 pt-12 sm:px-6">
-        <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+        <h1 className="font-display text-4xl font-medium tracking-[-0.03em] text-[#1A2E22]">
           HIPAA Notice
         </h1>
 

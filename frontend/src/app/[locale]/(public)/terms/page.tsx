@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default async function TermsPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1A2E22]">
+    <div className="flex min-h-screen flex-col bg-white font-body text-[#1A2E22]">
       <LandingNav />
       <TermsScrollReporter />
 

@@ -30,7 +30,7 @@ export default function NewMedicationPage() {
   const canEdit = useProfilePermissions(profile?.id).can('medications.add');
 
   return (
-    <main className="mx-auto w-full max-w-4xl pb-12 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+    <main className="mx-auto w-full max-w-4xl pb-12 font-body">
       <header>
         <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1A2E22] sm:text-[36px]">
           Add Medication

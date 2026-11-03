@@ -108,7 +108,7 @@ export function PublicWellWishForm({ profileId }: Props) {
         <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onLoad={() => setTurnstileReady(true)} />
       ) : null}
       <form onSubmit={handleSubmit} className="rounded-2xl border border-[#DDE7E1] bg-white p-5 shadow-sm">
-      <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
+      <h2 className="font-display text-xl text-[#1A2E22]">
         Send your well wishes
       </h2>
 

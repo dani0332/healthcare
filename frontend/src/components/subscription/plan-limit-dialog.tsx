@@ -115,7 +115,7 @@ function PlanLimitDialog({ details, onClose }: { details: PlanLimitDetails; onCl
     >
       <div className="w-full max-w-md rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-xl" onClick={(event) => event.stopPropagation()}>
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c45c4a]">Not in your plan</p>
-        <h2 id="plan-limit-title" className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
+        <h2 id="plan-limit-title" className="mt-2 font-display text-xl text-[#1A2E22]">
           {FEATURE_TITLES[details.feature]}
         </h2>
 

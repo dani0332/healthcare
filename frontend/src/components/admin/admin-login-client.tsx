@@ -27,7 +27,7 @@ function Heading({ title, hint }: { title: string; hint: string }) {
   return (
     <div className="mb-6">
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c45c4a]">Welluna Admin</p>
-      <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+      <h1 className="mt-2 font-display text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
         {title}
       </h1>
       <p className="mt-1.5 text-sm text-[#5C6D5F]">{hint}</p>

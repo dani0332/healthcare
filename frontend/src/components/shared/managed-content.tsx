@@ -101,7 +101,7 @@ export function ManagedMarkdown({ body }: { body: string }) {
           return (
             <h2
               key={key}
-              className="mt-8 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl font-medium text-[#1A2E22]"
+              className="mt-8 font-display text-xl font-medium text-[#1A2E22]"
             >
               {renderInline(trimmed.slice(3), key)}
             </h2>
@@ -112,7 +112,7 @@ export function ManagedMarkdown({ body }: { body: string }) {
           return (
             <h1
               key={key}
-              className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]"
+              className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]"
             >
               {renderInline(trimmed.slice(2), key)}
             </h1>

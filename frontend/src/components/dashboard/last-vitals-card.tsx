@@ -45,14 +45,16 @@ export function LastVitalsCard({ profileId, vital }: Props) {
   const detail = vital?.classification?.label || (vital ? 'Recorded' : 'Log a vital to see it here');
   const detailClass = vital?.classification?.tone ? statusClasses[vital.classification.tone] : 'text-[#5C6D5F]';
 
+  // The pink here made the card look like an error beside the green summary card it shares
+  // a row with. Matched to that card; the reading's own status still carries its own colour.
   return (
-    <article className="rounded-2xl border border-[#F1DEE2] bg-[#FFFAFB] p-4 sm:p-6 2xl:col-span-5">
+    <article className="rounded-2xl border border-[#DDEBE2] bg-[#F7FCF9] p-4 sm:p-6 2xl:col-span-5">
       <h2 className="flex items-center gap-2 text-base font-semibold leading-none tracking-[-0.01em]">
         <img src="/images/dashboard/vitals-heartbeat.svg" alt="" className="h-7 w-7" />
         Last Vitals <span className="font-normal">({relativeTime(vital?.measuredAt)})</span>
       </h2>
 
-      <div className="mt-6 ml-0 border-l-2 border-[#F3D9DE] pl-4 sm:ml-3.5 sm:pl-6">
+      <div className="mt-6 ml-0 border-l-2 border-[#BFE0C9] pl-4 sm:ml-3.5 sm:pl-6">
         <div>
             <p className="text-base font-bold text-[#1A2E22]">{label}</p>
             <p className="mt-4">{value}</p>

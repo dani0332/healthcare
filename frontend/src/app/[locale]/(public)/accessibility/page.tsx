@@ -21,7 +21,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
   return (
     <section aria-labelledby={headingId} className="rounded-2xl border border-[#DDE7E1] bg-white p-6 sm:p-8">
-      <h2 id={headingId} className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1A2E22]">
+      <h2 id={headingId} className="font-display text-2xl font-medium text-[#1A2E22]">
         {title}
       </h2>
       <div className="mt-4 space-y-3 text-base leading-7 text-[#5C6D5F]">{children}</div>
@@ -75,7 +75,7 @@ export default async function AccessibilityPage() {
             <span className="inline-flex rounded-full bg-[#EBF4EE] px-3 py-1 text-sm font-semibold uppercase tracking-[0.14em] text-[#315C42]">
               Accessibility
             </span>
-            <h1 className="mt-4 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-4xl font-medium text-[#1A2E22]">
+            <h1 className="mt-4 font-display text-4xl font-medium text-[#1A2E22]">
               Accessibility Statement
             </h1>
             <p className="mt-3 max-w-3xl text-lg leading-8 text-[#5C6D5F]">

@@ -15,7 +15,7 @@ export function AppointmentCard({ appointment }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22]">{appointment.title}</p>
+            <p className="font-display text-2xl text-[#1a2e22]">{appointment.title}</p>
             <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${getAppointmentTimingClasses(appointment.appointmentDate)}`}>
               {getAppointmentTimingLabel(appointment.appointmentDate)}
             </span>

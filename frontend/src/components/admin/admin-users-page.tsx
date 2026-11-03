@@ -248,7 +248,7 @@ export function AdminUsersPageClient({ initialFilter = '' }: { initialFilter?: s
                 Back to admin dashboard
               </Link>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#315C42]">Admin</p>
-              <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">User Management</h1>
+              <h1 className="mt-2 font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">User Management</h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">{data?.total ?? 0} total user{(data?.total ?? 0) !== 1 ? 's' : ''}</p>
             </div>
           </div>

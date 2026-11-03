@@ -46,7 +46,7 @@ export default function AskPage() {
   if (!activeProfile) {
     return (
       <main className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
+        <h1 className="mt-2 font-display text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">
           Ask about this care profile
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">Create a care profile first so Welluna AI can use the right medication and appointment context.</p>
@@ -62,7 +62,7 @@ export default function AskPage() {
 
   return (
     <main className="mx-auto w-full max-w-2xl">
-      <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">{pageTitle}</h1>
+      <h1 className="mt-2 font-display text-3xl font-medium tracking-[-0.02em] text-[#1a2e22]">{pageTitle}</h1>
       <p className="mt-2 text-sm leading-relaxed text-[#5c6d5f]">
         Welluna AI uses your profile, medications, and appointments to give practical, plain-language guidance. It is not a substitute for a clinician.
       </p>

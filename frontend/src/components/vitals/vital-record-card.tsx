@@ -27,7 +27,7 @@ export function VitalRecordCard({ vital, onEdit, onDelete, isDeleting = false }:
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#789087]">{getVitalTypeLabel(vital.vitalType)}</p>
-          <h3 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl leading-tight text-[#1a2e22]">
+          <h3 className="mt-2 font-display text-2xl leading-tight text-[#1a2e22]">
             {vital.displayValue}
           </h3>
           <p className="mt-2 text-sm text-[#5c6d5f]">

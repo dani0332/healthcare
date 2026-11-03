@@ -104,7 +104,7 @@ function toDashboardTask(todo: Todo, now: Date): DashboardAppointment {
 function EmptyDashboard() {
   return (
     <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-8 text-center shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-      <h2 className="font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-3xl text-[#1A2E22]">Create your first care profile</h2>
+      <h2 className="font-body text-3xl text-[#1A2E22]">Create your first care profile</h2>
       <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#5C6D5F]">
         Add a profile to unlock medications, appointments, emergency details, vitals, and reminders.
       </p>
@@ -249,7 +249,7 @@ export function DashboardSummary() {
   const vitalItems = vitals?.items ?? [];
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+    <div className="mx-auto w-full max-w-7xl space-y-6 font-body">
       {/* Above the cards: an elevated reading is the thing to notice first, and below them
           it would be under the fold. */}
       <BloodPressureWarning profileId={resolvedProfileId} vitals={vitalItems} />

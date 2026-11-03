@@ -139,7 +139,7 @@ export function DocumentsPageClient() {
   }
 
   return (
-    <main className="w-full pb-12 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+    <main className="w-full pb-12 font-body">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1A2E22] sm:text-[36px]">

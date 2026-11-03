@@ -306,19 +306,9 @@ function NewPreviewCards({ qrCard, visibility }: { qrCard: QrCardRecord; visibil
 
   return (
     <div className="space-y-5">
-      <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
-        <div className="flex flex-wrap items-center gap-4">
-          <ProfileAvatar name={displayName} photoUrl={qrCard.profile.photo_url} />
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#108135]">Welcome, caregiver</p>
-            <h2 className="mt-1 text-2xl font-semibold text-[#1F3328]">{displayName}</h2>
-            {isNameStatic ? <p className="text-sm"><StaticMarker /></p> : null}
-            {/* Built from whatever the profile actually records. A line with nothing in it
-                is omitted rather than filled with a placeholder age and a fixed symbol. */}
-            {summaryLine ? <p className="mt-1 text-sm text-[#789087]">{summaryLine}</p> : null}
-          </div>
-        </div>
-      </section>
+      {/* The "Welcome, caregiver" card that sat here repeated the photo, name, age and
+          gender already shown on the LunaTag card directly above it — the same person's
+          details twice on one screen. */}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <IdentityCard qrCard={qrCard} visibility={visibility} />

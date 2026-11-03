@@ -114,6 +114,10 @@ html::-webkit-scrollbar-thumb:hover {
 }
 
 :root {
+  /*
+   * One typeface. `--font-dm-sans` and `--font-lora` survive only because older markup
+   * still names them; both resolve to Inter so nothing renders in a second family.
+   */
   --font-inter: "Inter", "Segoe UI", Arial, sans-serif;
   --font-nunito-sans: "Nunito Sans", var(--font-inter);
   --font-dm-sans: var(--font-inter);
@@ -124,7 +128,17 @@ body {
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-.font-display {
+/*
+ * Headings and body share a family and, importantly, the same fallback chain.
+ *
+ * Headings used to carry `var(--font-lora), ui-serif, Georgia, serif` inline. That resolved
+ * to Inter like everything else, but its fallback was a serif — so in any state where Inter
+ * had not painted, some headings rendered in Georgia and the rest in a sans fallback. That
+ * is the "different heading fonts" that was reported, and it is why both classes below name
+ * the identical stack.
+ */
+.font-display,
+.font-body {
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 

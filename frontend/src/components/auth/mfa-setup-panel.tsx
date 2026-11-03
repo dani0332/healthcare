@@ -84,7 +84,7 @@ export function MfaSetupPanel({ initialMessage }: MfaSetupPanelProps) {
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
       <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Security setup</p>
-      <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+      <h2 className="mt-2 font-display text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
         Multi-factor authentication
       </h2>
       <p className="mt-2 text-sm text-[#5C6D5F]">

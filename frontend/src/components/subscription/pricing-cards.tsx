@@ -17,7 +17,7 @@ export function PricingCards() {
   const plans = data && data.length > 0 ? data : FALLBACK_SUBSCRIPTION_PLANS;
 
   return (
-    <div className="mt-16 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] sm:mt-20">
+    <div className="mt-16 font-body sm:mt-20">
       <div className="mb-10 flex flex-wrap items-center justify-center gap-3 text-[14px] sm:mb-12">
         <span className={`font-medium ${billing === 'monthly' ? 'text-[#1A2E22]' : 'text-[#5C6D5F]'}`}>Monthly</span>
         <button

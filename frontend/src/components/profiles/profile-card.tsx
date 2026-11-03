@@ -31,7 +31,7 @@ export function ProfileCard({ profile, isDefault = false, onMakeDefault, isSavin
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1a2e22]">{profile.fullName}</p>
+          <p className="font-display text-xl text-[#1a2e22]">{profile.fullName}</p>
           <p className="mt-1 text-sm text-[#5c6d5f]">{subtitle}</p>
           {isDefault ? (
             <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#EBF4EE] px-2.5 py-1 text-xs font-semibold text-[#0B6B2E]">

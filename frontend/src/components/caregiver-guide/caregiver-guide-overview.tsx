@@ -193,7 +193,6 @@ function DisclaimerCard() {
 export function CaregiverGuideOverview() {
   const { openSupportModal } = useSupportModal();
   const [openSectionId, setOpenSectionId] = useState<string | null>(null);
-  const [reminderDismissed, setReminderDismissed] = useState(false);
   const { data: legacyContent } = useGetCaregiverGuideContentQuery();
 
   // Ticking steps off was the one piece of real functionality the previous version of this
@@ -256,7 +255,7 @@ export function CaregiverGuideOverview() {
   const progressPercent = sections.length ? Math.round((completedCount / sections.length) * 100) : 0;
 
   return (
-    <section className="w-full pb-10 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+    <section className="w-full pb-10 font-body">
       <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-[#1A2E22] sm:text-[36px]">Caregiver Starter Guide</h1>
       <p className="mt-2 text-base leading-7 text-[#748A80] sm:text-[18px]">
         Practical first steps and trusted resources for new caregivers
@@ -384,28 +383,9 @@ export function CaregiverGuideOverview() {
         </section>
       ) : null}
 
-      {reminderDismissed ? null : (
-        <section className="mt-6 flex items-start gap-4 rounded-xl bg-[#EEF8F1] px-5 py-5 text-[#1A2E22] sm:px-6">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/70 text-[#28A65A]">
-            <GuideIcon type="reminder" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-bold">Important reminder</h2>
-            <p className="mt-1 text-sm text-[#8A9590]">
-              This guide is for informational purposes only and does not replace professional medical advice. Always
-              consult your care team for medical guidance.
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Dismiss reminder"
-            onClick={() => setReminderDismissed(true)}
-            className="shrink-0 text-2xl leading-none text-[#5C6D5F] transition hover:text-[#1A2E22]"
-          >
-            ×
-          </button>
-        </section>
-      )}
+      {/* The dismissible "Important reminder" that sat here said the same thing as the
+          "Important" card below: informational only, consult your care team. One disclaimer
+          is a disclaimer; two in a row is noise that gets scrolled past. */}
 
       <EvaluationGuidanceCard />
       <DisclaimerCard />

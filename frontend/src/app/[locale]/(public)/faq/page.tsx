@@ -154,7 +154,7 @@ const faqs: Faq[] = [
 
 export default function FaqPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1A2E22]">
+    <div className="flex min-h-screen flex-col bg-white font-body text-[#1A2E22]">
       <LandingNav />
       <main className="flex-1">
         <div className="mx-auto w-full max-w-[1280px] px-4 py-12 sm:px-5 sm:py-16 lg:px-6 lg:py-20">

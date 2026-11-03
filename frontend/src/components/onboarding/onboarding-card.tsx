@@ -111,7 +111,7 @@ export function OnboardingCard({
 
           <div className={referenceStepper ? 'lg:pt-1' : undefined}>
           <header>
-            <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl tracking-[-0.03em] text-[#1A2E22] sm:text-4xl">
+            <h1 className="font-display text-3xl tracking-[-0.03em] text-[#1A2E22] sm:text-4xl">
               {title}
             </h1>
             <p className="mt-2 text-[15px] leading-relaxed text-[#5C6D5F]">{description}</p>

@@ -59,7 +59,7 @@ function StatCard({ label, value, hint }: { label: string; value: number | strin
   return (
     <div className={`${ADMIN_CARD_CLASS} p-4`}>
       <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#8A9A8D]">{label}</p>
-      <p className="mt-1.5 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+      <p className="mt-1.5 font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
         {value}
       </p>
       {hint ? <p className="mt-0.5 text-xs text-[#8A9A8D]">{hint}</p> : null}
@@ -254,7 +254,7 @@ export function AdminWaitlistPageClient() {
         <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+              <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
                 Waitlist
               </h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">

@@ -112,7 +112,7 @@ export function EmbeddedCheckout({ plan, billingPeriod }: Props) {
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Stripe checkout</p>
-          <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
+          <h1 className="mt-2 font-display text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
             Secure payment
           </h1>
           <p className="mt-2 text-sm leading-6 text-[#5c6d5f]">Complete your {plan} plan checkout securely inside Stripe.</p>

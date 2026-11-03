@@ -73,7 +73,7 @@ export function ProfilePhotoUploader({ profileId, fullName, currentPhotoUrl, var
             unoptimized
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[#ebf4ee] font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl text-[#315C42]">
+          <div className="flex h-full w-full items-center justify-center bg-[#ebf4ee] font-display text-3xl text-[#315C42]">
             <ProfileAvatarPlaceholder />
           </div>
         )}

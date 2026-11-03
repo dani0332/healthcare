@@ -76,7 +76,7 @@ export function MedicationCard({ medication, zipCode }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Link href={medicationRoutes.detail(medication.id)} className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22] underline-offset-2 hover:underline">
+            <Link href={medicationRoutes.detail(medication.id)} className="font-display text-2xl text-[#1a2e22] underline-offset-2 hover:underline">
               {toTitleCase(medication.name)}
             </Link>
             <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${medication.isActive ? 'bg-[#ebf4ee] text-[#315C42]' : 'bg-[#F5F8F6] text-[#6e6256]'}`}>

@@ -129,7 +129,7 @@ export function AppointmentDetailView({ appointment }: Props) {
   const notes = appointment.notes?.trim() || 'No appointment notes recorded yet.';
 
   return (
-    <div className="w-full space-y-6 pb-10 font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+    <div className="w-full space-y-6 pb-10 font-body">
       <Link href={appointmentRoutes.list} className="inline-flex items-center gap-2 text-sm font-semibold text-[#078834] transition hover:underline">
         <span aria-hidden>←</span>
         Back to appointments
