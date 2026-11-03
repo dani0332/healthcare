@@ -74,6 +74,9 @@ export type SignupFormValues = {
   password: string;
   /** Cloudflare Turnstile token. Absent where the site key is not configured. */
   turnstileToken?: string;
+  /** The plan chosen on the pricing page; starts a 14-day trial on that plan. */
+  plan?: string;
+  billingPeriod?: 'monthly' | 'annual';
 };
 
 export type LoginFormValues = {
@@ -103,6 +106,9 @@ export type AuthFormProps = {
   initialEmail?: string;
   initialMessage?: string;
   nextPath?: string;
+  /** The plan chosen on the pricing page. Registration starts its 14-day trial. */
+  plan?: string;
+  billingPeriod?: 'monthly' | 'annual';
 };
 
 export type AuthPageProps = {

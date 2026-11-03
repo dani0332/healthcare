@@ -29,6 +29,10 @@ export type SubscriptionRecord = {
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   plan_details: SubscriptionPlan;
+  /** The account cannot use the application until payment details are provided. */
+  requires_payment: boolean;
+  /** Why, so the gate can explain itself rather than just refusing. */
+  access_state: 'active' | 'trialing' | 'trial_expired' | 'payment_required' | 'cancelled';
 };
 
 export type SubscriptionUpdateInput = {

@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { randomBytes, randomInt } from 'crypto';
 import { getEnvironment } from '../../config/environment';
-import { SecurityTokenPurpose } from '../users/entities/user.enums';
+import { SecurityTokenPurpose, UserPlan } from '../users/entities/user.enums';
 import { UserEntity } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
 import { AuthResponsePayload } from './auth.types';
@@ -10,6 +10,7 @@ import { PasswordService } from './services/password.service';
 import { AuthSessionService } from './services/auth-session.service';
 import { MfaService } from './services/mfa.service';
 import { EmailService } from '../notifications/email.service';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { AUTH_LOGIN_PORTALS, type AuthLoginPortal , EMAIL_CODE_TTL_MINUTES } from './auth.constants';
 
 @Injectable()
@@ -24,6 +25,7 @@ export class AuthService {
     private readonly authSessionService: AuthSessionService,
     private readonly mfaService: MfaService,
     private readonly emailService: EmailService,
+    private readonly subscriptionsService: SubscriptionsService,
   ) {}
 
   private buildTokenEnvelope(pair: { accessToken: string; refreshToken: string }) {
@@ -106,13 +108,30 @@ export class AuthService {
     }
   }
 
-  async register(dto: { email: string; password: string; fullName: string }, ipAddress?: string): Promise<AuthResponsePayload> {
+  async register(
+    dto: { email: string; password: string; fullName: string; plan?: UserPlan; billingPeriod?: 'monthly' | 'annual' },
+    ipAddress?: string,
+  ): Promise<AuthResponsePayload> {
     const passwordHash = await this.passwordService.hash(dto.password);
     const user = await this.usersService.createUser({
       email: normalizeEmail(dto.email),
       passwordHash,
       fullName: dto.fullName,
     });
+
+    // The plan chosen on the pricing page starts its 14-day trial here, with no Stripe
+    // object and no card. Without this the account keeps the column default and lands on a
+    // free plan that no longer exists.
+    //
+    // Best-effort: a trial that failed to start is recoverable from the paywall, whereas
+    // failing registration would leave an account created but unusable and unverifiable.
+    if (dto.plan) {
+      try {
+        await this.subscriptionsService.startTrial(user.id, dto.plan, dto.billingPeriod ?? 'annual');
+      } catch (error) {
+        this.logger.error(`Could not start the trial for ${user.email}: ${(error as Error).message}`);
+      }
+    }
 
     const verification = await this.buildEmailVerificationChallenge(user);
     await this.deliverAuthEmailOrThrow(

@@ -115,7 +115,19 @@ const WELLUNA_SUPPORT_EMAIL = 'support@getwelluna.com';
  * that blocks images by default falls back to the alt text, which is why that carries the
  * brand name.
  */
-const WELLUNA_LOGO_URL = `https://www.${WELLUNA_SITE}/images/logo-email.png`;
+/**
+ * Where the logo lives, relative to whichever app host is sending.
+ *
+ * This was hardcoded to `https://www.getwelluna.com/images/logo-email.png`, which returns
+ * 404: the image is served by the Next.js app, and `www` is the marketing site — a different
+ * host entirely. Every email therefore carried a broken image, which is exactly what was
+ * reported, and a template preview could not show it because the preview renders the same
+ * dead URL.
+ *
+ * Derived from `FRONTEND_URL` instead, so each environment points at its own copy and the
+ * image is always served by a host that actually has it.
+ */
+const WELLUNA_LOGO_PATH = '/images/logo-email.png';
 
 /**
  * Mirrors the onboarding flow's design language (frontend/src/components/onboarding/onboarding-card.tsx
@@ -218,6 +230,12 @@ export class EmailService {
     return trimmed.includes('@') ? { email: trimmed } : null;
   }
 
+  /** The absolute logo URL for this environment. Trailing slashes are trimmed so the path does not double up. */
+  private logoUrl() {
+    const base = (this.env.frontendUrl ?? '').replace(/\/+$/, '');
+    return `${base}${WELLUNA_LOGO_PATH}`;
+  }
+
   private buildHtmlEmail(input: AuthEmailInput) {
     const heading = escapeHtml(input.heading);
     const intro = escapeHtml(input.intro);
@@ -251,7 +269,7 @@ export class EmailService {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px; margin:0 auto;">
           <tr>
             <td style="padding:0 2px 40px;">
-              <img src="${WELLUNA_LOGO_URL}" width="220" height="60" alt="${brandName}" style="display:block; width:220px; max-width:220px; height:auto; border:0; outline:none; text-decoration:none;" />
+              <img src="${this.logoUrl()}" width="220" height="60" alt="${brandName}" style="display:block; width:220px; max-width:220px; height:auto; border:0; outline:none; text-decoration:none;" />
             </td>
           </tr>
           <tr>

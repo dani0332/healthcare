@@ -77,6 +77,50 @@ export class SubscriptionsService {
     return rows.map((row) => mapSubscriptionPlanEntity(row));
   }
 
+  /**
+   * Starts a 14-day trial on the plan chosen before registration.
+   *
+   * No Stripe object and no card. A Stripe checkout session collects payment details the
+   * moment it opens, so running registration through it was why people were asked for a card
+   * during what was supposed to be a free trial. The card is collected at the end of the
+   * trial instead, through the ordinary checkout flow.
+   *
+   * Without this the account kept the column default of `essential` and landed on the free
+   * plan regardless of what was chosen on the pricing page.
+   */
+  async startTrial(userId: string, plan: UserPlan, billingPeriod: 'monthly' | 'annual' = 'annual') {
+    // There is no trial to start on a plan nobody can select.
+    if (plan === UserPlan.ESSENTIAL) return null;
+
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) return null;
+
+    const existing = await this.subscriptionRepository.findOne({ where: { userId } });
+    // Registration can be retried, and a second call must not extend the trial.
+    if (existing) return existing;
+
+    const now = new Date();
+    const subscription = this.subscriptionRepository.create({
+      userId,
+      plan,
+      status: SubscriptionStatus.TRIALING,
+      stripeCustomerId: user.stripeCustomerId ?? null,
+      stripeSubscriptionId: null,
+      stripePriceId: null,
+      trialEndsAt: this.addDays(now, 14),
+      currentPeriodStart: now,
+      currentPeriodEnd: this.addDays(now, billingPeriod === 'annual' ? 365 : 30),
+      cancelAtPeriodEnd: false,
+    });
+
+    const saved = await this.subscriptionRepository.save(subscription);
+
+    user.plan = plan;
+    await this.userRepository.save(user);
+
+    return saved;
+  }
+
   async createEmbeddedCheckoutSession(
     userId: string,
     userEmail: string,

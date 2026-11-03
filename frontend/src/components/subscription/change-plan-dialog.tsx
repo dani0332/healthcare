@@ -55,9 +55,9 @@ export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling }:
   function choosePlan(planKey: SubscriptionPlanKey) {
     onClose();
 
-    // The free plan has nothing to check out. Everything else goes through the in-app
-    // checkout, which also covers "add a payment method" for an account on trial.
-    router.push(planKey === 'essential' ? '/settings' : getCheckoutHref(planKey, billing));
+    // Every plan is paid, so every choice goes through the in-app checkout — which also
+    // covers "add a payment method" for an account on trial.
+    router.push(getCheckoutHref(planKey, billing));
   }
 
   return (
@@ -138,12 +138,10 @@ export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling }:
                     </div>
                     <p className="mt-1 text-sm leading-5 text-[#778E88]">{plan.tagline}</p>
                     <p className="mt-3 text-2xl font-semibold text-[#1A2E22]">
-                      {price === 0 ? 'Free' : `$${price}`}
-                      {price === 0 ? null : <span className="text-sm font-normal text-[#778E88]">/mo</span>}
+                      ${price}
+                      <span className="text-sm font-normal text-[#778E88]">/mo</span>
                     </p>
-                    {price === 0 ? null : (
-                      <p className="mt-0.5 text-xs text-[#789087]">billed {billing === 'annual' ? 'annually' : 'monthly'}</p>
-                    )}
+                    <p className="mt-0.5 text-xs text-[#789087]">billed {billing === 'annual' ? 'annually' : 'monthly'}</p>
 
                     <ul className="mt-4 space-y-1.5 text-sm text-[#43584B]">
                       {plan.features.slice(0, 4).map((feature) => (

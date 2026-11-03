@@ -31,6 +31,16 @@ export type SubscriptionResponse = {
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   plan_details: SubscriptionPlanResponse;
+  /**
+   * The account cannot use the application until payment details are provided.
+   *
+   * Decided on the server so the browser is not the thing holding the gate shut, and so the
+   * rule lives in one place rather than being re-derived from status and dates by each
+   * caller.
+   */
+  requires_payment: boolean;
+  /** Why, for the screen that has to explain it. */
+  access_state: 'active' | 'trialing' | 'trial_expired' | 'payment_required' | 'cancelled';
 };
 
 function toIso(value: Date | null | undefined) {
@@ -89,12 +99,61 @@ export function mapSubscriptionPlans() {
   return SUBSCRIPTION_PLANS.map((plan) => mapSubscriptionPlan(plan));
 }
 
-export function mapSubscriptionEntity(subscription: SubscriptionEntity | null, user: UserEntity): SubscriptionResponse {
+/**
+ * Whether this subscription still entitles the account to use the application.
+ *
+ * Welluna no longer offers a permanent free tier, so there is nothing to fall back to: an
+ * account whose trial ran out without payment details, or whose payment failed, is gated
+ * until it has a card on file.
+ *
+ * A trial that has passed its end date is treated as expired even while Stripe still reports
+ * `trialing`. The webhook that moves it on can be minutes or hours late, and during that
+ * window the date is the more truthful signal.
+ */
+function resolveAccess(
+  plan: UserPlan,
+  status: SubscriptionStatus,
+  trialEndsAt: Date | null | undefined,
+  now: Date,
+): { requires_payment: boolean; access_state: SubscriptionResponse['access_state'] } {
+  // Accounts created before the free tier was withdrawn still carry `essential` and a
+  // status of active. Without this they would keep unlimited free access for ever, which
+  // is the thing being removed.
+  if (plan === UserPlan.ESSENTIAL) {
+    return { requires_payment: true, access_state: 'payment_required' };
+  }
+
+  if (status === SubscriptionStatus.TRIALING) {
+    const expired = Boolean(trialEndsAt && trialEndsAt.getTime() <= now.getTime());
+    return expired
+      ? { requires_payment: true, access_state: 'trial_expired' }
+      : { requires_payment: false, access_state: 'trialing' };
+  }
+
+  if (status === SubscriptionStatus.ACTIVE) {
+    return { requires_payment: false, access_state: 'active' };
+  }
+
+  if (status === SubscriptionStatus.CANCELED) {
+    return { requires_payment: true, access_state: 'cancelled' };
+  }
+
+  // past_due and unpaid
+  return { requires_payment: true, access_state: 'payment_required' };
+}
+
+export function mapSubscriptionEntity(
+  subscription: SubscriptionEntity | null,
+  user: UserEntity,
+  now: Date = new Date(),
+): SubscriptionResponse {
   const plan = subscription?.plan ?? user.plan ?? UserPlan.ESSENTIAL;
   const status = subscription?.status ?? (plan === UserPlan.ESSENTIAL ? SubscriptionStatus.ACTIVE : SubscriptionStatus.TRIALING);
   const currentPeriodEnd = subscription?.currentPeriodEnd ?? null;
+  const access = resolveAccess(plan, status, subscription?.trialEndsAt ?? null, now);
 
   return {
+    ...access,
     id: subscription?.id ?? null,
     plan,
     status,

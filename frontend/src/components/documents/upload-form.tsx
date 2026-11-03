@@ -27,7 +27,7 @@ type Props = {
   profileId: string;
   idPrefix?: string;
   /** Called after a successful upload, so the page can close the panel it opened. */
-  onUploaded?: () => void;
+  onUploaded?: (fileName: string) => void;
 };
 
 export function UploadForm({ profileId, idPrefix = 'doc', onUploaded }: Props) {
@@ -142,7 +142,7 @@ export function UploadForm({ profileId, idPrefix = 'doc', onUploaded }: Props) {
       successTimer.current = setTimeout(() => setSuccessMessage(null), 3000);
       // After the fields are cleared, so a page that unmounts this form on the callback
       // does not leave a half-reset one behind if it is reopened.
-      onUploaded?.();
+      onUploaded?.(file.name);
     } catch (uploadError) {
       clearProgressTimer();
       setProgress(0);

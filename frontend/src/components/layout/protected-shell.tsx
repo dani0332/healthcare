@@ -40,6 +40,8 @@ import { MobileNav } from './mobile-nav';
 import { SessionTimeoutController } from './session-timeout-controller';
 import { SupportModalProvider } from './support-modal-context';
 import { BackToDashboard } from '@/components/shared/back-to-dashboard';
+import { PaymentRequiredGate } from '@/components/subscription/payment-required-gate';
+import { useGetCurrentSubscriptionQuery } from '@/store/api/subscriptionApi';
 import { BrandLogo } from './brand-logo';
 import { HeaderSearchToggle, SearchBar } from '@/components/search/search-bar';
 import { HeaderProfileDropdown } from './header-profile-dropdown';
@@ -65,6 +67,14 @@ const navItems: NavItem[] = [
   { href: authRoutes.settings, label: 'Settings', hint: 'Account, notifications, and preferences', section: 'Settings' },
 ];
 
+/**
+ * Routes that stay open when the account is behind the paywall.
+ *
+ * Checkout is how somebody pays; settings is how they manage or close the account; onboarding
+ * runs before a subscription exists. Everything else is gated.
+ */
+const ALWAYS_REACHABLE = ['/checkout', '/settings', '/onboarding'];
+
 export function ProtectedShell({ children, hideNavigation = false }: ProtectedShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [supportModalOpen, setSupportModalOpen] = useState(false);
@@ -79,6 +89,11 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   const authInitialized = useAppSelector(selectAuthInitialized);
   const authStatus = useAppSelector(selectAuthStatus);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  // Skipped for admins, who have no customer subscription of their own.
+  const { data: subscription } = useGetCurrentSubscriptionQuery(undefined, {
+    skip: !isAuthenticated || user?.isAdmin === true,
+  });
+  const requiresPayment = subscription?.requires_payment === true;
   const activeProfileId = useAppSelector(selectActiveProfileId);
   const shouldHydrateSession = !authInitialized || !isAuthenticated;
   const { isLoading: isMeLoading, isFetching: isMeFetching } = useMeQuery(undefined, {
@@ -276,6 +291,20 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
 
   if (sessionExpiredRedirecting || (!isResolvingSession && !isAuthenticated)) {
     return null;
+  }
+
+  /**
+   * The paywall, when the account has no active subscription.
+   *
+   * The server decides this — `requires_payment` — rather than the browser inspecting dates
+   * and statuses, so the gate is not something a client can reason its way past.
+   *
+   * Checkout, Settings and the admin console stay reachable: somebody has to be able to pay,
+   * to manage or close the account, and an operator has to be able to get in regardless.
+   * A paywall with no exit is not a paywall, it is a trap.
+   */
+  if (requiresPayment && !isAdminArea && !ALWAYS_REACHABLE.some((route) => pathname.startsWith(route))) {
+    return <PaymentRequiredGate />;
   }
 
   return (

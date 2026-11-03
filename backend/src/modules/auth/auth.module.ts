@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { jwtConfig } from '../../config/jwt.config';
 import { UsersModule } from '../users/users.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { PasswordService } from './services/password.service';
@@ -23,6 +24,7 @@ import { CustomerAccessGuard } from '../../common/guards/customer-access.guard';
   imports: [
     UsersModule,
     NotificationsModule,
+    SubscriptionsModule,
     AuditModule,
     // Supplies FeatureFlagsService to CustomerAccessGuard, which closes sign-in and
     // registration during a pre-launch phase. PlatformConfigModule is a leaf module.

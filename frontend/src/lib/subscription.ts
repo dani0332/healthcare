@@ -1,28 +1,15 @@
 import type { BillingPeriod, SubscriptionPlan, SubscriptionPlanKey } from '@/types/subscription';
 
-export const PLAN_ORDER: SubscriptionPlanKey[] = ['essential', 'solo', 'duo', 'family'];
+/** Cheapest first. Essential is gone: Welluna no longer offers a permanent free tier. */
+export const PLAN_ORDER: SubscriptionPlanKey[] = ['solo', 'duo', 'family'];
 
+/**
+ * Used when the plans endpoint has not answered yet.
+ *
+ * Mirrors the server's catalogue, which no longer contains Essential — offering a free plan
+ * here while the server refuses it would show a choice that cannot be made.
+ */
 export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
-  {
-    key: 'essential',
-    name: 'Essential',
-    tagline: 'For individuals getting started',
-    monthly_price: 0,
-    annual_price: 0,
-    annual_total: 0,
-    highlighted: false,
-    badge: null,
-    features: [
-      '1 care profile',
-      '2 care circle members',
-      'Up to 3 medications',
-      '5 upcoming appointments',
-      '30-day vitals history',
-      '100MB storage',
-      'Basic LunaTag™',
-      'Daily check-ins and symptom journal',
-    ],
-  },
   {
     key: 'solo',
     name: 'Solo',
@@ -104,15 +91,15 @@ export function getPlanPrice(plan: SubscriptionPlan, billing: BillingPeriod) {
   return billing === 'annual' ? plan.annual_price : plan.monthly_price;
 }
 
+/**
+ * The signup link for a chosen plan.
+ *
+ * A plan is always carried through now. Registration without one used to be possible and
+ * landed the account on the free tier, which no longer exists.
+ */
 export function getSignupHref(plan: SubscriptionPlanKey, billing: BillingPeriod) {
-  const params = new URLSearchParams();
-  if (plan !== 'essential') {
-    params.set('plan', plan);
-    params.set('billing', billing);
-    params.set('returnTo', getCheckoutHref(plan, billing));
-  }
-
-  return params.size > 0 ? `/signup?${params.toString()}` : '/signup';
+  const params = new URLSearchParams({ plan, billing, returnTo: getCheckoutHref(plan, billing) });
+  return `/signup?${params.toString()}`;
 }
 
 export function getCheckoutHref(plan: SubscriptionPlanKey, billing: BillingPeriod) {

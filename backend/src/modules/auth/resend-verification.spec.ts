@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { EmailService } from '../notifications/email.service';
 import { UsersService } from '../users/users.service';
 import { AuthService } from './auth.service';
+import { SubscriptionsService } from '../subscriptions/subscriptions.service';
 import { AuthSessionService } from './services/auth-session.service';
 import { MfaService } from './services/mfa.service';
 import { PasswordService } from './services/password.service';
@@ -48,6 +49,8 @@ describe('AuthService.resendEmailVerification', () => {
         { provide: AuthSessionService, useValue: {} },
         { provide: MfaService, useValue: {} },
         { provide: EmailService, useValue: email },
+        // Registration starts a trial through this; the flows under test never reach it.
+        { provide: SubscriptionsService, useValue: { startTrial: jest.fn() } },
       ],
     }).compile();
 

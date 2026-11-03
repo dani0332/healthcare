@@ -12,27 +12,15 @@ export type SubscriptionPlanDefinition = {
   features: string[];
 };
 
+/**
+ * The plans a visitor can choose.
+ *
+ * Essential is deliberately absent. Welluna no longer offers a permanent free tier, so it is
+ * not something anybody can select or be moved onto; `UserPlan.ESSENTIAL` survives only as
+ * the stored value on accounts created before that decision, and those accounts are gated
+ * like any other without a paid subscription.
+ */
 export const SUBSCRIPTION_PLANS: SubscriptionPlanDefinition[] = [
-  {
-    key: UserPlan.ESSENTIAL,
-    name: 'Essential',
-    tagline: 'For individuals getting started',
-    monthlyPrice: 0,
-    annualPrice: 0,
-    annualTotal: 0,
-    highlighted: false,
-    badge: null,
-    features: [
-      '1 care profile',
-      '2 care circle members',
-      'Up to 3 medications',
-      '5 upcoming appointments',
-      '30-day vitals history',
-      '100MB storage',
-      'Basic LunaTag™',
-      'Daily check-ins and symptom journal',
-    ],
-  },
   {
     key: UserPlan.SOLO,
     name: 'Solo',

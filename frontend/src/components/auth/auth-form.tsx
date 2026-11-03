@@ -24,7 +24,7 @@ import type {
   SignupFormValues,
 } from '@/types/auth';
 
-export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: AuthFormProps) {
+export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, plan, billingPeriod }: AuthFormProps) {
   const isSignup = mode === 'signup';
   const isLogin = mode === 'login';
   const isAdmin = mode === 'admin';
@@ -110,6 +110,9 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath }: 
           email: values.email,
           password: values.password,
           turnstileToken: captchaToken,
+          // Carried from the pricing page so the account starts its trial on the plan the
+          // person actually picked, rather than on the old free default.
+          ...(plan ? { plan, billingPeriod: billingPeriod ?? 'annual' } : {}),
         };
         await registerAccount(payload).unwrap();
         trackEvent('signed_up');

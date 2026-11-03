@@ -69,6 +69,11 @@ export function DocumentsPageClient() {
   const queryProfileId = searchParams.get('profileId');
   const [categoryFilter, setCategoryFilter] = useState<DocumentCategoryFilter>('all');
   const [uploadOpen, setUploadOpen] = useState(false);
+  // Held on the page, not inside the upload form. Finishing an upload closes that panel,
+  // which unmounted the form and destroyed its own success message in the same tick — so
+  // the only confirmation left was a toast in the corner, and it read as nothing having
+  // happened at all.
+  const [uploadedName, setUploadedName] = useState<string | null>(null);
 
   useEffect(() => {
     if (!profiles.length) return;
@@ -198,8 +203,39 @@ export function DocumentsPageClient() {
             Up to 10 MB. PDFs, images, Word documents, and text files are accepted.
           </p>
           <div className="mt-5">
-            <UploadForm profileId={activeProfile.id} onUploaded={() => setUploadOpen(false)} />
+            <UploadForm
+              profileId={activeProfile.id}
+              onUploaded={(fileName) => {
+                setUploadedName(fileName);
+                setUploadOpen(false);
+              }}
+            />
           </div>
+        </section>
+      ) : null}
+
+      {uploadedName ? (
+        <section
+          role="status"
+          className="mt-6 flex flex-wrap items-start gap-3 rounded-xl border border-[#B8D9C2] bg-[#EBF4EE] px-4 py-4 sm:px-5"
+        >
+          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B8738] text-white" aria-hidden>
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6">
+              <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <p className="min-w-0 flex-1 text-sm leading-6 text-[#2D6A4F]">
+            <span className="font-semibold">Document uploaded successfully.</span>{' '}
+            &ldquo;{uploadedName}&rdquo; is now in the list below.
+          </p>
+          <button
+            type="button"
+            onClick={() => setUploadedName(null)}
+            aria-label="Dismiss upload confirmation"
+            className="shrink-0 rounded-lg px-2 text-lg leading-none text-[#2D6A4F] transition hover:bg-[#DCEEE2]"
+          >
+            &times;
+          </button>
         </section>
       ) : null}
 

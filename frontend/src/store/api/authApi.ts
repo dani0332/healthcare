@@ -3,6 +3,8 @@ import { axiosBaseQuery } from './axios-base-query';
 import { authSlice } from '@/store/slices/authSlice';
 import { profileSlice } from '@/store/slices/profileSlice';
 import { profilesApi } from './profilesApi';
+// One-way import: usersApi does not import this module, so there is no cycle.
+import { usersApi } from './usersApi';
 import type {
   AuthResponse,
   ChangePasswordFormValues,
@@ -193,7 +195,12 @@ export const authApi = createApi({
       async onQueryStarted(_, { queryFulfilled, dispatch }) {
         try {
           const { data } = await queryFulfilled;
-          if (hasUser(data)) dispatch(authSlice.actions.setSession(data.user));
+          if (hasUser(data)) {
+            dispatch(authSlice.actions.setSession(data.user));
+            // Settings reads the user from `usersApi.getMe`, which this mutation does not
+            // own. Without clearing it the new address only appeared after a reload.
+            dispatch(usersApi.util.invalidateTags([{ type: 'Me', id: 'SELF' }]));
+          }
         } catch {
           // handled by the caller
         }

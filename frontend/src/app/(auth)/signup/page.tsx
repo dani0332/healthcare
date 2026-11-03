@@ -32,7 +32,13 @@ export default async function SignupPage({ searchParams }: AuthPageProps) {
 
   return (
     <AuthShell variant="signup">
-      <AuthForm mode="signup" initialMessage={message} nextPath={nextPath} />
+      <AuthForm
+        mode="signup"
+        initialMessage={message}
+        nextPath={nextPath}
+        plan={selectedPlan ?? undefined}
+        billingPeriod={selectedBilling}
+      />
     </AuthShell>
   );
 }

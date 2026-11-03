@@ -12,9 +12,8 @@ export function PricingCards() {
   const [billing, setBilling] = useState<BillingPeriod>('annual');
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const { data } = useGetSubscriptionPlansQuery();
-  // Essential is included. Filtering it out left every button on this page pointing at
-  // checkout, so a visitor who did not want to enter card details had no route in at all —
-  // the free plan existed, new accounts default to it, and nothing offered it.
+  // Every plan here is paid. The free tier has been withdrawn, so there is no longer a
+  // card on this page that leads anywhere but checkout.
   const plans = data && data.length > 0 ? data : FALLBACK_SUBSCRIPTION_PLANS;
 
   return (
@@ -37,11 +36,7 @@ export function PricingCards() {
       <div className="grid items-stretch gap-5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))] md:gap-6">
         {plans.map((plan) => {
           const price = getPlanPrice(plan, billing);
-          const href = isAuthenticated
-            ? plan.key === 'essential'
-              ? '/dashboard'
-              : getCheckoutHref(plan.key, billing)
-            : getSignupHref(plan.key, billing);
+          const href = isAuthenticated ? getCheckoutHref(plan.key, billing) : getSignupHref(plan.key, billing);
 
           return (
             <article
@@ -56,7 +51,7 @@ export function PricingCards() {
                 </h2>
                 <p className="mt-2 min-h-10 text-[14px] leading-[1.4] text-[#778E88] lg:text-[15px]">{plan.tagline}</p>
                 <p className="mt-2 text-[14px] font-medium text-[#6B9C7A]">
-                  {plan.key === 'essential' ? 'Free forever, no card needed' : '14 Days Free Trial'}
+                  14-day free trial, no card needed
                 </p>
                 <div className="mt-8 flex items-baseline gap-1">
                   {price === 0 ? (
@@ -84,7 +79,7 @@ export function PricingCards() {
                   plan.highlighted ? 'bg-[#108135] text-white hover:bg-[#0D6D2D]' : 'border border-[#E1EAE4] text-[#1E2E28] hover:border-[#108135] hover:bg-[#F6FBF7]'
                 }`}
               >
-                {plan.key === 'essential' ? 'Start Free' : 'Start Free Trial'}
+                Start Free Trial
               </Link>
             </article>
           );

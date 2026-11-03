@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { printRecords } from '@/lib/record-export';
 import { VitalEntryModal } from '@/components/vitals/vital-entry-modal';
@@ -9,6 +9,7 @@ import { VitalReferenceRanges } from '@/components/vitals/vital-reference-ranges
 import { VitalsTrendChart } from '@/components/vitals/vitals-trend-chart';
 import { VitalsReadingsTable } from '@/components/vitals/vitals-readings-table';
 import { VitalsLockedLayout } from '@/components/vitals/vitals-locked-layout';
+import { VitalsExportDialog, VITALS_EXPORT_MAX_DAYS, type VitalsExportSelection } from '@/components/vitals/vitals-export-dialog';
 import { buildVitalStatCards, formatVitalDateTime, getVitalDisplayClassification, getVitalErrorMessage, getVitalTypeLabel, stripExpectedVitalNote, vitalTypeOptions } from '@/lib/vitals';
 import { useDeleteVitalMutation, useGetVitalsQuery } from '@/store/api/vitalsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -26,7 +27,7 @@ import type { Vital, VitalTrendDirection, VitalType } from '@/types/vitals';
  * requirements first, and removing health records is not something to do ahead of that
  * answer.
  */
-const VITALS_RETENTION_DAYS = 90;
+const VITALS_RETENTION_DAYS = VITALS_EXPORT_MAX_DAYS;
 
 type ExportRow = Record<string, string>;
 
@@ -192,7 +193,10 @@ export default function VitalsPage() {
   const [trendRange, setTrendRange] = useState<'30' | '90' | 'all'>('30');
   // 90 is the retention window the client asked for, and the ceiling on what an export
   // covers. Nothing older is deleted — see the note by `exportVitals`.
-  const [printRange, setPrintRange] = useState<'7' | '30' | '90'>('30');
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  // What the dialog last confirmed. Null until somebody has chosen, so an export cannot
+  // run on an assumed range.
+  const [exportSelection, setExportSelection] = useState<VitalsExportSelection | null>(null);
   const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVital, setEditingVital] = useState<Vital | null>(null);
@@ -212,7 +216,9 @@ export default function VitalsPage() {
     if (trendRange === 'all') return undefined;
     return new Date(Date.now() - Number(trendRange) * 24 * 60 * 60 * 1000).toISOString();
   }, [trendRange]);
-  const printFrom = useMemo(() => new Date(Date.now() - Number(printRange) * 24 * 60 * 60 * 1000).toISOString(), [printRange]);
+  // Always the full allowed window. The dialog narrows it client-side, so changing the
+  // range in the dialog does not trigger another round trip.
+  const printFrom = useMemo(() => new Date(Date.now() - VITALS_EXPORT_MAX_DAYS * 24 * 60 * 60 * 1000).toISOString(), []);
 
   const { data: vitalsResponse, isLoading, isFetching, isError } = useGetVitalsQuery(
     resolvedProfileId
@@ -275,15 +281,46 @@ export default function VitalsPage() {
    * not a thing to do ahead of that answer — so this bounds what is *shown and exported*,
    * and every reading stays on file.
    */
-  const exportVitals = useMemo(() => {
-    const now = Date.now();
-    const windowDays = Math.min(Number(printRange), VITALS_RETENTION_DAYS);
-    const windowStart = now - windowDays * 24 * 60 * 60 * 1000;
-    return printVitals.filter((vital) => {
-      const measuredAt = new Date(vital.measuredAt).getTime();
-      return Number.isFinite(measuredAt) && measuredAt >= windowStart && measuredAt <= now;
-    });
-  }, [printRange, printVitals]);
+  /**
+   * The readings a print or download covers.
+   *
+   * Driven by the chosen date range and vital types. This used to filter to a hardcoded 30
+   * days whatever the period said, so a longer selection widened the query and then threw
+   * the extra readings away.
+   *
+   * Nothing older is deleted — the window bounds the file, not the record.
+   */
+  const filterForExport = useCallback(
+    (selection: VitalsExportSelection) => {
+      const start = new Date(`${selection.from}T00:00:00`).getTime();
+      const end = new Date(`${selection.to}T23:59:59.999`).getTime();
+      const floor = Date.now() - VITALS_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+      const selectedTypes = new Set(selection.types);
+
+      return printVitals.filter((vital) => {
+        const measuredAt = new Date(vital.measuredAt).getTime();
+        if (!Number.isFinite(measuredAt)) return false;
+        if (measuredAt < Math.max(start, floor) || measuredAt > end) return false;
+        // An empty selection means every type, which is what the "All vitals" chip sets.
+        return selectedTypes.size === 0 || selectedTypes.has(vital.vitalType);
+      });
+    },
+    [printVitals],
+  );
+
+  const exportVitals = useMemo(
+    () => (exportSelection ? filterForExport(exportSelection) : []),
+    [exportSelection, filterForExport],
+  );
+
+  /** States the range and the types on the printout, so a handout explains its own scope. */
+  const exportNote = useMemo(() => {
+    if (!exportSelection) return `Readings from the last ${VITALS_EXPORT_MAX_DAYS} days.`;
+    const names = exportSelection.types.length
+      ? exportSelection.types.map((type) => getVitalTypeLabel(type)).join(', ')
+      : 'All vitals';
+    return `${names} · ${exportSelection.from} to ${exportSelection.to}. Older readings are kept in your history.`;
+  }, [exportSelection]);
   const trendForChart = useMemo(() => {
     if (trendVitals.length < 2) {
       return {
@@ -365,14 +402,14 @@ export default function VitalsPage() {
     setIsModalOpen(true);
   }
 
-  function handlePrintVitals() {
+  function handlePrintVitals(rows: Vital[] = exportVitals, note: string = exportNote) {
     if (isPrintVitalsFetching) {
       toast.info('Preparing vitals report. Please try again in a moment.');
       return;
     }
 
-    if (!exportVitals.length) {
-      toast.info(`No vitals were logged in the last ${printRange} days.`);
+    if (!rows.length) {
+      toast.info('No readings match that period and selection.');
       return;
     }
 
@@ -382,8 +419,8 @@ export default function VitalsPage() {
     const printed = printRecords({
       title: 'Health vitals',
       profileName: activeProfileName ?? 'Care profile',
-      rows: exportVitals,
-      note: `Readings from the last ${printRange} days.`,
+      rows,
+      note,
       columns: [
         { header: 'Date and time', value: (vital) => formatVitalDateTime(vital.measuredAt) },
         { header: 'Type', value: (vital) => getVitalTypeLabel(vital.vitalType) },
@@ -399,18 +436,18 @@ export default function VitalsPage() {
     }
   }
 
-  function handleExportVitals() {
+  function handleExportVitals(rows: Vital[] = exportVitals, note: string = exportNote) {
     if (isPrintVitalsFetching) {
       toast.info('Preparing vitals data. Please try again in a moment.');
       return;
     }
 
-    if (!exportVitals.length) {
-      toast.info(`No vitals were logged in the last ${printRange} days.`);
+    if (!rows.length) {
+      toast.info('No readings match that period and selection.');
       return;
     }
 
-    const rows = exportVitals.map((vital) => ({
+    const sheetRows = rows.map((vital) => ({
       'Date and time': formatVitalDateTime(vital.measuredAt),
       Type: getVitalTypeLabel(vital.vitalType),
       Reading: vital.displayValue,
@@ -424,12 +461,12 @@ export default function VitalsPage() {
       'Logged by': vital.loggedByName ?? 'Caregiver',
       Notes: stripExpectedVitalNote(vital.notes) || '-',
     }));
-    const workbookData = createXlsxWorkbook(rows);
+    const workbookData = createXlsxWorkbook(sheetRows);
     const blob = new Blob([workbookData], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `welluna-vitals-last-30-days-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    link.download = `welluna-vitals-${new Date().toISOString().slice(0, 10)}.xlsx`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -450,8 +487,8 @@ export default function VitalsPage() {
           onTypeChange={setSelectedType}
           onTrendRangeChange={setTrendRange}
           onLogVital={openCreateModal}
-          onPrint={handlePrintVitals}
-          onExport={handleExportVitals}
+          onPrint={() => setExportDialogOpen(true)}
+          onExport={() => setExportDialogOpen(true)}
           onViewHistory={() => {
             // The history table is driven by the trend range, which defaults to 30 days. A
             // link labelled "90-day history" that lands on 30 would be a lie.
@@ -537,24 +574,14 @@ export default function VitalsPage() {
               ))}
             </div>
             <div className="mt-4 flex flex-col gap-3 border-t border-[#DDE7E1] pt-4 md:flex-row md:items-center md:justify-between">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#789087]">Print period</span>
-                {([['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days']] as const).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setPrintRange(value)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      printRange === value ? 'bg-[#0B8738] text-white shadow-sm' : 'border border-[#B8D9C2] bg-white text-[#0B8738] hover:bg-[#F1F8F3]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              {/* The period and the vital types are chosen in the export dialog now, so a
+                  second set of period buttons here would be a second source of truth. */}
+              <p className="text-xs leading-5 text-[#789087]">
+                Choose a date range and which vitals to include when you download or print.
+              </p>
               <button
                 type="button"
-                onClick={handlePrintVitals}
+                onClick={() => setExportDialogOpen(true)}
                 className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25 disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={isPrintVitalsFetching}
               >
@@ -655,7 +682,7 @@ export default function VitalsPage() {
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#315C42]">Welluna vitals report</p>
           <h1 className="mt-2 font-serif text-3xl">Vitals for {activeProfileName ?? 'active profile'}</h1>
           <div className="mt-3 grid gap-1 text-sm text-[#5C6D5F]">
-            <p>Period: Last {printRange} days</p>
+            <p>Period: {exportSelection ? `${exportSelection.from} to ${exportSelection.to}` : `Last ${VITALS_EXPORT_MAX_DAYS} days`}</p>
             <p>Generated: {formatVitalDateTime(new Date().toISOString())}</p>
             <p>Total readings: {printVitalsResponse?.total ?? printVitals.length}</p>
           </div>
@@ -698,6 +725,27 @@ export default function VitalsPage() {
           <p className="mt-6 rounded-xl border border-[#d8d0c8] p-4 text-sm text-[#5C6D5F]">No vitals were logged in the selected period.</p>
         )}
       </section>
+
+      <VitalsExportDialog
+        open={exportDialogOpen}
+        busy={isPrintVitalsFetching}
+        onClose={() => setExportDialogOpen(false)}
+        onConfirm={(selection, intent) => {
+          // Applied before the handler runs: `exportVitals` is derived from this, and the
+          // handlers read it.
+          setExportSelection(selection);
+          setExportDialogOpen(false);
+          // The state write lands on the next render, so the rows are computed here from
+          // the values just chosen rather than from the previous selection.
+          const rows = filterForExport(selection);
+          const names = selection.types.length
+            ? selection.types.map((type) => getVitalTypeLabel(type)).join(', ')
+            : 'All vitals';
+          const note = `${names} · ${selection.from} to ${selection.to}. Older readings are kept in your history.`;
+          if (intent === 'print') handlePrintVitals(rows, note);
+          else handleExportVitals(rows, note);
+        }}
+      />
     </main>
   );
 }
