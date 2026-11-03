@@ -100,6 +100,31 @@ export function DisplayNameCard({ user }: { user: AuthUser | null }) {
  * whole profile form and refusing it on submit is the version of this that wastes their
  * time, and the plan limit is knowable before they start.
  */
+/** A secondary action: visible button, not a text link. */
+const profileActionClass =
+  'inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#DDE7E1] bg-white px-3 text-xs font-semibold text-[#108135] transition hover:border-[#8CBD99] hover:bg-[#F3F8F4] focus:outline-none focus:ring-2 focus:ring-[#108135]/20';
+
+/** Destructive, and clearly distinguishable from Edit before it is clicked. */
+const profileDestructiveClass =
+  'inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#E4B4AD] bg-white px-3 text-xs font-semibold text-[#9B4336] transition hover:border-[#D7B8B2] hover:bg-[#FDF4F2] focus:outline-none focus:ring-2 focus:ring-[#9B4336]/20 disabled:cursor-not-allowed disabled:opacity-50';
+
+function PencilIcon() {
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
+      <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" strokeLinejoin="round" />
+      <path d="m14.5 7.5 2 2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden>
+      <path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function CareProfilesCard({ user, profiles }: { user: AuthUser | null; profiles: CareProfile[] }) {
   const { data: planUsage } = useGetPlanUsageQuery();
   const [deleteProfile, deleteState] = useDeleteProfileMutation();
@@ -134,7 +159,8 @@ export function CareProfilesCard({ user, profiles }: { user: AuthUser | null; pr
   };
 
   return (
-    <section className={`${cardClass} xl:min-h-[430px]`}>
+    // No forced height: with one or two profiles it left a gap at the foot of the card.
+    <section className={cardClass}>
       <div className={headerClass}>Care profiles</div>
       <div className="px-5 py-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -159,23 +185,48 @@ export function CareProfilesCard({ user, profiles }: { user: AuthUser | null; pr
           </Link>
         </div>
 
+        {/* Cards rather than list rows, and real buttons rather than underlined text.
+            "Edit" and "Delete" read as prose when they are links, and a destructive action
+            that looks like body copy is one somebody clicks by accident. */}
         {profiles.length ? (
-          <ul className="mt-4 divide-y divide-[#E7EEE9]">
+          <ul className="mt-4 space-y-3">
             {profiles.map((profile) => {
               const isOwner = profile.ownerId === user?.id;
+              const initials = profile.fullName
+                .split(/\s+/)
+                .map((part) => part[0])
+                .filter(Boolean)
+                .slice(0, 2)
+                .join('')
+                .toUpperCase();
+
               return (
-                <li key={profile.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div>
-                    <span className="block text-sm font-semibold text-[#263A30]">{profile.fullName}</span>
-                    {isOwner ? null : <span className="text-xs text-[#789087]">Shared with you</span>}
+                <li
+                  key={profile.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE7E1] bg-white p-3 transition hover:border-[#B8D9C2] sm:p-4"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {profile.photoUrl ? (
+                      <img src={profile.photoUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E8F3EB] text-sm font-semibold text-[#108135]"
+                      >
+                        {initials || '?'}
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-[#263A30]">{profile.fullName}</span>
+                      <span className="text-xs text-[#789087]">{isOwner ? 'You manage this profile' : 'Shared with you'}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
+
+                  <div className="flex shrink-0 items-center gap-2">
                     {isOwner ? (
                       <>
-                        <Link
-                          href={profileRoutes.edit(profile.id)}
-                          className="text-xs font-semibold text-[#108135] underline-offset-2 hover:underline"
-                        >
+                        <Link href={profileRoutes.edit(profile.id)} className={profileActionClass}>
+                          <PencilIcon />
                           Edit
                         </Link>
                         <button
@@ -185,16 +236,14 @@ export function CareProfilesCard({ user, profiles }: { user: AuthUser | null; pr
                             setPendingDelete(profile);
                             setConfirmation('');
                           }}
-                          className="text-xs font-semibold text-[#9B4336] underline-offset-2 hover:underline disabled:opacity-50"
+                          className={profileDestructiveClass}
                         >
+                          <TrashIcon />
                           Delete
                         </button>
                       </>
                     ) : (
-                      <Link
-                        href={profileRoutes.detail(profile.id)}
-                        className="text-xs font-semibold text-[#108135] underline-offset-2 hover:underline"
-                      >
+                      <Link href={profileRoutes.detail(profile.id)} className={profileActionClass}>
                         View
                       </Link>
                     )}

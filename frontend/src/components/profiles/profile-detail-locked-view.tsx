@@ -187,7 +187,9 @@ export function ProfileDetailLockedView({ profileId, profile }: Props) {
         <button type="button" role="tab" aria-selected="true" className="shrink-0 border-b-2 border-[#108135] pb-3 text-sm font-semibold text-[#108135]">Overview</button>
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)_minmax(260px,0.88fr)]">
+      {/* Even thirds, stretched. The columns were 1fr, 1.08fr and 0.88fr, which is what made
+          the cards read as slightly different sizes for no reason anybody could see. */}
+      <div className="grid items-stretch gap-5 lg:grid-cols-3">
         <div className="grid items-stretch gap-5 lg:col-span-2 lg:grid-cols-2">
           <Card className="flex h-full flex-col">
             <CardHeading title={profile ? `About ${profileName}` : 'About profile'} icon="user" />

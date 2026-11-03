@@ -46,7 +46,7 @@ function SectionTitle({ title, description }: SectionTitleProps) {
   return (
     <div>
       <h3 className="font-display text-lg font-medium tracking-[-0.02em] text-[#1A2E22]">{title}</h3>
-      {description ? <p className="mt-1 text-xs text-[#789087]">{description}</p> : null}
+      {description ? <p className="mt-1 text-sm leading-6 text-[#789087]">{description}</p> : null}
     </div>
   );
 }
@@ -164,8 +164,8 @@ export function ProfileCreateForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
-      <section className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle
           title="Basic details"
           description="Create a profile for the person you are caring for. You can refine everything later."
@@ -346,7 +346,7 @@ export function ProfileCreateForm() {
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle title="Health information" description="Track the context that matters most for care coordination." />
 
         <ProfileTagInput
@@ -384,7 +384,7 @@ export function ProfileCreateForm() {
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle
           title="LunaTag™ details"
           description="These details are shown on LunaTag™ when the related visibility toggles are enabled."
@@ -537,7 +537,7 @@ export function ProfileCreateForm() {
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle title="Medical & insurance" description="Add the providers and coverage details you want easy access to." />
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -593,7 +593,7 @@ export function ProfileCreateForm() {
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle title="Pinned notes" description="A short high-priority note for the profile summary and future QR card." />
         <textarea
           rows={3}

@@ -503,7 +503,7 @@ export function ProfileEditForm({ profile }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form onSubmit={handleSubmit} className="space-y-5">
       {formError ? (
         <div className="rounded-lg border border-[#C45C4A]/30 bg-[#FDF4F2] px-4 py-3 text-sm text-[#7A3D32]" role="alert">
           <p className="font-semibold">Cannot save profile</p>
@@ -511,12 +511,12 @@ export function ProfileEditForm({ profile }: Props) {
         </div>
       ) : null}
 
-      <section className="space-y-4">
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle title="Profile photo" description="Add or replace the photo shown with this profile." />
         <ProfilePhotoUploader profileId={profile.id} fullName={state.fullName || profile.fullName} currentPhotoUrl={profile.photoUrl} variant="theme" />
       </section>
 
-      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle title="Basic details" />
 
         <div>
@@ -712,7 +712,7 @@ export function ProfileEditForm({ profile }: Props) {
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle title="Health information" />
         <div data-profile-field="medicalConditions" className={fieldErrors.medicalConditions ? 'rounded-xl border border-[#C45C4A] bg-[#FFF8F6] p-3' : undefined}>
           <ProfileTagInput
@@ -758,7 +758,7 @@ export function ProfileEditForm({ profile }: Props) {
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle
           title="LunaTag™ details"
           description="These details are shown on LunaTag™ when the related visibility toggles are enabled."
@@ -943,7 +943,7 @@ export function ProfileEditForm({ profile }: Props) {
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle title="Medical & insurance" />
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -1006,7 +1006,7 @@ export function ProfileEditForm({ profile }: Props) {
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle title="Pinned notes" />
         <textarea
           data-profile-field="pinnedNotes"
