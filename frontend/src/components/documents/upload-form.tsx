@@ -220,12 +220,36 @@ export function UploadForm({ profileId, idPrefix = 'doc', onUploaded }: Props) {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDragging(false);
           }}
           onDrop={handleDrop}
-          className={`flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-6 text-center transition ${
-            isDragging ? 'border-[#315C42] bg-[#D7EBDD]' : 'border-[#3B6B4E]/45 bg-[#EBF4EE] hover:border-[#315C42] hover:bg-[#D7EBDD]'
+          className={`flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 px-5 py-6 text-center transition ${
+            isDragging
+              ? 'border-dashed border-[#315C42] bg-[#D7EBDD]'
+              : file
+                ? 'border-solid border-[#0B8738] bg-[#EBF4EE]'
+                : 'border-dashed border-[#3B6B4E]/45 bg-[#EBF4EE] hover:border-[#315C42] hover:bg-[#D7EBDD]'
           }`}
         >
-          <span className="text-sm font-semibold text-[#2D5C3D]">Drop a document here or choose a file</span>
-          <span className="mt-2 text-xs text-[#5C6D5F]">{file ? file.name : 'No file selected'}</span>
+          {/* Choosing a file is confirmed here, not only by the name appearing in small
+              grey text — picking a document and seeing almost nothing change reads as the
+              selection not having registered. */}
+          {file ? (
+            <>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0B8738] text-white" aria-hidden>
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6">
+                  <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+              <span className="mt-2 text-sm font-semibold text-[#2D5C3D]">File selected</span>
+              <span className="mt-1 max-w-full truncate text-sm text-[#1A2E22]">{file.name}</span>
+              <span className="mt-1 text-xs text-[#5C6D5F]">
+                {(file.size / 1024 / 1024).toFixed(2)} MB · Choose another to replace it
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="text-sm font-semibold text-[#2D5C3D]">Drop a document here or choose a file</span>
+              <span className="mt-2 text-xs text-[#5C6D5F]">No file selected</span>
+            </>
+          )}
         </label>
         <input
           ref={fileInputRef}

@@ -214,29 +214,44 @@ export function DocumentsPageClient() {
         </section>
       ) : null}
 
+      {/* A dialog, not an inline strip.
+          A banner on a long page can be scrolled past or simply missed, and an upload that
+          appears to do nothing is the complaint this answers. This has to be dismissed. */}
       {uploadedName ? (
-        <section
-          role="status"
-          className="mt-6 flex flex-wrap items-start gap-3 rounded-xl border border-[#B8D9C2] bg-[#EBF4EE] px-4 py-4 sm:px-5"
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#13251D]/45 p-4 backdrop-blur-[2px]"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setUploadedName(null);
+          }}
         >
-          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B8738] text-white" aria-hidden>
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6">
-              <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-          <p className="min-w-0 flex-1 text-sm leading-6 text-[#2D6A4F]">
-            <span className="font-semibold">Document uploaded successfully.</span>{' '}
-            &ldquo;{uploadedName}&rdquo; is now in the list below.
-          </p>
-          <button
-            type="button"
-            onClick={() => setUploadedName(null)}
-            aria-label="Dismiss upload confirmation"
-            className="shrink-0 rounded-lg px-2 text-lg leading-none text-[#2D6A4F] transition hover:bg-[#DCEEE2]"
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="upload-success-title"
+            className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl"
           >
-            &times;
-          </button>
-        </section>
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EBF4EE] text-[#0B8738]" aria-hidden>
+              <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <h2 id="upload-success-title" className="mt-4 text-lg font-bold text-[#1A2E22]">
+              Document uploaded successfully
+            </h2>
+            <p className="mt-2 break-words text-sm leading-6 text-[#5C6D5F]">
+              &ldquo;{uploadedName}&rdquo; has been added to the document list.
+            </p>
+            <button
+              type="button"
+              onClick={() => setUploadedName(null)}
+              autoFocus
+              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F]"
+            >
+              Done
+            </button>
+          </div>
+        </div>
       ) : null}
 
       <section className="mt-6">

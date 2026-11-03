@@ -170,10 +170,9 @@ export function ProfileDetailLockedView({ profileId, profile }: Props) {
                 <h2 className="text-[24px] font-semibold leading-8 tracking-[-0.02em] text-[#20362C]">{profileName}</h2>
                 <StatusBadge>{relationship}</StatusBadge>
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] text-[#30453A]">
-                <p className="flex items-center gap-2"><Icon name="calendar" className="h-4 w-4 text-[#108135]" />{age == null ? 'Age not provided' : `${age} Years`}</p>
-                <p className="flex items-center gap-2"><Icon name="user" className="h-4 w-4 text-[#108135]" />{gender}</p>
-              </div>
+              {/* Age and gender live in the About card below, labelled. Repeating them
+                  here showed the same two facts twice on one screen; the header keeps the
+                  name, the relationship, and the emergency flags beside it. */}
             </div>
           </div>
           <div className="grid gap-3 border-t border-[#EDF2EF] pt-5 text-sm sm:grid-cols-2 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0 lg:w-fit lg:justify-self-end">
@@ -219,29 +218,13 @@ export function ProfileDetailLockedView({ profileId, profile }: Props) {
           </Card>
         </div>
 
-          <Card className="lg:col-span-2 border-[#108135]/25 bg-[#F1F8F3]">
+          <Card className="lg:col-span-3 border-[#108135]/25 bg-[#F1F8F3]">
             <CardHeading title="Emergency Information" icon="heart" />
             <div className="mt-5 grid gap-5 md:grid-cols-2">
+              {/* Allergies are listed in their own card directly above, with the control
+                  to add one. Echoing them here was the same list twice. */}
               <div>
-                <p className="text-sm font-semibold text-[#20362C]">Critical allergies</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {!profile ? (
-                    <span className="text-sm text-[#789086]">Loading...</span>
-                  ) : profile.allergies.length > 0 ? (
-                    profile.allergies.map((allergy) => (
-                      <span
-                        key={allergy}
-                        className="rounded-full border border-[#c45c4a]/30 bg-[#fdf4f2] px-3 py-1 text-xs font-semibold text-[#9b4336]"
-                      >
-                        {allergy}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-sm text-[#789086]">No allergies recorded</span>
-                  )}
-                </div>
-
-                <p className="mt-5 text-sm font-semibold text-[#20362C]">Emergency contact</p>
+                <p className="text-sm font-semibold text-[#20362C]">Emergency contact</p>
                 {profile?.emergencyContactName || profile?.emergencyContactPhone ? (
                   <p className="mt-1 text-sm text-[#30453A]">
                     {profile.emergencyContactName ?? 'Name not recorded'}
@@ -275,17 +258,9 @@ export function ProfileDetailLockedView({ profileId, profile }: Props) {
           </Card>
 
         <aside className="grid items-start gap-5">
-          <Card className="flex h-full flex-col">
-            <CardHeading title="Quick Summary" />
-            <div className="mt-5 space-y-4">
-              <SummaryRow href={`${appointmentRoutes.list}${profileQuery}`} icon="calendar" label="Next Appointment" value={nextAppointment ? formatDisplayDateTime(nextAppointment.appointmentDate) : 'No upcoming appointments'} action={<Icon name="chevron" className="h-4 w-4 text-[#20362C]" />} />
-              <SummaryRow href={`${medicationRoutes.list}${profileQuery}`} icon="pills" label="Active Medications" value="Current prescriptions" action={<span className="text-sm font-semibold text-[#20362C]">{activeMedicationCount}</span>} />
-              <SummaryRow href={`${reportRoutes.list}${profileQuery}`} icon="file" label="Reports" value="Available medical reports" action={<span className="text-sm font-semibold text-[#20362C]">{documentCount}</span>} />
-              <SummaryRow href={`${circleRoutes.list}${profileQuery}`} icon="user" label="Care Team" value="Assigned caregivers" action={<span className="text-sm font-semibold text-[#20362C]">{careTeamCount}</span>} />
-              <SummaryRow href={`${billRoutes.list}${profileQuery}`} icon="file" label="Bills & Insurance" value="Premiums and care expenses" action={<Icon name="chevron" className="h-4 w-4 text-[#20362C]" />} />
-            </div>
-          </Card>
-
+          {/* The Quick Summary card that sat here duplicated the sidebar: every row was a
+              link to Appointments, Medications, Reports, Care Team or Bills, all of which
+              are one click away in the navigation. */}
           <Card>
             <CardHeading title="Caregivers" action={<Link href={`${circleRoutes.list}${profileQuery}`} className="text-sm font-semibold text-[#108135] hover:underline">View All</Link>} />
             <div className="mt-5 space-y-4">
