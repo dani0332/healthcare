@@ -22,6 +22,8 @@ import { StripeEventEntity } from './entities/stripe-event.entity';
 import { BillingPeriod, UpdateSubscriptionDto } from './dto/update-subscription.dto';
 import { mapSubscriptionEntity, mapSubscriptionPlans, mapSubscriptionPlanEntity } from './subscriptions.mapper';
 import { StripeClient } from './stripe.client';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
+import { CircleMemberStatus } from '../shared/enums/domain.enums';
 import { FeatureFlagsService } from '../platform-config/feature-flags.service';
 
 type SubscriptionAuditContext = {
@@ -54,6 +56,8 @@ export class SubscriptionsService {
     private readonly planRepository: Repository<SubscriptionPlanEntity>,
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
+    @InjectRepository(CareCircleMemberEntity)
+    private readonly circleMemberRepository: Repository<CareCircleMemberEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     @InjectRepository(StripeEventEntity)
@@ -212,17 +216,41 @@ export class SubscriptionsService {
     return { url: session.url };
   }
 
+  /**
+   * Whether somebody else's plan already covers this account.
+   *
+   * A care circle member is invited onto an account holder's plan; they are not a customer
+   * in their own right and have nothing to pay. Without this, accepting an invitation
+   * dropped the invitee straight onto the payment screen, which makes it impossible to
+   * actually join a care circle.
+   */
+  private async isCoveredByAnotherAccount(userId: string) {
+    const membership = await this.circleMemberRepository
+      .createQueryBuilder('member')
+      .innerJoin('member.profile', 'profile')
+      .where('member.userId = :userId', { userId })
+      .andWhere('member.status = :status', { status: CircleMemberStatus.ACTIVE })
+      .andWhere('member.inviteAccepted = true')
+      // Their own profiles do not count: owning a profile is what a paying account does.
+      .andWhere('profile.ownerId != :userId', { userId })
+      .andWhere('profile.deletedAt IS NULL')
+      .getOne();
+
+    return Boolean(membership);
+  }
+
   async getCurrentSubscription(userId: string, context: SubscriptionAuditContext) {
     const { user, subscription } = await this.loadUserAndSubscription(userId);
+    const covered = await this.isCoveredByAnotherAccount(userId);
 
     await this.logAudit(context, {
       action: 'view_subscription',
       resourceType: 'subscription',
       resourceId: subscription?.id ?? null,
-      metadata: { plan: subscription?.plan ?? user.plan },
+      metadata: { plan: subscription?.plan ?? user.plan, coveredByAccountHolder: covered },
     });
 
-    return mapSubscriptionEntity(subscription, user);
+    return mapSubscriptionEntity(subscription, user, new Date(), covered);
   }
 
   async updateSubscription(userId: string, dto: UpdateSubscriptionDto, context: SubscriptionAuditContext) {

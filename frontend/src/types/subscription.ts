@@ -32,7 +32,7 @@ export type SubscriptionRecord = {
   /** The account cannot use the application until payment details are provided. */
   requires_payment: boolean;
   /** Why, so the gate can explain itself rather than just refusing. */
-  access_state: 'active' | 'trialing' | 'trial_expired' | 'payment_required' | 'cancelled';
+  access_state: 'active' | 'trialing' | 'trial_expired' | 'payment_required' | 'cancelled' | 'covered_by_account_holder';
 };
 
 export type SubscriptionUpdateInput = {

@@ -12,6 +12,7 @@ import { StripeEventEntity } from './entities/stripe-event.entity';
 import { FeatureFlagsService } from '../platform-config/feature-flags.service';
 import { StripeClient } from './stripe.client';
 import { SubscriptionsService } from './subscriptions.service';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 
 function repositoryMock() {
   return {
@@ -69,6 +70,9 @@ describe('SubscriptionsService webhooks', () => {
         StripeClient,
         { provide: getRepositoryToken(SubscriptionEntity), useValue: subscriptions },
         { provide: getRepositoryToken(SubscriptionPlanEntity), useValue: repositoryMock() },
+        // Used only to tell whether an account is covered by somebody else's plan; the
+        // flows under test never reach it.
+        { provide: getRepositoryToken(CareCircleMemberEntity), useValue: { createQueryBuilder: jest.fn() } },
         { provide: getRepositoryToken(UserEntity), useValue: users },
         { provide: getRepositoryToken(AuditLogEntity), useValue: repositoryMock() },
         { provide: getRepositoryToken(StripeEventEntity), useValue: events },
@@ -174,6 +178,7 @@ describe('SubscriptionsService entitlement mapping', () => {
         StripeClient,
         { provide: getRepositoryToken(SubscriptionEntity), useValue: subscriptions },
         { provide: getRepositoryToken(SubscriptionPlanEntity), useValue: repositoryMock() },
+        { provide: getRepositoryToken(CareCircleMemberEntity), useValue: { createQueryBuilder: jest.fn() } },
         { provide: getRepositoryToken(UserEntity), useValue: users },
         { provide: getRepositoryToken(AuditLogEntity), useValue: repositoryMock() },
         { provide: getRepositoryToken(StripeEventEntity), useValue: repositoryMock() },

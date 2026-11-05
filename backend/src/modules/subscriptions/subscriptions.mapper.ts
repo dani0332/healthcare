@@ -40,7 +40,7 @@ export type SubscriptionResponse = {
    */
   requires_payment: boolean;
   /** Why, for the screen that has to explain it. */
-  access_state: 'active' | 'trialing' | 'trial_expired' | 'payment_required' | 'cancelled';
+  access_state: 'active' | 'trialing' | 'trial_expired' | 'payment_required' | 'cancelled' | 'covered_by_account_holder';
 };
 
 function toIso(value: Date | null | undefined) {
@@ -146,11 +146,18 @@ export function mapSubscriptionEntity(
   subscription: SubscriptionEntity | null,
   user: UserEntity,
   now: Date = new Date(),
+  /** True when this account is a member of somebody else's care circle. */
+  coveredByAccountHolder = false,
 ): SubscriptionResponse {
   const plan = subscription?.plan ?? user.plan ?? UserPlan.ESSENTIAL;
   const status = subscription?.status ?? (plan === UserPlan.ESSENTIAL ? SubscriptionStatus.ACTIVE : SubscriptionStatus.TRIALING);
   const currentPeriodEnd = subscription?.currentPeriodEnd ?? null;
-  const access = resolveAccess(plan, status, subscription?.trialEndsAt ?? null, now);
+  // A care circle member is on the account holder's plan and has nothing of their own to
+  // pay. Checked before anything else, because their own row would otherwise read as an
+  // unpaid account and send them to the payment screen on the day they accepted an invite.
+  const access = coveredByAccountHolder
+    ? ({ requires_payment: false, access_state: 'covered_by_account_holder' } as const)
+    : resolveAccess(plan, status, subscription?.trialEndsAt ?? null, now);
 
   return {
     ...access,

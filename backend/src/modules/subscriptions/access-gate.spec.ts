@@ -114,4 +114,33 @@ describe('subscription access gate', () => {
     expect(SUBSCRIPTION_PLANS.map((plan) => plan.key)).not.toContain(UserPlan.ESSENTIAL);
     expect(SUBSCRIPTION_PLANS.every((plan) => plan.monthlyPrice > 0)).toBe(true);
   });
+
+  describe('a care circle member', () => {
+    it('is covered by the account holder and owes nothing', () => {
+      // They were invited onto somebody else's plan. Their own row looks like an unpaid
+      // account, which is why accepting an invitation used to land them on the payment
+      // screen and made joining a care circle impossible.
+      const result = mapSubscriptionEntity(null, { plan: UserPlan.ESSENTIAL } as unknown as UserEntity, NOW, true);
+
+      expect(result.requires_payment).toBe(false);
+      expect(result.access_state).toBe('covered_by_account_holder');
+    });
+
+    it('is covered even when their own trial has expired', () => {
+      const result = mapSubscriptionEntity(
+        subscription({ status: SubscriptionStatus.TRIALING, trialEndsAt: daysFromNow(-5) }),
+        user,
+        NOW,
+        true,
+      );
+
+      expect(result.requires_payment).toBe(false);
+    });
+
+    it('is still gated when they belong to no other care circle', () => {
+      const result = mapSubscriptionEntity(subscription({ status: SubscriptionStatus.UNPAID }), user, NOW, false);
+
+      expect(result.requires_payment).toBe(true);
+    });
+  });
 });

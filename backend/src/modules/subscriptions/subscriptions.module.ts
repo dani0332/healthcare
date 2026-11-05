@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { UserEntity } from '../users/entities/user.entity';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { SubscriptionEntity } from './entities/subscription.entity';
 import { SubscriptionPlanEntity } from './entities/subscription-plan.entity';
 import { StripeEventEntity } from './entities/stripe-event.entity';
@@ -25,6 +26,8 @@ import { TrialReminderService } from './trial-reminder.service';
       SubscriptionPlanEntity,
       StripeEventEntity,
       UserEntity,
+      // Needed to tell whether this account is covered by somebody else's plan.
+      CareCircleMemberEntity,
     ])],
   controllers: [SubscriptionsController],
   providers: [SubscriptionsService, StripeClient, TrialReminderService],

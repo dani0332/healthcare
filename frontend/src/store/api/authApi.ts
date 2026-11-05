@@ -3,6 +3,7 @@ import { axiosBaseQuery } from './axios-base-query';
 import { authSlice } from '@/store/slices/authSlice';
 import { profileSlice } from '@/store/slices/profileSlice';
 import { profilesApi } from './profilesApi';
+import { resetUserScopedData } from '../reset-user-data';
 // One-way import: usersApi does not import this module, so there is no cycle.
 import { usersApi } from './usersApi';
 import type {
@@ -83,6 +84,11 @@ export const authApi = createApi({
         try {
           const { data } = await queryFulfilled;
           if (hasUser(data) && data.authenticated) {
+            // Cleared on the way in as well as on the way out. A session can change without
+            // a sign-out — an expired session, a second tab, a browser restored from
+            // history — and the previous account's cache would otherwise survive it.
+            resetUserScopedData(dispatch);
+            dispatch(profileSlice.actions.resetProfiles());
             dispatch(authSlice.actions.setSession(data.user));
           }
         } catch {
@@ -101,7 +107,10 @@ export const authApi = createApi({
         } finally {
           dispatch(authSlice.actions.clearSession());
           dispatch(profileSlice.actions.resetProfiles());
-          dispatch(profilesApi.util.resetApiState());
+          // Every user-scoped cache, not just profiles. Clearing one of twenty-six left the
+          // next person to sign in on this browser looking at the previous account's
+          // medications, appointments, vitals and documents.
+          resetUserScopedData(dispatch);
         }
       },
     }),

@@ -37,8 +37,11 @@ export function TrialCountdownBanner() {
   const { data: subscription, isLoading } = useGetCurrentSubscriptionQuery();
   const [remainingDays, setRemainingDays] = useState<number | null>(null);
 
-  const trialing = subscription?.status === 'trialing' && Boolean(subscription?.trial_ends_at);
-  const lapsed = subscription?.status === 'unpaid' || subscription?.status === 'past_due';
+  // A care circle member is on the account holder's plan; counting down a trial at them,
+  // or asking for a card, is about somebody else's billing.
+  const covered = subscription?.access_state === 'covered_by_account_holder';
+  const trialing = !covered && subscription?.status === 'trialing' && Boolean(subscription?.trial_ends_at);
+  const lapsed = !covered && (subscription?.status === 'unpaid' || subscription?.status === 'past_due');
 
   useEffect(() => {
     if (!subscription?.trial_ends_at || subscription.status !== 'trialing') {
