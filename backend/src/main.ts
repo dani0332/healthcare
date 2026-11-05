@@ -13,13 +13,6 @@ import { resolveClientIp } from './common/request-ip';
 import { AppModule } from './app.module';
 import { getEnvironment } from './config/environment';
 
-function normalizeOrigins(frontendUrl: string) {
-  return frontendUrl
-    .split(',')
-    .map((origin) => origin.trim().replace(/\/+$/, ''))
-    .filter(Boolean);
-}
-
 function describePublicBaseUrl() {
   const configured = process.env.PUBLIC_BASE_URL?.trim() || process.env.API_PUBLIC_URL?.trim();
   if (configured) {
@@ -60,10 +53,6 @@ function describeDatabaseTarget(dataSource: DataSource) {
   }
 
   return 'unknown';
-}
-
-function firstFrontendOrigin(frontendUrl: string) {
-  return normalizeOrigins(frontendUrl)[0] ?? '';
 }
 
 type RateLimitRule = {
@@ -192,7 +181,8 @@ async function bootstrap() {
   app.getHttpAdapter().getInstance().get('/api/emergency/:token', (request: Request, response: Response) => {
     const token = String(request.params.token ?? '').trim();
     const targetPath = `/emergency/${encodeURIComponent(token)}`;
-    const frontendOrigin = firstFrontendOrigin(environment.frontendUrl);
+    // The canonical URL, already normalised and known to be a single origin.
+    const frontendOrigin = environment.frontendUrl;
     response.redirect(307, frontendOrigin ? `${frontendOrigin}${targetPath}` : targetPath);
   });
   app.use(helmet());
@@ -242,7 +232,9 @@ async function bootstrap() {
   app.use(compression());
   app.use(cookieParser());
   app.enableCors({
-    origin: normalizeOrigins(environment.frontendUrl),
+    // Resolved once in the environment, where the canonical URL and the list of
+    // acceptable origins are worked out together.
+    origin: environment.allowedOrigins,
     credentials: true,
   });
   app.use(createRateLimitMiddleware());

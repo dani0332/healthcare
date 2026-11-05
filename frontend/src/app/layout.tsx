@@ -29,8 +29,17 @@ import { routing } from '@/i18n/routing';
  * `globals.css`, so the app's typography does not depend on Google being reachable.
  */
 
+/**
+ * The origin that absolute URLs in page metadata are built against.
+ *
+ * Read from the environment rather than written here, so moving the app to its own
+ * hostname is a configuration change. This was hardcoded to `https://getwelluna.com`, and
+ * every Open Graph and canonical URL would have kept pointing there after the move.
+ */
+const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() || 'https://getwelluna.com';
+
 export const metadata: Metadata = {
-  metadataBase: new URL('https://getwelluna.com'),
+  metadataBase: new URL(appUrl),
   applicationName: 'Welluna',
   title: {
     default: 'Welluna · Care Coordinated',
