@@ -4,6 +4,10 @@ import Link from 'next/link';
 import { authRoutes } from '@/lib/routes';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { trackEvent } from '@/lib/analytics';
+import { useGetProfilesQuery } from '@/store/api/profilesApi';
+import { profileRoutes } from '@/lib/routes';
+import { useAppSelector } from '@/store/hooks';
+import { selectAuthUser } from '@/store/slices/authSlice';
 
 /** Mirrors `PLAN_LIMIT_ERROR_CODE` in the backend's entitlements service. */
 export const PLAN_LIMIT_ERROR_CODE = 'plan_limit_reached';
@@ -103,6 +107,19 @@ function PlanLimitDialog({ details, onClose }: { details: PlanLimitDetails; onCl
         ? `${details.current} MB of ${details.limit} MB used`
         : `${details.current} of ${details.limit} used`;
 
+  /**
+   * Which profiles are using the allowance.
+   *
+   * "Your plan includes 2 care profiles" is unarguable and no use to somebody who believes
+   * they have one. Naming them settles it: either the count is right and they had forgotten
+   * a profile, or there is one they did not create and can now see and delete.
+   */
+  const user = useAppSelector(selectAuthUser);
+  const { data: profiles } = useGetProfilesQuery(undefined, { skip: details.feature !== 'profiles' });
+  // Owned, not merely accessible: a profile shared with this account is counted against
+  // whoever owns it, so listing those here would name profiles that are not the reason.
+  const ownedProfiles = (profiles ?? []).filter((profile) => profile.ownerId === user?.id);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A2E22]/40 px-4"
@@ -125,11 +142,33 @@ function PlanLimitDialog({ details, onClose }: { details: PlanLimitDetails; onCl
           <p className="mt-3 rounded-lg bg-[#F5F8F6] px-3 py-2 text-sm font-medium text-[#5C6D5F]">{usage}</p>
         ) : null}
 
+        {details.feature === 'profiles' && ownedProfiles.length > 0 ? (
+          <div className="mt-3 rounded-lg border border-[#E6EDEB] px-3 py-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#789087]">Using your allowance</p>
+            <ul className="mt-2 space-y-1">
+              {ownedProfiles.map((profile) => (
+                <li key={profile.id} className="flex items-center justify-between gap-3 text-sm text-[#1A2E22]">
+                  <span className="truncate">{profile.fullName}</span>
+                  <Link
+                    href={profileRoutes.edit(profile.id)}
+                    onClick={onClose}
+                    className="shrink-0 text-xs font-semibold text-[#108135] hover:underline"
+                  >
+                    Open
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
           <Link
-            // Settings, not the marketing site: the plan comparison now opens as a dialog
-            // there, so the whole upgrade path stays inside the app.
-            href={`${authRoutes.settings}#subscription`}
+            // Settings, not the marketing site: the plan comparison opens as a dialog there,
+            // so the whole upgrade path stays inside the app. `?plans=open` is what opens it
+            // -- this was `#subscription`, and no element on the page had that id, so the
+            // button landed at the top of Settings and appeared to do nothing.
+            href={`${authRoutes.settings}?plans=open`}
             onClick={onClose}
             className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-[#108135] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0D6D2D]"
           >

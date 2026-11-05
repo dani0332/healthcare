@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { ChangePlanDialog } from '@/components/subscription/change-plan-dialog';
@@ -429,11 +430,25 @@ const statusTone: Record<SubscriptionStatus, string> = {
  * because "what am I paying and when" is a single question.
  */
 export function SubscriptionCard({ user }: { user: AuthUser | null }) {
+  const searchParams = useSearchParams();
   const { data: subscription, isLoading } = useGetCurrentSubscriptionQuery();
   const { data: remotePlans } = useGetSubscriptionPlansQuery();
   const [cancelSubscription, cancelState] = useCancelSubscriptionMutation();
   const [pendingCancel, setPendingCancel] = useState(false);
   const [planDialogOpen, setPlanDialogOpen] = useState(false);
+
+  /**
+   * `?plans=open` opens the plan comparison on arrival.
+   *
+   * "See plans" in the plan-limit dialog used to link to `/settings#subscription`, and
+   * nothing on the page carried that id — so running out of care profiles and asking to see
+   * the plans dropped you at the top of Settings with no plans in sight. The anchor could
+   * not have worked either: the comparison is a dialog, and a hash does not open one.
+   */
+  const requestedPlans = searchParams.get('plans') === 'open';
+  useEffect(() => {
+    if (requestedPlans) setPlanDialogOpen(true);
+  }, [requestedPlans]);
 
   const plans = remotePlans?.length ? remotePlans : FALLBACK_SUBSCRIPTION_PLANS;
   const planKey = (subscription?.plan ?? user?.plan ?? 'essential') as SubscriptionPlanKey;

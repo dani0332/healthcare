@@ -12,6 +12,7 @@ import { mapAppointmentEntity } from './appointments.mapper';
 import { AppointmentEntity } from './entities/appointment.entity';
 import { AppointmentSeriesEntity } from './entities/appointment-series.entity';
 import { AppointmentSpecialtyEntity } from './entities/appointment-specialty.entity';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 
 /**
  * Attaching a contact to an appointment.
@@ -75,6 +76,8 @@ describe('appointment contacts', () => {
         { provide: getRepositoryToken(AuditLogEntity), useValue: { create: jest.fn((v) => v), save: jest.fn() } },
         { provide: getRepositoryToken(AppointmentSeriesEntity), useValue: { create: jest.fn((v) => v), save: jest.fn() } },
         { provide: getRepositoryToken(ContactEntity), useValue: contacts },
+        // Only consulted when an appointment names an assignee; these tests never do.
+        { provide: getRepositoryToken(CareCircleMemberEntity), useValue: { findOne: jest.fn() } },
         { provide: ProfilesService, useValue: { requireProfilePermission: jest.fn(async () => ({ id: 'profile-1' })) } },
         { provide: S3StorageService, useValue: { isConfigured: () => false, buildPrivateImageUrl: jest.fn() } },
         { provide: AppointmentReminderService, useValue: { scheduleAppointmentReminder: jest.fn() } },

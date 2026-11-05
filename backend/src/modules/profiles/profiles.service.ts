@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, IsNull, Repository } from 'typeorm';
+import { DataSource, In, IsNull, Repository } from 'typeorm';
 import {
   ALL_PROFILE_PERMISSIONS,
   grantsCircleManagement,
@@ -103,6 +103,7 @@ export class ProfilesService {
     private readonly usersService: UsersService,
     @Inject(forwardRef(() => PreventiveCareService))
     private readonly preventiveCareService: PreventiveCareService,
+    private readonly dataSource: DataSource,
   ) {}
 
   async listProfiles(ownerId: string, context: ProfileAuditContext, fallbackName?: string | null): Promise<CareProfileResponse[]> {
@@ -129,45 +130,26 @@ export class ProfilesService {
     });
 
     if (profiles.length === 0) {
-      const user = await this.usersService.requireById(ownerId);
-      const isSelf = user.preferences?.mode !== UserMode.CAREGIVER;
-      const recoveredName = fallbackName?.trim() || user.fullName?.trim() || user.email.split('@')[0] || 'Care Profile';
-      const recovered = await this.profileRepository.save(this.profileRepository.create({
-        ownerId,
-        fullName: recoveredName,
-        isSelf,
-        relationship: isSelf ? CareProfileRelationship.SELF : CareProfileRelationship.OTHER,
-        gender: CareProfileGender.PREFER_NOT_TO_SAY,
-        dateOfBirth: null,
-        bloodType: BloodType.UNKNOWN,
-        medicalConditions: [],
-        allergies: [],
-        notes: null,
-        zipCode: null,
-        careSituation: CareSituation.FAMILY,
-        emergencyContactName: null,
-        emergencyContactPhone: null,
-        emergencyContactRelationship: null,
-        preferredHospitalName: null,
-        preferredHospitalLocation: null,
-        preferredLanguage: null,
-        additionalEmergencyContacts: [],
-        primaryCareDoctor: null,
-        primaryCareDoctorPhone: null,
-        insuranceProvider: null,
-        insurancePolicyNumber: null,
-        pinnedNotes: null,
-        photoKey: null,
-      }));
-      profiles = [recovered];
-      await this.preventiveCareService.seedForProfile(recovered.id, recovered.dateOfBirth, recovered.gender);
-      await this.logAudit(context, {
-        action: 'recover_default_profile',
-        resourceType: 'care_profile',
-        resourceId: recovered.id,
-        profileId: recovered.id,
-        metadata: { fullName: recovered.fullName, isSelf: recovered.isSelf },
-      });
+      const recovered = await this.recoverDefaultProfile(ownerId, fallbackName);
+
+      if (recovered) {
+        profiles = [recovered];
+        await this.preventiveCareService.seedForProfile(recovered.id, recovered.dateOfBirth, recovered.gender);
+        await this.logAudit(context, {
+          action: 'recover_default_profile',
+          resourceType: 'care_profile',
+          resourceId: recovered.id,
+          profileId: recovered.id,
+          metadata: { fullName: recovered.fullName, isSelf: recovered.isSelf },
+        });
+      } else {
+        // Another request created one while this one was waiting on the lock. Read it back
+        // rather than returning an empty list.
+        profiles = await this.profileRepository.find({
+          where: { ownerId, deletedAt: IsNull() },
+          order: { isSelf: 'DESC', createdAt: 'DESC' },
+        });
+      }
     }
 
     await this.logAudit(context, {
@@ -195,6 +177,68 @@ export class ProfilesService {
         profile,
         this.photoStorage,
         profileAccessFromPermissions(role, resolved?.permissions ?? permissionsForSystemRole(String(role))),
+      );
+    });
+  }
+
+  /**
+   * Gives an account with no care profile at all one to work with.
+   *
+   * Returns null when somebody else got there first, which is the whole reason this is not
+   * inline. `GET /profiles` is requested by several things at once on the first screen after
+   * sign-in, and by a care circle member whose shared profile has not loaded yet; two
+   * requests both read zero profiles and both inserted one. The account then owned two
+   * identically named profiles it never asked for -- which is how a Duo account with one
+   * profile in the switcher was told it had reached its two-profile allowance.
+   *
+   * A transaction-scoped advisory lock keyed on the account serialises them: the second
+   * request waits, re-reads inside the lock, finds the first one's row and creates nothing.
+   * `hashtextextended` rather than `hashtext` because the key is a uuid string and a 32-bit
+   * hash of those collides often enough to make unrelated accounts wait on each other.
+   */
+  private async recoverDefaultProfile(ownerId: string, fallbackName?: string | null) {
+    const user = await this.usersService.requireById(ownerId);
+    const isSelf = user.preferences?.mode !== UserMode.CAREGIVER;
+    const recoveredName = fallbackName?.trim() || user.fullName?.trim() || user.email.split('@')[0] || 'Care Profile';
+
+    return this.dataSource.transaction(async (manager) => {
+      await manager.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`care_profile_recovery:${ownerId}`]);
+
+      const existing = await manager.getRepository(CareProfileEntity).findOne({
+        where: { ownerId, deletedAt: IsNull() },
+      });
+      if (existing) {
+        return null;
+      }
+
+      return manager.getRepository(CareProfileEntity).save(
+        manager.getRepository(CareProfileEntity).create({
+          ownerId,
+          fullName: recoveredName,
+          isSelf,
+          relationship: isSelf ? CareProfileRelationship.SELF : CareProfileRelationship.OTHER,
+          gender: CareProfileGender.PREFER_NOT_TO_SAY,
+          dateOfBirth: null,
+          bloodType: BloodType.UNKNOWN,
+          medicalConditions: [],
+          allergies: [],
+          notes: null,
+          zipCode: null,
+          careSituation: CareSituation.FAMILY,
+          emergencyContactName: null,
+          emergencyContactPhone: null,
+          emergencyContactRelationship: null,
+          preferredHospitalName: null,
+          preferredHospitalLocation: null,
+          preferredLanguage: null,
+          additionalEmergencyContacts: [],
+          primaryCareDoctor: null,
+          primaryCareDoctorPhone: null,
+          insuranceProvider: null,
+          insurancePolicyNumber: null,
+          pinnedNotes: null,
+          photoKey: null,
+        }),
       );
     });
   }

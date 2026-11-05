@@ -11,6 +11,7 @@ import { AppointmentsService } from './appointments.service';
 import { AppointmentEntity } from './entities/appointment.entity';
 import { AppointmentSeriesEntity } from './entities/appointment-series.entity';
 import { AppointmentSpecialtyEntity } from './entities/appointment-specialty.entity';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 
 /**
  * Rescheduling has rules a generic field edit does not, and each of them is a thing that
@@ -63,6 +64,8 @@ describe('AppointmentsService.rescheduleAppointment', () => {
         // These tests are about rescheduling a single appointment; no series is involved.
         { provide: getRepositoryToken(AppointmentSeriesEntity), useValue: { create: jest.fn((v) => v), save: jest.fn() } },
         { provide: getRepositoryToken(ContactEntity), useValue: { findOne: jest.fn() } },
+        // Only consulted when an appointment names an assignee; these tests never do.
+        { provide: getRepositoryToken(CareCircleMemberEntity), useValue: { findOne: jest.fn() } },
         { provide: ProfilesService, useValue: {} },
         { provide: S3StorageService, useValue: { isConfigured: () => false, buildPrivateImageUrl: jest.fn() } },
         { provide: AppointmentReminderService, useValue: { schedule: jest.fn() } },

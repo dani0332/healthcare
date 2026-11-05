@@ -114,16 +114,26 @@ export function InviteForm({ profileId, onSuccess, showIntro = true }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // The invitation is for the profile whose page this is: the form is reached from that
-  // profile's Invite page, and the profile list below is fixed to it.
+  /**
+   * Every care profile this invitation could be for.
+   *
+   * This was filtered to the one profile whose page the form was opened from, with its
+   * checkbox disabled — so an account with two profiles could invite somebody to one of them
+   * and then had to repeat the whole invitation, from the other profile's page, to give the
+   * same person access to the second. One invitation, several profiles, is what the server
+   * has always accepted.
+   *
+   * Limited to profiles the inviter may actually manage the circle of: the server checks
+   * `circle.add` on each one and would refuse the rest, and offering a box that cannot be
+   * ticked successfully is worse than not offering it.
+   */
   const availableProfiles = useMemo(
-    () => profiles.filter((profile) => profile.id === profileId),
+    () => profiles.filter((profile) => profile.id === profileId || profile.canManageCircle),
     [profileId, profiles],
   );
-  const defaultProfileIds = useMemo(() => {
-    const defaults = availableProfiles.length ? availableProfiles.map((profile) => profile.id) : [profileId];
-    return Array.from(new Set(defaults));
-  }, [availableProfiles, profileId]);
+  // The profile whose page this is, and only that one. Ticking the rest by default would
+  // hand a new caregiver the whole family's records because nobody noticed the boxes.
+  const defaultProfileIds = useMemo(() => [profileId], [profileId]);
   const selectedProfiles = availableProfiles.filter((profile) => selectedProfileIds.includes(profile.id));
 
   // The roles this profile actually offers, including any the owner has defined. Owner is
@@ -364,12 +374,13 @@ export function InviteForm({ profileId, onSuccess, showIntro = true }: Props) {
 
             <div className="mt-5">
               <p className={labelClass}>Care Profile Access<span className="text-[#E12832]">*</span></p>
+              <p className="mb-3 text-sm text-[#789087]">Tick every care profile this person should be able to see.</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {profilesLoading ? <p className="text-sm text-[#789087]">Loading care profiles...</p> : availableProfiles.map((profile) => {
                   const checked = selectedProfileIds.includes(profile.id);
                   return (
                     <label key={profile.id} className={`flex min-h-12 items-center gap-3 rounded-lg border px-4 py-3 text-sm transition ${checked ? 'border-[#8DC6A1] bg-[#F3F9F5] text-[#1A2E22] ring-1 ring-[#8DC6A1]' : 'border-[#DDE7E1] bg-white text-[#789087] hover:border-[#B9D8C3] hover:bg-[#FBFDFC]'}`}>
-                      <input type="checkbox" checked={checked} onChange={() => toggleProfile(profile.id)} disabled className="h-4 w-4 shrink-0 rounded border-[#9AB8A5] text-[#0B8738] focus:ring-[#0B8738] disabled:cursor-not-allowed disabled:opacity-70" />
+                      <input type="checkbox" checked={checked} onChange={() => toggleProfile(profile.id)} disabled={isLoading} className="h-4 w-4 shrink-0 rounded border-[#9AB8A5] text-[#0B8738] focus:ring-[#0B8738] disabled:cursor-not-allowed disabled:opacity-70" />
                       <span className="min-w-0 font-medium leading-5">{profile.fullName}</span>
                     </label>
                   );

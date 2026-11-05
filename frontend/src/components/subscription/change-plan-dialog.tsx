@@ -141,7 +141,15 @@ export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling }:
                       ${price}
                       <span className="text-sm font-normal text-[#778E88]">/mo</span>
                     </p>
-                    <p className="mt-0.5 text-xs text-[#789087]">billed {billing === 'annual' ? 'annually' : 'monthly'}</p>
+                    {/* The yearly total in full, on both toggles. A monthly figure beside
+                        the word "annually" is the price of one twelfth of what is charged,
+                        and leaving the total off is the kind of omission a reader is
+                        entitled to call deceptive. */}
+                    <p className="mt-0.5 text-xs text-[#789087]">
+                      {billing === 'annual'
+                        ? `billed annually — $${plan.annual_total.toFixed(2)}/year`
+                        : `billed monthly — $${(plan.monthly_price * 12).toFixed(2)}/year`}
+                    </p>
 
                     <ul className="mt-4 space-y-1.5 text-sm text-[#43584B]">
                       {plan.features.slice(0, 4).map((feature) => (

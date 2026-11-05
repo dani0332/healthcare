@@ -13,6 +13,7 @@ import { S3StorageService } from '../storage/storage.service';
 import { SymptomJournalEntryEntity } from '../symptoms/entities/symptom-journal-entry.entity';
 import { UsersService } from '../users/users.service';
 import { ProfilesService } from './profiles.service';
+import { DataSource } from 'typeorm';
 
 function repositoryMock(overrides: Record<string, jest.Mock> = {}) {
   return {
@@ -73,6 +74,8 @@ describe('ProfilesService access control integration', () => {
         { provide: PreventiveCareService, useValue: { seedForProfile: jest.fn() } },
         // These tests are about access control, not plan limits; let every create through.
         { provide: EntitlementsService, useValue: { assertCanCreateProfile: jest.fn() } },
+        // Used only by the default-profile recovery path, which these tests do not reach.
+        { provide: DataSource, useValue: { transaction: jest.fn() } },
       ],
     }).compile();
 

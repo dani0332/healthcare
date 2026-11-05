@@ -33,8 +33,8 @@ function dateKey(date: Date) {
  * several at once, so somebody can take blood pressure and heart rate to an appointment
  * without the rest of the record coming along.
  *
- * The earliest selectable date is 90 days ago and the picker enforces it, so the limit is
- * visible rather than being discovered when the file comes back short.
+ * The earliest selectable date is VITALS_EXPORT_MAX_DAYS ago and the picker enforces it, so
+ * the limit is visible rather than being discovered when the file comes back short.
  */
 export function VitalsExportDialog({
   open,
@@ -56,11 +56,10 @@ export function VitalsExportDialog({
     return date;
   }, [today]);
 
-  const [from, setFrom] = useState(() => {
-    const start = new Date(today);
-    start.setDate(start.getDate() - 30);
-    return dateKey(start);
-  });
+  // The whole retained window, not the last month. A printout for a doctor is the reason
+  // this exists, and 30 days of it was both less than the record holds and less than the
+  // page beside it promises.
+  const [from, setFrom] = useState(() => dateKey(earliest));
   const [to, setTo] = useState(() => dateKey(today));
   const [types, setTypes] = useState<VitalType[]>([]);
   const [error, setError] = useState<string | null>(null);
