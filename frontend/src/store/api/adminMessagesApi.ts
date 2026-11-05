@@ -65,6 +65,16 @@ export const adminMessagesApi = createApi({
         { type: 'AdminConversations', id: 'LIST' },
       ],
     }),
+    deleteAdminMessage: builder.mutation<{ message: string }, { conversationId: string; messageId: string }>({
+      query: ({ conversationId, messageId }) => ({
+        url: `/admin/messages/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'AdminMessages', id: arg.conversationId },
+        { type: 'AdminConversations', id: 'LIST' },
+      ],
+    }),
     markAdminConversationRead: builder.mutation<{ lastReadAt: string }, string>({
       query: (conversationId) => ({
         url: `/admin/messages/${encodeURIComponent(conversationId)}/read`,
@@ -116,6 +126,7 @@ export const adminMessagesApi = createApi({
 export const {
   useAddAdminConversationParticipantsMutation,
   useCreateAdminGroupConversationMutation,
+  useDeleteAdminMessageMutation,
   useGetAdminConversationMessagesQuery,
   useGetAdminConversationsQuery,
   useGetAdminMessagingDirectoryQuery,

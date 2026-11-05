@@ -6,6 +6,7 @@ import { getApiErrorMessage } from '@/lib/api-client';
 import {
   useAddAdminConversationParticipantsMutation,
   useCreateAdminGroupConversationMutation,
+  useDeleteAdminMessageMutation,
   useGetAdminConversationMessagesQuery,
   useGetAdminConversationsQuery,
   useGetAdminMessagingDirectoryQuery,
@@ -69,6 +70,7 @@ export function AdminMessagesPageClient() {
   const [membersOpen, setMembersOpen] = useState(false);
 
   const [sendMessage, sendState] = useSendAdminMessageMutation();
+  const [deleteMessage, deleteState] = useDeleteAdminMessageMutation();
   const [markRead] = useMarkAdminConversationReadMutation();
   const [startDirect, startState] = useStartAdminDirectConversationMutation();
   const [createGroup, groupState] = useCreateAdminGroupConversationMutation();
@@ -106,11 +108,24 @@ export function AdminMessagesPageClient() {
   });
 
   async function handleSend(body: string) {
-    if (!activeId) return;
+    if (!activeId) return null;
     try {
-      await sendMessage({ conversationId: activeId, body }).unwrap();
+      // Returned so the transcript can offer to take this one back; a send that fails has
+      // nothing to undo.
+      return await sendMessage({ conversationId: activeId, body }).unwrap();
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Could not send that message.'));
+      throw error;
+    }
+  }
+
+  async function handleDeleteMessage(messageId: string) {
+    if (!activeId) return;
+    try {
+      await deleteMessage({ conversationId: activeId, messageId }).unwrap();
+      toast.success('Message deleted.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not delete that message.'));
       throw error;
     }
   }
@@ -290,8 +305,10 @@ export function AdminMessagesPageClient() {
                     messages={transcript?.messages ?? []}
                     isLoading={transcriptLoading && !transcript}
                     isSending={sendState.isLoading}
+                    isDeleting={deleteState.isLoading}
                     readOnly={!canWrite}
                     onSend={handleSend}
+                    onDelete={handleDeleteMessage}
                     formatTime={formatTime}
                     formatDate={formatDate}
                   />

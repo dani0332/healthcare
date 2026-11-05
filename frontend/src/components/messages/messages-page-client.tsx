@@ -13,6 +13,7 @@ import {
   useGetConversationsQuery,
   useGetMessagingDirectoryQuery,
   useMarkConversationReadMutation,
+  useDeleteMessageMutation,
   useSendMessageMutation,
   useStartDirectConversationMutation,
 } from '@/store/api/messagesApi';
@@ -84,6 +85,7 @@ export function MessagesPageClient() {
   const [composerOpen, setComposerOpen] = useState(false);
 
   const [sendMessage, sendState] = useSendMessageMutation();
+  const [deleteMessage, deleteState] = useDeleteMessageMutation();
   const [markRead] = useMarkConversationReadMutation();
   const [startDirect, startDirectState] = useStartDirectConversationMutation();
   const [createGroup, createGroupState] = useCreateGroupConversationMutation();
@@ -121,11 +123,24 @@ export function MessagesPageClient() {
   });
 
   async function handleSend(body: string) {
-    if (!activeConversationId) return;
+    if (!activeConversationId) return null;
     try {
-      await sendMessage({ conversationId: activeConversationId, body }).unwrap();
+      // Returned so the transcript can offer to take this one back; a send that fails has
+      // nothing to undo.
+      return await sendMessage({ conversationId: activeConversationId, body }).unwrap();
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Could not send that message.'));
+      throw error;
+    }
+  }
+
+  async function handleDeleteMessage(messageId: string) {
+    if (!activeConversationId) return;
+    try {
+      await deleteMessage({ conversationId: activeConversationId, messageId }).unwrap();
+      toast.success('Message deleted.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not delete that message.'));
       throw error;
     }
   }
@@ -277,7 +292,9 @@ export function MessagesPageClient() {
               messages={transcript?.messages ?? []}
               isLoading={transcriptLoading && !transcript}
               isSending={sendState.isLoading}
+              isDeleting={deleteState.isLoading}
               onSend={handleSend}
+              onDelete={handleDeleteMessage}
               formatTime={formatTime}
               formatDate={formatDate}
             />

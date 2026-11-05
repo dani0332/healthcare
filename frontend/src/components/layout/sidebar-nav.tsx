@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import type { NavItem } from '@/types/layout';
+import { DashboardIcon, SIDEBAR_ICON_BY_LABEL } from './sidebar-icons';
 
 type SidebarNavProps = {
   items: NavItem[];
@@ -13,90 +13,17 @@ type SidebarNavProps = {
   onSignOut?: () => void;
 };
 
-const sidebarIconFileByLabel: Partial<Record<string, string>> = {
-  'Daily Care': 'daily-care.svg',
-  'Health Vitals': 'health-vitals.svg',
-  Medications: 'medications.svg',
-  Appointments: 'appointments.svg',
-  Caregivers: 'caregivers.svg',
-  'Care Circle': 'care-circle.svg',
-  'Care Tasks': 'care-tasks.svg',
-  'Caregiver Check-in': 'caregiver-check-in.svg',
-  'Care Profiles': 'caregiver-profiles.svg',
-  'Invite Caregiver': 'invite-caregiver.svg',
-  'Caregiver Guide': 'caregiver-guide.svg',
-  'Preventive Care': 'preventive-care.svg',
-  Reports: 'reports.svg',
-  Documents: 'documents.svg',
-  Symptoms: 'symptoms.svg',
-  Bills: 'bills.svg',
-};
-
-function getSidebarIconSrc(fileName: string) {
-  return `/images/dashboard/${encodeURIComponent(fileName)}`;
-}
-
-function DashboardIcon() {
-  const common = { width: 19, height: 19, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8 };
-  return (
-    <svg {...common} aria-hidden>
-      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h3A1.5 1.5 0 0 1 10 5.5v3A1.5 1.5 0 0 1 8.5 10h-3A1.5 1.5 0 0 1 4 8.5v-3ZM14 5.5A1.5 1.5 0 0 1 15.5 4h3A1.5 1.5 0 0 1 20 5.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 14 8.5v-3ZM4 15.5A1.5 1.5 0 0 1 5.5 14h3a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3ZM14 15.5a1.5 1.5 0 0 1 1.5-1.5h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5v-3Z" />
-    </svg>
-  );
-}
-
-function SettingsIcon() {
-  const common = { width: 19, height: 19, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8 };
-  return (
-    <svg {...common} aria-hidden>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1A7 7 0 0 0 15 6l-.3-2.6h-4L10.4 6A7 7 0 0 0 9 7.1l-2.4-1-2 3.4 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.4-1A7 7 0 0 0 10.4 18l.3 2.6h4L15 18a7 7 0 0 0 1.5-1.1l2.4 1 2-3.4-2-1.5a7 7 0 0 0 .1-1Z" />
-    </svg>
-  );
-}
-
-function ContactsIcon() {
-  const common = { width: 19, height: 19, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8 };
-  return (
-    <svg {...common} aria-hidden>
-      <circle cx="9" cy="8" r="3" />
-      <path d="M3.5 19c.6-3.1 2.4-4.7 5.5-4.7s4.9 1.6 5.5 4.7" strokeLinecap="round" />
-      <circle cx="17.5" cy="10" r="2.5" />
-      <path d="M15.5 15.2c2.7.3 4.2 1.6 5 3.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function NavIcon({ active, label, nested = false }: { active: boolean; label: string; nested?: boolean }) {
-  const iconFile = sidebarIconFileByLabel[label];
-
-  if (label === 'Settings') {
-    return <SettingsIcon />;
-  }
-
-  if (label === 'Contacts') {
-    return <ContactsIcon />;
-  }
-
-  if (!iconFile) {
-    return <DashboardIcon />;
-  }
-
-  return (
-    <Image
-      src={getSidebarIconSrc(iconFile)}
-      alt=""
-      aria-hidden
-      width={nested ? 20 : 21}
-      height={nested ? 20 : 21}
-      className={clsx('object-contain transition duration-200', nested ? 'h-5 w-5' : 'h-[21px] w-[21px]')}
-      style={{
-        filter: active
-          ? 'brightness(0) saturate(100%) invert(31%) sepia(79%) saturate(786%) hue-rotate(103deg) brightness(92%) contrast(91%)'
-          : undefined,
-      }}
-    />
-  );
+/**
+ * One menu item's icon.
+ *
+ * `active` is no longer a parameter: these are stroked in `currentColor`, so the active
+ * colour comes from the link that holds them. It used to be a `filter` chain --
+ * `invert(31%) sepia(79%) saturate(786%) hue-rotate(103deg)` -- approximating the brand
+ * green by pushing a flat image through hue rotation.
+ */
+function NavIcon({ label, nested = false }: { label: string; nested?: boolean }) {
+  const Icon = SIDEBAR_ICON_BY_LABEL[label] ?? DashboardIcon;
+  return <Icon className={clsx('transition duration-200', nested ? 'h-5 w-5' : 'h-[21px] w-[21px]')} />;
 }
 
 export function SidebarNav({ items, onNavigate, onSignOut }: SidebarNavProps) {
@@ -140,7 +67,7 @@ export function SidebarNav({ items, onNavigate, onSignOut }: SidebarNavProps) {
             active ? 'text-[#0C8A3D]' : '',
           )}
         >
-          <NavIcon active={active} label={item.label} nested={nested} />
+          <NavIcon label={item.label} nested={nested} />
         </span>
         <span className="truncate">{item.label}</span>
       </Link>
@@ -172,7 +99,7 @@ export function SidebarNav({ items, onNavigate, onSignOut }: SidebarNavProps) {
               hasActiveChild ? 'text-[#0C8A3D]' : '',
             )}
           >
-            <NavIcon active={hasActiveChild} label={section} />
+            <NavIcon label={section} />
           </span>
           <span className="flex-1 truncate">{section}</span>
           <svg

@@ -105,21 +105,13 @@ html::-webkit-scrollbar-thumb:hover {
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Nunito Sans";
-  src: url("/fonts/nunito-sans/NunitoSans-Variable.ttf") format("truetype");
-  font-weight: 200 1000;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
   /*
    * One typeface. `--font-dm-sans` and `--font-lora` survive only because older markup
    * still names them; both resolve to Inter so nothing renders in a second family.
    */
   --font-inter: "Inter", "Segoe UI", Arial, sans-serif;
-  --font-nunito-sans: "Nunito Sans", var(--font-inter);
+  --font-nunito-sans: var(--font-inter);
   --font-dm-sans: var(--font-inter);
   --font-lora: var(--font-inter);
 }
@@ -133,17 +125,18 @@ body {
  *
  * Headings used to carry `var(--font-lora), ui-serif, Georgia, serif` inline. That resolved
  * to Inter like everything else, but its fallback was a serif — so in any state where Inter
- * had not painted, some headings rendered in Georgia and the rest in a sans fallback. That
- * is the "different heading fonts" that was reported, and it is why both classes below name
- * the identical stack.
+ * had not painted, some headings rendered in Georgia and the rest in a sans fallback.
+ *
+ * Nunito Sans is gone too. It was a second real typeface, a 400KB variable TTF, downloaded
+ * on every page to set one word -- "Welluna" in the sign-in heading -- in a face that looks
+ * nothing like the Inter beside it. That word is now Inter at the same weight as its
+ * neighbours, which leaves the application with one family and no way for two pieces of
+ * text to disagree about which font they are in.
  */
 .font-display,
-.font-body {
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-}
-
+.font-body,
 .font-nunito-sans {
-  font-family: "Nunito Sans", var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 @keyframes checkin-emoji-hover {

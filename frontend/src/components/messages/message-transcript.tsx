@@ -9,13 +9,18 @@ import { Avatar } from './avatar';
  *
  * Split out of the page so the scroll handling lives next to the only thing that needs it.
  */
+/** How long a just-sent message can be taken back for. */
+const UNDO_SECONDS = 10;
+
 export function MessageTranscript({
   conversation,
   messages,
   isLoading,
   isSending,
+  isDeleting = false,
   readOnly = false,
   onSend,
+  onDelete,
   formatTime,
   formatDate,
 }: {
@@ -23,15 +28,42 @@ export function MessageTranscript({
   messages: ChatMessage[];
   isLoading: boolean;
   isSending: boolean;
+  isDeleting?: boolean;
   /** No composer at all, for a role that may read a thread but not reply in it. */
   readOnly?: boolean;
-  onSend: (body: string) => Promise<void>;
+  /** Resolves with the message that was created, which is what Undo takes back. */
+  onSend: (body: string) => Promise<ChatMessage | null>;
+  onDelete: (messageId: string) => Promise<void>;
   formatTime: (iso: string) => string;
   formatDate: (iso: string) => string;
 }) {
   const [draft, setDraft] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastMessageId = messages.at(-1)?.id ?? null;
+
+  /**
+   * The message that can still be taken back, and how long is left.
+   *
+   * A short window rather than an indefinite one: once somebody has read it, unsending is a
+   * fiction. Ten seconds covers the send you regret the instant it leaves, and every message
+   * stays deletable afterwards -- it just no longer pretends it was never sent.
+   */
+  const [undoable, setUndoable] = useState<{ id: string; secondsLeft: number } | null>(null);
+  /** The message awaiting confirmation before it is deleted. */
+  const [pendingDelete, setPendingDelete] = useState<ChatMessage | null>(null);
+
+  useEffect(() => {
+    if (!undoable) return;
+    if (undoable.secondsLeft <= 0) {
+      setUndoable(null);
+      return;
+    }
+    const timer = window.setTimeout(
+      () => setUndoable((current) => (current ? { ...current, secondsLeft: current.secondsLeft - 1 } : null)),
+      1000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [undoable]);
 
   // Pinned to the newest message. `useLayoutEffect` so the jump happens before paint —
   // with `useEffect` the thread visibly starts at the top and then snaps down.
@@ -41,9 +73,12 @@ export function MessageTranscript({
     node.scrollTop = node.scrollHeight;
   }, [conversation.id, lastMessageId]);
 
-  // Switching threads should not carry an unsent draft into someone else's conversation.
+  // Switching threads should not carry an unsent draft into someone else's conversation,
+  // nor offer to undo a message sent in the thread just left.
   useEffect(() => {
     setDraft('');
+    setUndoable(null);
+    setPendingDelete(null);
   }, [conversation.id]);
 
   const submit = async () => {
@@ -52,10 +87,21 @@ export function MessageTranscript({
     // Cleared only after the send resolves, so a failure leaves the text where the person
     // can try again instead of losing what they wrote.
     try {
-      await onSend(body);
+      const sent = await onSend(body);
       setDraft('');
+      if (sent) setUndoable({ id: sent.id, secondsLeft: UNDO_SECONDS });
     } catch {
       /* The page reports it; the draft stays. */
+    }
+  };
+
+  const remove = async (messageId: string) => {
+    try {
+      await onDelete(messageId);
+      setPendingDelete(null);
+      setUndoable((current) => (current?.id === messageId ? null : current));
+    } catch {
+      /* The page reports it; the message stays. */
     }
   };
 
@@ -111,7 +157,21 @@ export function MessageTranscript({
                     <p className="mb-1 text-[11px] font-bold text-[#315C42]">{message.senderName}</p>
                   ) : null}
                   <p className="whitespace-pre-wrap break-words">{message.body}</p>
-                  <p className="mt-2 text-right text-[10px] text-[#789087]">{formatTime(message.createdAt)}</p>
+                  <div className="mt-2 flex items-center justify-end gap-3">
+                    {/* Only your own. The server refuses anybody else's, and offering a
+                        control that is going to be refused is worse than not offering it. */}
+                    {message.fromYou ? (
+                      <button
+                        type="button"
+                        onClick={() => setPendingDelete(message)}
+                        disabled={isDeleting}
+                        className="text-[10px] font-semibold text-[#789087] transition hover:text-[#9B4336] disabled:opacity-50"
+                      >
+                        Delete
+                      </button>
+                    ) : null}
+                    <span className="text-[10px] text-[#789087]">{formatTime(message.createdAt)}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -119,12 +179,62 @@ export function MessageTranscript({
         })}
       </div>
 
+      {pendingDelete ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A2E22]/40 px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-message-title"
+          onClick={() => setPendingDelete(null)}
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-xl" onClick={(event) => event.stopPropagation()}>
+            <h2 id="delete-message-title" className="font-display text-lg text-[#1A2E22]">Delete this message?</h2>
+            <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">
+              It will disappear for everyone in this conversation. Anyone who has already read it will have read it.
+            </p>
+            <p className="mt-3 max-h-24 overflow-y-auto rounded-lg bg-[#F5F8F6] px-3 py-2 text-sm text-[#5C6D5F]">
+              {pendingDelete.body}
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => void remove(pendingDelete.id)}
+                className="rounded-md bg-[#9B4336] px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {isDeleting ? 'Deleting…' : 'Delete message'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                className="rounded-md border border-[#DCE4DE] bg-white px-5 py-2 text-sm font-semibold text-[#5C6D5F]"
+              >
+                Keep it
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {readOnly ? (
         <div className="border-t border-[#DDE7E1] p-4 text-sm text-[#789087] sm:p-5">
           Your role can read this conversation but not reply in it.
         </div>
       ) : (
       <div className="border-t border-[#DDE7E1] p-4 sm:p-5">
+        {undoable ? (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#DDE7E1] bg-[#F5F8F6] px-3 py-2">
+            <p className="text-xs text-[#5C6D5F]">Message sent. You can take it back for {undoable.secondsLeft}s.</p>
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => void remove(undoable.id)}
+              className="text-xs font-semibold text-[#9B4336] hover:underline disabled:opacity-50"
+            >
+              {isDeleting ? 'Undoing…' : 'Undo send'}
+            </button>
+          </div>
+        ) : null}
         <label className="sr-only" htmlFor="message-draft">
           Message
         </label>

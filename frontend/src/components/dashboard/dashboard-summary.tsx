@@ -53,8 +53,9 @@ function formatAppointmentTime(appointment: Appointment) {
  * The day a row is filed under, once the card covers more than one.
  *
  * "Today" and "Tomorrow" read faster than a date does, and those are the two that change
- * what someone does next. Anything further out gets the weekday, because "Thu" answers
- * "when" better than "Oct 29" when the question is which day to keep free.
+ * what someone does next. Everything further out is written the way the Appointments page
+ * writes it -- weekday, month, day, year -- so the same visit does not appear as "Thu,
+ * Nov 6" on one screen and "Thu, Nov 6, 2026" on the next.
  */
 function formatAppointmentDay(date: Date, now: Date) {
   if (sameDay(date, now)) return 'Today';
@@ -63,7 +64,7 @@ function formatAppointmentDay(date: Date, now: Date) {
   tomorrow.setDate(tomorrow.getDate() + 1);
   if (sameDay(date, tomorrow)) return 'Tomorrow';
 
-  return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 function toDashboardAppointment(appointment: Appointment, day?: string): DashboardAppointment {
