@@ -119,7 +119,10 @@ function AccountInformationCard({ user }: { user: AuthUser | null }) {
   const rows: Array<{ icon: RowIconName; label: string; value: string | null | undefined }> = [
     { icon: 'calendar', label: 'Member Since', value: formatMonthYear(user?.createdAt) },
     { icon: 'status', label: 'Account Status', value: accountStatus },
-    { icon: 'clock', label: 'Last Login', value: formatDateTime(user?.lastLoginAt) },
+    // "Last Login" is the sign-in before this one. Showing the current session's start
+    // time made the row read "a few seconds ago" for everybody, which is the state the
+    // hardcoded value was in. A brand new account has no earlier sign-in to name.
+    { icon: 'clock', label: 'Last Login', value: formatDateTime(user?.lastLoginAt) ?? (user ? 'This is your first sign-in' : null) },
     { icon: 'plan', label: 'Plan', value: user?.plan ? user.plan.charAt(0).toUpperCase() + user.plan.slice(1) : null },
   ];
 
@@ -374,14 +377,11 @@ export function SettingsNewLayout({ user, profiles }: SettingsNewLayoutProps) {
 
       <SubscriptionCard user={activeUser} />
 
-      <section className="overflow-hidden rounded-xl border border-[#D7B8B2] bg-white">
-        <div className="border-b border-[#D7B8B2] bg-[#FDF1EF] px-5 py-3 text-base font-bold text-[#9B4336]">
-          Danger zone
-        </div>
-        <div className="px-5 py-5">
-          <DeleteAccountSection />
-        </div>
-      </section>
+      {/*
+        No "Danger zone" header. The section says what it does and asks before doing it, which
+        is the part that matters; the warning banner only made the page look alarming.
+      */}
+      <DeleteAccountSection />
     </section>
   );
 }

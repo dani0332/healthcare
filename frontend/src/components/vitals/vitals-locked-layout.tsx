@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { getVitalDisplayClassification, getVitalDotClass, getVitalToneClass, getVitalTypeLabel, stripExpectedVitalNote } from '@/lib/vitals';
 import { vitalReferenceFooter, vitalReferenceGuidance } from '@/lib/vital-reference-guidance';
@@ -26,7 +27,6 @@ type Props = {
   onPrint: () => void;
   onExport: () => void;
   /** Opens the full reading history below, with the retention window selected. */
-  onViewHistory: () => void;
   onEdit: (vital: Vital) => void;
   onDelete: (vitalId: string) => void;
   canLog: boolean;
@@ -93,7 +93,6 @@ export function VitalsLockedLayout({
   onLogVital,
   onPrint,
   onExport,
-  onViewHistory,
   onEdit,
   onDelete,
   canLog,
@@ -170,7 +169,7 @@ export function VitalsLockedLayout({
         <section className="min-w-0 rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="text-xl font-semibold">Today&apos;s Recorded Vitals</h2>
+              <h2 className="text-xl font-semibold">Latest vitals</h2>
               <p className="mt-1 text-sm text-[#7A9186]">All readings for {new Date(selectedDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -202,15 +201,11 @@ export function VitalsLockedLayout({
             </table>
           </div>
           <div className="mt-5 border-t border-[#DCE4DE] pt-4 text-center">
-            {/* A button, not an `#vitals-history` anchor. The anchor did nothing when the
-                history section had not rendered, which is why it looked broken. */}
-            <button
-              type="button"
-              onClick={onViewHistory}
-              className="inline-flex text-sm font-semibold text-[#108135] hover:underline"
-            >
-              View All Vitals
-            </button>
+            {/* A link to the history page, not an `#vitals-history` anchor and not a scroll.
+                The anchor pointed at a section this page keeps hidden, so both did nothing. */}
+            <Link href="/vitals/history" className="inline-flex text-sm font-semibold text-[#108135] hover:underline">
+              View all vitals
+            </Link>
             {/* Stated on the page, not only in the download dialog: somebody who never
                 exports should still know how long their readings are held. */}
             <p className="mt-2 text-xs leading-5 text-[#789087]">

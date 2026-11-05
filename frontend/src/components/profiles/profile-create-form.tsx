@@ -15,6 +15,7 @@ import {
 import { ProfileTagInput } from './profile-tag-input';
 import type { BloodType, CareProfileEmergencyContact, CareProfileGender, CareProfileRelationship, CareSituation } from '@/types/profiles';
 import { usePlanLimit } from '@/components/subscription/plan-limit-dialog';
+import { todayForDateInput, validateDateOfBirth } from '@/lib/date-of-birth';
 
 const fieldClass =
   'w-full rounded-lg border border-[#DCE8E0] bg-white px-3 py-3 text-sm text-[#20362C] outline-none placeholder:text-[#789087] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15';
@@ -67,36 +68,6 @@ function cleanEmergencyContacts(contacts: CareProfileEmergencyContact[]) {
  * Built from local parts rather than `toISOString()`, which converts to UTC first and would
  * offer tomorrow to anyone east of Greenwich in the evening.
  */
-function todayForDateInput() {
-  const now = new Date();
-  const month = `${now.getMonth() + 1}`.padStart(2, '0');
-  const day = `${now.getDate()}`.padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-}
-
-/**
- * A date of birth that could belong to a living person.
- *
- * Mirrors the server's rule so the two cannot disagree: no future dates, nothing before
- * 1900, and no impossible day such as 31 February — which `new Date` would otherwise roll
- * forward into March rather than reject.
- */
-function validateDateOfBirth(value: string): string | null {
-  if (!value) return null;
-  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return 'Enter a date of birth as YYYY-MM-DD.';
-
-  const parsed = new Date(`${value}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return 'That is not a real date.';
-  if (parsed.toISOString().slice(0, 10) !== value) return 'That is not a real date.';
-
-  const now = new Date();
-  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  if (parsed.getTime() > todayUtc) return 'Date of birth cannot be in the future.';
-  if (parsed.getUTCFullYear() < 1900) return 'Enter a date of birth from 1900 onwards.';
-
-  return null;
-}
-
 export function ProfileCreateForm() {
   const planLimit = usePlanLimit();
   const router = useRouter();

@@ -16,9 +16,10 @@ import { BillEntity } from '../bills/entities/bill.entity';
 import { AppointmentReminderJobEntity } from './entities/appointment-reminder-job.entity';
 import { AppointmentSpecialtyEntity } from './entities/appointment-specialty.entity';
 import { ContactEntity } from '../contacts/entities/contact.entity';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([AppointmentEntity, AppointmentSeriesEntity, AppointmentReminderJobEntity, AppointmentSpecialtyEntity, AuditLogEntity, BillEntity, ContactEntity, UserEntity]), ProfilesModule, NotificationsModule, StorageModule],
+  imports: [TypeOrmModule.forFeature([AppointmentEntity, AppointmentSeriesEntity, AppointmentReminderJobEntity, AppointmentSpecialtyEntity, AuditLogEntity, BillEntity, CareCircleMemberEntity, ContactEntity, UserEntity]), ProfilesModule, NotificationsModule, StorageModule],
   controllers: [AppointmentsController, CalendarFeedController],
   providers: [AppointmentsService, CalendarFeedService, AppointmentReminderService],
   exports: [AppointmentsService],

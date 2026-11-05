@@ -5,16 +5,19 @@ import { BrandLogo } from '@/components/layout/brand-logo';
 
 const copy = {
   signup: {
-    eyebrow: 'New account',
+    eyebrow: 'Create your account',
     title: ['Nothing falls through', 'the cracks.'],
     description:
-      'Keep medications, appointments, and family care details in one secure place.',
+      'Keep medications, appointments, and family care details together in one secure place, and keep everyone who helps on the same page.',
     points: [
-      'Free to get started. No credit card required.',
-      'Built for secure, healthcare-friendly coordination.',
-      'Keep the whole care circle aligned from day one.',
+      // "No credit card required" is gone on purpose: a card is required at the end of the
+      // fourteen days, and promising otherwise on the signup screen is the kind of thing a
+      // reader remembers when the trial runs out.
+      'Start with a 14-day free trial.',
+      'Track medications, appointments, symptoms, bills, and more for the people you care for.',
+      'Invite your Care Circle and choose exactly what each person can see.',
     ],
-    badge: 'Healthcare-grade security',
+    badge: "Your family's information stays private.",
   },
   login: {
     eyebrow: '',

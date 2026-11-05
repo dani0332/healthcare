@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, MoreThanOrEqual, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { ContactEntity } from '../contacts/entities/contact.entity';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
+import { CircleMemberStatus } from '../shared/enums/domain.enums';
 import { ProfilesService } from '../profiles/profiles.service';
 import { S3StorageService } from '../storage/storage.service';
 import { BufferedUploadFile } from '../storage/types';
@@ -77,6 +79,8 @@ export class AppointmentsService {
     private readonly seriesRepository: Repository<AppointmentSeriesEntity>,
     @InjectRepository(ContactEntity)
     private readonly contactRepository: Repository<ContactEntity>,
+    @InjectRepository(CareCircleMemberEntity)
+    private readonly circleMemberRepository: Repository<CareCircleMemberEntity>,
   ) {}
 
   async listAppointments(ownerId: string, query: ListAppointmentsQueryDto, context: AppointmentAuditContext) {
@@ -85,6 +89,7 @@ export class AppointmentsService {
       .createQueryBuilder('appointment')
       .leftJoinAndSelect('appointment.profile', 'profile')
       .leftJoinAndSelect('appointment.contact', 'contact')
+      .leftJoinAndSelect('appointment.assignedMember', 'assignedMember')
       .where(accessibleProfile ? 'appointment.profileId = :profileId' : 'profile.ownerId = :ownerId', accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId })
       .andWhere('appointment.deletedAt IS NULL');
 
@@ -132,6 +137,7 @@ export class AppointmentsService {
       .createQueryBuilder('appointment')
       .leftJoinAndSelect('appointment.profile', 'profile')
       .leftJoinAndSelect('appointment.contact', 'contact')
+      .leftJoinAndSelect('appointment.assignedMember', 'assignedMember')
       .where(accessibleProfile ? 'appointment.profileId = :profileId' : 'profile.ownerId = :ownerId', accessibleProfile ? { profileId: accessibleProfile.id } : { ownerId })
       .andWhere('appointment.deletedAt IS NULL')
       .andWhere('appointment.status IN (:...activeStatuses)', {
@@ -259,6 +265,7 @@ export class AppointmentsService {
 
     const specialty = dto.specialtyId ? await this.requireSpecialty(dto.specialtyId) : null;
     const contact = dto.contactId ? await this.requireProfileContact(dto.profileId, dto.contactId) : null;
+    const assignee = dto.assignedMemberId ? await this.requireCircleMember(dto.profileId, dto.assignedMemberId) : null;
     const appointment = this.appointmentRepository.create({
       profileId: dto.profileId,
       title,
@@ -266,6 +273,7 @@ export class AppointmentsService {
       specialty: specialty?.name ?? normalizeText(dto.specialty),
       specialtyId: specialty?.id ?? null,
       contactId: contact?.id ?? null,
+      assignedMemberId: assignee?.id ?? null,
       location: normalizeText(dto.location),
       appointmentDate: parseIsoDate(dto.appointmentDate, 'appointmentDate'),
       notes: normalizeText(dto.notes),
@@ -305,10 +313,11 @@ export class AppointmentsService {
     if (dto.profileId && dto.profileId !== appointment.profileId) {
       await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'appointments.edit');
       appointment.profileId = dto.profileId;
-      // The contact belonged to the profile this appointment is leaving. Carrying it across
-      // would show one circle a contact that belongs to another, so it is dropped unless
-      // this same request names a replacement.
+      // The contact and the assignee belonged to the profile this appointment is leaving.
+      // Carrying either across would show one circle somebody who belongs to another, so
+      // both are dropped unless this same request names a replacement.
       appointment.contactId = null;
+      appointment.assignedMemberId = null;
     }
 
     if (dto.title !== undefined) {
@@ -341,6 +350,12 @@ export class AppointmentsService {
       // already have changed; a contact valid for the old profile need not be for the new.
       appointment.contactId = dto.contactId
         ? (await this.requireProfileContact(appointment.profileId, dto.contactId)).id
+        : null;
+    }
+
+    if (dto.assignedMemberId !== undefined) {
+      appointment.assignedMemberId = dto.assignedMemberId
+        ? (await this.requireCircleMember(appointment.profileId, dto.assignedMemberId)).id
         : null;
     }
 
@@ -549,6 +564,7 @@ ${note}` : note;
       relations: {
         profile: true,
         contact: true,
+        assignedMember: true,
       },
     });
 
@@ -591,6 +607,25 @@ ${note}` : note;
     }
 
     return contact;
+  }
+
+  /**
+   * One active member of this care profile's circle.
+   *
+   * Scoped to the profile for the same reason the contact lookup is: an id from another
+   * family's circle must not be assignable here. Pending invitations are excluded -- being
+   * asked to join is not the same as being able to take somebody to an appointment.
+   */
+  private async requireCircleMember(profileId: string, memberId: string) {
+    const member = await this.circleMemberRepository.findOne({
+      where: { id: memberId, profileId, status: CircleMemberStatus.ACTIVE },
+    });
+
+    if (!member) {
+      throw new BadRequestException('Please choose someone from this care circle.');
+    }
+
+    return member;
   }
 
   private async logAudit(

@@ -67,6 +67,15 @@ export class UserEntity {
   @Column({ name: 'last_login_at', type: 'timestamptz', nullable: true })
   lastLoginAt!: Date | null;
 
+  /**
+   * The sign-in before the current one, which is what Settings means by "last login".
+   *
+   * `lastLoginAt` is written as the sign-in completes, so reading it back from inside a
+   * session only ever says "now".
+   */
+  @Column({ name: 'previous_login_at', type: 'timestamptz', nullable: true })
+  previousLoginAt!: Date | null;
+
   @Column({ name: 'login_ip', type: 'varchar', length: 45, nullable: true })
   loginIp!: string | null;
 

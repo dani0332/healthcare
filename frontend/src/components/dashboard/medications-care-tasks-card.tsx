@@ -1,53 +1,23 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { useMemo, useRef, useState } from "react";
 import type {
   DashboardTask,
   MedicationStatus,
   TaskStatus,
 } from "./dashboard-card-types";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { RecordDoseDialog } from "@/components/medications/record-dose-dialog";
-import { medicationRoutes, todoRoutes } from "@/lib/routes";
+import { medicationRoutes } from "@/lib/routes";
 import { getApiErrorMessage } from "@/lib/api-client";
+import { toast } from "sonner";
 import {
   useGetMedicationsQuery,
   useRecordDoseMutation,
 } from "@/store/api/medicationsApi";
-import { useDeleteTodoMutation, useUpdateTodoMutation } from "@/store/api/todosApi";
-import type { TodoStatus } from "@/types/todos";
 import { useTodayCareLoad } from "./use-today-care-load";
 import type { MedicationDoseInput } from "@/types/medications";
 import { formatMedicationTime } from "@/lib/medication-time";
 
-/**
- * The statuses a care task can actually be saved as.
- *
- * This list used to be the four display labels, "Missed" among them — but a todo has no
- * missed state on the server, so picking it changed the pill and nothing else. Every option
- * here maps to a real `TodoStatus`, so what the menu offers is what gets written.
- */
-const todoStatusOptions: { label: string; value: TodoStatus }[] = [
-  { label: "Pending", value: "pending" },
-  { label: "In progress", value: "in_progress" },
-  { label: "Completed", value: "completed" },
-  { label: "Skipped", value: "cancelled" },
-];
-const tone: Record<TaskStatus, string> = {
-  Pending: "border border-[#F2A97E]/60 bg-[#FFF5EE] text-[#8B4A24]",
-  Missed: "border border-[#E4B4AD] bg-[#FDF4F2] text-[#9B4336]",
-  Completed: "border border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]",
-  Skipped: "border border-[#DCE4DE] bg-[#F5F8F6] text-[#5C6D5F]",
-};
-const todoOptionTone: Record<TodoStatus, string> = {
-  pending: tone.Pending,
-  in_progress: "border border-[#F2A97E]/60 bg-[#FFF5EE] text-[#8B4A24]",
-  completed: tone.Completed,
-  cancelled: tone.Skipped,
-};
 const medicationTone: Record<MedicationStatus, string> = {
   Due: "border border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]",
   Missed: "border border-[#E4B4AD] bg-[#FDF4F2] text-[#9B4336]",
@@ -55,51 +25,35 @@ const medicationTone: Record<MedicationStatus, string> = {
 const markTakenButtonClass =
   "border border-[#16803B] bg-[#16803B] text-white shadow-[0_2px_5px_rgba(22,128,59,0.2)] hover:bg-white hover:text-[#16803B] hover:shadow-[0_4px_8px_rgba(22,128,59,0.24)]";
 
-/** What an open confirmation is waiting on. Null when nothing is pending. */
-type PendingAction =
-  | { kind: "dose"; task: DashboardTask }
-  | { kind: "todo"; task: DashboardTask; status: TodoStatus }
-  | { kind: "delete"; task: DashboardTask };
-
-function getTodayDate() {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+/**
+ * Today's doses, earliest first.
+ *
+ * Care tasks used to be listed here too, under one heading, and the mix was the problem.
+ * A dose row's left column is a clock time and a care task's is a date, so a 9:00 AM dose,
+ * a task reading "Nov 6" and a 9:00 PM dose sat in a column that no longer read as a
+ * schedule at all — which is why the order looked wrong. Care tasks have their own tab on
+ * the Appointments page and their own card; this one is medications.
+ *
+ * The order comes from `useTodayCareLoad`, which sorts by `scheduledAt` ascending, so the
+ * morning dose is above the evening one.
+ */
 export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
   const cardRef = useRef<HTMLElement>(null);
-  const router = useRouter();
-  const [openStatusId, setOpenStatusId] = useState<string | null>(null);
-  const [openActionsId, setOpenActionsId] = useState<string | null>(null);
-  const [pending, setPending] = useState<PendingAction | null>(null);
-  const [actionsMenuPosition, setActionsMenuPosition] = useState({
-    top: 0,
-    left: 0,
-  });
-  // Shared with Today's Summary, so the count there and the total here are the same number
-  // arrived at the same way. It also reads the day's doses including the ones already taken,
-  // which `upcoming-doses` drops — the reason "n of m completed" could never move off zero.
-  const { doses: todayDoses, careTasks: todayCareTasks, completed, total, isLoading: careLoadLoading } =
-    useTodayCareLoad(profileId);
+  /** The dose awaiting confirmation in the record dialog. Null when nothing is pending. */
+  const [pendingDose, setPendingDose] = useState<DashboardTask | null>(null);
+
+  const { doses: todayDoses, isLoading: careLoadLoading } = useTodayCareLoad(profileId);
   const { data: medications = [], isLoading: medicationsLoading } =
     useGetMedicationsQuery({ profileId, isActive: true }, { skip: !profileId });
 
-  // These write through the same endpoints the Medications and Care Tasks pages use, and
-  // their `invalidatesTags` already cover both lists — which is what keeps the three views
-  // in step without this card having to know the other two exist.
+  // Writes through the same endpoint the Medications page uses, and its `invalidatesTags`
+  // already cover both lists — which is what keeps the two views in step without this card
+  // having to know the other exists.
   const [recordDose, recordDoseState] = useRecordDoseMutation();
-  const [updateTodo, updateTodoState] = useUpdateTodoMutation();
-  const [deleteTodo, deleteTodoState] = useDeleteTodoMutation();
-  const isSaving =
-    recordDoseState.isLoading ||
-    updateTodoState.isLoading ||
-    deleteTodoState.isLoading;
 
-  const displayTasks = useMemo<DashboardTask[]>(() => {
+  const doseRows = useMemo<DashboardTask[]>(() => {
     const medicationById = new Map(medications.map((medication) => [medication.id, medication]));
-    const doses = todayDoses.map((dose) => {
+    return todayDoses.map((dose) => {
       const medication = medicationById.get(dose.medicationId);
       const status: TaskStatus = dose.takenAt ? 'Completed' : dose.skipped ? 'Skipped' : dose.isMissed ? 'Missed' : 'Pending';
       return {
@@ -113,59 +67,12 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
         medicationStatus: (status === 'Missed' ? 'Missed' : 'Due') as MedicationStatus
       };
     });
-    const careTasks = todayCareTasks.map((todo) => ({
-      id: todo.id,
-      time: todo.dueDate ? new Date(`${todo.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Time unavailable',
-      title: todo.title,
-      detail: todo.description ?? 'Task details unavailable',
-      icon: 'careTaskIcon.svg',
-      status: 'Pending',
-    } as DashboardTask));
-    return [...doses, ...careTasks];
-  }, [medications, todayCareTasks, todayDoses]);
-  const tasksToRender = displayTasks;
+  }, [medications, todayDoses]);
 
-  useEffect(() => {
-    if (openStatusId === null && openActionsId === null) return;
-    const closeMenus = (event: MouseEvent) => {
-      if (!(event.target as HTMLElement).closest('button,[role="listbox"]')) {
-        setOpenStatusId(null);
-        setOpenActionsId(null);
-      }
-    };
-    document.addEventListener("mousedown", closeMenus);
-    return () => document.removeEventListener("mousedown", closeMenus);
-  }, [openStatusId, openActionsId]);
-
-  /**
-   * Save a care task's status.
-   *
-   * Completing one is confirmed first; the rest apply straight away. A task marked done is
-   * what another family member reads as "this is handled" and stops checking, so it is the
-   * one worth a second press. Moving something back to pending costs nobody anything.
-   */
-  function chooseTodoStatus(task: DashboardTask, status: TodoStatus) {
-    setOpenStatusId(null);
-    if (status === "completed") {
-      setPending({ kind: "todo", task, status });
-      return;
-    }
-    void saveTodoStatus(task, status);
-  }
-
-  async function saveTodoStatus(task: DashboardTask, status: TodoStatus) {
-    try {
-      await updateTodo({ todoId: task.id, data: { status } }).unwrap();
-      toast.success(
-        status === "completed"
-          ? `Marked "${task.title}" as completed.`
-          : "Care task updated.",
-      );
-      setPending(null);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Could not update this care task."));
-    }
-  }
+  // Counted over doses only, so the ratio describes the list underneath it. Skipped counts
+  // as actioned but not completed: somebody decided about it, and it was not taken.
+  const completed = todayDoses.filter((dose) => Boolean(dose.takenAt)).length;
+  const total = todayDoses.length;
 
   async function confirmDose(task: DashboardTask, data: MedicationDoseInput) {
     if (!task.medicationId) return;
@@ -180,47 +87,10 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
         },
       }).unwrap();
       toast.success(`Recorded ${task.title} as taken.`);
-      setPending(null);
+      setPendingDose(null);
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Could not record this dose."));
     }
-  }
-
-  async function confirmDelete(task: DashboardTask) {
-    try {
-      await deleteTodo(task.id).unwrap();
-      toast.success("Care task deleted.");
-      setPending(null);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Could not delete this care task."));
-    }
-  }
-
-  function toggleActions(id: string, button: HTMLButtonElement) {
-    if (openActionsId === id) {
-      setOpenActionsId(null);
-      return;
-    }
-
-    const rect = button.getBoundingClientRect();
-    const menuWidth = 112;
-    const menuHeight = 76;
-    const gap = 4;
-    const left = Math.max(
-      8,
-      Math.min(window.innerWidth - menuWidth - 8, rect.right - menuWidth),
-    );
-    const top =
-      rect.bottom + menuHeight + gap <= window.innerHeight - 8
-        ? rect.bottom + gap
-        : Math.max(8, rect.top - menuHeight - gap);
-    setActionsMenuPosition({ top, left });
-    setOpenStatusId(null);
-    setOpenActionsId(id);
-  }
-
-  function isMedication(task: DashboardTask) {
-    return task.medicationStatus !== undefined;
   }
 
   return (
@@ -235,28 +105,28 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
             alt=""
             className="h-6 w-6"
           />
-          Today&apos;s Medications &amp; Care Tasks
+          Today&apos;s Medications
         </h2>
-        {tasksToRender.length > 0 ? (
+        {doseRows.length > 0 ? (
           <span className="text-sm font-semibold text-[#16803B]">
             {completed} of {total} Completed
           </span>
         ) : null}
       </div>
       <div
-        className={`mt-5 min-h-0 flex-1 pr-1 ${tasksToRender.length > 0 ? "welluna-card-scrollbar max-h-[352px] space-y-2 overflow-y-auto" : "flex items-center justify-center"}`}
+        className={`mt-5 min-h-0 flex-1 pr-1 ${doseRows.length > 0 ? "welluna-card-scrollbar max-h-[352px] space-y-2 overflow-y-auto" : "flex items-center justify-center"}`}
       >
-        {(careLoadLoading || medicationsLoading) && !displayTasks.length ? (
+        {(careLoadLoading || medicationsLoading) && !doseRows.length ? (
           <p className="py-4 text-sm text-[#5C6D5F]">
-            Loading today&apos;s medications and care tasks...
+            Loading today&apos;s medications...
           </p>
-        ) : !tasksToRender.length ? (
+        ) : !doseRows.length ? (
           <div className="rounded-xl border border-dashed border-[#D7E3DA] bg-[#FBFDFC] px-4 py-8 text-center">
-            <p className="text-sm font-semibold text-[#24352D]">No medications or care tasks scheduled for today</p>
-            <p className="mt-1 text-sm text-[#789087]">Today&apos;s medications and care tasks will appear here when they are scheduled.</p>
+            <p className="text-sm font-semibold text-[#24352D]">No medications scheduled for today</p>
+            <p className="mt-1 text-sm text-[#789087]">Today&apos;s doses will appear here when they are scheduled.</p>
           </div>
         ) : null}
-        {tasksToRender.map((task) => (
+        {doseRows.map((task) => (
           <div
             key={task.id}
             className="flex min-h-[64px] flex-wrap items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2"
@@ -290,113 +160,25 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
                 {task.detail}
               </span>
             </span>
-            {isMedication(task) ? (
-              <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
-                <span
-                  className={`inline-flex h-8 items-center rounded-md px-2.5 text-[11px] font-semibold ${medicationTone[task.medicationStatus!]}`}
-                >
-                  {task.medicationStatus}
-                </span>
-                <button
-                  type="button"
-                  disabled={isSaving}
-                  onClick={() => setPending({ kind: "dose", task })}
-                  className={`h-8 rounded-md px-2.5 text-[11px] font-semibold transition hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-60 ${markTakenButtonClass}`}
-                >
-                  Mark as taken
-                </button>
-              </div>
-            ) : (
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  aria-haspopup="listbox"
-                  aria-expanded={openStatusId === task.id}
-                  disabled={isSaving}
-                  onClick={() => {
-                    setOpenActionsId(null);
-                    setOpenStatusId(openStatusId === task.id ? null : task.id);
-                  }}
-                  className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60 ${tone[task.status]}`}
-                >
-                  <span>{task.status}</span>
-                  <img
-                    src="/images/dashboard/arrow-icon.svg"
-                    alt=""
-                    aria-hidden
-                    className={`h-2 w-2 transition-transform ${openStatusId === task.id ? "rotate-180" : ""}`}
-                  />
-                </button>
-                {openStatusId === task.id ? (
-                  <div
-                    role="listbox"
-                    className="absolute right-0 top-full z-20 mt-1 w-32 overflow-hidden rounded-lg border border-[#E5E7EB] bg-white p-2 shadow-[0_8px_20px_rgba(0,0,0,0.12)]"
-                  >
-                    {todoStatusOptions.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        role="option"
-                        aria-selected={task.status === option.label}
-                        onClick={() => chooseTodoStatus(task, option.value)}
-                        className={`mb-1 block w-full rounded px-2 py-1.5 text-left text-xs last:mb-0 ${todoOptionTone[option.value]}`}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            )}
-            {!isMedication(task) ? (
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  aria-label={`More actions for ${task.title}`}
-                  aria-expanded={openActionsId === task.id}
-                  onClick={(event) =>
-                    toggleActions(task.id, event.currentTarget)
-                  }
-                  className="px-1 text-lg leading-none"
-                >
-                  •••
-                </button>
-                {openActionsId === task.id && typeof document !== "undefined"
-                  ? createPortal(
-                      <div
-                        className="fixed z-50 w-28 rounded border border-[#E5E7EB] bg-white p-1 shadow-[0_8px_20px_rgba(0,0,0,0.12)]"
-                        style={actionsMenuPosition}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenActionsId(null);
-                            router.push(todoRoutes.edit(task.id));
-                          }}
-                          className="block w-full rounded px-3 py-2 text-left text-xs hover:bg-[#F8FAFC]"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenActionsId(null);
-                            setPending({ kind: "delete", task });
-                          }}
-                          className="block w-full rounded px-3 py-2 text-left text-xs text-[#D91C1C] hover:bg-[#FDECEC]"
-                        >
-                          Delete
-                        </button>
-                      </div>,
-                      document.body,
-                    )
-                  : null}
-              </div>
-            ) : null}
+            <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex h-8 items-center rounded-md px-2.5 text-[11px] font-semibold ${medicationTone[task.medicationStatus!]}`}
+              >
+                {task.medicationStatus}
+              </span>
+              <button
+                type="button"
+                disabled={recordDoseState.isLoading}
+                onClick={() => setPendingDose(task)}
+                className={`h-8 rounded-md px-2.5 text-[11px] font-semibold transition hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-60 ${markTakenButtonClass}`}
+              >
+                Mark as taken
+              </button>
+            </div>
           </div>
         ))}
       </div>
-      {tasksToRender.length > 0 ? (
+      {doseRows.length > 0 ? (
         <Link
           href={medicationRoutes.list}
           className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
@@ -405,34 +187,14 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
         </Link>
       ) : null}
 
-      {pending?.kind === "dose" ? (
+      {pendingDose ? (
         <RecordDoseDialog
           open
-          medicationId={pending.task.medicationId!}
-          doseId={pending.task.id}
+          medicationId={pendingDose.medicationId!}
+          doseId={pendingDose.id}
           isPending={recordDoseState.isLoading}
-          onCancel={() => setPending(null)}
-          onConfirm={(data) => void confirmDose(pending.task, data)}
-        />
-      ) : null}
-      {pending?.kind === "todo" ? (
-        <ConfirmDialog
-          title="Mark this task as completed?"
-          body={`"${pending.task.title}" will show as completed for everyone in this care circle.`}
-          confirmLabel="Yes, mark completed"
-          isPending={updateTodoState.isLoading}
-          onConfirm={() => void saveTodoStatus(pending.task, pending.status)}
-          onCancel={() => setPending(null)}
-        />
-      ) : null}
-      {pending?.kind === "delete" ? (
-        <ConfirmDialog
-          title="Delete this care task?"
-          body={`"${pending.task.title}" will be removed for everyone in this care circle. This cannot be undone.`}
-          confirmLabel="Delete task"
-          isPending={deleteTodoState.isLoading}
-          onConfirm={() => void confirmDelete(pending.task)}
-          onCancel={() => setPending(null)}
+          onCancel={() => setPendingDose(null)}
+          onConfirm={(data) => void confirmDose(pendingDose, data)}
         />
       ) : null}
     </article>

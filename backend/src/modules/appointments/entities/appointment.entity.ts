@@ -1,6 +1,7 @@
 import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { CareProfileEntity } from '../../profiles/entities/care-profile.entity';
 import { ContactEntity } from '../../contacts/entities/contact.entity';
+import { CareCircleMemberEntity } from '../../circle/entities/care-circle-member.entity';
 import { AppointmentSeriesEntity } from './appointment-series.entity';
 import { AppointmentSpecialtyEntity } from './appointment-specialty.entity';
 import { AppointmentStatus } from '../appointment-status.enum';
@@ -48,6 +49,20 @@ export class AppointmentEntity {
   @ManyToOne(() => ContactEntity, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'contact_id' })
   contact!: ContactEntity | null;
+
+  /**
+   * Who in the care circle is taking this appointment.
+   *
+   * A membership, not a user: the person going has to have access to this care profile, and
+   * that is what membership records. Distinct from `contact`, which is the clinic's end of
+   * the appointment rather than the family's.
+   */
+  @Column({ name: 'assigned_member_id', type: 'uuid', nullable: true })
+  assignedMemberId!: string | null;
+
+  @ManyToOne(() => CareCircleMemberEntity, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'assigned_member_id' })
+  assignedMember!: CareCircleMemberEntity | null;
 
   @Column({ name: 'appointment_date', type: 'timestamptz' })
   appointmentDate!: Date;

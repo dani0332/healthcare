@@ -126,6 +126,17 @@ export class CreateAppointmentDto {
   @IsUUID()
   contactId?: string | null;
 
+  /**
+   * Who in the care circle is taking this appointment. Send `null` to unassign it.
+   *
+   * Must be an active member of this care profile's circle; the service checks that rather
+   * than trusting the id, so an id copied from another family's circle is refused.
+   */
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @IsOptional()
+  @IsUUID()
+  assignedMemberId?: string | null;
+
   @ApiProperty({ example: '2026-06-10T09:30:00.000Z' })
   @Transform(({ value, obj }) => normalizeAppointmentDate(value, obj))
   @IsDateString()

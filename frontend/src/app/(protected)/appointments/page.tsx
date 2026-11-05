@@ -7,14 +7,12 @@ import { AppointmentsCalendar } from '@/components/appointments/appointments-cal
 import { CalendarSubscribePanel } from '@/components/appointments/calendar-subscribe-panel';
 import { AppointmentsOverview } from '@/components/appointments/appointments-overview';
 import { AppointmentsTable } from '@/components/appointments/appointments-table';
-import { PreventiveCareTab } from '@/components/preventive-care/preventive-care-tab';
 import { SkeletonAnnounce, SkeletonCardGrid } from '@/components/shared/skeleton';
 import { CareTaskGrid } from '@/components/todos/care-task-grid';
 import { TodoForm } from '@/components/todos/todo-form';
 import { appointmentRoutes } from '@/lib/routes';
 import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { useGetAppointmentsQuery } from '@/store/api/appointmentsApi';
-import { useGetPreventiveCareQuery } from '@/store/api/preventiveCareApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useGetTodosQuery } from '@/store/api/todosApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -23,12 +21,19 @@ import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profil
 import type { Appointment } from '@/types/appointments';
 import type { TodoStatus } from '@/types/todos';
 
-type AppointmentTab = 'upcoming' | 'calendar' | 'todos' | 'preventive';
+/**
+ * Preventive Care is not a tab here any more.
+ *
+ * It had its own page at /preventive-care and a tab on this one, showing the same component
+ * over the same data, so the sidebar and the tab strip were two routes to one screen and a
+ * reminder could be marked done in a place the other did not know about.
+ */
+type AppointmentTab = 'upcoming' | 'calendar' | 'todos';
 type AppointmentStatusFilter = 'all' | 'completed' | 'cancelled';
 type TodoFilter = 'all' | Exclude<TodoStatus, 'cancelled'>;
 
 function readTab(value: string | null): AppointmentTab {
-  return value === 'calendar' || value === 'todos' || value === 'preventive' ? value : 'upcoming';
+  return value === 'calendar' || value === 'todos' ? value : 'upcoming';
 }
 
 function tabHref(profileId: string, tab: AppointmentTab) {
@@ -94,12 +99,11 @@ export default function AppointmentsPage() {
 
   const { data: appointments, isLoading: appointmentsLoading, isFetching: appointmentsFetching, isError: appointmentsError } = useGetAppointmentsQuery(profileId ? { profileId } : undefined, { skip: !profileId });
   const { data: todos = [], isLoading: todosLoading, isError: todosError } = useGetTodosQuery(profileId ? { profileId } : undefined, { skip: !profileId || activeTab !== 'todos' });
-  const { data: preventiveCare = [], isLoading: preventiveLoading, isError: preventiveError } = useGetPreventiveCareQuery(profileId ?? '', { skip: !profileId || activeTab !== 'preventive' });
 
   const filteredTodos = todos.filter((todo) => todoFilter === 'all' || todo.status === todoFilter);
   const activeProfile = profiles?.find((profile) => profile.id === profileId);
-  // This page shows appointments, care tasks and preventive care, so it needs the
-  // permissions of all three rather than one flag standing in for every control on it.
+  // This page shows appointments and care tasks, so it needs the permissions of both
+  // rather than one flag standing in for every control on it.
   const { can } = useProfilePermissions(activeProfile?.id);
   const canAddAppointment = can('appointments.add');
   const canEditAppointment = can('appointments.edit');
@@ -137,7 +141,7 @@ export default function AppointmentsPage() {
       {profileId ? (
         <>
           <nav className="mt-8 flex gap-1 rounded-xl border border-[#DCE8E0] bg-white p-1.5 shadow-sm">
-            {([['upcoming', 'Upcoming'], ['calendar', 'Calendar'], ['todos', 'Care Tasks'], ['preventive', 'Preventive Care']] as const).map(([tab, label]) => <Link key={tab} href={tabHref(profileId, tab)} className={`flex-1 rounded-lg py-2.5 text-center text-sm font-semibold transition ${activeTab === tab ? 'bg-[#0B8738] text-white shadow-sm' : 'text-[#5C6D5F] hover:bg-[#F1F8F3]'}`}>{label}</Link>)}
+            {([['upcoming', 'Upcoming'], ['calendar', 'Calendar'], ['todos', 'Care Tasks']] as const).map(([tab, label]) => <Link key={tab} href={tabHref(profileId, tab)} className={`flex-1 rounded-lg py-2.5 text-center text-sm font-semibold transition ${activeTab === tab ? 'bg-[#0B8738] text-white shadow-sm' : 'text-[#5C6D5F] hover:bg-[#F1F8F3]'}`}>{label}</Link>)}
           </nav>
 
           {activeTab === 'upcoming' ? (
@@ -276,7 +280,6 @@ export default function AppointmentsPage() {
             </section>
           ) : null}
 
-          {activeTab === 'preventive' ? <section className="mt-7">{preventiveError ? <p className="rounded-xl bg-[#fdf4f2] p-4 text-sm text-[#9b4336]">We could not load preventive care reminders.</p> : preventiveLoading ? <p className="rounded-xl bg-white p-4 text-sm text-[#5C6D5F]">Loading preventive care...</p> : <PreventiveCareTab profileId={profileId} initialData={preventiveCare} />}</section> : null}
         </>
       ) : !profilesLoading && !profilesError ? <p className="mt-8 text-sm text-[#5C6D5F]">Preparing your care profile...</p> : null}
 

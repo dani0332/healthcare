@@ -1,5 +1,6 @@
 import { AppointmentEntity } from './entities/appointment.entity';
 import { ContactEntity } from '../contacts/entities/contact.entity';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { S3StorageService } from '../storage/storage.service';
 
 /**
@@ -25,6 +26,22 @@ function mapAppointmentContact(contact: ContactEntity | null | undefined) {
   };
 }
 
+/**
+ * Who in the care circle is taking this appointment.
+ *
+ * Name and email only. The membership row also carries invitation tokens and role ids, none
+ * of which the appointment screen has any use for.
+ */
+function mapAppointmentAssignee(member: CareCircleMemberEntity | null | undefined) {
+  if (!member) return null;
+
+  return {
+    id: member.id,
+    name: member.fullName?.trim() || member.email,
+    email: member.email,
+  };
+}
+
 export function mapAppointmentEntity(
   entity: AppointmentEntity & { profile?: { fullName?: string | null } | null },
   storageService?: S3StorageService,
@@ -47,6 +64,8 @@ export function mapAppointmentEntity(
     location: entity.location,
     contactId: entity.contactId ?? null,
     contact: mapAppointmentContact(entity.contact),
+    assignedMemberId: entity.assignedMemberId ?? null,
+    assignedMember: mapAppointmentAssignee(entity.assignedMember),
     appointmentDate,
     appointmentDay: `${localYear}-${localMonth}-${localDay}`,
     // Exposed so the app can offer "delete this one" against "delete this and later"; a

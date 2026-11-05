@@ -6,13 +6,13 @@ import { appointmentRoutes } from '@/lib/routes';
 import { useUpdateAppointmentMutation } from '@/store/api/appointmentsApi';
 import type { Appointment } from '@/types/appointments';
 import type { AppointmentStatus } from '@/types/appointments';
-import { appointmentOverviewStaticData } from './appointments-overview-data';
 import { StatusDropdown } from './appointments-table';
 import { RescheduleDialog } from './reschedule-dialog';
 
 type OverviewValue = {
   value: string;
-  isStatic?: boolean;
+  /** Nothing was recorded, so `value` is a placeholder rather than the appointment's own. */
+  isMissing?: boolean;
 };
 
 type AppointmentOverviewItem = {
@@ -39,26 +39,32 @@ type PreviousVisitItem = {
   source: Appointment;
 };
 
-function StaticValue({ value }: { value: OverviewValue }) {
-  return (
-    <>
-      {value.value}
-      {value.isStatic ? <strong className="ml-1 font-bold text-[#078834]">Static</strong> : null}
-    </>
-  );
+/**
+ * One field of an appointment, or a note that it was never filled in.
+ *
+ * Each of these used to carry a bold green "Static" badge -- a note to whoever was building
+ * the page, shipped to the people using it. A missing value now simply reads as missing, in
+ * the muted grey the rest of the app uses for absent information.
+ */
+function FieldValue({ value }: { value: OverviewValue }) {
+  if (value.isMissing) {
+    return <span className="font-normal text-[#8A9590]">{value.value}</span>;
+  }
+
+  return <>{value.value}</>;
 }
 
 function formatDateLabel(appointment: Appointment): OverviewValue {
   const dateValue = appointment.appointmentDay ? new Date(`${appointment.appointmentDay}T12:00:00`) : new Date(appointment.appointmentDate);
-  if (Number.isNaN(dateValue.getTime())) return { value: 'Date not listed', isStatic: true };
+  if (Number.isNaN(dateValue.getTime())) return { value: 'Date not listed', isMissing: true };
   return { value: new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(dateValue) };
 }
 
 function formatTimeLabel(appointment: Appointment): OverviewValue {
-  if (!appointment.appointmentTime) return { value: 'Time not listed', isStatic: true };
+  if (!appointment.appointmentTime) return { value: 'Time not listed', isMissing: true };
   const [hours, minutes] = appointment.appointmentTime.split(':').map(Number);
   const dateValue = new Date(2000, 0, 1, hours, minutes);
-  if (Number.isNaN(dateValue.getTime())) return { value: 'Time not listed', isStatic: true };
+  if (Number.isNaN(dateValue.getTime())) return { value: 'Time not listed', isMissing: true };
   return { value: new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(dateValue) };
 }
 
@@ -66,13 +72,15 @@ function toOverviewAppointment(appointment: Appointment, index: number): Appoint
   return {
     appointment,
     id: appointment.id,
-    doctorName: appointment.doctorName ? { value: appointment.doctorName } : { value: 'Doctor not listed', isStatic: true },
-    specialty: appointment.specialty ? { value: appointment.specialty } : { value: 'Specialty not listed', isStatic: true },
-    clinic: appointment.location ? { value: appointment.location } : { value: appointmentOverviewStaticData.defaultClinic, isStatic: true },
+    doctorName: appointment.doctorName ? { value: appointment.doctorName } : { value: 'Doctor not listed', isMissing: true },
+    specialty: appointment.specialty ? { value: appointment.specialty } : { value: 'Specialty not listed', isMissing: true },
+    clinic: appointment.location ? { value: appointment.location } : { value: 'Location not listed', isMissing: true },
     dateLabel: formatDateLabel(appointment),
     timeLabel: formatTimeLabel(appointment),
     status: appointment.status,
-    caregiverName: { value: appointmentOverviewStaticData.caregiverName, isStatic: true },
+    caregiverName: appointment.assignedMember
+      ? { value: appointment.assignedMember.name }
+      : { value: 'Nobody assigned', isMissing: true },
     avatarClassName: ['bg-[#D9C9B8]', 'bg-[#D6E8E0]', 'bg-[#D9E2EA]'][index % 3],
   };
 }
@@ -168,11 +176,11 @@ function AppointmentCard({
         <div className="flex min-w-0 items-center gap-4">
           <DoctorAvatar name={appointment.doctorName.value} className={appointment.avatarClassName} />
           <div className="min-w-0">
-            <h3 className="truncate text-base font-bold text-[#1A2E22]"><StaticValue value={appointment.doctorName} /></h3>
-            <p className="mt-1 truncate text-sm font-medium text-[#078834]"><StaticValue value={appointment.specialty} /></p>
+            <h3 className="truncate text-base font-bold text-[#1A2E22]"><FieldValue value={appointment.doctorName} /></h3>
+            <p className="mt-1 truncate text-sm font-medium text-[#078834]"><FieldValue value={appointment.specialty} /></p>
             <p className="mt-2 flex items-center gap-2 truncate text-sm text-[#1A2E22]">
               <LocationIcon />
-              <StaticValue value={appointment.clinic} />
+              <FieldValue value={appointment.clinic} />
             </p>
           </div>
         </div>
@@ -180,11 +188,11 @@ function AppointmentCard({
         <div className="grid gap-2 border-t border-[#DCE8E0] pt-4 sm:grid-cols-3 sm:items-center lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
           <p className="flex items-center gap-2 text-sm font-medium text-[#1A2E22]">
             <CalendarIcon />
-            <StaticValue value={appointment.dateLabel} />
+            <FieldValue value={appointment.dateLabel} />
           </p>
           <p className="flex items-center gap-2 text-sm font-medium text-[#1A2E22]">
             <ClockIcon />
-            <StaticValue value={appointment.timeLabel} />
+            <FieldValue value={appointment.timeLabel} />
           </p>
           <div>
             {canEdit ? (
@@ -195,10 +203,14 @@ function AppointmentCard({
           </div>
         </div>
         <div className="flex flex-col gap-3 border-t border-[#DCE8E0] pt-4 sm:flex-row sm:items-center sm:justify-between lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
-          {/* "Assigned Caregiver" used to sit here showing a hardcoded "Sarah Johnson" on
-              every appointment, labelled Static — and on a profile for David Johnson it read
-              as though the care recipient were their own caregiver. Appointments have no
-              assigned-caregiver field, so there is nothing truthful to put here. */}
+          {/* This slot held a hardcoded "Sarah Johnson" on every appointment, labelled
+              Static — and on a profile for David Johnson it read as though the care
+              recipient were their own caregiver. It now shows who the appointment is
+              actually assigned to, which the form asks for. */}
+          <p className="flex min-w-0 items-center gap-2 text-sm text-[#1A2E22]">
+            <UserIcon className="h-4 w-4 shrink-0" />
+            <span className="truncate font-medium"><FieldValue value={appointment.caregiverName} /></span>
+          </p>
           <Link
             href={appointmentRoutes.detail(appointment.id)}
             className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#28A65A] bg-white px-4 text-sm font-medium text-[#1A2E22] transition hover:bg-[#F6FAF7] sm:w-auto"
@@ -212,85 +224,25 @@ function AppointmentCard({
   );
 }
 
-function NextAppointmentCard({ appointment }: { appointment: AppointmentOverviewItem }) {
-
-  return (
-    <aside className="rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
-      <h2 className="text-lg font-bold text-[#078834]">Next Appointment</h2>
-      <div className="mt-8 flex items-center gap-4">
-        <DoctorAvatar name={appointment.doctorName.value} className={appointment.avatarClassName} size="medium" />
-        <div>
-          <p className="text-lg font-bold text-[#1A2E22]"><StaticValue value={appointment.doctorName} /></p>
-          <p className="mt-2 text-base font-medium text-[#078834]"><StaticValue value={appointment.specialty} /></p>
-        </div>
-      </div>
-
-      <div className="mt-8 space-y-5 text-sm font-medium text-[#1A2E22]">
-        <p className="flex items-center gap-3"><CalendarIcon className="h-5 w-5" /><StaticValue value={appointment.dateLabel} /></p>
-        <p className="flex items-center gap-3"><ClockIcon className="h-5 w-5" /><StaticValue value={appointment.timeLabel} /></p>
-        <p className="flex items-center gap-3"><LocationIcon className="h-5 w-5" /><StaticValue value={appointment.clinic} /></p>
-      </div>
-
-      <div className="mt-8 space-y-3">
-        <button type="button" className="h-12 w-full rounded-lg bg-[#108D3E] text-base font-bold text-white transition hover:bg-[#087E33]">
-          Open Maps
-        </button>
-        <button type="button" className="h-12 w-full rounded-lg border border-[#28A65A] bg-white text-base font-bold text-[#078834] transition hover:bg-[#F6FAF7]">
-          Call Clinic
-        </button>
-      </div>
-    </aside>
-  );
-}
-
-function ChecklistCard() {
-  return (
-    <aside className="rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
-      <h2 className="text-lg font-bold text-[#078834]">Appointment Checklist</h2>
-      <div className="mt-6 space-y-4">
-        {appointmentOverviewStaticData.checklist.map((item) => (
-          <label key={item} className="flex items-center gap-3 text-sm font-medium text-[#1A2E22]">
-            <input type="checkbox" className="h-4 w-4 rounded border-[#C7D1CB] text-[#078834] focus:ring-[#078834]/20" />
-            {item} <strong className="font-bold text-[#078834]">Static</strong>
-          </label>
-        ))}
-      </div>
-    </aside>
-  );
-}
-
-function FamilyNotesCard() {
-  return (
-    <aside className="rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
-      <h2 className="text-lg font-bold text-[#078834]">Family Notes</h2>
-      <ul className="mt-6 list-disc space-y-3 pl-5 text-sm font-medium text-[#1A2E22]">
-        {appointmentOverviewStaticData.familyNotes.map((note) => (
-          <li key={note}>{note} <strong className="font-bold text-[#078834]">Static</strong></li>
-        ))}
-      </ul>
-    </aside>
-  );
-}
-
 function PreviousVisitRow({ visit, onReschedule }: { visit: PreviousVisitItem; onReschedule: (appointment: Appointment) => void }) {
   return (
     <div className="grid min-h-[72px] gap-4 border-t border-[#DCE8E0] py-4 text-sm text-[#1A2E22] md:grid-cols-[190px_minmax(220px,1fr)] xl:grid-cols-[190px_minmax(220px,1fr)_190px_95px_120px] xl:items-center xl:py-0">
       <p className="flex items-center gap-3 font-medium">
         <CalendarIcon className="h-5 w-5" />
-        <StaticValue value={visit.dateLabel} />
+        <FieldValue value={visit.dateLabel} />
       </p>
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[#EEF8F1] text-[#078834]">
           <UserIcon />
         </span>
         <div>
-            <p className="font-bold"><StaticValue value={visit.doctorName} /></p>
-            <p className="mt-1 text-[#8A9590]"><StaticValue value={visit.specialty} /></p>
+            <p className="font-bold"><FieldValue value={visit.doctorName} /></p>
+            <p className="mt-1 text-[#8A9590]"><FieldValue value={visit.specialty} /></p>
         </div>
       </div>
       <p className="flex items-center gap-3 font-medium">
         <LocationIcon className="h-5 w-5" />
-        <StaticValue value={visit.clinic} />
+        <FieldValue value={visit.clinic} />
       </p>
       <StatusBadge status={visit.status} />
       <button
@@ -309,7 +261,11 @@ function PreviousVisitsCard({ visits, onReschedule }: { visits: PreviousVisitIte
     <section className="overflow-hidden rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-[#1A2E22]">Previous Visits</h2>
-        <button type="button" className="text-sm font-medium text-[#078834]">View All</button>
+        {/* This was a button with no handler. Four visits are shown here; the calendar is
+            where the rest of them are. */}
+        <Link href={`${appointmentRoutes.list}?tab=calendar`} className="text-sm font-medium text-[#078834] hover:underline">
+          View all
+        </Link>
       </div>
       <div className="mt-6">
         {visits.map((visit) => (

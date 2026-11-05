@@ -489,17 +489,6 @@ export default function VitalsPage() {
           onLogVital={openCreateModal}
           onPrint={() => setExportDialogOpen(true)}
           onExport={() => setExportDialogOpen(true)}
-          onViewHistory={() => {
-            // Widen to everything held, then scroll. The scroll is deferred a frame because
-            // changing the range re-renders the history section, and scrolling to an element
-            // that is about to be replaced lands in the wrong place — which is part of why
-            // this read as doing nothing.
-            setTrendRange('all');
-            setPage(1);
-            requestAnimationFrame(() => {
-              document.getElementById('vitals-history')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            });
-          }}
           onEdit={openEditModal}
           onDelete={handleDelete}
           canLog={canLogVitals}

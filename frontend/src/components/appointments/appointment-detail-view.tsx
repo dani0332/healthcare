@@ -172,20 +172,34 @@ export function AppointmentDetailView({ appointment }: Props) {
           </section>
 
           <section className="rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-[#1A2E22]">Contact</h2>
-              <Link href={contactRoutes.list} className="text-sm font-semibold text-[#078834] transition hover:underline">
-                All contacts
-              </Link>
-            </div>
+            <h2 className="text-lg font-bold text-[#1A2E22]">Who is going</h2>
             <div className="mt-5">
-              {appointment.contact ? (
-                <ContactCard contact={appointment.contact} />
+              {appointment.assignedMember ? (
+                <>
+                  <p className="text-sm font-semibold text-[#1A2E22]">{appointment.assignedMember.name}</p>
+                  <p className="mt-1 text-sm text-[#5C6D5F]">{appointment.assignedMember.email}</p>
+                </>
               ) : (
-                <p className="text-sm leading-7 text-[#5C6D5F]">No contact attached to this appointment.</p>
+                <p className="text-sm leading-7 text-[#5C6D5F]">Nobody from the care circle is assigned to this appointment yet.</p>
               )}
             </div>
           </section>
+
+          {/* Only when one is attached. Appointments are assigned to a care circle member
+              now, and a clinic contact is older data rather than something new gets. */}
+          {appointment.contact ? (
+            <section className="rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-bold text-[#1A2E22]">Contact</h2>
+                <Link href={contactRoutes.list} className="text-sm font-semibold text-[#078834] transition hover:underline">
+                  All contacts
+                </Link>
+              </div>
+              <div className="mt-5">
+                <ContactCard contact={appointment.contact} />
+              </div>
+            </section>
+          ) : null}
 
           <section className="rounded-xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
             <h2 className="text-lg font-bold text-[#1A2E22]">Preparation notes</h2>

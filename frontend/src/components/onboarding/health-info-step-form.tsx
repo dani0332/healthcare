@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { todayForDateInput, validateDateOfBirth } from '@/lib/date-of-birth';
 import { appendCompletedOnboardingStep, onboardingRoutes } from '@/lib/onboarding';
 import { useGetProfileQuery, useUpdateProfileMutation } from '@/store/api/profilesApi';
 import { OnboardingCard } from './onboarding-card';
@@ -20,6 +21,7 @@ export function HealthInfoStepForm() {
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [bloodType, setBloodType] = useState<BloodType>('unknown');
   const [error, setError] = useState<string | null>(null);
+  const [dobError, setDobError] = useState<string | null>(null);
   const hydratedProfileIdRef = useRef<string | null>(null);
   const submittingRef = useRef(false);
 
@@ -47,7 +49,7 @@ export function HealthInfoStepForm() {
   }
 
   const pending = isSaving || updateProfileMeta.isLoading;
-  const today = new Date().toISOString().slice(0, 10);
+
 
   async function handleContinue() {
     if (submittingRef.current) return;
@@ -56,6 +58,19 @@ export function HealthInfoStepForm() {
       setError('We could not load this care profile. Please refresh and try again.');
       return;
     }
+
+    // Without this the server's rejection arrived here as "We could not save the health
+    // details right now", which says nothing about which of the two fields is wrong.
+    const nextDobError = validateDateOfBirth(dateOfBirth);
+    if (nextDobError) {
+      setDobError(nextDobError);
+      toast.error(nextDobError);
+      const field = document.getElementById('onboarding-dob');
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      field?.focus({ preventScroll: true });
+      return;
+    }
+    setDobError(null);
     submittingRef.current = true;
     try {
       await updateProfile({
@@ -123,11 +138,22 @@ export function HealthInfoStepForm() {
           <input
             id="onboarding-dob"
             type="date"
-            max={today}
+            max={todayForDateInput()}
+            min="1900-01-01"
+            aria-invalid={Boolean(dobError)}
+            aria-describedby={dobError ? 'onboarding-dob-error' : undefined}
             value={dateOfBirth}
-            onChange={(event) => setDateOfBirth(event.target.value)}
-            className="w-full rounded-[8px] border border-[#dfe5e1] bg-white px-5 py-4 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:border-[#108135] focus:ring-2"
+            onChange={(event) => {
+              setDateOfBirth(event.target.value);
+              if (dobError) setDobError(null);
+            }}
+            className={`w-full rounded-[8px] border bg-white px-5 py-4 text-sm text-[#1A2E22] outline-none ring-[#108135]/20 focus:ring-2 ${dobError ? 'border-[#c45c4a] ring-2 ring-[#c45c4a]/20' : 'border-[#dfe5e1] focus:border-[#108135]'}`}
           />
+          {dobError ? (
+            <p id="onboarding-dob-error" role="alert" className="mt-1.5 text-xs font-medium text-[#9B4336]">
+              {dobError}
+            </p>
+          ) : null}
         </div>
 
         <div>

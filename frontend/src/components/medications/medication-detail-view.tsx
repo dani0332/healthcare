@@ -176,7 +176,7 @@ export function MedicationDetailView({ medication }: Props) {
 
 
           <article className="rounded-2xl border border-[#F0C8C1] bg-[#FFF8F6] p-5 sm:p-6">
-            <p className="text-sm font-semibold text-[#C45C4A]">Danger Zone</p>
+            <p className="text-sm font-semibold text-[#C45C4A]">Remove this medication</p>
             <p className="mt-3 text-sm leading-6 text-[#7A3D32]">
               Delete only if this medication should be fully removed from the care record.
             </p>

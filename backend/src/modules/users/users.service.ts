@@ -599,14 +599,24 @@ export class UsersService {
     );
   }
 
+  /**
+   * Records a completed sign-in, carrying the one before it across.
+   *
+   * `previous_login_at` is set from the row's own `last_login_at` in the same statement, so
+   * there is no window in which both describe the same sign-in and nothing to go wrong if two
+   * sessions start at once.
+   */
   async updateLoginMetadata(userId: string, metadata: { lastLoginAt: Date; loginIp: string | null }) {
-    await this.userRepository.update(
-      { id: userId },
-      {
+    await this.userRepository
+      .createQueryBuilder()
+      .update(UserEntity)
+      .set({
+        previousLoginAt: () => '"last_login_at"',
         lastLoginAt: metadata.lastLoginAt,
         loginIp: metadata.loginIp,
-      },
-    );
+      })
+      .where('id = :userId', { userId })
+      .execute();
   }
 
   /**
