@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { trackEvent } from '@/lib/analytics';
 import { useCreateCheckoutSessionMutation } from '@/store/api/subscriptionApi';
+import { useAccountRole } from '@/lib/use-account-role';
 import type { BillingPeriod, CreateCheckoutSessionInput, SubscriptionPlanKey } from '@/types/subscription';
 
 declare global {
@@ -53,6 +54,10 @@ export function EmbeddedCheckout({ plan, billingPeriod }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const checkoutRef = useRef<{ destroy: () => void } | null>(null);
+  // A caregiver is on the account holder's plan and has nothing to buy. Reaching this page
+  // by typing the URL should say so rather than opening a payment form for a subscription
+  // they would be paying for twice.
+  const { isCaregiver, isLoading: roleLoading } = useAccountRole();
 
   useEffect(() => {
     let cancelled = false;
@@ -60,6 +65,14 @@ export function EmbeddedCheckout({ plan, billingPeriod }: Props) {
     async function mountCheckout() {
       setError(null);
       setLoading(true);
+
+      if (roleLoading) return;
+
+      if (isCaregiver) {
+        setError('Your access is included in the account holder’s plan. There is nothing to pay.');
+        setLoading(false);
+        return;
+      }
 
       if (plan === 'essential') {
         setError('The Essential plan does not require checkout.');
@@ -105,7 +118,7 @@ export function EmbeddedCheckout({ plan, billingPeriod }: Props) {
       checkoutRef.current?.destroy();
       checkoutRef.current = null;
     };
-  }, [billingPeriod, createCheckoutSession, plan]);
+  }, [billingPeriod, createCheckoutSession, isCaregiver, plan, roleLoading]);
 
   return (
     <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">

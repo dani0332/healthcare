@@ -31,7 +31,7 @@ export default function EditMedicationPage() {
   return (
     <main className="mx-auto w-full max-w-4xl pb-12 font-body">
       <header>
-        <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1A2E22] sm:text-[36px]">
+        <h1 className="page-title">
           Edit medication
         </h1>
         <p className="mt-2 text-base leading-7 text-[#748A80] sm:text-[18px]">

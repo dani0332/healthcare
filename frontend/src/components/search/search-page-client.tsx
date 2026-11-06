@@ -111,7 +111,7 @@ export function SearchPageClient({ initialQuery }: { initialQuery: string }) {
     <div className="mx-auto w-full max-w-[1180px] space-y-7">
       <header>
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#315C42]">Find anything</p>
-        <h1 className="mt-2 text-[32px] font-bold leading-tight tracking-[-0.7px] text-[#1A2E22] sm:text-[38px]">Search</h1>
+        <h1 className="mt-2 page-title">Search</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[#789087] sm:text-base">Search across your care circle, appointments, medications, documents, and daily care records.</p>
       </header>
 

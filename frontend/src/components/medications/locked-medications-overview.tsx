@@ -126,7 +126,7 @@ export function LockedMedicationsOverview({ medications, profileId, zipCode = nu
     <section aria-labelledby="locked-medications-title" className="pb-12">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <h1 id="locked-medications-title" className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Medications</h1>
+          <h1 id="locked-medications-title" className="page-title">Medications</h1>
           <p className="mt-2 text-lg leading-7 text-[#789087]">Manage medications, dosage and schedules prescribed by the doctor</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

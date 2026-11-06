@@ -322,7 +322,7 @@ export function ContactsPageClient() {
       <section>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="font-display text-[36px] font-medium leading-tight tracking-[-0.03em] text-[#1A2E22] sm:text-[38px]">Contacts</h1>
+            <h1 className="page-title">Contacts</h1>
             <p className="mt-2 text-lg leading-6 text-[#789087]">Medical providers, legal advisors, care team, and more.</p>
           </div>
           {canAddContact ? (

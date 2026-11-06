@@ -181,7 +181,7 @@ export function CirclePageClient() {
     <main className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
-          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] text-[#20362C] sm:text-[36px]">
+          <h1 className="page-title">
             {elderName}&apos;s Care circle
           </h1>
           <p className="text-sm leading-7 text-[#5c6d5f]">

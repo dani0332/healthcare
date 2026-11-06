@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { usePlanLimit } from '@/components/subscription/plan-limit-dialog';
 import { profileRoutes } from '@/lib/routes';
 import { useGetPlanUsageQuery } from '@/store/api/subscriptionApi';
+import { useAccountRole } from '@/lib/use-account-role';
 
 /**
  * One gate for "add a care profile", used by every entry point that offers it.
@@ -21,6 +22,9 @@ import { useGetPlanUsageQuery } from '@/store/api/subscriptionApi';
 export function useAddProfileGate() {
   const { data: planUsage } = useGetPlanUsageQuery();
   const { handle: handlePlanLimit } = usePlanLimit();
+  // A caregiver has no allowance of their own to spend: they are on the account holder's
+  // plan, and the server refuses a create from them whatever this says.
+  const { isCaregiver } = useAccountRole();
 
   const limit = planUsage?.limits.maxProfiles ?? null;
   const current = planUsage?.usage.profiles ?? 0;
@@ -50,7 +54,15 @@ export function useAddProfileGate() {
     return true;
   }, [atLimit, current, handlePlanLimit, limit]);
 
-  return { atLimit, limit, current, enforced: planUsage?.enforced ?? false, blockIfAtLimit };
+  return {
+    atLimit,
+    limit,
+    current,
+    enforced: planUsage?.enforced ?? false,
+    blockIfAtLimit,
+    /** Caregivers do not add care profiles; the account holder does. */
+    isCaregiver,
+  };
 }
 
 /**
@@ -68,7 +80,12 @@ export function AddProfileLink({
   children: React.ReactNode;
   href?: string;
 }) {
-  const { atLimit, blockIfAtLimit } = useAddProfileGate();
+  const { atLimit, blockIfAtLimit, isCaregiver } = useAddProfileGate();
+
+  // Nothing at all for a caregiver. The plan limit is a "not yet" worth showing an upgrade
+  // for; this is a "not yours", and offering it would be offering something the account
+  // cannot be given.
+  if (isCaregiver) return null;
 
   return (
     <Link

@@ -16,7 +16,7 @@ import {
 } from "@/store/api/medicationsApi";
 import { useTodayCareLoad } from "./use-today-care-load";
 import type { MedicationDoseInput } from "@/types/medications";
-import { formatMedicationTime } from "@/lib/medication-time";
+import { formatMedicationDay, formatMedicationTime } from "@/lib/medication-time";
 
 const medicationTone: Record<MedicationStatus, string> = {
   Due: "border border-[#B8D9C2] bg-[#EBF4EE] text-[#2D6A4F]",
@@ -59,6 +59,10 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
       return {
         id: dose.id,
         medicationId: dose.medicationId,
+        // Date as well as time, and written exactly as the Appointments card beside it
+        // writes them. A row carrying only "9:00 PM" looked out of order whenever the dose
+        // belonged to another day, because nothing on it said which day that was.
+        date: formatMedicationDay(dose.scheduledAt),
         time: formatMedicationTime(dose.scheduledAt),
         title: dose.medicationName ?? medication?.name ?? 'Medication',
         detail: medication?.notes ?? dose.notes ?? 'Dose details unavailable',
@@ -131,8 +135,15 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
             key={task.id}
             className="flex min-h-[64px] flex-wrap items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2"
           >
-            <span className="w-14 shrink-0 text-center text-sm font-semibold leading-[1.3] text-[#16803B]">
-              {task.time}
+            <span className="w-[5.5rem] shrink-0 whitespace-nowrap text-center text-sm font-semibold leading-5 text-[#16803B]">
+              {task.date ? (
+                <>
+                  <span className="block text-[#1a2e22]">{task.date}</span>
+                  <span className="block">{task.time}</span>
+                </>
+              ) : (
+                task.time
+              )}
             </span>
             <span className="h-9 border-l border-[#E5E7EB]" />
             <img

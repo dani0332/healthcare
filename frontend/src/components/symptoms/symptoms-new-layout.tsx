@@ -115,7 +115,7 @@ export function SymptomsNewLayout({
     <>
       <section className="rounded-2xl border border-[#DCE8E0] bg-[#F8FCF9] px-5 py-5 sm:px-6">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2D6A4F]">Journal</p>
-        <h2 className="mt-1 font-display text-2xl font-medium tracking-[-0.03em] text-[#263A30]">Symptoms for {profileName}</h2>
+        <h2 className="mt-1 page-title">Symptoms for {profileName}</h2>
         <p className="mt-1 text-sm leading-6 text-[#789087]">Track symptoms, severity, and patterns to help you and your care team make informed decisions.</p>
       </section>
 

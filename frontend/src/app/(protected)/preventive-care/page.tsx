@@ -47,7 +47,7 @@ export default function PreventiveCarePage() {
     <main className="space-y-6 pb-12">
       <header className="px-1">
         <p className="text-sm font-medium text-[#789087]">Health planning</p>
-        <h1 className="mt-1 font-display text-4xl font-semibold tracking-[-0.03em] text-[#1A2E22] sm:text-5xl">
+        <h1 className="mt-1 page-title">
           Preventive Care{activeProfileName ? ` for ${activeProfileName}` : ''}
         </h1>
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-[#789087]">

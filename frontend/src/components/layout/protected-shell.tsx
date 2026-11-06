@@ -47,6 +47,7 @@ import { HeaderSearchToggle, SearchBar } from '@/components/search/search-bar';
 import { HeaderProfileDropdown } from './header-profile-dropdown';
 import { SupportContactModal } from './support-contact-modal';
 import { TrialCountdownBanner } from './trial-countdown-banner';
+import { useAccountRole } from '@/lib/use-account-role';
 
 const navItems: NavItem[] = [
   { href: authRoutes.dashboard, label: 'Dashboard', hint: 'Security and account overview' },
@@ -245,6 +246,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
   }, [pathname]);
 
   const isDashboard = pathname === authRoutes.dashboard || pathname === '/';
+  const { isCaregiver } = useAccountRole();
 
   /**
    * Whether this page gets a "Back to dashboard" link at its foot.
@@ -388,7 +390,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
                       </svg>
                     </button>
                   ) : null}
-                  {!isDashboard ? <Link
+                  {!isDashboard && !isCaregiver ? <Link
                     href={profileRoutes.create}
                     className="hidden h-12 w-12 items-center justify-center rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] text-[#1A2E22] shadow-sm shadow-[#1A2E22]/[0.02] transition hover:border-[#D7E5DA] hover:bg-white sm:inline-flex lg:hidden"
                     aria-label="Add new profile"
@@ -470,7 +472,7 @@ export function ProtectedShell({ children, hideNavigation = false }: ProtectedSh
               ) : (
                 <>
                   {!isDashboard && !usesLockedPageHeading ? (
-                    <h1 className="font-display text-[28px] font-medium tracking-[-0.03em] text-[#1a2e22]">
+                    <h1 className="page-title">
                       {pageTitle}
                     </h1>
                   ) : null}

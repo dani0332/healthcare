@@ -32,7 +32,7 @@ export default function NewTodoPage() {
   return (
     <main className="mx-auto w-full max-w-4xl pb-12 font-body">
       <header>
-        <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1A2E22] sm:text-[36px]">Add task</h1>
+        <h1 className="page-title">Add task</h1>
         <p className="mt-2 text-base leading-7 text-[#748A80] sm:text-[18px]">
           Coordinate the next care task and keep everyone aligned
         </p>

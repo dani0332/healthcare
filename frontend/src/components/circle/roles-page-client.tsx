@@ -70,7 +70,7 @@ export function RolesPageClient() {
         <Link href={circleRoutes.list} className="text-sm font-semibold text-[#0B8738] transition hover:text-[#08732F]">
           &larr; Back to care circle
         </Link>
-        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] text-[#20362C] sm:text-[36px]">
+        <h1 className="page-title">
           Roles &amp; permissions
         </h1>
         <p className="max-w-3xl text-sm leading-7 text-[#5c6d5f]">

@@ -42,7 +42,7 @@ export default function ProfilesPage() {
       <section className="">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
-            <h1 id="locked-medications-title" className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Care Profiles</h1>
+            <h1 id="locked-medications-title" className="page-title">Care Profiles</h1>
             <p className="mt-2 text-lg leading-7 text-[#789087]">Manage the people you care for and keep their health information organized.</p>
           </div>
           <AddProfileLink className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0B722F]">

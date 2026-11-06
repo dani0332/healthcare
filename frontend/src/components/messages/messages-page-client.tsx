@@ -197,7 +197,7 @@ export function MessagesPageClient() {
     <main className="space-y-6 pb-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.035em] text-[#20362C] sm:text-[40px]">
+          <h1 className="page-title">
             Messages
           </h1>
           <p className="mt-2 text-base text-[#789087]">Chat with your care team</p>

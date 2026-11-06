@@ -504,7 +504,7 @@ export default function VitalsPage() {
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Health</p>
-            <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Health Vitals</h1>
+            <h1 className="mt-2 page-title">Health Vitals</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5C6D5F]">
               Track health readings over time and keep the care circle informed.
             </p>

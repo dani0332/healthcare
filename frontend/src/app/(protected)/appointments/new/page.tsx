@@ -25,7 +25,7 @@ export default function NewAppointmentPage() {
 
   return (
     <main className="mx-auto w-full pb-12">
-      <h1 className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Add Appointment</h1>
+      <h1 className="page-title">Add Appointment</h1>
       <p className="mt-2 text-lg leading-7 text-[#789087]">Track important medical visits so everyone in the care team stays aligned and prepared</p>
       <section className="mt-6 rounded-2xl border border-[#DCE8E0] bg-white p-5 shadow-sm sm:p-8">
         {profileId && !canEdit ? (

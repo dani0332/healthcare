@@ -142,7 +142,7 @@ export function DocumentsPageClient() {
     <main className="w-full pb-12 font-body">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[32px] font-bold leading-[1.15] tracking-[-0.025em] text-[#1A2E22] sm:text-[36px]">
+          <h1 className="page-title">
             Documents
           </h1>
           <p className="mt-2 text-base leading-7 text-[#748A80] sm:text-[18px]">

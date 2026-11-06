@@ -4,14 +4,16 @@ import Link from 'next/link';
 import { useAddProfileGate } from '@/components/profiles/add-profile-gate';
 import { ProfileCreateForm } from '@/components/profiles/profile-create-form';
 import { profileRoutes } from '@/lib/routes';
+import { useAccountRole } from '@/lib/use-account-role';
 
 export default function NewProfilePage() {
   const { atLimit, limit, current } = useAddProfileGate();
+  const { isCaregiver } = useAccountRole();
 
   return (
     <main className="w-full space-y-6 pb-8 sm:pb-12">
       <header className="space-y-2">
-        <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+        <h1 className="page-title">
           New care profile
         </h1>
         <p className="max-w-2xl text-sm leading-7 text-[#5C6D5F]">
@@ -22,7 +24,23 @@ export default function NewProfilePage() {
       {/* Every button that leads here is gated, but the page is reachable by typing the
           URL. The server refuses the create either way; this is so the refusal arrives
           before the form is filled in rather than after. */}
-      {atLimit ? (
+      {isCaregiver ? (
+        <section className="rounded-2xl border border-[#DDE7E1] bg-white p-5 sm:p-6">
+          <h2 className="text-lg font-bold text-[#1A2E22]">Care profiles are added by the account holder</h2>
+          <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">
+            You are part of a care circle, so the profiles you can see are the ones shared with
+            you. Ask whoever invited you to add another.
+          </p>
+          <div className="mt-5">
+            <Link
+              href={profileRoutes.list}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white px-5 text-sm font-semibold text-[#5C6D5F] transition hover:bg-[#F7FBF8]"
+            >
+              Back to care profiles
+            </Link>
+          </div>
+        </section>
+      ) : atLimit ? (
         <section className="rounded-2xl border border-[#E8B86D]/60 bg-[#FEF7E8] p-5 sm:p-6">
           <h2 className="text-lg font-bold text-[#7a5312]">You have reached your care profile limit</h2>
           <p className="mt-2 text-sm leading-6 text-[#7a5312]">

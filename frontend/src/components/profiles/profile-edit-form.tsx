@@ -507,7 +507,17 @@ export function ProfileEditForm({ profile }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    /*
+      `noValidate` so this form's own checks are the ones that run.
+      
+      The date of birth input carries `max={today}`, which makes a future date fail the
+      browser's constraint validation. The browser then refuses to submit and `handleSubmit`
+      never runs -- so the field was never highlighted, the message was never shown, and
+      saving a 2027 birth date simply did nothing at all. Every rule this form enforces is
+      implemented in `handleSubmit`, which highlights the field, scrolls to it and says what
+      is wrong; the native bubble it replaces said less and could not be styled.
+    */
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
       {formError ? (
         <div className="rounded-lg border border-[#C45C4A]/30 bg-[#FDF4F2] px-4 py-3 text-sm text-[#7A3D32]" role="alert">
           <p className="font-semibold">Cannot save profile</p>

@@ -386,7 +386,7 @@ export function QrCardNewLayout({ qrCard, qrUrl, lastUpdated, canEdit, isRegener
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-5">
-        <div><h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-[#1F3328]">LunaTag™</h1><p className="mt-2 text-base text-[#789087]">Your shareable emergency health card and profile.</p></div>
+        <div><h1 className="page-title">LunaTag™</h1><p className="mt-2 text-base text-[#789087]">Your shareable emergency health card and profile.</p></div>
         {canEdit ? <button type="button" onClick={onRegenerate} disabled={isRegenerating} className="inline-flex h-12 items-center gap-2 rounded-lg border border-[#263A30] bg-white px-5 text-sm font-semibold text-[#108135] transition hover:bg-[#F3F8F4] disabled:opacity-60">↻ {isRegenerating ? 'Regenerating...' : 'Regenerate Code'}</button> : null}
       </div>
 

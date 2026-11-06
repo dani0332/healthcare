@@ -116,7 +116,7 @@ export function VitalsLockedLayout({
     <section className="space-y-6 bg-white text-[#1A2E22]">
       <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <h1 className="font-display text-[32px] font-semibold tracking-[-0.03em] text-[#1A2E22]">Vitals</h1>
+          <h1 className="page-title">Vitals</h1>
           <p className="mt-2 text-base text-[#7A9186] sm:text-lg">Track record vital signs to keep the care team informed</p>
         </div>
         {canLog ? (

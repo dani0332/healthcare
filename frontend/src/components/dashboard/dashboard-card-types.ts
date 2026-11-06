@@ -4,6 +4,8 @@ export type MedicationStatus = 'Due' | 'Missed';
 export type DashboardTask = {
   id: string;
   medicationId?: string;
+  /** The day the dose falls on, written as the Appointments card writes it. */
+  date?: string;
   time: string;
   title: string;
   detail: string;

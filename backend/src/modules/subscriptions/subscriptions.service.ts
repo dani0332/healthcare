@@ -8,7 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import Stripe from 'stripe';
 import { getEnvironment } from '../../config/environment';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
@@ -25,6 +25,7 @@ import { StripeClient } from './stripe.client';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { CircleMemberStatus } from '../shared/enums/domain.enums';
 import { FeatureFlagsService } from '../platform-config/feature-flags.service';
+import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 
 type SubscriptionAuditContext = {
   userId: string;
@@ -58,6 +59,8 @@ export class SubscriptionsService {
     private readonly userRepository: Repository<UserEntity>,
     @InjectRepository(CareCircleMemberEntity)
     private readonly circleMemberRepository: Repository<CareCircleMemberEntity>,
+    @InjectRepository(CareProfileEntity)
+    private readonly careProfileRepository: Repository<CareProfileEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
     @InjectRepository(StripeEventEntity)
@@ -224,14 +227,27 @@ export class SubscriptionsService {
    * dropped the invitee straight onto the payment screen, which makes it impossible to
    * actually join a care circle.
    */
+  /**
+   * Whether this account is somebody else's guest rather than a customer.
+   *
+   * Two conditions, and both matter. They have to be an accepted, active member of a care
+   * profile somebody else owns -- that is who invited them -- and they must own no care
+   * profile of their own. Owning one is what an account holder does, and an account holder
+   * who happens to have joined a friend's circle still pays for their own plan; covering
+   * them would take their subscription away from them.
+   */
   private async isCoveredByAnotherAccount(userId: string) {
+    const ownsAProfile = await this.careProfileRepository.count({
+      where: { ownerId: userId, deletedAt: IsNull() },
+    });
+    if (ownsAProfile > 0) return false;
+
     const membership = await this.circleMemberRepository
       .createQueryBuilder('member')
       .innerJoin('member.profile', 'profile')
       .where('member.userId = :userId', { userId })
       .andWhere('member.status = :status', { status: CircleMemberStatus.ACTIVE })
       .andWhere('member.inviteAccepted = true')
-      // Their own profiles do not count: owning a profile is what a paying account does.
       .andWhere('profile.ownerId != :userId', { userId })
       .andWhere('profile.deletedAt IS NULL')
       .getOne();

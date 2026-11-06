@@ -16,6 +16,7 @@ import type { Todo } from '@/types/todos';
 import { DashboardPhase3 } from './dashboard-cards';
 import { BloodPressureWarning } from './blood-pressure-warning';
 import type { DashboardAppointment } from './dashboard-card-types';
+import { formatDashboardDay, sameDay } from '@/lib/dashboard-date';
 
 /** How far ahead the Upcoming Appointments card looks, counting today as day one. */
 const UPCOMING_APPOINTMENT_DAYS = 7;
@@ -24,14 +25,6 @@ function firstName(name: string | null | undefined) {
   const trimmed = name?.trim();
   if (!trimmed) return 'there';
   return trimmed.split(/\s+/)[0] ?? trimmed;
-}
-
-function sameDay(first: Date, second: Date) {
-  return (
-    first.getFullYear() === second.getFullYear() &&
-    first.getMonth() === second.getMonth() &&
-    first.getDate() === second.getDate()
-  );
 }
 
 function formatAppointmentTime(appointment: Appointment) {
@@ -47,24 +40,6 @@ function formatAppointmentTime(appointment: Appointment) {
   return Number.isNaN(date.getTime())
     ? 'Time not listed'
     : date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-}
-
-/**
- * The day a row is filed under, once the card covers more than one.
- *
- * "Today" and "Tomorrow" read faster than a date does, and those are the two that change
- * what someone does next. Everything further out is written the way the Appointments page
- * writes it -- weekday, month, day, year -- so the same visit does not appear as "Thu,
- * Nov 6" on one screen and "Thu, Nov 6, 2026" on the next.
- */
-function formatAppointmentDay(date: Date, now: Date) {
-  if (sameDay(date, now)) return 'Today';
-
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  if (sameDay(date, tomorrow)) return 'Tomorrow';
-
-  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 function toDashboardAppointment(appointment: Appointment, day?: string): DashboardAppointment {
@@ -92,7 +67,7 @@ function toDashboardTask(todo: Todo, now: Date): DashboardAppointment {
 
   return {
     id: todo.id,
-    date: formatAppointmentDay(due, now),
+    date: formatDashboardDay(due, now),
     time: todo.priority === 'high' ? 'High priority' : todo.priority === 'low' ? 'Low priority' : 'Due',
     title: todo.title,
     detail: todo.assignedToName?.trim() || todo.description?.trim() || 'Care task',
@@ -226,7 +201,7 @@ export function DashboardSummary() {
   const weekDashboardAppointments = [
     ...weekAppointments.map((appointment) => ({
       sortKey: new Date(appointment.appointmentDate).getTime(),
-      row: toDashboardAppointment(appointment, formatAppointmentDay(new Date(appointment.appointmentDate), now)),
+      row: toDashboardAppointment(appointment, formatDashboardDay(new Date(appointment.appointmentDate), now)),
     })),
     ...weekTasks.map((todo) => ({
       sortKey: new Date(todo.dueDate as string).getTime(),

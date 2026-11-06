@@ -12,6 +12,7 @@ import { StripeClient } from './stripe.client';
 import { PlatformConfigModule } from '../platform-config/platform-config.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { TrialReminderService } from './trial-reminder.service';
+import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 
 @Module({
   imports: [
@@ -26,9 +27,12 @@ import { TrialReminderService } from './trial-reminder.service';
       SubscriptionPlanEntity,
       StripeEventEntity,
       UserEntity,
-      // Needed to tell whether this account is covered by somebody else's plan.
+      // Needed to tell whether this account is covered by somebody else's plan: a member of
+      // another family's circle who owns no care profile of their own.
       CareCircleMemberEntity,
-    ])],
+      CareProfileEntity,
+    ]),
+  ],
   controllers: [SubscriptionsController],
   providers: [SubscriptionsService, StripeClient, TrialReminderService],
   exports: [SubscriptionsService, StripeClient],

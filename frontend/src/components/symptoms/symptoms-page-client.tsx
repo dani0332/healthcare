@@ -189,7 +189,7 @@ export function SymptomsPageClient() {
     return (
       <main className="space-y-6">
         <header className="space-y-2">
-          <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">Symptoms</h1>
+          <h1 className="page-title">Symptoms</h1>
           <p className="text-sm leading-7 text-[#5C6D5F]">Create a care profile to start logging symptoms.</p>
         </header>
         <section className="rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">

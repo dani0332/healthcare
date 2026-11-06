@@ -20,6 +20,7 @@ import {
 import type { ProfileOption } from '@/types/layout';
 import type { CareProfile } from '@/types/profiles';
 import { ProfileAvatarPlaceholder } from '@/components/profiles/profile-avatar-placeholder';
+import { useAccountRole } from '@/lib/use-account-role';
 
 function mapProfilesToOptions(profiles: CareProfile[] | undefined): ProfileOption[] {
   return (profiles ?? []).map((profile) => ({
@@ -152,6 +153,7 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
   };
 
   const { blockIfAtLimit } = useAddProfileGate();
+  const { isCaregiver } = useAccountRole();
 
   const handleAddProfile = () => {
     // Checked before navigating: the form would be filled in and then refused by the
@@ -256,16 +258,19 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
               <div className="rounded-xl bg-[#F7FBF8] px-3 py-3 text-sm text-[#5C6D5F]">Loading profiles...</div>
             )}
           </div>
-          <button
-            type="button"
-            onClick={handleAddProfile}
-            className="flex w-full items-center gap-3 border-t border-[#D7E5DA] bg-white px-4 py-3 text-left text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE] hover:text-[#1A2E22]"
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EBF4EE] text-lg leading-none text-[#315C42]" aria-hidden>
-              +
-            </span>
-            <span>Add new profile</span>
-          </button>
+          {/* Caregivers are on the account holder's plan and do not create care profiles. */}
+          {isCaregiver ? null : (
+            <button
+              type="button"
+              onClick={handleAddProfile}
+              className="flex w-full items-center gap-3 border-t border-[#D7E5DA] bg-white px-4 py-3 text-left text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE] hover:text-[#1A2E22]"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EBF4EE] text-lg leading-none text-[#315C42]" aria-hidden>
+                +
+              </span>
+              <span>Add new profile</span>
+            </button>
+          )}
           {onSignOut ? (
             <button
               type="button"

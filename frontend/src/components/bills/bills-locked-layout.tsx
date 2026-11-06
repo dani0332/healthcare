@@ -93,7 +93,7 @@ export function BillsLockedLayout({
   return (
     <section className="space-y-6 rounded-[14px] bg-white p-4 sm:p-6 lg:p-7">
       <div className="flex flex-wrap items-start justify-between gap-5">
-        <div><h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em] text-[#20362C] sm:text-[36px]">Bills</h1><p className="mt-1 text-[16px] text-[#789086]">Track and manage your medical and care-related bills in one place.</p></div>
+        <div><h1 className="page-title">Bills</h1><p className="mt-1 text-[16px] text-[#789086]">Track and manage your medical and care-related bills in one place.</p></div>
         <div className="flex flex-wrap gap-3"><a href={addBillHref} className="inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-lg bg-[#0B8738] px-6 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"><svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 5v14M5 12h14" strokeLinecap="round" /></svg>Add Bill</a></div>
       </div>
 

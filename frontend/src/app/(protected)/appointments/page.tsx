@@ -132,7 +132,7 @@ export default function AppointmentsPage() {
       />
 
       <section className="mt-12 w-full pb-12">
-        <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Your Appointments</h1>
+        <h1 className="mt-2 page-title">Your Appointments</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Keep upcoming visits visible so everyone in the care circle can plan ahead.</p>
 
       {profilesError ? <p className="mt-6 rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">We could not load the active care profile. Please refresh and try again.</p> : null}

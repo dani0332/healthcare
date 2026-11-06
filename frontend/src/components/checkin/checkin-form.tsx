@@ -157,7 +157,7 @@ export function CheckinForm({ profileId, elderName, checkinDate, existing }: Che
         <div className="grid items-center gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(390px,0.88fr)] lg:gap-10">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#108135]">Caregiver check-in</p>
-            <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.035em] text-[#102A1E] sm:text-4xl">
+            <h1 className="mt-3 page-title">
               How is {elderName} doing today?
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-[#6C8175] sm:text-base">

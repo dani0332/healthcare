@@ -46,7 +46,7 @@ export default function EditProfilePage() {
   return (
     <div className="w-full">
       <div className="rounded-[14px] border border-[#E1EAE5] bg-white p-5 sm:p-6">
-        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] text-[#20362C] sm:text-[36px]">
+        <h1 className="page-title">
           Edit care profile
         </h1>
         <p className="mt-2 max-w-2xl text-base leading-6 text-[#789086]">

@@ -112,7 +112,7 @@ export function ManagedMarkdown({ body }: { body: string }) {
           return (
             <h1
               key={key}
-              className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]"
+              className="page-title"
             >
               {renderInline(trimmed.slice(2), key)}
             </h1>

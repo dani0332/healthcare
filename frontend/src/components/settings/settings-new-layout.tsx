@@ -11,6 +11,7 @@ import { AccountHolderCard } from './account-holder-card';
 import { TrialEndingBanner } from '@/components/subscription/trial-ending-banner';
 import {
   CareProfilesCard,
+  CoveredByAccountHolderCard,
   PlanUsageCard,
   RecordsCard,
   SubscriptionCard,
@@ -20,6 +21,7 @@ import { PasswordForm } from './password-form';
 import { formatDisplayDate } from '@/lib/date';
 import type { AuthUser } from '@/types/auth';
 import type { CareProfile } from '@/types/profiles';
+import { useAccountRole } from '@/lib/use-account-role';
 
 type SettingsNewLayoutProps = {
   user: AuthUser | null;
@@ -107,6 +109,9 @@ function formatDateTime(value: string | null | undefined) {
 }
 
 function AccountInformationCard({ user }: { user: AuthUser | null }) {
+  // A caregiver has no plan of their own. The row read "Plan: Solo" -- the dormant plan on
+  // their own row, not the one they are actually using, which is the account holder's.
+  const { isCaregiver } = useAccountRole();
   // Account Status read "Active" and Last Login read "Today, 8:45 AM" for everyone — both
   // hardcoded. The status now follows whether deletion has been requested, and the login
   // time comes from the account, which the API had but was not sending.
@@ -123,7 +128,13 @@ function AccountInformationCard({ user }: { user: AuthUser | null }) {
     // time made the row read "a few seconds ago" for everybody, which is the state the
     // hardcoded value was in. A brand new account has no earlier sign-in to name.
     { icon: 'clock', label: 'Last Login', value: formatDateTime(user?.lastLoginAt) ?? (user ? 'This is your first sign-in' : null) },
-    { icon: 'plan', label: 'Plan', value: user?.plan ? user.plan.charAt(0).toUpperCase() + user.plan.slice(1) : null },
+    ...(isCaregiver
+      ? []
+      : [{
+          icon: 'plan' as RowIconName,
+          label: 'Plan',
+          value: user?.plan ? user.plan.charAt(0).toUpperCase() + user.plan.slice(1) : null,
+        }]),
   ];
 
   return <section className="overflow-hidden rounded-xl border border-[#DDE7E1] bg-white"><SectionTitle>Account Information</SectionTitle><div className="divide-y divide-[#E7EEE9]">{rows.map(({ icon, label, value }) => <div key={label} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm"><span className="flex items-center gap-3 text-[#43584B]"><span className="text-[#108135]"><RowIcon name={icon} /></span>{label}</span><div className="min-w-0 text-right font-medium text-[#263A30]"><DynamicValue value={value} /></div></div>)}<TimezoneRow currentTimezone={user?.timezone} /></div></section>;
@@ -351,11 +362,12 @@ export function SettingsNewLayout({ user, profiles }: SettingsNewLayoutProps) {
   );
   const { data: currentUser } = useGetMeQuery();
   const activeUser = currentUser ?? user;
+  const { isCaregiver } = useAccountRole();
 
   return (
     <section className="space-y-6">
       <div>
-        <h1 className="text-[34px] font-bold leading-tight tracking-[-0.03em] text-[#1F3328]">Settings</h1>
+        <h1 className="page-title">Settings</h1>
         <p className="mt-2 text-base text-[#789087]">Manage your account, preferences, and security.</p>
       </div>
 
@@ -370,12 +382,15 @@ export function SettingsNewLayout({ user, profiles }: SettingsNewLayoutProps) {
         </div>
         <div className="space-y-6">
           <NotificationPreferencesCard user={activeUser} />
-          <PlanUsageCard />
+          {/* Both of these describe a subscription. A caregiver does not have one: they are
+              on the account holder's plan, cannot change it, and the server refuses every
+              billing call they could make from here. */}
+          {isCaregiver ? null : <PlanUsageCard />}
           <RecordsCard />
         </div>
       </div>
 
-      <SubscriptionCard user={activeUser} />
+      {isCaregiver ? <CoveredByAccountHolderCard /> : <SubscriptionCard user={activeUser} />}
 
       {/*
         No "Danger zone" header. The section says what it does and asks before doing it, which

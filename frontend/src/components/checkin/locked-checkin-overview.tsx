@@ -39,7 +39,7 @@ export function LockedCheckinOverview({ profileId, profileName, checkinDate, tod
   }
 
   return <section aria-labelledby="locked-checkin-title" className="pb-12">
-    <h1 id="locked-checkin-title" className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Caregiver Check-in</h1>
+    <h1 id="locked-checkin-title" className="page-title">Caregiver Check-in</h1>
     <p className="mt-2 text-lg leading-7 text-[#789087]">Stay updated with daily check-ins, health observations, and care notes from your caregiver.</p>
     <div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <form onSubmit={submit} className="rounded-xl border border-[#DDE7E1] bg-white p-6 sm:p-7">

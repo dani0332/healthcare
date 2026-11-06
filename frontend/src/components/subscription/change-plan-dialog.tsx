@@ -147,8 +147,8 @@ export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling }:
                         entitled to call deceptive. */}
                     <p className="mt-0.5 text-xs text-[#789087]">
                       {billing === 'annual'
-                        ? `billed annually — $${plan.annual_total.toFixed(2)}/year`
-                        : `billed monthly — $${(plan.monthly_price * 12).toFixed(2)}/year`}
+                        ? `billed annually · Total $${plan.annual_total.toFixed(2)}/year`
+                        : `billed monthly · Total $${(plan.monthly_price * 12).toFixed(2)}/year`}
                     </p>
 
                     <ul className="mt-4 space-y-1.5 text-sm text-[#43584B]">

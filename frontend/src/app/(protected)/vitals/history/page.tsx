@@ -67,7 +67,7 @@ export default function VitalsHistoryPage() {
         <Link href="/vitals" className="text-sm font-semibold text-[#108135] hover:underline">
           &larr; Back to vitals
         </Link>
-        <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">All vitals</h1>
+        <h1 className="mt-2 page-title">All vitals</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">
           {profileName ? `Every reading recorded for ${profileName}.` : 'Every reading recorded for this care profile.'}{' '}
           Vitals are kept for {VITALS_EXPORT_MAX_DAYS} days.

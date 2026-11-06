@@ -13,6 +13,7 @@ import { FeatureFlagsService } from '../platform-config/feature-flags.service';
 import { StripeClient } from './stripe.client';
 import { SubscriptionsService } from './subscriptions.service';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
+import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 
 function repositoryMock() {
   return {
@@ -73,6 +74,9 @@ describe('SubscriptionsService webhooks', () => {
         // Used only to tell whether an account is covered by somebody else's plan; the
         // flows under test never reach it.
         { provide: getRepositoryToken(CareCircleMemberEntity), useValue: { createQueryBuilder: jest.fn() } },
+        // Owning a care profile is what rules an account out of being covered by somebody
+        // else's plan; these tests have no profiles.
+        { provide: getRepositoryToken(CareProfileEntity), useValue: { count: jest.fn().mockResolvedValue(0) } },
         { provide: getRepositoryToken(UserEntity), useValue: users },
         { provide: getRepositoryToken(AuditLogEntity), useValue: repositoryMock() },
         { provide: getRepositoryToken(StripeEventEntity), useValue: events },
@@ -179,6 +183,9 @@ describe('SubscriptionsService entitlement mapping', () => {
         { provide: getRepositoryToken(SubscriptionEntity), useValue: subscriptions },
         { provide: getRepositoryToken(SubscriptionPlanEntity), useValue: repositoryMock() },
         { provide: getRepositoryToken(CareCircleMemberEntity), useValue: { createQueryBuilder: jest.fn() } },
+        // Owning a care profile is what rules an account out of being covered by somebody
+        // else's plan; these tests have no profiles.
+        { provide: getRepositoryToken(CareProfileEntity), useValue: { count: jest.fn().mockResolvedValue(0) } },
         { provide: getRepositoryToken(UserEntity), useValue: users },
         { provide: getRepositoryToken(AuditLogEntity), useValue: repositoryMock() },
         { provide: getRepositoryToken(StripeEventEntity), useValue: repositoryMock() },

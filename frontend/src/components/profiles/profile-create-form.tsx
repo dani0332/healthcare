@@ -172,7 +172,11 @@ export function ProfileCreateForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    /*
+      `noValidate`: see the note on the edit form. `max` on the date of birth made the
+      browser block the submit outright, so this form's own validation never ran.
+    */
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
       <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle
           title="Basic details"
@@ -211,7 +215,10 @@ export function ProfileCreateForm() {
                 setDateOfBirth(event.target.value);
                 if (dobError) setDobError(null);
               }}
-              className={`${fieldClass} ${dobError ? 'border-[#c45c4a] ring-2 ring-[#c45c4a]/20' : ''}`}
+              // The focus variants are repeated so the red survives the field being focused:
+              // the error path scrolls to this input and focuses it, and without them
+              // `focus:border-[#108135]` from `fieldClass` painted it green again.
+              className={`${fieldClass} ${dobError ? 'border-[#C45C4A] bg-[#FFF8F6] focus:border-[#C45C4A] focus:ring-2 focus:ring-[#C45C4A]/20' : ''}`}
             />
             {dobError ? (
               <p id="dob-error" role="alert" className="mt-1.5 text-xs font-medium text-[#9B4336]">

@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
+import { formatDashboardDay } from './dashboard-date';
 
 dayjs.extend(customParseFormat);
 
@@ -13,4 +14,19 @@ export function formatMedicationTime(value: string | null | undefined) {
 
   const parsed = dayjs(value.slice(0, 19), 'YYYY-MM-DDTHH:mm:ss', true);
   return parsed.isValid() ? parsed.format('h:mm A') : value;
+}
+
+/**
+ * The day a dose is scheduled for, written the way the dashboard writes every other day.
+ *
+ * Read off the same wall-clock portion `formatMedicationTime` uses, deliberately. Taking
+ * the day from the viewer's own timezone instead would let a row read "Today / 9:00 PM"
+ * when the dose belongs to yesterday evening in the care profile's timezone, which is the
+ * one the time beside it is already showing.
+ */
+export function formatMedicationDay(value: string | null | undefined, now: Date = new Date()) {
+  if (!value) return '';
+
+  const parsed = dayjs(value.slice(0, 19), 'YYYY-MM-DDTHH:mm:ss', true);
+  return parsed.isValid() ? formatDashboardDay(parsed.toDate(), now) : '';
 }

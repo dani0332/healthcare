@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { ChangePlanDialog } from '@/components/subscription/change-plan-dialog';
 import { useAddProfileGate } from '@/components/profiles/add-profile-gate';
+import { useAccountRole } from '@/lib/use-account-role';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
 import { useDeleteProfileMutation } from '@/store/api/profilesApi';
@@ -133,6 +134,10 @@ export function CareProfilesCard({ user, profiles }: { user: AuthUser | null; pr
   const [confirmation, setConfirmation] = useState('');
 
   const { atLimit, limit: maxProfiles, current: gateCount, blockIfAtLimit } = useAddProfileGate();
+  // A caregiver is on the account holder's plan. The allowance, and the button that spends
+  // it, belong to whoever pays -- showing them here offered a caregiver something the
+  // server would refuse and implied they had a plan of their own.
+  const { isCaregiver } = useAccountRole();
   const ownedCount = planUsage?.usage.profiles ?? gateCount;
   // An account can sit above its allowance — a plan downgrade does not delete anyone's
   // records — so "2 of 1" is accurate rather than a miscount, and says so plainly.
@@ -165,6 +170,11 @@ export function CareProfilesCard({ user, profiles }: { user: AuthUser | null; pr
       <div className={headerClass}>Care profiles</div>
       <div className="px-5 py-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
+          {isCaregiver ? (
+            <p className="text-sm text-[#43584B]">
+              Shared with you by the account holder.
+            </p>
+          ) : (
           <p className="text-sm text-[#43584B]">
             {maxProfiles === null ? (
               <>
@@ -181,9 +191,12 @@ export function CareProfilesCard({ user, profiles }: { user: AuthUser | null; pr
               </>
             )}
           </p>
-          <Link href={profileRoutes.create} onClick={handleAdd} className={secondaryButtonClass}>
-            Add new care profile
-          </Link>
+          )}
+          {isCaregiver ? null : (
+            <Link href={profileRoutes.create} onClick={handleAdd} className={secondaryButtonClass}>
+              Add new care profile
+            </Link>
+          )}
         </div>
 
         {/* Cards rather than list rows, and real buttons rather than underlined text.
@@ -429,6 +442,30 @@ const statusTone: Record<SubscriptionStatus, string> = {
  * date, and whether a cancellation was already scheduled. All of it belongs in one place,
  * because "what am I paying and when" is a single question.
  */
+/**
+ * What a caregiver sees where the Subscription card would be.
+ *
+ * Not nothing: an empty space where other people have a subscription reads as something
+ * failing to load. This says why there is no plan here and who to ask, and offers no
+ * control, because there is none they are allowed to use.
+ */
+export function CoveredByAccountHolderCard() {
+  return (
+    <section className={cardClass}>
+      <div className={headerClass}>Subscription</div>
+      <div className="px-5 py-5">
+        <p className="text-sm leading-6 text-[#43584B]">
+          You are part of a care circle, so your access is included in the account holder&apos;s
+          plan. There is nothing to pay and nothing to set up.
+        </p>
+        <p className="mt-2 text-sm leading-6 text-[#789087]">
+          Billing and plan changes are handled by whoever invited you.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 export function SubscriptionCard({ user }: { user: AuthUser | null }) {
   const searchParams = useSearchParams();
   const { data: subscription, isLoading } = useGetCurrentSubscriptionQuery();
