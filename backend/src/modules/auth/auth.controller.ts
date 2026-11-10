@@ -230,8 +230,28 @@ export class AuthController {
     @CurrentUser() user: AuthSessionUser,
     @Body() dto: ChangePasswordDto,
     @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
   ) {
     const result = await this.authService.changePassword(user.id, dto.currentPassword, dto.newPassword);
+
+    // Changing the password revokes every session on the account, this one included, so
+    // the browser that did it is handed the replacement rather than being signed out.
+    if (result.tokens) {
+      setAuthCookies(
+        response,
+        {
+          accessToken: result.tokens.accessToken,
+          refreshToken: result.tokens.refreshToken,
+          accessExpiresAt: result.tokens.accessExpiresAt,
+          refreshExpiresAt: result.tokens.refreshExpiresAt,
+          sessionId: '',
+          accessTokenId: '',
+          refreshTokenId: '',
+        },
+        this.cookieOptions,
+      );
+    }
+
     await this.auditService.record({
       userId: user.id,
       userEmail: user.email,

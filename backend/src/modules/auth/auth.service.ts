@@ -600,14 +600,34 @@ export class AuthService {
     }
 
     await this.usersService.updatePassword(user.id, await this.passwordService.hash(newPassword));
+
+    /**
+     * Every session that existed before the change stops working.
+     *
+     * `resetPassword` has always done this; changing the password from settings did not, so
+     * somebody who changed their password *because* they thought someone else was in the
+     * account left that someone else signed in. The two paths end the same way now.
+     *
+     * The browser doing the changing is then given a fresh session, so the person who just
+     * typed their current password is not thrown back to the sign-in screen for it.
+     */
+    await Promise.all([
+      this.usersService.updateCredentialsTimestamp(user.id),
+      this.authSessionService.revokeAllUserSessions(user.id),
+    ]);
+
     await this.deliverAuthEmailBestEffort('Password changed confirmation email delivery', () =>
       this.emailService.sendPasswordChangedEmail(user.email, user.fullName),
     );
 
+    const updatedUser = await this.usersService.requireById(user.id, { includeSensitive: true });
+    const tokens = await this.authSessionService.issueSession(updatedUser);
+
     return {
       authenticated: true,
-      user: mapUserToAuthResponse(await this.usersService.requireById(user.id)),
-      message: 'Password updated successfully.',
+      user: mapUserToAuthResponse(updatedUser),
+      tokens: this.buildTokenEnvelope(tokens),
+      message: 'Password updated successfully. Any other devices signed in to this account have been signed out.',
     };
   }
 
