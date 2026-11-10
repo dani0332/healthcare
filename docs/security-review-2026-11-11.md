@@ -64,7 +64,7 @@ and the inverted naming.
 |---|---|---|---|
 | 21 | Auth cookies are `HttpOnly` | **Pass** | every `kc_*` cookie |
 | 22 | Auth cookies carry `SameSite` | **Pass** | `SameSite=Lax` locally, `Strict` in deployed config |
-| 23 | `Secure` is set wherever the deployment is https | **Pass** | off locally by configuration (`COOKIE_SECURE`), on in staging and production |
+| 23 | `Secure` is set wherever the deployment is https | **Fail in production** | `COOKIE_SECURE=false` on both deployed task definitions — see below |
 | 24 | A live session can refresh | **Pass** | → 201 |
 | 25 | Signing out kills the refresh token | **Pass** | → 401 |
 | 26 | **Changing the password ends every other session** | **Pass** *(was a fail; fixed — see below)* | → 401 on a session issued before the change |
@@ -137,8 +137,49 @@ lock that acceptance did, so anybody holding a forwarded link could create an ac
 their own address, verify it, and only be refused at the last step. Covered by
 `invite-locked-registration.spec.ts` and described in item 5 of the fix list.
 
-## Still to do — needs access this review did not have
+## What the AWS account says
 
-- **Block Public Access** on the production documents bucket, and no public object ACLs.
+Read on 11 November 2026 from account `741452525162`, `us-east-1`. Remember that the names
+are inverted: `wellunacare-staging-*` is **production**, `wellunacare-dev-*` is staging.
+`docs/backups.md` has the full picture; these are the security-relevant parts.
+
+**Good news first.** Both document buckets have all four Block Public Access settings on, so
+no object or policy can make a document public — the check this review had open now passes.
+Everything is encrypted at rest (RDS with a customer-managed KMS key, S3 with AES256).
+Neither database is publicly accessible. `AUTH_DEBUG_TOKENS` and
+`AUTH_RETURN_TOKENS_IN_RESPONSE` are `false` in both environments, which is what they must
+be: with either on, a password reset returns its own token in the response body.
+
+**Three things to fix, none of which can be fixed from the repository:**
+
+1. **`COOKIE_SECURE=false` in production.** The site is served over HTTPS, and the session
+   cookie is issued without the `Secure` flag, so a browser will send it over plain HTTP to
+   the same host. HSTS (`max-age=31536000; includeSubDomains`) covers a browser that has
+   already seen the site, which is most of the risk, but not the first request, and not a
+   browser that has had its HSTS state cleared. `HttpOnly` and `SameSite=strict` are both
+   set, so this is a hardening gap rather than an open door — but it is a one-word change on
+   the GitHub Environment variable and there is no reason to carry it.
+
+2. **Every secret is a plaintext environment variable in the ECS task definition**, rather
+   than an ECS `secrets` reference to Secrets Manager or SSM Parameter Store. That includes
+   `JWT_PRIVATE_KEY` (which signs every session token), `APP_ENCRYPTION_KEY`,
+   `DATABASE_PASSWORD`, `STRIPE_SECRET_KEY`, `SENDGRID_API_KEY`, `S3_SECRET_ACCESS_KEY`,
+   `CLOUDINARY_API_SECRET`, `TURNSTILE_SECRET_KEY` and `BOOTSTRAP_ADMIN_PASSWORD`. Anybody
+   with `ecs:DescribeTaskDefinition` — a read-only permission usually handed out freely —
+   can read all of them, in the current revision and in every historical revision (the
+   production task is on revision 40, staging on 47). Moving them to Secrets Manager is the
+   fix; rotating them afterwards is the other half, because they have been readable this way
+   for as long as they have existed.
+
+3. **Three people hold credentials that can read every family's health data.**
+   `DavidRGayman` has `AdministratorAccess` with two active access keys; `Dev-1` and
+   `GordonDev` have `PowerUserAccess` through the `Developers` group, which includes full
+   RDS and S3. `JamDEV2080` has an active access key since June and no policies at all —
+   harmless today, and an account nobody is watching. For a HIPAA-adjacent product this list
+   should be short, deliberate, and reviewed when anybody leaves.
+
+## Still to do
+
+- **Fix the three items above.** They need AWS console or GitHub Environment access.
 - **Production rate limits** reviewed against expected traffic rather than left at defaults.
 - **A penetration test**, if the client wants one before launch.
