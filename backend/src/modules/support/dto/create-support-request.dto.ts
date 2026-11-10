@@ -2,6 +2,17 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class CreateSupportRequestDto {
+  /**
+   * Cloudflare Turnstile token, required on the public form.
+   *
+   * Ignored on the signed-in form, which is already behind a session. The guard decides
+   * which routes demand it; this only has to survive validation to reach the guard.
+   */
+  @ApiPropertyOptional({ description: 'Cloudflare Turnstile token from the public contact form.' })
+  @IsOptional()
+  @IsString()
+  turnstileToken?: string;
+
   @ApiProperty({ example: 'Alex Morgan' })
   @IsString()
   @MinLength(1)

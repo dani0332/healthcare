@@ -4,7 +4,8 @@ import { EmailService } from '../notifications/email.service';
 import { CreateSupportRequestDto } from './dto/create-support-request.dto';
 
 type SupportRequester = {
-  id: string;
+  /** Null for the public form, where nobody has signed in to attribute the message to. */
+  id: string | null;
   email: string;
   fullName: string | null;
 };

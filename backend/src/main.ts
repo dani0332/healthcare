@@ -126,7 +126,9 @@ function createRateLimitMiddleware() {
       return;
     }
 
-    const isSensitivePath = /\/(auth|login|signup|verify|password|mfa|waitlist)\b/i.test(path);
+    // `support` is here because the public contact form sends mail without a session:
+    // Turnstile proves a person is behind it, and this bounds how often that person may send.
+    const isSensitivePath = /\/(auth|login|signup|verify|password|mfa|waitlist|support)\b/i.test(path);
     const rule = isSensitivePath ? sensitiveRule : globalRule;
     const now = Date.now();
     cleanupRateLimitBuckets(now, cleanupIntervalMs);

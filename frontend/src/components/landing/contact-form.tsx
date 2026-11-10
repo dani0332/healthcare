@@ -1,8 +1,9 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
-import { useSendSupportRequestMutation } from '@/store/api/supportApi';
+import { FormEvent, useRef, useState } from 'react';
+import { useSendPublicSupportRequestMutation, useSendSupportRequestMutation } from '@/store/api/supportApi';
 import { getApiErrorMessage } from '@/lib/api-client';
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 
 const topicOptions = [
   'General question',
@@ -26,7 +27,8 @@ type ContactFormProps = {
    * marketing page can do: the endpoint requires a session, because an open one would be a
    * relay pointed at Welluna's own inbox.
    */
-  delivery?: 'api' | 'mailto';
+  /** `public` posts to the Turnstile-guarded route; `api` to the signed-in one. */
+  delivery?: 'api' | 'mailto' | 'public';
 };
 
 export function ContactForm({
@@ -39,6 +41,16 @@ export function ContactForm({
   const [submittedName, setSubmittedName] = useState('there');
   const [errorMessage, setErrorMessage] = useState('Something went wrong and your message was not sent.');
   const [sendSupportRequest, sendState] = useSendSupportRequestMutation();
+  const [sendPublicSupportRequest, publicSendState] = useSendPublicSupportRequestMutation();
+
+  // The public form has no session to prove a person is behind it, so it carries a
+  // Turnstile challenge instead. The widget is only the visible half: the server verifies
+  // the token before it sends anything, because a direct POST never renders a widget.
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
+  const needsCaptcha = delivery === 'public' && Boolean(captchaSiteKey);
+  const captchaRef = useRef<TurnstileInstance | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | undefined>(undefined);
+  const isSending = sendState.isLoading || publicSendState.isLoading;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,13 +62,23 @@ export function ContactForm({
     const message = String(formData.get('message') ?? '').trim();
     const firstName = name.split(/\s+/)[0] || 'there';
 
-    if (delivery === 'api') {
+    if (delivery === 'api' || delivery === 'public') {
+      const isPublic = delivery === 'public';
       try {
-        await sendSupportRequest({ name, email, topic: topic || undefined, message }).unwrap();
+        const payload = { name, email, topic: topic || undefined, message };
+        if (isPublic) {
+          await sendPublicSupportRequest({ ...payload, turnstileToken: captchaToken }).unwrap();
+        } else {
+          await sendSupportRequest(payload).unwrap();
+        }
         setSubmittedName(firstName);
         setStatus('success');
         form.reset();
       } catch (error) {
+        // The token is single-use at Cloudflare, so a failed attempt needs a fresh one
+        // before the next press can succeed.
+        captchaRef.current?.reset();
+        setCaptchaToken(undefined);
         setErrorMessage(getApiErrorMessage(error, 'Something went wrong and your message was not sent.'));
         setStatus('error');
       }
@@ -140,13 +162,24 @@ export function ContactForm({
         To protect your privacy, please don&apos;t include sensitive health details, passwords, or payment information in your message.
       </p>
 
+      {needsCaptcha ? (
+        <Turnstile
+          ref={captchaRef}
+          siteKey={captchaSiteKey}
+          options={{ theme: 'light' }}
+          onSuccess={setCaptchaToken}
+          onExpire={() => setCaptchaToken(undefined)}
+          onError={() => setCaptchaToken(undefined)}
+        />
+      ) : null}
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="submit"
-          disabled={sendState.isLoading}
+          disabled={isSending || (needsCaptcha && !captchaToken)}
           className="inline-flex h-11 items-center justify-center rounded-lg bg-[#108135] px-5 text-sm font-semibold text-white transition hover:bg-[#0D6D2D] focus:outline-none focus:ring-2 focus:ring-[#108135]/20 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {sendState.isLoading ? 'Sending...' : 'Send message'}
+          {isSending ? 'Sending...' : 'Send message'}
         </button>
         <p className="text-xs leading-5 text-[#6C8175]">By sending this message, you agree to our <a href="/privacy" className="font-semibold text-[#315C42] underline underline-offset-2 hover:text-[#108135]">Privacy Policy</a>.</p>
       </div>

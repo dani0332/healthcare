@@ -38,7 +38,7 @@ export default function ContactPage() {
               <div>
                 <h2 className="text-2xl font-semibold text-[#1A2E22]">Send us a message</h2>
                 <p className="mt-2 border-b border-[#E2E8E4] pb-5 text-sm leading-6 text-[#6C8175]">Fill out the form and we&apos;ll reply by email. All fields are required.</p>
-                <ContactForm />
+                <ContactForm delivery="public" />
               </div>
 
               <aside className="border-t border-[#E2E8E4] pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
