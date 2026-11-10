@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { AUTH_LOGIN_PORTALS } from '../auth.constants';
 
 export class LoginDto {
@@ -20,4 +20,16 @@ export class LoginDto {
   @IsOptional()
   @IsString()
   turnstileToken?: string;
+
+  /**
+   * "Keep me signed in on this device".
+   *
+   * Lengthens the refresh window to 30 days on this device alone. It does not weaken
+   * anything else: the access token expires on its usual schedule, and signing out or
+   * changing the password still ends the session immediately.
+   */
+  @ApiPropertyOptional({ description: 'Keep this device signed in for up to 30 days.' })
+  @IsOptional()
+  @IsBoolean()
+  rememberMe?: boolean;
 }

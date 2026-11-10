@@ -9,7 +9,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { trackEvent } from '@/lib/analytics';
 import clsx from 'clsx';
-import { getAuthErrorMessage, loginSchema, signupSchema } from '@/lib/auth';
+import { getAuthErrorMessage, getSignInErrorMessage, loginSchema, signupSchema } from '@/lib/auth';
+import { setRememberedDevice } from '@/lib/remembered-device';
 import { consumeFlashMessage, flashKeys, setFlashMessage } from '@/lib/flash';
 import { authRoutes, buildInternalUrl, resolveAuthLandingPath } from '@/lib/routes';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
@@ -125,12 +126,21 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
         return;
       }
 
+      // Read straight off the checkbox rather than held in form state: it is not part of
+      // the validated schema, and it only has to survive as far as this call.
+      const rememberMe = Boolean(
+        formRef.current?.querySelector<HTMLInputElement>('#remember-me')?.checked,
+      );
       const payload: LoginFormValues = {
         email: values.email,
         password: values.password,
         portal: isAdmin ? 'admin' : 'user',
         turnstileToken: captchaToken,
+        rememberMe,
       };
+      // Recorded before the response, because a sign-in that needs an emailed code leaves
+      // this page before it finishes and the choice has to outlive the navigation.
+      setRememberedDevice(rememberMe);
       const response = await loginAccount(payload).unwrap();
       const isAdminAccount = Boolean(response.user?.isAdmin);
       if (!response.pendingVerification) {
@@ -194,7 +204,9 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
         setCaptchaToken(undefined);
       }
 
-      const message = getAuthErrorMessage(error);
+      // Sign-in says the same thing for a wrong password and an unknown email, and
+      // something different when the request simply did not get through.
+      const message = isSignup ? getAuthErrorMessage(error) : getSignInErrorMessage(error);
       setFormNotice(message);
       toast.error(message);
     }
@@ -215,23 +227,26 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
     formRef.current?.requestSubmit();
   }
 
-  const title = isSignup ? 'Save your care plan' : isAdmin ? 'Admin sign in' : 'Sign in to Welluna';
+  const title = isSignup ? 'Start your 14-day free trial' : isAdmin ? 'Admin sign in' : 'Sign in to Welluna';
+  // Sign-in names what a new reader gets rather than what they lack: "Need an account?"
+  // asks them to notice a gap, "Start your 14-day free trial" tells them what is waiting.
   const subtitle = isSignup
     ? 'Already have an account?'
     : isAdmin
       ? 'Use an approved admin account to continue.'
-      : 'Need an account?';
+      : 'New to Welluna?';
   const subtitleLink = isSignup
     ? { href: buildInternalUrl(authRoutes.userLogin, { returnTo: nextPath }), label: 'Sign in' }
     : isAdmin
       ? { href: authRoutes.userLogin, label: 'Back to user login' }
-      : { href: authRoutes.userSignup, label: 'Create one free' };
+      : { href: authRoutes.userSignup, label: 'Start your 14-day free trial' };
 
   return (
     <div data-auth-signup={isSignup ? 'true' : undefined} className={clsx('w-full', isLogin || isSignup ? 'max-w-[672px]' : 'max-w-md', isSignup && '[&_input]:h-[60px] [&_input]:rounded-[8px] [&_input]:border-[#E6EDEB] [&_input]:text-[16px] [&_input]:placeholder:text-[#778E88] [&_label]:text-[14px]')}>
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
-      <h2 className={clsx('font-semibold text-[#1E2E28]', (isLogin || isSignup) ? 'text-[36px] tracking-[-0.72px]' : 'font-display text-2xl font-medium tracking-[-0.02em]')}>{isLogin ? <>{'Sign in to '}<span className="font-bold text-[#108135]">Welluna</span></> : isSignup ? <>Save Your <span className="text-[#108135]">Care Plan</span></> : title}</h2>
+      <h2 className={clsx('font-semibold text-[#1E2E28]', (isLogin || isSignup) ? 'text-[36px] tracking-[-0.72px]' : 'font-display text-2xl font-medium tracking-[-0.02em]')}>{isLogin ? <>{'Sign in to '}<span className="font-bold text-[#108135]">Welluna</span></> : isSignup ? <>Start your <span className="text-[#108135]">14-day free trial</span></> : title}</h2>
+      {isSignup ? <p className="mt-2 text-[15px] text-[#5C6D5F]">Set up takes just a few minutes.</p> : null}
       {!isSignup ? <p className="mt-2 text-sm text-[#5C6D5F]">
         {subtitle}{' '}
         <Link href={subtitleLink.href} className="font-medium text-[#315C42] underline underline-offset-2">
@@ -287,22 +302,28 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
           showPassword={showPassword}
           onTogglePassword={() => setShowPassword((value) => !value)}
           strength={isSignup ? passwordStrength : undefined}
-        />
-
-        {!isSignup ? (
-          <div className="flex items-center justify-between pt-1">
-            <div className="flex items-center gap-2 text-[14px] font-medium text-[#1E2E28]">
-              <input id="remember-me" type="checkbox" className="h-3 w-3 accent-[#108135]" />
-              <label htmlFor="remember-me">Remember me</label>
-            </div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+          labelAction={
+            isSignup ? undefined : (
               <Link
                 href={forgotPasswordHref}
                 className="text-sm font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4"
               >
                 Forgot password?
               </Link>
+            )
+          }
+        />
+
+        {/* "Remember me" said nothing about what it does on a borrowed laptop, which is
+            where health records get left open. The name says which device it is about and
+            the hint says when not to choose it. */}
+        {!isSignup ? (
+          <div className="pt-1">
+            <div className="flex items-center gap-2 text-[14px] font-medium text-[#1E2E28]">
+              <input id="remember-me" name="rememberMe" type="checkbox" className="h-4 w-4 accent-[#108135]" />
+              <label htmlFor="remember-me">Keep me signed in on this device</label>
             </div>
+            <p className="mt-1.5 pl-6 text-[13px] text-[#5C6D5F]">Only choose this on your own device.</p>
           </div>
         ) : null}
 
@@ -327,7 +348,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
           {formState.isSubmitting
             ? 'Please wait...'
             : isSignup
-              ? 'Create account'
+              ? 'Create my account'
               : isAdmin
                 ? 'Continue to admin'
                 : 'Sign in'}
@@ -344,7 +365,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
       ) : isSignup ? (
         <div className="mt-5">
           <p className="text-center text-xs leading-6 text-[#5C6D5F]">
-            By continuing you agree to our{' '}
+            By creating an account, you agree to our{' '}
             <Link href="/terms" className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4">
               Terms of Service
             </Link>{' '}
@@ -353,12 +374,23 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
               Privacy Policy
             </Link>
             .
+          </p>
+          {/* An existing user who lands on the sign-up page had no way back to sign-in
+              except the browser's back button. */}
+          <p className="mt-4 text-center text-sm leading-6 text-[#5C6D5F]">
+            Already have an account?{' '}
+            <Link
+              href={buildInternalUrl(authRoutes.userLogin, { returnTo: nextPath })}
+              className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4"
+            >
+              Sign in
+            </Link>
           </p>
         </div>
       ) : (
         <div className="mt-5">
           <p className="text-center text-xs leading-6 text-[#5C6D5F]">
-            By continuing you agree to our{' '}
+            By signing in, you agree to our{' '}
             <Link href="/terms" className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4">
               Terms of Service
             </Link>{' '}
@@ -368,6 +400,14 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
             </Link>
             .
           </p>
+          {isLogin ? (
+            <p className="mt-4 text-center text-sm leading-6 text-[#5C6D5F]">
+              Need help?{' '}
+              <Link href="/contact" className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4">
+                Contact us
+              </Link>
+            </p>
+          ) : null}
         </div>
       )}
     </div>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { ChangePlanDialog } from '@/components/subscription/change-plan-dialog';
@@ -468,6 +468,8 @@ export function CoveredByAccountHolderCard() {
 
 export function SubscriptionCard({ user }: { user: AuthUser | null }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const { data: subscription, isLoading } = useGetCurrentSubscriptionQuery();
   const { data: remotePlans } = useGetSubscriptionPlansQuery();
   const [cancelSubscription, cancelState] = useCancelSubscriptionMutation();
@@ -475,17 +477,30 @@ export function SubscriptionCard({ user }: { user: AuthUser | null }) {
   const [planDialogOpen, setPlanDialogOpen] = useState(false);
 
   /**
-   * `?plans=open` opens the plan comparison on arrival.
+   * `?plans=open` opens the plan comparison, then takes itself back out of the URL.
    *
    * "See plans" in the plan-limit dialog used to link to `/settings#subscription`, and
-   * nothing on the page carried that id — so running out of care profiles and asking to see
-   * the plans dropped you at the top of Settings with no plans in sight. The anchor could
-   * not have worked either: the comparison is a dialog, and a hash does not open one.
+   * nothing on the page carried that id, so it dropped you at the top of Settings with no
+   * plans in sight. `?plans=open` fixed that and introduced a worse one: the parameter
+   * stayed in the URL, so the second press of "See plans" was a navigation to the address
+   * already showing. Next does nothing for that, the parameter never changed, and the
+   * effect below never ran again -- which is the reported "works once, then nothing".
+   *
+   * Consuming it is what makes it an event rather than a state. The address goes back to
+   * /settings the moment the dialog opens, so the next press is a real navigation again,
+   * and a reload or a shared link no longer reopens a dialog nobody asked for.
    */
   const requestedPlans = searchParams.get('plans') === 'open';
   useEffect(() => {
-    if (requestedPlans) setPlanDialogOpen(true);
-  }, [requestedPlans]);
+    if (!requestedPlans) return;
+
+    setPlanDialogOpen(true);
+
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete('plans');
+    const query = next.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [pathname, requestedPlans, router, searchParams]);
 
   const plans = remotePlans?.length ? remotePlans : FALLBACK_SUBSCRIPTION_PLANS;
   const planKey = (subscription?.plan ?? user?.plan ?? 'essential') as SubscriptionPlanKey;
@@ -539,11 +554,17 @@ export function SubscriptionCard({ user }: { user: AuthUser | null }) {
                 <div className="flex gap-2">
                   <dt className="text-[#789087]">Price</dt>
                   <dd className="font-medium text-[#263A30]">
+                    {/* The yearly total in full. "$11.99/mo, billed annual" is the price of
+                        one twelfth of what is actually charged, and leaving the real figure
+                        off the one screen where somebody checks what they pay is the kind of
+                        omission a reader is entitled to call deceptive. */}
                     {isFreePlan
                       ? 'Free forever'
-                      : price !== null
-                        ? `$${price}/mo, billed ${subscription?.billing_period}`
-                        : 'Not set'}
+                      : price === null
+                        ? 'Not set'
+                        : subscription?.billing_period === 'annual'
+                          ? `$${price}/mo, billed annually · $${plan.annual_total.toFixed(2)}/year`
+                          : `$${price}/mo, billed monthly · $${(plan.monthly_price * 12).toFixed(2)}/year`}
                   </dd>
                 </div>
                 {subscription?.trial_ends_at ? (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLogoutMutation } from '@/store/api/authApi';
 import { refreshAuthSession } from '@/store/api/axios-base-query';
@@ -8,6 +8,7 @@ import { useAppSelector } from '@/store/hooks';
 import { selectAuthStatus, selectIsAuthenticated } from '@/store/slices/authSlice';
 import { useIdleTimeout } from '@/hooks/use-idle-timeout';
 import { authRoutes } from '@/lib/routes';
+import { isRememberedDevice, REMEMBERED_IDLE_TIMEOUT_MS } from '@/lib/remembered-device';
 
 const ACTIVE_SESSION_REFRESH_MS = 10 * 60 * 1000;
 
@@ -31,9 +32,18 @@ export function SessionTimeoutController() {
     }
   }, [logout, router]);
 
+  // A device the person asked to stay signed in on gets a long idle window rather than no
+  // idle window: "keep me signed in" is about not retyping a password every afternoon, not
+  // about leaving health records open on a screen indefinitely.
+  const [rememberedDevice, setRemembered] = useState(false);
+  useEffect(() => {
+    setRemembered(isRememberedDevice());
+  }, [isAuthenticated]);
+
   const { isWarningVisible, secondsRemaining, recordActivity } = useIdleTimeout({
     enabled,
     onTimeout: handleTimeout,
+    timeoutMs: rememberedDevice ? REMEMBERED_IDLE_TIMEOUT_MS : undefined,
   });
 
   useEffect(() => {

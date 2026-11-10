@@ -4,6 +4,7 @@ import { authSlice } from '@/store/slices/authSlice';
 import { profileSlice } from '@/store/slices/profileSlice';
 import { profilesApi } from './profilesApi';
 import { resetUserScopedData } from '../reset-user-data';
+import { clearRememberedDevice } from '@/lib/remembered-device';
 // One-way import: usersApi does not import this module, so there is no cycle.
 import { usersApi } from './usersApi';
 import type {
@@ -111,6 +112,9 @@ export const authApi = createApi({
           // next person to sign in on this browser looking at the previous account's
           // medications, appointments, vitals and documents.
           resetUserScopedData(dispatch);
+          // Signing out is the clearest possible statement that this device should not be
+          // kept signed in, whoever uses it next.
+          clearRememberedDevice();
         }
       },
     }),

@@ -92,6 +92,29 @@ export function getPlanPrice(plan: SubscriptionPlan, billing: BillingPeriod) {
 }
 
 /**
+ * What paying annually actually saves on one plan, as a whole percentage.
+ *
+ * Zero when a plan has no monthly price to save against, so a free tier never advertises a
+ * discount.
+ */
+export function annualSavingPercent(plan: SubscriptionPlan) {
+  if (!plan.monthly_price || plan.annual_price >= plan.monthly_price) return 0;
+  return Math.round((1 - plan.annual_price / plan.monthly_price) * 100);
+}
+
+/**
+ * The best saving on offer, for the badge beside the Monthly/Annual toggle.
+ *
+ * The badge used to read a hardcoded "Save 20%", which was true of Solo alone: Duo saves 29%
+ * and Family 33%. A fixed number beside prices that move is a claim nobody is checking, so
+ * it is read off the plans instead -- and worded "up to", because it is the best of the
+ * three rather than what every tier gives.
+ */
+export function maxAnnualSavingPercent(plans: SubscriptionPlan[]) {
+  return plans.reduce((best, plan) => Math.max(best, annualSavingPercent(plan)), 0);
+}
+
+/**
  * The signup link for a chosen plan.
  *
  * The plan is carried through so registration can start its trial, but there is deliberately

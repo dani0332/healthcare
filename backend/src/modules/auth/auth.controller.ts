@@ -105,7 +105,12 @@ export class AuthController {
     const result = await this.authService.login(request.user as UserEntity, dto, resolveClientIp(request) ?? undefined);
 
     if (result.mfaChallengeRequired) {
-      const challenge = await this.authSessionService.issueChallengeToken((request.user as UserEntity).id, 'login_mfa');
+      const challenge = await this.authSessionService.issueChallengeToken(
+        (request.user as UserEntity).id,
+        'login_mfa',
+        undefined,
+        { rememberMe: dto.rememberMe },
+      );
       response.cookie(AUTH_MFA_COOKIE, challenge.token, {
         ...this.mfaCookieOptions,
         maxAge: challenge.expiresAt.getTime() - Date.now(),
@@ -122,8 +127,8 @@ export class AuthController {
         {
           accessToken: result.tokens.accessToken,
           refreshToken: result.tokens.refreshToken,
-          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
-          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          accessExpiresAt: result.tokens.accessExpiresAt,
+          refreshExpiresAt: result.tokens.refreshExpiresAt,
           sessionId: '',
           accessTokenId: '',
           refreshTokenId: '',
@@ -187,8 +192,8 @@ export class AuthController {
         {
           accessToken: result.tokens.accessToken,
           refreshToken: result.tokens.refreshToken,
-          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
-          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          accessExpiresAt: result.tokens.accessExpiresAt,
+          refreshExpiresAt: result.tokens.refreshExpiresAt,
           sessionId: '',
           accessTokenId: '',
           refreshTokenId: '',
@@ -294,8 +299,8 @@ export class AuthController {
         {
           accessToken: result.tokens.accessToken,
           refreshToken: result.tokens.refreshToken,
-          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
-          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          accessExpiresAt: result.tokens.accessExpiresAt,
+          refreshExpiresAt: result.tokens.refreshExpiresAt,
           sessionId: '',
           accessTokenId: '',
           refreshTokenId: '',
@@ -319,8 +324,8 @@ export class AuthController {
         {
           accessToken: result.tokens.accessToken,
           refreshToken: result.tokens.refreshToken,
-          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
-          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          accessExpiresAt: result.tokens.accessExpiresAt,
+          refreshExpiresAt: result.tokens.refreshExpiresAt,
           sessionId: '',
           accessTokenId: '',
           refreshTokenId: '',
@@ -364,7 +369,11 @@ export class AuthController {
     }
 
     const challenge = await this.authSessionService.verifyChallengeToken(challengeToken, 'login_mfa');
-    const result = await this.authService.verifyLoginMfaChallenge(challenge.sub, dto, resolveClientIp(request) ?? undefined);
+    const result = await this.authService.verifyLoginMfaChallenge(
+      challenge.sub,
+      { ...dto, rememberMe: challenge.rememberMe },
+      resolveClientIp(request) ?? undefined,
+    );
     this.clearMfaChallengeCookie(response);
 
     if (result.loginChallengeRequired) {
@@ -377,8 +386,8 @@ export class AuthController {
         {
           accessToken: result.tokens.accessToken,
           refreshToken: result.tokens.refreshToken,
-          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
-          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          accessExpiresAt: result.tokens.accessExpiresAt,
+          refreshExpiresAt: result.tokens.refreshExpiresAt,
           sessionId: '',
           accessTokenId: '',
           refreshTokenId: '',

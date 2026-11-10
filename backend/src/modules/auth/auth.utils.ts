@@ -26,15 +26,30 @@ export function buildSessionCookieOptions(config: {
   };
 }
 
+/**
+ * How long a cookie should live, from the moment its token expires.
+ *
+ * Falls back rather than throwing. A missing expiry is a programming error, but answering
+ * it with a 500 on the sign-in path turns a cookie that would have lasted slightly the
+ * wrong time into an account nobody can get into.
+ */
+function cookieMaxAge(expiresAt: Date | undefined, fallbackMs: number) {
+  const remaining = expiresAt ? expiresAt.getTime() - Date.now() : Number.NaN;
+  return Number.isFinite(remaining) && remaining > 0 ? remaining : fallbackMs;
+}
+
 export function setAuthCookies(response: Response, pair: AuthTokenPair, cookieOptions: SessionCookieOptions) {
   response.cookie(AUTH_ACCESS_COOKIE, pair.accessToken, {
     ...cookieOptions,
-    maxAge: pair.accessExpiresAt.getTime() - Date.now(),
+    maxAge: cookieMaxAge(pair.accessExpiresAt, 15 * 60 * 1000),
   });
 
+  // Follows the refresh token's own expiry, which is 30 days for a session started with
+  // "Keep me signed in on this device" and the configured default otherwise. This was a
+  // hardcoded seven days, so a remembered session lost its cookie three weeks early.
   response.cookie(AUTH_REFRESH_COOKIE, pair.refreshToken, {
     ...cookieOptions,
-    maxAge: pair.refreshExpiresAt.getTime() - Date.now(),
+    maxAge: cookieMaxAge(pair.refreshExpiresAt, 7 * 24 * 60 * 60 * 1000),
   });
 }
 

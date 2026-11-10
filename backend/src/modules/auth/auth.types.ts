@@ -55,7 +55,15 @@ export interface AuthResponseUser {
 export interface AuthResponsePayload {
   authenticated: boolean;
   user: AuthResponseUser | null;
-  tokens?: Pick<AuthTokenPair, 'accessToken' | 'refreshToken'>;
+  /**
+   * The issued pair, with the moments it actually expires.
+   *
+   * The expiries are part of the envelope because the cookies are written from them.
+   * They used to be dropped here and the controller wrote a hardcoded seven days, so a
+   * session whose token lasted longer -- "Keep me signed in on this device" -- still had
+   * its cookie thrown away after a week.
+   */
+  tokens?: Pick<AuthTokenPair, 'accessToken' | 'refreshToken' | 'accessExpiresAt' | 'refreshExpiresAt'>;
   loginChallengeRequired?: boolean;
   mfaChallengeRequired?: boolean;
   mfaRequired?: boolean;
@@ -82,9 +90,13 @@ export interface RefreshFamilyRecord {
   currentRefreshTokenId: string;
   currentAccessTokenId: string;
   createdAt: string;
+  /** Whether this session was started with "Keep me signed in on this device". */
+  rememberMe?: boolean;
 }
 
 export interface AuthChallengePayload {
+  /** Carried across the MFA step, which happens on its own page. */
+  rememberMe?: boolean;
   sub: string;
   purpose: 'email_verification' | 'login_verification' | 'password_reset' | 'mfa_setup' | 'login_mfa';
   tokenId: string;

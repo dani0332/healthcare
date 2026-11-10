@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { authRoutes, checkoutRoutes } from '@/lib/routes';
-import { FALLBACK_SUBSCRIPTION_PLANS, getCheckoutHref, getPlanPrice } from '@/lib/subscription';
+import { FALLBACK_SUBSCRIPTION_PLANS, getCheckoutHref, getPlanPrice, maxAnnualSavingPercent } from '@/lib/subscription';
 import { useGetCurrentSubscriptionQuery, useGetSubscriptionPlansQuery } from '@/store/api/subscriptionApi';
 import type { BillingPeriod } from '@/types/subscription';
 
@@ -46,6 +46,10 @@ export function PaymentRequiredGate() {
   const [billing, setBilling] = useState<BillingPeriod>('annual');
 
   const plans = planData && planData.length > 0 ? planData : FALLBACK_SUBSCRIPTION_PLANS;
+  // Read off the plans rather than written here: the badge said a flat "Save 20%",
+  // which was true of Solo alone -- Duo saves 29% and Family 33%.
+  const savingLabel = `Save up to ${maxAnnualSavingPercent(plans)}%`;
+
   const copy = useMemo(
     () => HEADLINE[subscription?.access_state ?? 'payment_required'] ?? HEADLINE.payment_required,
     [subscription?.access_state],
@@ -78,7 +82,7 @@ export function PaymentRequiredGate() {
             />
           </button>
           <span className={billing === 'annual' ? 'font-semibold text-[#1A2E22]' : 'text-[#5C6D5F]'}>
-            Annual <span className="ml-1 rounded-[2px] bg-[#EBF4EE] px-1.5 py-0.5 text-[10px] text-[#2D6A4F]">Save 20%</span>
+            Annual <span className="ml-1 rounded-[2px] bg-[#EBF4EE] px-1.5 py-0.5 text-[10px] text-[#2D6A4F]">{savingLabel}</span>
           </span>
         </div>
 

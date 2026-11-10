@@ -4,7 +4,7 @@ import { getEnvironment } from '../../config/environment';
 import { SecurityTokenPurpose, UserPlan } from '../users/entities/user.enums';
 import { UserEntity } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
-import { AuthResponsePayload } from './auth.types';
+import { AuthResponsePayload, AuthTokenPair } from './auth.types';
 import { mapUserToAuthResponse, normalizeEmail } from './auth.utils';
 import { PasswordService } from './services/password.service';
 import { AuthSessionService } from './services/auth-session.service';
@@ -36,10 +36,12 @@ export class AuthService {
     private readonly subscriptionsService: SubscriptionsService,
   ) {}
 
-  private buildTokenEnvelope(pair: { accessToken: string; refreshToken: string }) {
+  private buildTokenEnvelope(pair: AuthTokenPair) {
     return {
       accessToken: pair.accessToken,
       refreshToken: pair.refreshToken,
+      accessExpiresAt: pair.accessExpiresAt,
+      refreshExpiresAt: pair.refreshExpiresAt,
     };
   }
 
@@ -60,7 +62,7 @@ export class AuthService {
     };
   }
 
-  private async buildLoginVerificationChallenge(user: UserEntity) {
+  private async buildLoginVerificationChallenge(user: UserEntity, rememberMe?: boolean) {
     const code = randomInt(100000, 1000000).toString();
     const tokenHash = this.passwordService.hashToken(code);
     const expiresAt = new Date(Date.now() + EMAIL_CODE_TTL_MINUTES * 60 * 1000);
@@ -69,6 +71,9 @@ export class AuthService {
       purpose: SecurityTokenPurpose.LOGIN_VERIFICATION,
       generatedAt: new Date().toISOString(),
       delivery: 'email_otp',
+      // Carried on the challenge because the choice is made at the password step and the
+      // session is not issued until the emailed code comes back.
+      rememberMe: Boolean(rememberMe),
     });
 
     return {
@@ -168,7 +173,7 @@ export class AuthService {
 
   async login(
     user: UserEntity,
-    dto: { portal: AuthLoginPortal },
+    dto: { portal: AuthLoginPortal; rememberMe?: boolean },
     ipAddress?: string,
   ): Promise<AuthResponsePayload> {
     const freshUser = await this.usersService.requireById(user.id, { includeSensitive: true });
@@ -211,7 +216,7 @@ export class AuthService {
       };
     }
 
-    const loginVerification = await this.buildLoginVerificationChallenge(freshUser);
+    const loginVerification = await this.buildLoginVerificationChallenge(freshUser, dto.rememberMe);
     await this.deliverAuthEmailOrThrow(
       'Login verification email delivery',
       'We could not send your sign-in code right now. Please try again in a few minutes.',
@@ -236,7 +241,7 @@ export class AuthService {
 
   async verifyLoginMfaChallenge(
     userId: string,
-    input: { totpCode?: string; backupCode?: string },
+    input: { totpCode?: string; backupCode?: string; rememberMe?: boolean },
     ipAddress?: string,
   ): Promise<AuthResponsePayload> {
     const freshUser = await this.usersService.requireById(userId, { includeSensitive: true });
@@ -272,7 +277,7 @@ export class AuthService {
       await this.usersService.updateMfaSecret(freshUser.id, freshUser.mfaSecret, updatedBackupHashes, true);
     }
 
-    const loginVerification = await this.buildLoginVerificationChallenge(freshUser);
+    const loginVerification = await this.buildLoginVerificationChallenge(freshUser, input.rememberMe);
     await this.deliverAuthEmailOrThrow(
       'Post-MFA login verification email delivery',
       'MFA was accepted, but we could not send your sign-in code right now. Please try again in a few minutes.',
@@ -309,7 +314,7 @@ export class AuthService {
     const freshUser = await this.usersService.requireById(securityToken.userId, { includeSensitive: true });
 
     await this.usersService.consumeSecurityToken(securityToken.id);
-    return this.completeLogin(freshUser, ipAddress);
+    return this.completeLogin(freshUser, ipAddress, securityToken.metadata?.rememberMe === true);
   }
 
   async resendLoginVerificationChallenge(userId: string): Promise<AuthResponsePayload> {
@@ -323,7 +328,9 @@ export class AuthService {
       throw new BadRequestException('Please wait 60 seconds before requesting another code.');
     }
 
-    const verification = await this.buildLoginVerificationChallenge(user);
+    // Read off the code being replaced: asking for a new one is not a change of mind about
+    // keeping the device signed in.
+    const verification = await this.buildLoginVerificationChallenge(user, latestToken?.metadata?.rememberMe === true);
     await this.deliverAuthEmailOrThrow(
       'Resent login verification email delivery',
       'We could not resend your sign-in code right now. Please try again in a few minutes.',
@@ -340,8 +347,12 @@ export class AuthService {
     };
   }
 
-  private async completeLogin(user: UserEntity, ipAddress?: string): Promise<AuthResponsePayload> {
-    const pair = await this.authSessionService.issueSession(user);
+  private async completeLogin(
+    user: UserEntity,
+    ipAddress?: string,
+    rememberMe?: boolean,
+  ): Promise<AuthResponsePayload> {
+    const pair = await this.authSessionService.issueSession(user, { rememberMe });
     await this.usersService.updateLoginMetadata(user.id, {
       lastLoginAt: new Date(),
       loginIp: ipAddress ?? null,

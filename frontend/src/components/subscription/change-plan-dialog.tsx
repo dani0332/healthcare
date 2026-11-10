@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { FALLBACK_SUBSCRIPTION_PLANS, getCheckoutHref, getPlanPrice } from '@/lib/subscription';
+import { FALLBACK_SUBSCRIPTION_PLANS, getCheckoutHref, getPlanPrice, maxAnnualSavingPercent } from '@/lib/subscription';
 import { useGetSubscriptionPlansQuery } from '@/store/api/subscriptionApi';
 import type { BillingPeriod, SubscriptionPlanKey } from '@/types/subscription';
 
@@ -31,6 +31,10 @@ export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling }:
   const { data } = useGetSubscriptionPlansQuery(undefined, { skip: !open });
 
   const plans = data && data.length > 0 ? data : FALLBACK_SUBSCRIPTION_PLANS;
+  // Read off the plans rather than written here: the badge said a flat "Save 20%",
+  // which was true of Solo alone -- Duo saves 29% and Family 33%.
+  const savingLabel = `Save up to ${maxAnnualSavingPercent(plans)}%`;
+
 
   useEffect(() => {
     if (!open) return;
@@ -111,7 +115,7 @@ export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling }:
               />
             </button>
             <span className={billing === 'annual' ? 'font-semibold text-[#1A2E22]' : 'text-[#5C6D5F]'}>
-              Annual <span className="ml-1 rounded-[2px] bg-[#EBF4EE] px-1.5 py-0.5 text-[10px] text-[#2D6A4F]">Save 20%</span>
+              Annual <span className="ml-1 rounded-[2px] bg-[#EBF4EE] px-1.5 py-0.5 text-[10px] text-[#2D6A4F]">{savingLabel}</span>
             </span>
           </div>
 

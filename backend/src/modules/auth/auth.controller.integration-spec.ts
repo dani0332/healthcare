@@ -146,6 +146,9 @@ describe('AuthController integration smoke', () => {
       tokens: {
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
+        // The cookies are written from these; the controller no longer invents its own.
+        accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       },
       message: 'Email verified successfully. Taking you to your setup.',
     });

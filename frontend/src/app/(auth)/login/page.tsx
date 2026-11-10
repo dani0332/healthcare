@@ -4,7 +4,21 @@ import { fetchCustomerAccess } from '@/lib/customer-access';
 import { readSearchParam } from '@/lib/query';
 import { normalizeAuthReturnValue } from '@/lib/routes';
 import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
 import type { AuthPageProps } from '@/types/auth';
+
+/**
+ * The tab title and the search snippet for this page specifically.
+ *
+ * Every page inherited the site default, "Welluna · Care Coordinated", so a reader with
+ * several tabs open could not tell which one was the sign-in page, and the snippet in a
+ * search result said nothing about signing in.
+ */
+export const metadata: Metadata = {
+  // Absolute, so the root template's " · Welluna" is not appended on top of the pipe.
+  title: { absolute: 'Sign in | Welluna' },
+  description: "Sign in to Welluna to see your family's care information in one place.",
+};
 
 /**
  * Customer sign-in.

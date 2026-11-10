@@ -24,11 +24,14 @@ const copy = {
     title: ['Welcome back.', 'Your circle is waiting.'],
     description: 'Everything about their care, right where you left it.',
     points: [
-      'Medications and refill reminders in one place.',
-      'Appointments for the whole circle.',
-      'Secure, HIPAA-aligned vault.',
+      'Medication and refill reminders in one place',
+      'Appointments for the whole Care Circle',
+      'Private and secure, with you in control of who sees what',
     ],
-    badge: 'HIPAA-aligned and encrypted',
+    // "HIPAA-aligned and encrypted" is a claim about compliance that the Terms explicitly
+    // disclaim: Welluna is not a covered entity. This says what the reader actually cares
+    // about and what the product can stand behind.
+    badge: "Your family's information stays private.",
   },
   forgot: {
     eyebrow: 'Account recovery',

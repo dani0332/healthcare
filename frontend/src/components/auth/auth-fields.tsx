@@ -73,12 +73,17 @@ export function FieldError({ message }: FieldErrorProps) {
   return <p className="mt-1 text-sm text-[#B5473A]">{message}</p>;
 }
 
-export function FieldShell({ id, label, error, children }: FieldShellProps) {
+export function FieldShell({ id, label, error, children, labelAction }: FieldShellProps) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-semibold text-[#1A2E22]">
-        {label}
-      </label>
+      {/* The action sits on the label's own row rather than under the field, so
+          "Forgot password?" reads as belonging to Password. */}
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={id} className="block text-sm font-semibold text-[#1A2E22]">
+          {label}
+        </label>
+        {labelAction}
+      </div>
       {children}
       <FieldError message={error} />
     </div>
@@ -117,12 +122,13 @@ export function PasswordField<TFieldValues extends FieldValues>({
   showPassword,
   onTogglePassword,
   strength,
+  labelAction,
   autoComplete = 'current-password',
 }: PasswordFieldProps<TFieldValues> & {
   autoComplete?: string;
 }) {
   return (
-    <FieldShell id={name} label={label} error={error}>
+    <FieldShell id={name} label={label} error={error} labelAction={labelAction}>
       <div className="relative">
         <input
           id={name}

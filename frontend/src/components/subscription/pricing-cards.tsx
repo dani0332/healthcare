@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { FALLBACK_SUBSCRIPTION_PLANS, getCheckoutHref, getPlanPrice, getSignupHref } from '@/lib/subscription';
+import { FALLBACK_SUBSCRIPTION_PLANS, getCheckoutHref, getPlanPrice, maxAnnualSavingPercent, getSignupHref } from '@/lib/subscription';
 import { useGetSubscriptionPlansQuery } from '@/store/api/subscriptionApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectIsAuthenticated } from '@/store/slices/authSlice';
@@ -15,6 +15,10 @@ export function PricingCards() {
   // Every plan here is paid. The free tier has been withdrawn, so there is no longer a
   // card on this page that leads anywhere but checkout.
   const plans = data && data.length > 0 ? data : FALLBACK_SUBSCRIPTION_PLANS;
+  // Read off the plans rather than written here: the badge said a flat "Save 20%",
+  // which was true of Solo alone -- Duo saves 29% and Family 33%.
+  const savingLabel = `Save up to ${maxAnnualSavingPercent(plans)}%`;
+
 
   return (
     <div className="mt-16 font-body sm:mt-20">
@@ -29,7 +33,7 @@ export function PricingCards() {
           <span className={`absolute left-1 top-1 h-4 w-4 rounded-full bg-white shadow transition ${billing === 'annual' ? 'translate-x-4' : 'translate-x-0'}`} />
         </button>
         <span className={`text-sm font-semibold ${billing === 'annual' ? 'text-[#1A2E22]' : 'text-[#5C6D5F]'}`}>
-          Annual <span className="ml-1 rounded-[2px] bg-[#EBF4EE] px-1.5 py-0.5 text-[10px] text-[#2D6A4F]">Save 20%</span>
+          Annual <span className="ml-1 rounded-[2px] bg-[#EBF4EE] px-1.5 py-0.5 text-[10px] text-[#2D6A4F]">{savingLabel}</span>
         </span>
       </div>
 

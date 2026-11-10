@@ -85,6 +85,8 @@ export type LoginFormValues = {
   portal: 'user' | 'admin';
   /** Cloudflare Turnstile token. Absent on the admin portal and where no site key is set. */
   turnstileToken?: string;
+  /** "Keep me signed in on this device": a 30-day session instead of the usual one. */
+  rememberMe?: boolean;
 };
 
 export type ForgotPasswordFormValues = {
@@ -130,6 +132,8 @@ export type FieldShellProps = {
   label: string;
   error?: string;
   children: ReactNode;
+  /** Sits on the label's own row, aligned right -- "Forgot password?", for instance. */
+  labelAction?: ReactNode;
 };
 
 export type InputFieldProps<TFieldValues extends FieldValues = AuthFormValues> = {
@@ -146,6 +150,8 @@ export type PasswordFieldProps<TFieldValues extends FieldValues = AuthFormValues
   name: Path<TFieldValues>;
   label: string;
   error?: string;
+  /** Rendered on the label row, aligned right. */
+  labelAction?: ReactNode;
   register: UseFormRegister<TFieldValues>;
   showPassword: boolean;
   onTogglePassword: () => void;
