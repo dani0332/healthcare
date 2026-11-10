@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { formatDashboardDay } from '@/lib/dashboard-date';
 import { useEffect, useMemo, useState } from 'react';
 import { getVitalDisplayClassification, getVitalDotClass, getVitalToneClass, getVitalTypeLabel, stripExpectedVitalNote } from '@/lib/vitals';
 import { vitalReferenceFooter, vitalReferenceGuidance } from '@/lib/vital-reference-guidance';
@@ -49,6 +50,23 @@ const snapshotOptions: Array<{ type: VitalType | 'respiration'; label: string; i
 function formatTime(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+/**
+ * When a reading was taken, said in full enough to not be mistaken for today.
+ *
+ * The tiles used to show a bare clock time. On a card headed "Today's Snapshot" that reads
+ * as this morning, and the card shows the most recent reading of each kind however old it
+ * is -- so a weight from three weeks ago appeared as "7:57 PM" with nothing to say
+ * otherwise. Today keeps the bare time, because for today it is not ambiguous.
+ */
+function formatReadingMoment(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+
+  const time = formatTime(value);
+  const day = formatDashboardDay(date);
+  return day === 'Today' ? time : `${day} · ${time}`;
 }
 
 function formatSnapshotValue(type: VitalType | 'respiration', vital: Vital | undefined) {
@@ -136,8 +154,10 @@ export function VitalsLockedLayout({
       <section className="rounded-2xl border border-[#DCE4DE] bg-white p-4 sm:p-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-xl font-semibold sm:text-2xl">Today&apos;s Snapshot</h2>
-            <p className="mt-1 text-sm text-[#7A9186]">Latest readings for today</p>
+            {/* "Today's" was a claim the card could not keep: it shows the most recent
+                reading of each kind, which may be days old. */}
+            <h2 className="text-xl font-semibold sm:text-2xl">Latest Snapshot</h2>
+            <p className="mt-1 text-sm text-[#7A9186]">The most recent reading for each vital</p>
           </div>
           <p className="text-sm font-medium text-[#1A2E22]">↻ &nbsp;Last Updated: {formatTime(latestVitals[0]?.measuredAt ?? '')}</p>
         </div>
@@ -158,7 +178,7 @@ export function VitalsLockedLayout({
                   </div>
                 </div>
                 <p className="mt-3 flex items-center gap-2 text-xs font-medium text-[#108135]"><span className="h-1.5 w-1.5 rounded-full bg-[#108135]" />{vital ? getStatus(vital) : 'No reading'}</p>
-                <p className="mt-2 text-[11px] text-[#7A9186]">{vital ? formatTime(vital.measuredAt) : '—'}</p>
+                <p className="mt-2 text-[11px] text-[#7A9186]">{vital ? formatReadingMoment(vital.measuredAt) : '—'}</p>
               </article>
             );
           })}

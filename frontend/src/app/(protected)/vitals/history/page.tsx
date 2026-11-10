@@ -11,6 +11,8 @@ import {
   stripExpectedVitalNote,
   vitalTypeOptions,
 } from '@/lib/vitals';
+import { ExportRecordsButtons } from '@/components/shared/export-records-buttons';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { useGetVitalsQuery } from '@/store/api/vitalsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppSelector } from '@/store/hooks';
@@ -61,6 +63,36 @@ export default function VitalsHistoryPage() {
   );
   const total = data?.total ?? 0;
 
+  // Printing and exporting are reading, so they follow the permission that let this page
+  // open at all. A Viewer may take the list to an appointment; they still cannot change it.
+  const { can } = useProfilePermissions(profileId ?? undefined);
+  const canExport = can('vitals.view');
+
+  /**
+   * What Print and Export produce: the rows on screen, with the filter that produced them.
+   *
+   * Deliberately the current page of the current filter rather than everything held. The
+   * buttons sit directly under the table, and a file that quietly contained more than the
+   * table above it would be the more surprising of the two.
+   */
+  const exportOptions = {
+    title: 'All vitals',
+    profileName: profileName ?? 'Care profile',
+    rows,
+    note:
+      type === 'all'
+        ? `All vitals · last ${VITALS_EXPORT_MAX_DAYS} days`
+        : `${getVitalTypeLabel(type)} · last ${VITALS_EXPORT_MAX_DAYS} days`,
+    columns: [
+      { header: 'When', value: (vital: (typeof rows)[number]) => formatVitalDateTime(vital.measuredAt) },
+      { header: 'Vital', value: (vital: (typeof rows)[number]) => getVitalTypeLabel(vital.vitalType) },
+      { header: 'Value', value: (vital: (typeof rows)[number]) => vital.displayValue },
+      { header: 'Status', value: (vital: (typeof rows)[number]) => getVitalDisplayClassification(vital)?.label ?? 'Normal' },
+      { header: 'Notes', value: (vital: (typeof rows)[number]) => stripExpectedVitalNote(vital.notes) },
+      { header: 'Recorded by', value: (vital: (typeof rows)[number]) => vital.loggedByName ?? 'Caregiver' },
+    ],
+  };
+
   return (
     <main className="mx-auto w-full max-w-[1180px] space-y-6 pb-12">
       <header>
@@ -74,7 +106,8 @@ export default function VitalsHistoryPage() {
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
         {[{ value: 'all' as const, label: 'All vitals' }, ...vitalTypeOptions].map((option) => (
           <button
             key={option.value}
@@ -90,6 +123,10 @@ export default function VitalsHistoryPage() {
             {option.label}
           </button>
         ))}
+        </div>
+        {/* Always present, not only when there are rows: the buttons disable themselves on
+            an empty list, and a control that vanishes is one somebody goes looking for. */}
+        {canExport ? <ExportRecordsButtons options={exportOptions} emptyMessage="No readings to export." /> : null}
       </div>
 
       {!profileId ? (

@@ -11,6 +11,7 @@ import { trackEvent } from '@/lib/analytics';
 import clsx from 'clsx';
 import { getAuthErrorMessage, getSignInErrorMessage, loginSchema, signupSchema } from '@/lib/auth';
 import { setRememberedDevice } from '@/lib/remembered-device';
+import { rememberVerificationEmail } from '@/lib/mask-email';
 import { consumeFlashMessage, flashKeys, setFlashMessage } from '@/lib/flash';
 import { authRoutes, buildInternalUrl, resolveAuthLandingPath } from '@/lib/routes';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
@@ -116,6 +117,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
           ...(plan ? { plan, billingPeriod: billingPeriod ?? 'annual' } : {}),
         };
         await registerAccount(payload).unwrap();
+        rememberVerificationEmail(values.email);
         trackEvent('signed_up');
         const nextMessage = 'Verification code sent. Check your email to activate your account.';
         setFlashMessage(flashKeys.verifyEmail, nextMessage);
@@ -148,6 +150,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
       }
 
       if (response.pendingVerification) {
+        rememberVerificationEmail(values.email);
         const message = response.message ?? 'Please verify your email first. We sent a new verification code to your inbox.';
         setFlashMessage(flashKeys.verifyEmail, message);
         toast.info(message);
@@ -169,6 +172,9 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
       }
 
       if (response.loginChallengeRequired) {
+        // The verification page tells the reader which inbox to open. It is masked there,
+        // and kept in sessionStorage rather than the URL so it never reaches history or logs.
+        rememberVerificationEmail(values.email);
         const message = response.message ?? 'Enter the 6-digit code sent to your email to continue signing in.';
         setFlashMessage(flashKeys.verifyLogin, message);
         const verifyLoginPath = buildInternalUrl(authRoutes.userVerifyLogin, {

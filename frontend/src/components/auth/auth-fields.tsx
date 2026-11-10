@@ -98,12 +98,14 @@ function inputClass(hasError?: boolean) {
   );
 }
 
-export function InputField<TFieldValues extends FieldValues>({ id, label, type, autoComplete, placeholder, error, register }: InputFieldProps<TFieldValues>) {
+export function InputField<TFieldValues extends FieldValues>({ id, label, type, autoComplete, placeholder, error, register, inputMode, autoFocus }: InputFieldProps<TFieldValues>) {
   return (
     <FieldShell id={id} label={label} error={error}>
       <input
         id={id}
         type={type}
+        inputMode={inputMode}
+        autoFocus={autoFocus}
         placeholder={placeholder}
         autoComplete={autoComplete}
         aria-invalid={Boolean(error)}

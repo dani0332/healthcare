@@ -2,6 +2,10 @@ import clsx from 'clsx';
 import Image from 'next/image';
 import type { AuthShellProps } from '@/types/auth';
 import { BrandLogo } from '@/components/layout/brand-logo';
+import { MaskedVerificationEmail } from './masked-email';
+
+/** Kept in step with EMAIL_CODE_TTL_MINUTES in the backend's auth service. */
+const EMAIL_CODE_TTL_MINUTES = 15;
 
 const copy = {
   signup: {
@@ -67,13 +71,15 @@ const copy = {
     badge: 'Second-factor ready',
   },
   verify: {
-    eyebrow: 'Email verification',
-    title: ['Verify your', 'email address.'],
-    description: 'Enter the 6-digit code we sent to your inbox to activate your account.',
+    eyebrow: 'Sign-in verification',
+    // One line, as the mockup has it: the two-span form forced a break mid-sentence.
+    title: ['Check your email.'],
+    // The address is masked and comes from sessionStorage, so this is a client island.
+    description: <MaskedVerificationEmail />,
     points: [
-      'Verification codes are time-limited.',
-      'Passwords are never placed in the URL.',
-      'You will be redirected once verification is complete.',
+      `Your code expires in ${EMAIL_CODE_TTL_MINUTES} minutes.`,
+      "Can't find it? Check your spam or junk folder.",
+      'Never share this code with anyone, including Welluna staff.',
     ],
     // No badge here. "Code protected" told the reader nothing they needed on the one screen
     // where the only task is to type a code from their inbox.
@@ -91,7 +97,7 @@ const copy = {
     ],
     badge: 'Role protected',
   },
-} as const;
+};
 
 export function AuthShell({ variant, children }: AuthShellProps) {
   const content = copy[variant];

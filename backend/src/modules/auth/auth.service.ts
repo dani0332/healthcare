@@ -307,8 +307,27 @@ export class AuthService {
     const tokenHash = this.passwordService.hashToken(input.code);
     const securityToken = await this.usersService.findSecurityTokenByHash(SecurityTokenPurpose.LOGIN_VERIFICATION, tokenHash);
 
-    if (!securityToken || securityToken.expiresAt.getTime() < Date.now() || securityToken.consumedAt) {
-      throw new BadRequestException('Login verification code is invalid or expired.');
+    // Three different situations that used to share one sentence. "Invalid or expired" left
+    // somebody re-reading a code that was typed correctly, with no way to tell that the only
+    // problem was how long they had taken over it.
+    if (!securityToken || securityToken.consumedAt) {
+      throw new BadRequestException("That code doesn't match. Please check your email and try again.");
+    }
+
+    if (securityToken.expiresAt.getTime() < Date.now()) {
+      // The message promises a new code, so one is actually sent. Saying it without doing
+      // it leaves the reader waiting for an email that is not coming.
+      const expiredFor = await this.usersService.requireById(securityToken.userId, { includeSensitive: true });
+      await this.usersService.consumeSecurityToken(securityToken.id);
+      const replacement = await this.buildLoginVerificationChallenge(
+        expiredFor,
+        securityToken.metadata?.rememberMe === true,
+      );
+      await this.emailService
+        .sendLoginVerificationEmail(expiredFor.email, expiredFor.fullName, replacement.code, replacement.link)
+        .catch(() => undefined);
+
+      throw new BadRequestException("That code has expired. We've sent you a new one.");
     }
 
     const freshUser = await this.usersService.requireById(securityToken.userId, { includeSensitive: true });

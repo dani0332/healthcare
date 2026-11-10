@@ -140,6 +140,10 @@ export type InputFieldProps<TFieldValues extends FieldValues = AuthFormValues> =
   id: Path<TFieldValues>;
   label: string;
   type: string;
+  /** `numeric` puts a keypad in front of a phone, rather than a full keyboard. */
+  inputMode?: 'text' | 'numeric' | 'tel' | 'email';
+  /** Focused on mount: the code field is the only thing to do on that page. */
+  autoFocus?: boolean;
   autoComplete?: string;
   placeholder?: string;
   error?: string;
