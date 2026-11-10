@@ -9,6 +9,39 @@ Today the marketing site and the signed-in application share one hostname,
 The code is ready for this. Everything below is account work — DNS records, a certificate,
 and three environment variables — and none of it needs a deploy except the last step.
 
+## Where it stands, 11 November 2026
+
+Checked from outside, against production:
+
+- **DNS: done.** `app.getwelluna.com` resolves to the same Cloudflare addresses as
+  `www.getwelluna.com`.
+- **Certificate: done.** `https://app.getwelluna.com` serves with a clean chain — curl
+  verifies it without complaint.
+- **It already reaches production.** `https://app.getwelluna.com/api/v1/health` answers
+  `{"status":"ok","environment":"production"}`.
+- **Step 3 onwards is outstanding.** The hostname currently serves the marketing home page
+  at `/`, because the application still believes it lives at `www`. Nothing in the account
+  tells it otherwise yet.
+
+So steps 1 and 2 below are already satisfied and can be read as confirmation rather than
+work. What is left is the environment variables, the redirect rule, and the Stripe URLs.
+
+**Is downtime expected? No.** Both hostnames already point at the same stack, and
+`FRONTEND_URL` takes a list, so `www` keeps working throughout — the step that changes
+anything is an ordinary rolling ECS deployment, the same as any other release. The one thing
+that can log people out is `JWT_COOKIE_DOMAIN`: if it is host-scoped to `www`, anybody with a
+live session has to sign in once at `app`. Setting it to `.getwelluna.com` before the
+cutover avoids even that.
+
+**When can it be scheduled?** Any time, with two provisos: do it when somebody can watch the
+Stripe webhook deliveries for an hour afterwards, and not in the same deploy as the pending
+database migrations — if something needs backing out, one change at a time is the difference
+between a rollback and an investigation.
+
+The code side was re-verified on 11 November against a running stack: with `FRONTEND_URL`
+holding two hostnames, the links in outgoing email are built from the first, the API answers
+both origins, and an origin that is not on the list is refused.
+
 ## What changed in the code
 
 - `FRONTEND_URL` may now hold a comma-separated list. The **first** entry is canonical: it
