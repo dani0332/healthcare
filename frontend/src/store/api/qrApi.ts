@@ -80,7 +80,14 @@ export const qrApi = createApi({
           preferredHospitalName: data.preferred_hospital_name,
           preferredHospitalLocation: data.preferred_hospital_location,
           language: data.language,
-          emergencyContacts: data.emergency_contacts,
+          // The API reads camelCase and the card returns snake_case, so the per-contact
+          // visibility flag has to be renamed on the way out or it is dropped silently.
+          emergencyContacts: data.emergency_contacts.map((contact) => ({
+            name: contact.name,
+            phone: contact.phone,
+            relationship: contact.relationship ?? undefined,
+            showOnTag: contact.show_on_tag !== false,
+          })),
         },
       }),
       invalidatesTags: (_result, _error, arg) => [{ type: 'QrCard', id: arg.profileId }],

@@ -10,7 +10,7 @@ import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { MedicationScheduleService } from '../medication-schedule/medication-schedule.service';
 import { EmailService } from '../notifications/email.service';
 import { S3StorageService } from '../storage/storage.service';
-import { ProfilesService } from '../profiles/profiles.service';
+import { MAX_ADDITIONAL_EMERGENCY_CONTACTS, ProfilesService } from '../profiles/profiles.service';
 import { DocumentCategory } from '../shared/enums/domain.enums';
 import { QrVisibilityEntity } from './entities/qr-visibility.entity';
 import { describeDeviceFromUserAgent } from './qr-device';
@@ -48,15 +48,19 @@ function normalizeText(value: string | undefined | null) {
   return normalized ? normalized : null;
 }
 
+/** The same rule the profile form saves by: a name is required, everything else is kept. */
 function normalizeEmergencyContacts(contacts: UpdateQrSettingsDto['emergencyContacts']) {
   return (contacts ?? [])
     .map((contact) => ({
       name: normalizeText(contact.name),
-      phone: normalizeText(contact.phone),
+      phone: normalizeText(contact.phone) ?? '',
       relationship: normalizeText(contact.relationship),
+      showOnTag: contact.showOnTag !== false,
     }))
-    .filter((contact): contact is { name: string; phone: string; relationship: string | null } => Boolean(contact.name && contact.phone))
-    .slice(0, 5);
+    .filter((contact): contact is { name: string; phone: string; relationship: string | null; showOnTag: boolean } =>
+      Boolean(contact.name),
+    )
+    .slice(0, MAX_ADDITIONAL_EMERGENCY_CONTACTS);
 }
 
 /**

@@ -5,8 +5,8 @@ import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 import { calculateAge, formatQrDate, normalizeQrVisibility } from '@/lib/qr-card';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { useUpdateQrVisibilityMutation } from '@/store/api/qrApi';
-import type { QrCardRecord, QrVisibility } from '@/types/qr';
+import { useUpdateQrSettingsMutation, useUpdateQrVisibilityMutation } from '@/store/api/qrApi';
+import type { QrCardRecord, QrEmergencyContact, QrVisibility } from '@/types/qr';
 
 type QrCardNewLayoutProps = {
   qrCard: QrCardRecord;
@@ -19,14 +19,17 @@ type QrCardNewLayoutProps = {
 };
 
 
-const VISIBILITY_GROUPS: { label: string; fields: (keyof QrVisibility)[]; combined?: boolean }[] = [
+const VISIBILITY_GROUPS: { label: string; fields: (keyof QrVisibility)[]; combined?: boolean; contacts?: boolean }[] = [
   { label: 'Identity', fields: ['show_age', 'show_date_of_birth', 'show_blood_type'] },
   {
     label: 'Medical',
     fields: ['show_medical_conditions', 'show_allergies', 'show_medications', 'show_medical_directives', 'show_primary_care_doctor'],
   },
-  { label: 'Emergency contact', fields: ['show_emergency_contact_name', 'show_emergency_contact_phone'], combined: true },
-  { label: 'Emergency details', fields: ['show_preferred_hospital', 'show_preferred_language', 'show_additional_emergency_contacts'] },
+  // Emergency contacts are listed one switch per contact, by name, rather than as fields --
+  // see EmergencyContactSwitches. "Enabling or disabling an emergency contact does not work"
+  // was one switch covering all of the extra contacts at once, defaulting to off.
+  { label: 'Emergency contacts', fields: [], contacts: true },
+  { label: 'Emergency details', fields: ['show_preferred_hospital', 'show_preferred_language'] },
   { label: 'Other', fields: ['show_insurance', 'show_pinned_notes'] },
 ];
 
@@ -160,41 +163,103 @@ function VisibilitySwitch({
   );
 }
 
-function NewVisibilityPanel({ profileId, initialVisibility }: { profileId: string; initialVisibility: QrVisibility }) {
+function NewVisibilityPanel({ qrCard, initialVisibility }: { qrCard: QrCardRecord; initialVisibility: QrVisibility }) {
+  const profileId = qrCard.profile_id;
   const [open, setOpen] = useState(true);
   const [visibility, setVisibility] = useState(() => normalizeQrVisibility(initialVisibility));
   const [updateVisibility, { isLoading }] = useUpdateQrVisibilityMutation();
+  const [updateSettings, { isLoading: isSavingContacts }] = useUpdateQrSettingsMutation();
+
+  /**
+   * The extra contacts, each with its own switch.
+   *
+   * These live on the care profile rather than in the visibility row, so saving them goes
+   * through the settings endpoint. The profile-wide switch follows them: it is on whenever
+   * any contact is.
+   */
+  const storedContacts = qrCard.emergency_preferences.emergency_contacts;
+  const [contacts, setContacts] = useState<QrEmergencyContact[]>(() => storedContacts);
+  const contactsFingerprint = useMemo(() => JSON.stringify(storedContacts), [storedContacts]);
+
+  const hasPrimaryContact = Boolean(qrCard.profile.emergency_contact_name || qrCard.profile.emergency_contact_phone);
+  const primaryLabel = qrCard.profile.emergency_contact_name
+    ? `${qrCard.profile.emergency_contact_name}${qrCard.profile.emergency_contact_relationship ? ` (${qrCard.profile.emergency_contact_relationship})` : ''}`
+    : 'Emergency contact';
 
   const initialFingerprint = useMemo(() => JSON.stringify(normalizeQrVisibility(initialVisibility)), [initialVisibility]);
   const activeCount = useMemo(
     () => VISIBILITY_GROUPS.reduce((count, group) => {
+      if (group.contacts) {
+        const primary = hasPrimaryContact && visibility.show_emergency_contact_name && visibility.show_emergency_contact_phone ? 1 : 0;
+        return count + primary + contacts.filter((contact) => contact.show_on_tag !== false).length;
+      }
+
       if (group.combined) {
         return count + (group.fields.every((field) => visibility[field]) ? 1 : 0);
       }
 
       return count + group.fields.filter((field) => visibility[field]).length;
     }, 0),
-    [visibility],
+    [contacts, hasPrimaryContact, visibility],
+  );
+  const totalFields = useMemo(
+    () =>
+      VISIBILITY_GROUPS.reduce((count, group) => {
+        if (group.contacts) return count + (hasPrimaryContact ? 1 : 0) + contacts.length;
+        if (group.combined) return count + 1;
+        return count + group.fields.length;
+      }, 0),
+    [contacts.length, hasPrimaryContact],
   );
 
   useEffect(() => {
     setVisibility(normalizeQrVisibility(initialVisibility));
   }, [initialFingerprint, profileId]);
 
+  useEffect(() => {
+    setContacts(storedContacts);
+    // `storedContacts` is a new array on every parent render; the fingerprint is what
+    // actually changes when the saved contacts do.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contactsFingerprint, profileId]);
+
   function toggle(field: keyof QrVisibility) {
     setVisibility((current) => ({ ...current, [field]: !current[field] }));
   }
 
-  function toggleEmergencyContacts() {
+  function togglePrimaryContact() {
     setVisibility((current) => {
       const nextValue = !(current.show_emergency_contact_name && current.show_emergency_contact_phone);
       return { ...current, show_emergency_contact_name: nextValue, show_emergency_contact_phone: nextValue };
     });
   }
 
+  function toggleContact(index: number) {
+    setContacts((current) =>
+      current.map((contact, itemIndex) =>
+        itemIndex === index ? { ...contact, show_on_tag: contact.show_on_tag === false } : contact,
+      ),
+    );
+  }
+
   async function savePreferences() {
     try {
-      const saved = await updateVisibility({ profileId, data: visibility }).unwrap();
+      if (JSON.stringify(contacts) !== contactsFingerprint) {
+        await updateSettings({
+          profileId,
+          data: { ...qrCard.emergency_preferences, emergency_contacts: contacts },
+        }).unwrap();
+      }
+
+      const saved = await updateVisibility({
+        profileId,
+        data: {
+          ...visibility,
+          // The profile-wide switch follows the per-contact ones, so a contact switched on
+          // is never held back by a master switch the owner cannot see.
+          show_additional_emergency_contacts: contacts.some((contact) => contact.show_on_tag !== false),
+        },
+      }).unwrap();
       setVisibility(normalizeQrVisibility(saved));
       toast.success('Visibility preferences saved.');
     } catch (error) {
@@ -202,14 +267,14 @@ function NewVisibilityPanel({ profileId, initialVisibility }: { profileId: strin
     }
   }
 
-  const emergencyContactsEnabled = visibility.show_emergency_contact_name && visibility.show_emergency_contact_phone;
+  const busy = isLoading || isSavingContacts;
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white">
       <button type="button" onClick={() => setOpen((value) => !value)} className="flex w-full items-start justify-between gap-4 bg-[#FBFDFC] px-5 py-5 text-left">
         <span>
           <span className="block text-base font-semibold text-[#1F3328]">Customize what&apos;s visible</span>
-          <span className="mt-1 block text-xs leading-5 text-[#789087]">{activeCount} active / {14 - activeCount} inactive · 14 total fields</span>
+          <span className="mt-1 block text-xs leading-5 text-[#789087]">{activeCount} active / {totalFields - activeCount} inactive · {totalFields} total fields</span>
         </span>
         <svg className={`mt-1 h-4 w-4 shrink-0 text-[#263A30] transition-transform ${open ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
           <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
@@ -221,15 +286,40 @@ function NewVisibilityPanel({ profileId, initialVisibility }: { profileId: strin
           {VISIBILITY_GROUPS.map((group) => (
             <div key={group.label}>
               <div className="bg-[#F4F6F5] px-5 py-3 text-base font-semibold text-[#263A30]">{group.label}</div>
-              {group.combined ? (
-                <VisibilitySwitch label="Emergency contacts" checked={emergencyContactsEnabled} disabled={isLoading} onChange={toggleEmergencyContacts} />
+              {group.contacts ? (
+                <>
+                  {hasPrimaryContact ? (
+                    <VisibilitySwitch
+                      label={primaryLabel}
+                      checked={visibility.show_emergency_contact_name && visibility.show_emergency_contact_phone}
+                      disabled={busy}
+                      onChange={togglePrimaryContact}
+                    />
+                  ) : null}
+                  {contacts.map((contact, index) => (
+                    <VisibilitySwitch
+                      key={`${contact.name}-${index}`}
+                      label={`${contact.name}${contact.relationship ? ` (${contact.relationship})` : ''}`}
+                      checked={contact.show_on_tag !== false}
+                      disabled={busy}
+                      onChange={() => toggleContact(index)}
+                    />
+                  ))}
+                  {!hasPrimaryContact && contacts.length === 0 ? (
+                    <p className="border-b border-[#E7EEE9] px-5 py-3 text-sm text-[#789087]">
+                      No emergency contacts on this profile yet. Add them on the care profile.
+                    </p>
+                  ) : null}
+                </>
+              ) : group.combined ? (
+                <VisibilitySwitch label="Emergency contacts" checked={visibility.show_emergency_contact_name && visibility.show_emergency_contact_phone} disabled={busy} onChange={togglePrimaryContact} />
               ) : group.fields.map((field) => (
-                <VisibilitySwitch key={field} label={VISIBILITY_LABELS[field]} checked={visibility[field]} disabled={isLoading} onChange={() => toggle(field)} />
+                <VisibilitySwitch key={field} label={VISIBILITY_LABELS[field]} checked={visibility[field]} disabled={busy} onChange={() => toggle(field)} />
               ))}
             </div>
           ))}
-          <button type="button" onClick={savePreferences} disabled={isLoading} className="flex w-full items-center justify-center gap-2 bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0B6E2D] disabled:opacity-60">
-            {isLoading ? 'Saving...' : 'Save Preferences'}
+          <button type="button" onClick={savePreferences} disabled={busy} className="flex w-full items-center justify-center gap-2 bg-[#108135] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#0B6E2D] disabled:opacity-60">
+            {busy ? 'Saving...' : 'Save Preferences'}
           </button>
         </div>
       ) : null}
@@ -292,7 +382,10 @@ function NewPreviewCards({ qrCard, visibility }: { qrCard: QrCardRecord; visibil
           relationship: qrCard.profile.emergency_contact_relationship,
         }
       : null;
-  const extraContacts = visibility.show_additional_emergency_contacts ? qrCard.emergency_preferences.emergency_contacts : [];
+  // The same two gates the public tag applies: the profile-wide switch and the contact's own.
+  const extraContacts = visibility.show_additional_emergency_contacts
+    ? qrCard.emergency_preferences.emergency_contacts.filter((contact) => contact.show_on_tag !== false)
+    : [];
   const contacts = [primaryContact, ...extraContacts].filter(Boolean) as { name: string | null; phone: string | null; relationship: string | null }[];
   /**
    * No invented contacts.
@@ -405,7 +498,7 @@ export function QrCardNewLayout({ qrCard, qrUrl, lastUpdated, canEdit, isRegener
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <NewPreviewCards qrCard={{ ...qrCard, visibility }} visibility={visibility} />
-        {canEdit ? <NewVisibilityPanel profileId={qrCard.profile_id} initialVisibility={visibility} /> : null}
+        {canEdit ? <NewVisibilityPanel qrCard={qrCard} initialVisibility={visibility} /> : null}
       </div>
       <p className="pt-2 text-center text-xs text-[#789087]">For emergencies call 911 · Powered by Welluna</p>
     </section>

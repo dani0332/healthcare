@@ -28,6 +28,8 @@ export type QrEmergencyContactResponse = {
   name: string;
   phone: string;
   relationship: string | null;
+  /** Whether this contact is published on the LunaTag. */
+  show_on_tag: boolean;
 };
 
 export type QrEmergencyPreferencesResponse = {
@@ -148,11 +150,13 @@ export function mapQrEmergencyPreferences(profile: CareProfileEntity): QrEmergen
     preferred_hospital_location: profile.preferredHospitalLocation,
     language: profile.preferredLanguage,
     emergency_contacts: contacts
-      .filter((contact) => contact && typeof contact.name === 'string' && typeof contact.phone === 'string')
+      .filter((contact) => contact && typeof contact.name === 'string')
       .map((contact) => ({
         name: contact.name,
-        phone: contact.phone,
+        phone: typeof contact.phone === 'string' ? contact.phone : '',
         relationship: contact.relationship ?? null,
+        // Absent means visible, so a contact stored before the flag existed keeps showing.
+        show_on_tag: contact.showOnTag !== false,
       })),
   };
 }
@@ -167,7 +171,12 @@ export function mapPublicQrEmergencyPreferences(
     preferred_hospital_name: visibility.showPreferredHospital ? preferences.preferred_hospital_name : null,
     preferred_hospital_location: visibility.showPreferredHospital ? preferences.preferred_hospital_location : null,
     language: visibility.showPreferredLanguage ? preferences.language : null,
-    emergency_contacts: visibility.showAdditionalEmergencyContacts ? preferences.emergency_contacts : [],
+    // Two gates, and both have to be open: the profile-wide switch, and the contact's own.
+    // The per-contact flag is what makes "hide this one number" possible without hiding the
+    // rest, which is how the LunaTag panel now presents them.
+    emergency_contacts: visibility.showAdditionalEmergencyContacts
+      ? preferences.emergency_contacts.filter((contact) => contact.show_on_tag)
+      : [],
   };
 }
 

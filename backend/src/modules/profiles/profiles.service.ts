@@ -40,6 +40,14 @@ import { UsersService } from '../users/users.service';
 import { UserMode } from '../users/entities/user.enums';
 import { PreventiveCareService } from '../preventive-care/preventive-care.service';
 
+/**
+ * How many emergency contacts a profile may hold beyond the first.
+ *
+ * Shared with the QR module, which writes the same column from the LunaTag page, and
+ * surfaced in the profile form so the cap is visible before it bites.
+ */
+export const MAX_ADDITIONAL_EMERGENCY_CONTACTS = 10;
+
 function normalizeText(value: string | undefined | null) {
   const trimmed = value?.trim();
   return trimmed && trimmed.length > 0 ? trimmed : null;
@@ -72,15 +80,26 @@ function profileAccessFromPermissions(role: CircleMemberRole, permissions: strin
   };
 }
 
+/**
+ * Emergency contacts, as they are stored.
+ *
+ * This used to require a name *and* a phone and silently drop anything else, so a contact
+ * saved with a name and a relationship vanished on save with nothing said about it -- which
+ * is what "clicking Add contact does not add the contact correctly" turned out to be. A
+ * contact now needs a name, and keeps every other field that was filled in.
+ */
 function normalizeEmergencyContacts(contacts: CreateCareProfileDto['additionalEmergencyContacts']) {
   return (contacts ?? [])
     .map((contact) => ({
       name: normalizeText(contact.name),
-      phone: normalizeText(contact.phone),
+      phone: normalizeText(contact.phone) ?? '',
       relationship: normalizeText(contact.relationship),
+      showOnTag: contact.showOnTag !== false,
     }))
-    .filter((contact): contact is { name: string; phone: string; relationship: string | null } => Boolean(contact.name && contact.phone))
-    .slice(0, 5);
+    .filter((contact): contact is { name: string; phone: string; relationship: string | null; showOnTag: boolean } =>
+      Boolean(contact.name),
+    )
+    .slice(0, MAX_ADDITIONAL_EMERGENCY_CONTACTS);
 }
 
 @Injectable()

@@ -13,6 +13,8 @@ function normalizeEmergencyContacts(values: CareProfileEntity['additionalEmergen
       name: contact.name?.trim() ?? '',
       phone: contact.phone?.trim() ?? '',
       relationship: contact.relationship?.trim() || null,
+      // Absent means visible: contacts stored before the flag existed were on the tag.
+      showOnTag: contact.showOnTag !== false,
     }))
     .filter((contact) => contact.name || contact.phone);
 }

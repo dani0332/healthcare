@@ -30,7 +30,9 @@ export const QR_VISIBILITY_DEFAULTS = {
   showPinnedNotes: true,
   showPreferredHospital: true,
   showPreferredLanguage: false,
-  showAdditionalEmergencyContacts: false,
+  // A second and third emergency number are emergency information too. Each contact also
+  // carries its own showOnTag flag, so one can be hidden without hiding the others.
+  showAdditionalEmergencyContacts: true,
 } as const;
 
 export const QR_VISIBLE_FIELDS = [

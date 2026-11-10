@@ -109,14 +109,19 @@ function buildEmergencyHtml(record: QrEmergencyCardRecord) {
           })
           .join('');
 
-  const medicalDirectiveCards = medical_directives
-    .map(
-      (directive) => `<div style="background:#ffffff;border:1px solid #DDE7E1;border-radius:10px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px;align-items:center;">
-        <div style="font-weight:700;font-size:15px;color:#1A2E22;">${htmlEscape(directive.label)}</div>
-        <span style="white-space:nowrap;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;background:${directive.available ? '#EBF4EE' : '#F9F6F2'};color:${directive.available ? '#3B6B4E' : '#8A9A8D'};">${directive.available ? 'Available' : 'Not Available'}</span>
-      </div>`,
-    )
-    .join('');
+  /**
+   * Whether a directive is on file, and nothing else.
+   *
+   * This used to list all four directive types with a badge each, which told a responder
+   * that three documents the family never had were "Not Available". One line answers the
+   * only question the tag is allowed to answer here. The documents themselves stay behind
+   * the Document Vault's signed links and are never reachable from the tag.
+   */
+  const hasMedicalDirective = medical_directives.some((directive) => directive.available);
+  const medicalDirectiveCards = `<div style="background:#ffffff;border:1px solid #DDE7E1;border-radius:10px;padding:14px;display:flex;justify-content:space-between;gap:12px;align-items:center;">
+        <div style="font-weight:700;font-size:15px;color:#1A2E22;">Medical Directive</div>
+        <span style="white-space:nowrap;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;background:${hasMedicalDirective ? '#EBF4EE' : '#F9F6F2'};color:${hasMedicalDirective ? '#3B6B4E' : '#8A9A8D'};">${hasMedicalDirective ? 'Available' : 'Not available'}</span>
+      </div>`;
 
   const allergyChips =
     allergies.length === 0

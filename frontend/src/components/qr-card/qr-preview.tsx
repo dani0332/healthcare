@@ -141,19 +141,18 @@ export function QrPreview({ profile, medications, medicalDirectives = [], visibi
         {visibility.show_medical_directives ? (
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#108135]">Medical Directive</p>
-            <div className="space-y-2">
-              {medicalDirectives.map((directive) => (
-                <div key={directive.category} className="flex items-center justify-between gap-3 rounded-lg border border-[#E7EEE9] bg-[#F8FBF9] px-3 py-2 text-sm">
-                  <p className="font-semibold text-[#1A2E22]">{directive.label}</p>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                      directive.available ? 'bg-[#EAF5ED] text-[#108135]' : 'bg-white text-[#8A9A8D]'
-                    }`}
-                  >
-                    {directive.available ? 'Available' : 'Not Available'}
-                  </span>
-                </div>
-              ))}
+            {/* Availability only, as one line, matching the public tag exactly. */}
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E7EEE9] bg-[#F8FBF9] px-3 py-2 text-sm">
+              <p className="font-semibold text-[#1A2E22]">Medical Directive</p>
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                  medicalDirectives.some((directive) => directive.available)
+                    ? 'bg-[#EAF5ED] text-[#108135]'
+                    : 'bg-white text-[#8A9A8D]'
+                }`}
+              >
+                {medicalDirectives.some((directive) => directive.available) ? 'Available' : 'Not available'}
+              </span>
             </div>
           </div>
         ) : null}

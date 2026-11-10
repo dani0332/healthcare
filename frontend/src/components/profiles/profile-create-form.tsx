@@ -15,7 +15,15 @@ import {
 import { ProfileTagInput } from './profile-tag-input';
 import type { BloodType, CareProfileEmergencyContact, CareProfileGender, CareProfileRelationship, CareSituation } from '@/types/profiles';
 import { usePlanLimit } from '@/components/subscription/plan-limit-dialog';
+import {
+  EmergencyContactsEditor,
+  combineEmergencyContacts,
+  splitEmergencyContacts,
+} from './emergency-contacts-editor';
 import { todayForDateInput, validateDateOfBirth } from '@/lib/date-of-birth';
+
+/** The first contact plus the ten the API stores alongside it. */
+const MAX_EMERGENCY_CONTACTS = 11;
 
 const fieldClass =
   'w-full rounded-lg border border-[#DCE8E0] bg-white px-3 py-3 text-sm text-[#20362C] outline-none placeholder:text-[#789087] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15';
@@ -411,49 +419,31 @@ export function ProfileCreateForm() {
 
       <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle
-          title="LunaTag™ details"
-          description="These details are shown on LunaTag™ when the related visibility toggles are enabled."
+          title="Emergency contacts"
+          description="Who first responders should call. The first contact is the one shown highest on the LunaTag™."
         />
+        <EmergencyContactsEditor
+          contacts={combineEmergencyContacts(
+            { name: emergencyContactName, phone: emergencyContactPhone, relationship: emergencyContactRelationship },
+            additionalEmergencyContacts,
+          )}
+          onChange={(next) => {
+            const split = splitEmergencyContacts(next);
+            setEmergencyContactName(split.emergencyContactName);
+            setEmergencyContactPhone(split.emergencyContactPhone);
+            setEmergencyContactRelationship(split.emergencyContactRelationship);
+            setAdditionalEmergencyContacts(split.additionalEmergencyContacts);
+          }}
+          max={MAX_EMERGENCY_CONTACTS}
+          fieldClass={fieldClass}
+        />
+      </section>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="ecName">
-              Contact name
-            </label>
-            <input
-              id="ecName"
-              value={emergencyContactName}
-              onChange={(event) => setEmergencyContactName(event.target.value)}
-              className={fieldClass}
-              placeholder="e.g. Jane Smith"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="ecPhone">
-              Contact phone
-            </label>
-            <input
-              id="ecPhone"
-              type="tel"
-              value={emergencyContactPhone}
-              onChange={(event) => setEmergencyContactPhone(event.target.value)}
-              className={fieldClass}
-              placeholder="e.g. (555) 123-4567"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#20362C]" htmlFor="ecRel">
-              Relationship
-            </label>
-            <input
-              id="ecRel"
-              value={emergencyContactRelationship}
-              onChange={(event) => setEmergencyContactRelationship(event.target.value)}
-              className={fieldClass}
-              placeholder="e.g. Daughter"
-            />
-          </div>
-        </div>
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
+        <SectionTitle
+          title="Preferred hospital"
+          description="Where this person would rather be taken, and the language they are most comfortable in."
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -491,73 +481,6 @@ export function ProfileCreateForm() {
               className={fieldClass}
               placeholder="e.g. English"
             />
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[#DCE8E0] bg-[#F1F8F3] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-[#20362C]">Additional emergency contacts</p>
-              <p className="mt-1 text-xs text-[#789087]">Add a second emergency number or more if first responders need alternates.</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setAdditionalEmergencyContacts((current) => [...current, { name: '', phone: '', relationship: '' }])}
-              className="rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
-            >
-              Add contact
-            </button>
-          </div>
-
-          <div className="mt-4 space-y-4">
-            {additionalEmergencyContacts.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-[#BFDCC7] bg-white px-4 py-3 text-sm text-[#789087]">
-                No additional contacts yet.
-              </p>
-            ) : (
-              additionalEmergencyContacts.map((contact, index) => (
-                <div key={index} className="grid gap-3 rounded-lg border border-[#DCE8E0] bg-white p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
-                  <input
-                    value={contact.name}
-                    onChange={(event) =>
-                      setAdditionalEmergencyContacts((current) =>
-                        current.map((item, itemIndex) => (itemIndex === index ? { ...item, name: event.target.value } : item)),
-                      )
-                    }
-                    className={fieldClass}
-                    placeholder="Contact name"
-                  />
-                  <input
-                    value={contact.phone}
-                    onChange={(event) =>
-                      setAdditionalEmergencyContacts((current) =>
-                        current.map((item, itemIndex) => (itemIndex === index ? { ...item, phone: event.target.value } : item)),
-                      )
-                    }
-                    className={fieldClass}
-                    placeholder="Phone number"
-                    type="tel"
-                  />
-                  <input
-                    value={contact.relationship ?? ''}
-                    onChange={(event) =>
-                      setAdditionalEmergencyContacts((current) =>
-                        current.map((item, itemIndex) => (itemIndex === index ? { ...item, relationship: event.target.value } : item)),
-                      )
-                    }
-                    className={fieldClass}
-                    placeholder="Relationship"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setAdditionalEmergencyContacts((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-                    className="rounded-lg border border-[#E4B4AD] px-4 py-2.5 text-sm font-semibold text-[#B45345] transition hover:bg-[#FDF4F2]"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))
-            )}
           </div>
         </div>
       </section>

@@ -27,6 +27,8 @@ export type CareProfileEmergencyContact = {
   name: string;
   phone: string;
   relationship?: string | null;
+  /** Whether this contact is published on the LunaTag. Absent means yes. */
+  showOnTag?: boolean;
 };
 
 export type CareProfile = {

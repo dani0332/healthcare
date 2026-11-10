@@ -54,10 +54,10 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage, portal =
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
       <h2 className="text-[36px] font-semibold tracking-[-0.72px] text-[#1E2E28]">
-        Forgot password
+        Reset your password
       </h2>
       <p className="mt-2 text-sm text-[#5C6D5F]">
-        Enter the email tied to your account and we&apos;ll send recovery steps securely.
+        We&apos;ll email you a link to choose a new one.
       </p>
 
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
@@ -66,7 +66,7 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage, portal =
           label="Email"
           type="email"
           autoComplete="email"
-          placeholder="Enter email here"
+          placeholder="you@example.com"
           error={formState.errors.email?.message as string | undefined}
           register={register}
         />
@@ -81,12 +81,22 @@ export function ForgotPasswordForm({ initialEmail = '', initialMessage, portal =
       </form>
 
       <p className="mt-5 text-center text-sm leading-6 text-[#5C6D5F]">
-        Remembered your password?{' '}
+        Remembered it?{' '}
         <Link
           href={loginHref}
           className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4"
         >
-          Back to login
+          Back to sign in
+        </Link>
+      </p>
+
+      <p className="mt-4 text-center text-sm leading-6 text-[#5C6D5F]">
+        Need help?{' '}
+        <Link
+          href="/contact"
+          className="font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4"
+        >
+          Contact us
         </Link>
       </p>
     </div>

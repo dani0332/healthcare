@@ -65,8 +65,15 @@ export class CareProfileEntity {
   @Column({ name: 'preferred_language', type: 'varchar', length: 80, nullable: true })
   preferredLanguage!: string | null;
 
+  /**
+   * The emergency contacts after the first one, which lives in the three columns above.
+   *
+   * `showOnTag` is per contact so a family can keep a number on file without publishing it
+   * to anyone who scans the tag. Absent means visible: every contact stored before the flag
+   * existed was being published already.
+   */
   @Column({ name: 'additional_emergency_contacts', type: 'jsonb', default: () => "'[]'::jsonb" })
-  additionalEmergencyContacts!: { name: string; phone: string; relationship?: string | null }[];
+  additionalEmergencyContacts!: { name: string; phone: string; relationship?: string | null; showOnTag?: boolean }[];
 
   @Column({ name: 'primary_care_doctor', type: 'varchar', length: 200, nullable: true })
   primaryCareDoctor!: string | null;

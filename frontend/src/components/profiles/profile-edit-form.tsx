@@ -15,7 +15,20 @@ import {
 import type { BloodType, CareProfile, CareProfileEmergencyContact, CareProfileGender, CareProfileRelationship, CareSituation } from '@/types/profiles';
 import { ProfileTagInput } from './profile-tag-input';
 import { ProfilePhotoUploader } from './profile-photo-uploader';
+import {
+  EmergencyContactsEditor,
+  combineEmergencyContacts,
+  splitEmergencyContacts,
+} from './emergency-contacts-editor';
 import { todayForDateInput, validateDateOfBirth } from '@/lib/date-of-birth';
+
+/**
+ * How many emergency contacts a profile holds, counting the first one.
+ *
+ * The API keeps the first in its own columns and up to ten more in a list, so this is that
+ * ten plus one. Exceeding it is refused there too, not only here.
+ */
+const MAX_EMERGENCY_CONTACTS = 11;
 
 const fieldClass =
   'h-12 w-full rounded-lg border border-[#DCE8E0] bg-white px-3 py-2.5 text-sm text-[#20362C] outline-none placeholder:text-[#8A9A8D] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15';
@@ -774,53 +787,50 @@ export function ProfileEditForm({ profile }: Props) {
 
       <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
         <SectionTitle
-          title="LunaTag™ details"
-          description="These details are shown on LunaTag™ when the related visibility toggles are enabled."
+          title="Emergency contacts"
+          description="Who first responders should call. The first contact is the one shown highest on the LunaTag™."
+        />
+        <EmergencyContactsEditor
+          contacts={combineEmergencyContacts(
+            {
+              name: state.emergencyContactName,
+              phone: state.emergencyContactPhone,
+              relationship: state.emergencyContactRelationship,
+            },
+            state.additionalEmergencyContacts,
+          )}
+          onChange={(next) => {
+            const split = splitEmergencyContacts(next);
+            setState((current) => ({ ...current, ...split }));
+            setFieldErrors((current) => {
+              const {
+                emergencyContactName: _name,
+                emergencyContactPhone: _phone,
+                emergencyContactRelationship: _relationship,
+                additionalEmergencyContacts: _additional,
+                ...rest
+              } = current;
+              return rest;
+            });
+          }}
+          max={MAX_EMERGENCY_CONTACTS}
+          fieldClass={fieldClass}
+          error={
+            fieldErrors.emergencyContactName ??
+            fieldErrors.emergencyContactPhone ??
+            fieldErrors.emergencyContactRelationship ??
+            fieldErrors.additionalEmergencyContacts
+          }
+          disabled={busy}
+        />
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-[#DCE8E0] bg-white p-5 sm:p-6">
+        <SectionTitle
+          title="Preferred hospital"
+          description="Where this person would rather be taken, and the language they are most comfortable in."
         />
         <div className="grid min-w-0 gap-4 md:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#20362C]" htmlFor="ecName">
-              Contact name
-            </label>
-            <input
-              id="ecName"
-              data-profile-field="emergencyContactName"
-              aria-invalid={Boolean(fieldErrors.emergencyContactName)}
-              value={state.emergencyContactName}
-              onChange={(event) => setField('emergencyContactName', event.target.value)}
-              className={getFieldClass('emergencyContactName')}
-            />
-            <FieldError message={fieldErrors.emergencyContactName} />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#20362C]" htmlFor="ecPhone">
-              Contact phone
-            </label>
-            <input
-              id="ecPhone"
-              type="tel"
-              data-profile-field="emergencyContactPhone"
-              aria-invalid={Boolean(fieldErrors.emergencyContactPhone)}
-              value={state.emergencyContactPhone}
-              onChange={(event) => setField('emergencyContactPhone', event.target.value)}
-              className={getFieldClass('emergencyContactPhone')}
-            />
-            <FieldError message={fieldErrors.emergencyContactPhone} />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-[#20362C]" htmlFor="ecRel">
-              Relationship
-            </label>
-            <input
-              id="ecRel"
-              data-profile-field="emergencyContactRelationship"
-              aria-invalid={Boolean(fieldErrors.emergencyContactRelationship)}
-              value={state.emergencyContactRelationship}
-              onChange={(event) => setField('emergencyContactRelationship', event.target.value)}
-              className={getFieldClass('emergencyContactRelationship')}
-            />
-            <FieldError message={fieldErrors.emergencyContactRelationship} />
-          </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-[#20362C]" htmlFor="preferredHospitalName">
               Preferred hospital name
@@ -865,94 +875,6 @@ export function ProfileEditForm({ profile }: Props) {
               placeholder="e.g. English"
             />
             <FieldError message={fieldErrors.preferredLanguage} />
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-[#DCE8E0] bg-[#F7FAF8] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-[#20362C]">Additional emergency contacts</p>
-              <p className="mt-1 text-xs text-[#789086]">Add a second emergency number or more if first responders need alternates.</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setField('additionalEmergencyContacts', [...state.additionalEmergencyContacts, { name: '', phone: '', relationship: '' }])}
-              className="rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
-            >
-              Add contact
-            </button>
-          </div>
-
-          <div className="mt-4 space-y-4">
-            {state.additionalEmergencyContacts.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-[#C7D8CC] bg-white px-4 py-3 text-sm text-[#71877D]">
-                No additional contacts yet.
-              </p>
-            ) : (
-              state.additionalEmergencyContacts.map((contact, index) => (
-                <div
-                  key={index}
-                  data-profile-field={index === 0 ? 'additionalEmergencyContacts' : undefined}
-                  className={`grid gap-3 rounded-xl border bg-white p-3 sm:grid-cols-[1fr_1fr_1fr_auto] ${
-                    fieldErrors.additionalEmergencyContacts ? 'border-[#C45C4A]' : 'border-[#DCE8E0]'
-                  }`}
-                >
-                  <input
-                    value={contact.name}
-                    onChange={(event) =>
-                      setField(
-                        'additionalEmergencyContacts',
-                        state.additionalEmergencyContacts.map((item, itemIndex) =>
-                          itemIndex === index ? { ...item, name: event.target.value } : item,
-                        ),
-                      )
-                    }
-                    className={getFieldClass('additionalEmergencyContacts')}
-                    placeholder="Contact name"
-                  />
-                  <input
-                    value={contact.phone}
-                    onChange={(event) =>
-                      setField(
-                        'additionalEmergencyContacts',
-                        state.additionalEmergencyContacts.map((item, itemIndex) =>
-                          itemIndex === index ? { ...item, phone: event.target.value } : item,
-                        ),
-                      )
-                    }
-                    className={getFieldClass('additionalEmergencyContacts')}
-                    placeholder="Phone number"
-                    type="tel"
-                  />
-                  <input
-                    value={contact.relationship ?? ''}
-                    onChange={(event) =>
-                      setField(
-                        'additionalEmergencyContacts',
-                        state.additionalEmergencyContacts.map((item, itemIndex) =>
-                          itemIndex === index ? { ...item, relationship: event.target.value } : item,
-                        ),
-                      )
-                    }
-                    className={getFieldClass('additionalEmergencyContacts')}
-                    placeholder="Relationship"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setField(
-                        'additionalEmergencyContacts',
-                        state.additionalEmergencyContacts.filter((_, itemIndex) => itemIndex !== index),
-                      )
-                    }
-                    className="rounded-lg border border-[#C45C4A]/40 px-4 py-2.5 text-sm font-semibold text-[#9B4336] transition hover:bg-[#FDF0F2]"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))
-            )}
-            <FieldError message={fieldErrors.additionalEmergencyContacts} />
           </div>
         </div>
       </section>

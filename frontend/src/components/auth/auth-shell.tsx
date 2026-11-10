@@ -7,6 +7,14 @@ import { MaskedVerificationEmail } from './masked-email';
 /** Kept in step with EMAIL_CODE_TTL_MINUTES in the backend's auth service. */
 const EMAIL_CODE_TTL_MINUTES = 15;
 
+/**
+ * How long a password reset link lasts, in words.
+ *
+ * `buildSecurityToken` in the backend's auth service mints a PASSWORD_RESET token with one
+ * hour on it. The reset screen promises this to the reader, so the two have to move together.
+ */
+const PASSWORD_RESET_TTL_LABEL = '1 hour';
+
 const copy = {
   signup: {
     eyebrow: 'Create your account',
@@ -38,13 +46,18 @@ const copy = {
     badge: "Your family's information stays private.",
   },
   forgot: {
-    eyebrow: 'Account recovery',
-    title: ['Recover access', 'without friction.'],
-    description: 'We will help you restore access to your account with a secure reset flow.',
+    eyebrow: 'Password help',
+    // One entry, so the sentence wraps where the width puts it rather than where a
+    // two-span split forced it.
+    title: ["Let's get you back in."],
+    description: "Enter the email you use for Welluna and we'll send you a link to choose a new password.",
     points: [
-      'Reset instructions are delivered securely by email.',
-      'Session cookies remain server-managed and never touch local storage.',
-      'Your care data stays protected during recovery.',
+      'The email usually arrives within a few minutes.',
+      "Can't find it? Check your spam or junk folder.",
+      // The real figure, read off buildSecurityToken: a password reset token is minted
+      // with an hour on it. If that changes, change this line with it.
+      `Your reset link expires in ${PASSWORD_RESET_TTL_LABEL} and can only be used once.`,
+      "Your family's information stays private while you reset your password.",
     ],
     badge: 'Secure recovery flow',
   },

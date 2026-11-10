@@ -22,6 +22,8 @@ export type QrEmergencyContact = {
   name: string;
   phone: string;
   relationship: string | null;
+  /** Whether this contact is published on the LunaTag. Absent means yes. */
+  show_on_tag?: boolean;
 };
 
 export type QrEmergencyPreferences = {

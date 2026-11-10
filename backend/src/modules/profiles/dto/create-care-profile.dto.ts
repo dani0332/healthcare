@@ -68,6 +68,15 @@ export class CareProfileEmergencyContactDto {
   @IsString()
   @MaxLength(100)
   relationship?: string;
+
+  /**
+   * Whether this contact appears on the LunaTag. Absent means yes: a contact added to a
+   * profile is an emergency contact, and hiding one is the deliberate act.
+   */
+  @ApiPropertyOptional({ example: true, default: true })
+  @IsOptional()
+  @IsBoolean()
+  showOnTag?: boolean;
 }
 
 export class CreateCareProfileDto {
