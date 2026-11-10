@@ -6,7 +6,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { getApiErrorMessage } from '@/lib/api-client';
-import { authRoutes, buildInternalUrl } from '@/lib/routes';
+import { authRoutes, buildInternalUrl, profileRoutes } from '@/lib/routes';
 import { useLogoutMutation, useMeQuery } from '@/store/api/authApi';
 import { useAcceptCircleInviteMutation, useGetCircleInvitePreviewQuery } from '@/store/api/circleApi';
 import { profilesApi } from '@/store/api/profilesApi';
@@ -47,10 +47,23 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
     if (!invitePreviewError) return null;
     return getApiErrorMessage(invitePreviewError, 'This invite link is invalid.');
   }, [invitePreviewError]);
+  /**
+   * A spent link opened by the person who spent it is not an error.
+   *
+   * They accepted, signed in, and came back to the link in their email -- usually trying to
+   * reach the care profile it gave them. Telling them "this invite link has already been
+   * used" in red is both unwelcoming and a dead end, which is what was reported.
+   */
+  const alreadyHasAccess = Boolean(
+    invitePreview?.status === 'used' &&
+      session?.authenticated &&
+      invitePreview.acceptedByUserId &&
+      invitePreview.acceptedByUserId === session.user?.id,
+  );
   const inviteUnavailableMessage =
     invitePreview?.status === 'expired'
       ? 'This invite link has expired. Please request a new invitation.'
-      : invitePreview?.status === 'used'
+      : invitePreview?.status === 'used' && !alreadyHasAccess
         ? 'This invite link has already been used.'
         : null;
   const isCheckingInvite = isLoading || isFetching || isInvitePreviewLoading;
@@ -173,6 +186,20 @@ export function AcceptInvitePageClient({ token, accepted = false }: Props) {
           <p className="mt-7 rounded-xl border border-[#C9DED0] bg-[#F1F8F3] px-4 py-3 text-sm leading-6 text-[#08712F]" role="status">
             Invitation accepted. Taking you to your dashboard...
           </p>
+        ) : alreadyHasAccess ? (
+          <div className="mt-7 rounded-xl border border-[#C9DED0] bg-[#F1F8F3] px-4 py-4" role="status">
+            <p className="text-sm font-semibold text-[#08712F]">You already have access</p>
+            <p className="mt-1 text-sm leading-6 text-[#2F5A3E]">
+              This invitation has been accepted, and {invitePreview?.profileName ?? 'the care profile'} is already
+              shared with you.
+            </p>
+            <Link
+              href={profileRoutes.detail(invitePreview?.profileId ?? '')}
+              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0B8738] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#08712F]"
+            >
+              Open {invitePreview?.profileName ?? 'care profile'}
+            </Link>
+          </div>
         ) : isCheckingInvite ? (
           <p className="mt-7 rounded-xl border border-[#DCE8E0] bg-[#F7FBF8] px-4 py-3 text-sm leading-6 text-[#5C6D5F]" role="status">
             Checking your secure session...

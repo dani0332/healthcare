@@ -22,6 +22,7 @@ import { CareCircleMemberEntity } from './entities/care-circle-member.entity';
 import { ProfileRoleEntity } from '../profiles/entities/profile-role.entity';
 import { pickMemberRole } from '../profiles/profile-role.resolver';
 import { CircleInvitePreviewResponse, mapCareCircleMemberEntity } from './circle.mapper';
+import { maskEmail } from '../../common/mask-email';
 
 type CircleAuditContext = {
   userId: string;
@@ -386,20 +387,26 @@ export class CircleService {
       throw new NotFoundException('This invite link is invalid.');
     }
 
-    if (!member.inviteExpiresAt || member.inviteExpiresAt.getTime() <= Date.now()) {
-      throw new BadRequestException('This invite link has expired. Please request a new invitation.');
-    }
-
+    // Accepted is checked first. Acceptance clears the expiry, so the other order reported
+    // every already-used link as expired and sent people off to ask for a new invitation
+    // they did not need.
     if (member.inviteAccepted || member.userId || member.status !== CircleMemberStatus.PENDING) {
       throw new BadRequestException('This invite link has already been used.');
+    }
+
+    if (!member.inviteExpiresAt || member.inviteExpiresAt.getTime() <= Date.now()) {
+      throw new BadRequestException('This invite link has expired. Please request a new invitation.');
     }
 
     const invitedEmail = normalizeEmail(member.email);
     const currentUserEmail = normalizeEmail(user.email);
 
+    // Names the address, masked. "A different email address" left somebody holding a
+    // forwarded link with no idea which of their inboxes to sign in from, and printing it
+    // in full would mean every forwarded link disclosed the invitee's address.
     if (invitedEmail !== currentUserEmail) {
       throw new BadRequestException(
-        'This invitation was sent to a different email address. Please sign in with the invited email.',
+        `This invitation was sent to ${maskEmail(invitedEmail)}. Sign in with that email to accept.`,
       );
     }
 
@@ -412,7 +419,7 @@ export class CircleService {
 
     if (invitedUser.id !== user.id && normalizeEmail(invitedUser.email) !== currentUserEmail) {
       throw new BadRequestException(
-        'This invitation was sent to a different email address. Please sign in with the invited email.',
+        `This invitation was sent to ${maskEmail(invitedEmail)}. Sign in with that email to accept.`,
       );
     }
 
@@ -451,7 +458,10 @@ export class CircleService {
         groupMember.status = CircleMemberStatus.ACTIVE;
         groupMember.inviteAccepted = true;
         groupMember.inviteAcceptedAt = acceptedAt;
-        groupMember.inviteToken = null;
+        // The token is kept, not cleared. It is inert -- every accept path refuses on
+        // `inviteAccepted` before it looks at anything else -- and keeping it is what lets
+        // somebody who returns to their own invitation link be told they already have
+        // access, rather than that the link is invalid.
         groupMember.inviteGroupToken = null;
         groupMember.inviteExpiresAt = null;
         return this.circleRepository.save(groupMember);
@@ -509,19 +519,29 @@ export class CircleService {
       throw new NotFoundException('This invite link is invalid.');
     }
 
+    // Accepted is checked first. An accepted invitation has no expiry left on it, so the
+    // other order would report every spent link as expired.
     let status: CircleInvitePreviewResponse['status'] = 'ready';
-    if (!member.inviteExpiresAt || member.inviteExpiresAt.getTime() <= Date.now()) {
-      status = 'expired';
-    } else if (member.inviteAccepted || member.userId || member.status !== CircleMemberStatus.PENDING) {
+    if (member.inviteAccepted || member.userId || member.status !== CircleMemberStatus.PENDING) {
       status = 'used';
+    } else if (!member.inviteExpiresAt || member.inviteExpiresAt.getTime() <= Date.now()) {
+      status = 'expired';
     }
 
+    // A spent link can be forwarded like any other, and this endpoint needs no session, so
+    // the address is masked once the invitation has been used. A live invitation still shows
+    // it in full: the page has to tell somebody which account to sign in with.
+    const email = normalizeEmail(member.email);
+
     return {
-      email: normalizeEmail(member.email),
+      email: status === 'used' ? maskEmail(email) : email,
       fullName: member.fullName,
       role: member.role,
       status,
       inviteExpiresAt: member.inviteExpiresAt ? member.inviteExpiresAt.toISOString() : null,
+      profileId: member.profileId,
+      profileName: member.profile?.fullName ?? 'this care profile',
+      acceptedByUserId: status === 'used' ? member.userId : null,
     };
   }
 

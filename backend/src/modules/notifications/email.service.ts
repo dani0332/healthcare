@@ -340,10 +340,15 @@ export class EmailService {
           </tr>
           ${input.legalNote ? `
           <tr>
-            <td style="padding:28px 8px 0; font-family:${FONT_BODY}; font-size:12px; line-height:1.7; color:${BRAND.muted};">${escapeHtml(input.legalNote)}</td>
+            <td align="center" style="padding:28px 8px 0; font-family:${FONT_BODY}; font-size:12px; line-height:1.7; color:${BRAND.muted}; text-align:center;">${escapeHtml(input.legalNote)}</td>
           </tr>` : ''}
+          <!--
+            Centred, and with the align attribute as well as the CSS property: Outlook on
+            Windows renders these tables through Word, which ignores text-align on a table
+            cell. The footer sat hard against the left edge under a centred card.
+          -->
           <tr>
-            <td style="padding:${input.legalNote ? 14 : 28}px 8px 0; font-family:${FONT_BODY}; font-size:12px; line-height:1.7; color:${BRAND.muted};">
+            <td align="center" style="padding:${input.legalNote ? 14 : 28}px 8px 0; font-family:${FONT_BODY}; font-size:12px; line-height:1.7; color:${BRAND.muted}; text-align:center;">
               Questions? Contact us at <a href="mailto:${WELLUNA_SUPPORT_EMAIL}" style="color:${BRAND.muted}; text-decoration:underline;">${WELLUNA_SUPPORT_EMAIL}</a>
               <br />${WELLUNA_LEGAL_NAME} &middot; <a href="https://${WELLUNA_SITE}" style="color:${BRAND.muted}; text-decoration:underline;">${WELLUNA_SITE}</a>
               <br />This is an automated message, so please don&rsquo;t reply to it.

@@ -24,6 +24,23 @@ export type CircleInvitePreviewResponse = {
   role: string;
   status: 'ready' | 'expired' | 'used';
   inviteExpiresAt: string | null;
+  /**
+   * Which care profile the invitation is for.
+   *
+   * Carried so a link that has already been used can offer the profile rather than only
+   * saying the link is spent -- somebody re-opening their own invitation is usually trying
+   * to get to the thing it gave them.
+   */
+  profileId: string;
+  profileName: string;
+  /**
+   * Who accepted it, when it has been accepted.
+   *
+   * The page compares this with the signed-in account to decide between "you already have
+   * access" and "this link has already been used" -- it cannot compare addresses, because a
+   * spent invitation only reports a masked one.
+   */
+  acceptedByUserId: string | null;
 };
 
 export function mapCareCircleMemberEntity(

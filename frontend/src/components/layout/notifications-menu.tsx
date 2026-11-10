@@ -2,7 +2,10 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { appointmentRoutes, todoRoutes } from '@/lib/routes';
+import { appointmentRoutes, circleRoutes, todoRoutes } from '@/lib/routes';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
+import { useGetCircleMembersQuery } from '@/store/api/circleApi';
+import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useGetTodosQuery } from '@/store/api/todosApi';
 import { useGetUpcomingAppointmentsQuery } from '@/store/api/appointmentsApi';
 import { useGetNotificationReadsQuery, useMarkNotificationsReadMutation } from '@/store/api/notificationsApi';
@@ -33,6 +36,20 @@ type Notice = {
 };
 
 const APPOINTMENT_WINDOW_DAYS = 7;
+
+/**
+ * How long a newly accepted invitation stays in the bell.
+ *
+ * Long enough that somebody who invites on a Friday still sees it on Monday, short enough
+ * that the bell does not become a membership list.
+ */
+const INVITE_ACCEPTED_WINDOW_DAYS = 14;
+
+/** "Viewer", "Editor", "Admin" -- what the notice says this person can now do. */
+function roleLabel(member: { roleName?: string | null; roleSlug?: string; role?: string }) {
+  const slug = member.roleName?.trim() || member.roleSlug || member.role || 'member';
+  return slug.charAt(0).toUpperCase() + slug.slice(1);
+}
 
 function daysUntil(dateIso: string) {
   const target = new Date(dateIso);
@@ -81,6 +98,22 @@ export function NotificationsMenu({ profileId }: { profileId: string | null }) {
     { skip, pollingInterval: 300_000 },
   );
 
+  /**
+   * Who joined this care circle recently.
+   *
+   * Only fetched for somebody who can manage the circle: this notice is for the person who
+   * sent the invitation and the profile's admins, and a Viewer has no business being told
+   * who else was let in. The server refuses the request for anybody else in any case.
+   */
+  const { can } = useProfilePermissions(profileId ?? undefined);
+  const canSeeCircle = can('circle.add');
+  const { data: circleMembers } = useGetCircleMembersQuery(profileId ?? '', {
+    skip: skip || !canSeeCircle,
+    pollingInterval: 300_000,
+  });
+  const { data: profiles } = useGetProfilesQuery();
+  const profileName = profiles?.find((profile) => profile.id === profileId)?.fullName ?? 'this care profile';
+
   const { data: reads } = useGetNotificationReadsQuery(profileId ? { profileId } : undefined, { skip });
   const [markRead] = useMarkNotificationsReadMutation();
 
@@ -114,8 +147,22 @@ export function NotificationsMenu({ profileId }: { profileId: string | null }) {
       });
     }
 
+    for (const member of circleMembers ?? []) {
+      if (!member.inviteAccepted || !member.inviteAcceptedAt) continue;
+      const days = daysUntil(member.inviteAcceptedAt);
+      if (days === null || days < -INVITE_ACCEPTED_WINDOW_DAYS) continue;
+
+      list.push({
+        key: `circle-accepted-${member.id}`,
+        label: `${member.fullName?.trim() || member.email} accepted your invitation`,
+        detail: `Now has ${roleLabel(member)} access to ${profileName}`,
+        href: circleRoutes.list,
+        tone: 'due',
+      });
+    }
+
     return list;
-  }, [appointments, todos]);
+  }, [appointments, circleMembers, profileName, todos]);
 
   // Urgent first, then unread before read, so a bell showing one number opens on the thing
   // that earned it rather than on something already dealt with.

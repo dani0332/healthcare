@@ -51,4 +51,9 @@ export type CircleInvitePreview = {
   role: CircleMemberRole;
   status: 'ready' | 'expired' | 'used';
   inviteExpiresAt: string | null;
+  /** The care profile the invitation is for, so a spent link can still offer it. */
+  profileId: string;
+  profileName: string;
+  /** Who accepted it. Compared with the signed-in account; a spent invite masks the email. */
+  acceptedByUserId: string | null;
 };
