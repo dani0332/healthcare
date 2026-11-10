@@ -277,12 +277,24 @@ export class SubscriptionsService {
       return mapSubscriptionEntity(subscription, user);
     }
 
-    // Downgrading to the free plan is the one plan change that needs no payment, so it is the
-    // only one handled locally. Any paid change goes through checkout or the billing portal,
-    // where Stripe owns proration — recomputing that here would be a second source of truth
-    // for money.
-    if (dto.plan !== UserPlan.ESSENTIAL && this.stripe.isConfigured() && subscription?.stripeSubscriptionId) {
-      throw new BadRequestException('Change your paid plan through the billing portal so Stripe can prorate it.');
+    /*
+      Downgrading to the free plan is the one change that needs no payment, so it is the only
+      one handled here. Everything else goes through checkout or the billing portal, and the
+      plan is set from the Stripe webhook that follows.
+
+      This used to be three conditions joined by AND -- not the free plan, *and* Stripe
+      configured, *and* the account already has a Stripe subscription -- so it refused only
+      when all three held. An account that had never paid has no `stripeSubscriptionId`,
+      which meant `PATCH /subscriptions/me {"plan":"family"}` from the browser moved it onto
+      Family with a fresh fourteen-day trial, repeatable for as long as somebody cared to
+      send the request. Granting a paid plan is the webhook's job alone.
+    */
+    if (dto.plan !== UserPlan.ESSENTIAL) {
+      throw new BadRequestException(
+        subscription?.stripeSubscriptionId
+          ? 'Change your paid plan through the billing portal so Stripe can prorate it.'
+          : 'Choose a paid plan through checkout.',
+      );
     }
 
     const now = new Date();
