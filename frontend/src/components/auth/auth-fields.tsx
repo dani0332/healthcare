@@ -98,7 +98,7 @@ function inputClass(hasError?: boolean) {
   );
 }
 
-export function InputField<TFieldValues extends FieldValues>({ id, label, type, autoComplete, placeholder, error, register, inputMode, autoFocus }: InputFieldProps<TFieldValues>) {
+export function InputField<TFieldValues extends FieldValues>({ id, label, type, autoComplete, placeholder, error, register, inputMode, autoFocus, readOnly, hint }: InputFieldProps<TFieldValues>) {
   return (
     <FieldShell id={id} label={label} error={error}>
       <input
@@ -108,10 +108,13 @@ export function InputField<TFieldValues extends FieldValues>({ id, label, type, 
         autoFocus={autoFocus}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        readOnly={readOnly}
+        aria-readonly={readOnly || undefined}
         aria-invalid={Boolean(error)}
-        className={inputClass(Boolean(error))}
+        className={`${inputClass(Boolean(error))}${readOnly ? ' bg-[#F2F6F3] text-[#5C6D5F]' : ''}`}
         {...register(id)}
       />
+      {hint ? <p className="mt-1.5 text-xs leading-5 text-[#5C6D5F]">{hint}</p> : null}
     </FieldShell>
   );
 }

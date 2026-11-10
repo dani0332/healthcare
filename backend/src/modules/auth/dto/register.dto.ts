@@ -44,4 +44,16 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   turnstileToken?: string;
+
+  /**
+   * The care circle invitation this sign-up came from, when it came from one.
+   *
+   * Present, it locks the new account to the invited address: the server refuses to open an
+   * account for any other email, so a forwarded link cannot be used to register.
+   */
+  @ApiPropertyOptional({ description: 'Care circle invite token, when signing up from an invitation.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  inviteToken?: string;
 }

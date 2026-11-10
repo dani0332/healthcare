@@ -113,7 +113,7 @@ describe('CircleService invitation acceptance', () => {
     });
 
     await expect(service.acceptInvite(user, { token: 'invite-token' }, context)).rejects.toThrow(
-      'This invitation was sent to o***@example.com. Sign in with that email to accept.',
+      'This invitation was sent to o***@example.com. Please sign up or sign in with that email to accept.',
     );
     expect(circleRepository.save).not.toHaveBeenCalled();
   });

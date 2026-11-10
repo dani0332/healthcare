@@ -23,6 +23,7 @@ import { ProfileRoleEntity } from '../profiles/entities/profile-role.entity';
 import { pickMemberRole } from '../profiles/profile-role.resolver';
 import { CircleInvitePreviewResponse, mapCareCircleMemberEntity } from './circle.mapper';
 import { maskEmail } from '../../common/mask-email';
+import { invitedEmailLockMessage } from './invite-email-lock';
 
 type CircleAuditContext = {
   userId: string;
@@ -405,9 +406,7 @@ export class CircleService {
     // forwarded link with no idea which of their inboxes to sign in from, and printing it
     // in full would mean every forwarded link disclosed the invitee's address.
     if (invitedEmail !== currentUserEmail) {
-      throw new BadRequestException(
-        `This invitation was sent to ${maskEmail(invitedEmail)}. Sign in with that email to accept.`,
-      );
+      throw new BadRequestException(invitedEmailLockMessage(invitedEmail));
     }
 
     const invitedUser = await this.usersService.findByEmail(currentUserEmail);
@@ -418,9 +417,7 @@ export class CircleService {
     }
 
     if (invitedUser.id !== user.id && normalizeEmail(invitedUser.email) !== currentUserEmail) {
-      throw new BadRequestException(
-        `This invitation was sent to ${maskEmail(invitedEmail)}. Sign in with that email to accept.`,
-      );
+      throw new BadRequestException(invitedEmailLockMessage(invitedEmail));
     }
 
     const groupedMembers = member.inviteGroupToken
@@ -532,9 +529,14 @@ export class CircleService {
     // the address is masked once the invitation has been used. A live invitation still shows
     // it in full: the page has to tell somebody which account to sign in with.
     const email = normalizeEmail(member.email);
+    // Does the invited address already have an account? It decides whether the accept
+    // screen sends the person to sign in or to sign up, rather than asking them to choose.
+    const invitedUser = status === 'ready' ? await this.usersService.findByEmail(email) : null;
 
     return {
       email: status === 'used' ? maskEmail(email) : email,
+      maskedEmail: maskEmail(email),
+      hasAccount: Boolean(invitedUser),
       fullName: member.fullName,
       role: member.role,
       status,

@@ -20,6 +20,21 @@ export type CircleMemberResponse = {
 
 export type CircleInvitePreviewResponse = {
   email: string;
+  /**
+   * The invited address with most of it hidden, for anything the page shows.
+   *
+   * A link can be forwarded, so whoever opens it is not necessarily the person it was sent
+   * to. The page says which address to use without printing it; `email` above is what the
+   * sign-up form prefills, which the holder of the token needs to be able to join at all.
+   */
+  maskedEmail: string;
+  /**
+   * Whether a Welluna account already exists for the invited address.
+   *
+   * This is what lets the accept screen send the person to sign in or to sign up without
+   * asking them which they are -- the system knows.
+   */
+  hasAccount: boolean;
   fullName: string;
   role: string;
   status: 'ready' | 'expired' | 'used';

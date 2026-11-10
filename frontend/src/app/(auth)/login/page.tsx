@@ -41,10 +41,13 @@ export default async function LoginPage({ searchParams }: AuthPageProps) {
     ? 'Session ended after 15 minutes of inactivity.'
     : readSearchParam(params.message);
   const nextPath = normalizeAuthReturnValue(readSearchParam(params.returnTo) ?? readSearchParam(params.next));
+  // Filled in by the accept-invitation screen, so somebody arriving from an invitation does
+  // not have to remember which of their addresses it was sent to.
+  const initialEmail = readSearchParam(params.email);
 
   return (
     <AuthShell variant="login">
-      <AuthForm mode="login" initialMessage={message} nextPath={nextPath} />
+      <AuthForm mode="login" initialEmail={initialEmail} initialMessage={message} nextPath={nextPath} />
     </AuthShell>
   );
 }

@@ -26,7 +26,7 @@ import type {
   SignupFormValues,
 } from '@/types/auth';
 
-export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, plan, billingPeriod }: AuthFormProps) {
+export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, plan, billingPeriod, inviteToken }: AuthFormProps) {
   const isSignup = mode === 'signup';
   const isLogin = mode === 'login';
   const isAdmin = mode === 'admin';
@@ -115,6 +115,9 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
           // Carried from the pricing page so the account starts its trial on the plan the
           // person actually picked, rather than on the old free default.
           ...(plan ? { plan, billingPeriod: billingPeriod ?? 'annual' } : {}),
+          // Carried from the invitation, so the server can refuse to open an account for
+          // any address other than the one the invitation was sent to.
+          ...(inviteToken ? { inviteToken } : {}),
         };
         await registerAccount(payload).unwrap();
         rememberVerificationEmail(values.email);
@@ -297,6 +300,10 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
           autoComplete="email"
           placeholder="Enter email here"
           error={formState.errors.email?.message as string | undefined}
+          // A sign-up that came from an invitation can only be for the invited address, so
+          // the field is fixed rather than left open for an attempt the server will refuse.
+          readOnly={Boolean(inviteToken && isSignup)}
+          hint={inviteToken && isSignup ? 'Your invitation was sent to this address, so your account has to use it.' : undefined}
           register={register}
         />
 

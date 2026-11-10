@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { PassportModule } from '@nestjs/passport';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { JwtModule } from '@nestjs/jwt';
 import { jwtConfig } from '../../config/jwt.config';
 import { UsersModule } from '../users/users.module';
@@ -22,6 +24,9 @@ import { CustomerAccessGuard } from '../../common/guards/customer-access.guard';
 
 @Module({
   imports: [
+    // One row, read by registration to apply an invitation's email lock. The circle
+    // module imports this one, so the service cannot be injected the usual way.
+    TypeOrmModule.forFeature([CareCircleMemberEntity]),
     UsersModule,
     NotificationsModule,
     SubscriptionsModule,

@@ -1,5 +1,10 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { randomBytes, randomInt } from 'crypto';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
+import { findInviteByToken } from '../circle/invite-lookup';
+import { invitedEmailLockMessage } from '../circle/invite-email-lock';
 import { getEnvironment } from '../../config/environment';
 import { SecurityTokenPurpose, UserPlan } from '../users/entities/user.enums';
 import { UserEntity } from '../users/entities/user.entity';
@@ -34,6 +39,12 @@ export class AuthService {
     private readonly mfaService: MfaService,
     private readonly emailService: EmailService,
     private readonly subscriptionsService: SubscriptionsService,
+    /**
+     * Read directly, rather than through CircleService, because the circle module imports
+     * this one -- registration only needs to compare one address against one row.
+     */
+    @InjectRepository(CareCircleMemberEntity)
+    private readonly circleRepository: Repository<CareCircleMemberEntity>,
   ) {}
 
   private buildTokenEnvelope(pair: AuthTokenPair) {
@@ -122,9 +133,43 @@ export class AuthService {
   }
 
   async register(
-    dto: { email: string; password: string; fullName: string; plan?: UserPlan; billingPeriod?: 'monthly' | 'annual' },
+    dto: {
+      email: string;
+      password: string;
+      fullName: string;
+      plan?: UserPlan;
+      billingPeriod?: 'monthly' | 'annual';
+      inviteToken?: string;
+    },
     ipAddress?: string,
   ): Promise<AuthResponsePayload> {
+    // An account opened from an invite link has to be the invited address. Blocking this
+    // only at acceptance let anybody holding a forwarded link register with their own
+    // address, verify it, and be refused at the last step -- by which point an account
+    // exists that the invitation was never for.
+    if (dto.inviteToken) {
+      const invite = await findInviteByToken(this.circleRepository, dto.inviteToken);
+
+      if (!invite) {
+        throw new BadRequestException('This invite link is invalid.');
+      }
+
+      // Spent first. Acceptance clears the expiry, so the other order reports every
+      // already-used link as expired and sends people off to ask for a replacement they
+      // do not need -- the same trap the accept path had.
+      if (invite.spent) {
+        throw new BadRequestException('This invite link has already been used.');
+      }
+
+      if (invite.expired) {
+        throw new BadRequestException('This invite link has expired. Please request a new invitation.');
+      }
+
+      if (invite.email !== normalizeEmail(dto.email)) {
+        throw new ForbiddenException(invitedEmailLockMessage(invite.email));
+      }
+    }
+
     const passwordHash = await this.passwordService.hash(dto.password);
     const user = await this.usersService.createUser({
       email: normalizeEmail(dto.email),

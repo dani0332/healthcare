@@ -77,6 +77,13 @@ export type SignupFormValues = {
   /** The plan chosen on the pricing page; starts a 14-day trial on that plan. */
   plan?: string;
   billingPeriod?: 'monthly' | 'annual';
+  /**
+   * The care circle invitation this sign-up came from.
+   *
+   * Sent so the server can refuse an account for any address other than the invited one --
+   * the lock has to hold at registration, not only at acceptance.
+   */
+  inviteToken?: string;
 };
 
 export type LoginFormValues = {
@@ -108,6 +115,13 @@ export type AuthFormProps = {
   initialEmail?: string;
   initialMessage?: string;
   nextPath?: string;
+  /**
+   * The care circle invitation this sign-up came from.
+   *
+   * Present, the email is fixed to the invited address and sent to the server with the
+   * registration, which refuses any other address for this token.
+   */
+  inviteToken?: string;
   /** The plan chosen on the pricing page. Registration starts its 14-day trial. */
   plan?: string;
   billingPeriod?: 'monthly' | 'annual';
@@ -147,6 +161,9 @@ export type InputFieldProps<TFieldValues extends FieldValues = AuthFormValues> =
   autoComplete?: string;
   placeholder?: string;
   error?: string;
+  /** Fixed, with a reason shown underneath: a sign-up from an invitation locks the email. */
+  readOnly?: boolean;
+  hint?: string;
   register: UseFormRegister<TFieldValues>;
 };
 

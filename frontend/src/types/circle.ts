@@ -47,6 +47,10 @@ export type AcceptCircleInviteResponse = {
 
 export type CircleInvitePreview = {
   email: string;
+  /** The invited address with most of it hidden, for anything shown on screen. */
+  maskedEmail: string;
+  /** Whether that address already has a Welluna account, which decides sign in or sign up. */
+  hasAccount: boolean;
   fullName: string;
   role: CircleMemberRole;
   status: 'ready' | 'expired' | 'used';

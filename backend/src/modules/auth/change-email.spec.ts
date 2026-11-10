@@ -1,5 +1,7 @@
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { EmailService } from '../notifications/email.service';
 import { UsersService } from '../users/users.service';
 import { SecurityTokenPurpose } from '../users/entities/user.enums';
@@ -78,6 +80,9 @@ describe('AuthService email change', () => {
         { provide: EmailService, useValue: email },
         // Registration starts a trial through this; the flows under test never reach it.
         { provide: SubscriptionsService, useValue: { startTrial: jest.fn() } },
+        // Registration reads one care circle row to apply an invitation's email lock.
+        // Nothing here registers from an invitation, so an empty repository will do.
+        { provide: getRepositoryToken(CareCircleMemberEntity), useValue: { findOne: jest.fn().mockResolvedValue(null) } },
       ],
     }).compile();
 
