@@ -22,6 +22,7 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     features: [
       '1 care profile',
       'Up to 5 care circle members',
+      'Role-based access controls',
       'Unlimited medications with FDA autocomplete',
       'Drug interaction checker',
       'Full appointment and vitals history',
@@ -29,7 +30,6 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       'Preventive care tracking',
       '2GB storage with PDF export',
       'Full LunaTag™',
-      'AI assistant, 50 messages per month',
     ],
   },
   {
@@ -45,12 +45,12 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       '2 care profiles',
       'Up to 10 care circle members',
       'Shared appointment calendar',
+      'Role-based access controls',
       'Cross-profile care coordination',
       'Tasks and care reminders',
       'Contacts management',
       '5GB shared storage',
       'LunaTag™ for both profiles',
-      'AI assistant, 100 messages per month',
     ],
   },
   {
@@ -70,8 +70,8 @@ export const FALLBACK_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       'Printable care reports',
       'Audit logs',
       '10GB shared storage',
-      'AI assistant, 200 messages per month',
       'Priority support and early access',
+      'LunaTag™ for both profiles',
     ],
   },
 ];

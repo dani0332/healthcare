@@ -362,6 +362,9 @@ function IdentityCard({ qrCard, visibility }: { qrCard: QrCardRecord; visibility
 function NewPreviewCards({ qrCard, visibility }: { qrCard: QrCardRecord; visibility: QrVisibility }) {
   const allergies = qrCard.profile.allergies.filter(Boolean);
   const medications = qrCard.medications;
+  const preferredHospital = [qrCard.emergency_preferences.preferred_hospital_name, qrCard.emergency_preferences.preferred_hospital_location]
+    .filter(Boolean)
+    .join(' · ');
   // "Nick Cannon" was the placeholder a nameless profile fell back to, which reads as a real
   // care recipient. A profile with no name says so instead.
   const displayName = qrCard.profile.full_name.trim() || 'Care recipient';
@@ -442,6 +445,34 @@ function NewPreviewCards({ qrCard, visibility }: { qrCard: QrCardRecord; visibil
                 </div>
               ))}
             </div>
+          </section>
+        ) : null}
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        {visibility.show_preferred_hospital ? (
+          <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
+            <div className="flex items-center justify-between gap-3 border-b border-[#E7EEE9] pb-3">
+              <h2 className="text-base font-semibold text-[#263A30]">Preferred Hospital</h2>
+            </div>
+            {preferredHospital ? (
+              <p className="mt-4 text-sm leading-6 text-[#43584B]">{preferredHospital}</p>
+            ) : (
+              <p className="mt-4 text-sm text-[#789087]">No preferred hospital recorded.</p>
+            )}
+          </section>
+        ) : null}
+
+        {visibility.show_pinned_notes ? (
+          <section className="rounded-xl border border-[#DDE7E1] bg-white p-5">
+            <div className="flex items-center justify-between gap-3 border-b border-[#E7EEE9] pb-3">
+              <h2 className="text-base font-semibold text-[#263A30]">Pinned notes</h2>
+            </div>
+            {qrCard.profile.pinned_notes ? (
+              <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-[#43584B]">{qrCard.profile.pinned_notes}</p>
+            ) : (
+              <p className="mt-4 text-sm text-[#789087]">No pinned notes recorded.</p>
+            )}
           </section>
         ) : null}
       </div>

@@ -61,7 +61,7 @@ export const loginSchema = z.object({
 });
 
 export const forgotPasswordSchema = z.object({
-  email: emailSchema,
+  email: z.string().trim().email('Please enter a valid email address.'),
 });
 
 export const resetPasswordSchema = z.object({

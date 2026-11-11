@@ -66,11 +66,11 @@ const copy = {
     title: ['Set a new', 'secure password.'],
     description: 'Choose a new password and return to your account with confidence.',
     points: [
-      'Reset links are token-based and time limited.',
-      'All session tokens stay inside HTTP-only cookies.',
-      'New credentials are validated before submission.',
+      'Your password reset link is secure and expires automatically.',
+      'Your account and personal information remain protected.',
+      'Create a strong new password to keep your account safe.',
     ],
-    badge: 'Token protected',
+    badge: null,
   },
   mfa: {
     eyebrow: 'Multi-factor auth',
@@ -117,8 +117,9 @@ export function AuthShell({ variant, children }: AuthShellProps) {
   const isLogin = variant === 'login';
   const isSignup = variant === 'signup';
   const isForgot = variant === 'forgot';
+  const isReset = variant === 'reset';
   const isVerify = variant === 'verify';
-  const isSplitAuth = isLogin || isSignup || isForgot || isVerify;
+  const isSplitAuth = isLogin || isSignup || isForgot || isReset || isVerify;
 
   return (
     <main className={clsx('min-h-screen bg-[#E1F0E4] font-body text-[#1E2E28]')}>
@@ -167,6 +168,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
             isLogin && 'items-start bg-white px-6 pt-10 sm:px-8 sm:pt-16 lg:px-[144px] lg:pt-[290px]',
             isSignup && 'items-start bg-white px-6 pt-[166px] sm:px-8 lg:px-[144px] lg:pt-[166px]',
             isForgot && 'items-start bg-white px-6 pt-[166px] sm:px-8 lg:px-[144px] lg:pt-[290px]',
+            isReset && 'items-start bg-white px-6 pt-10 sm:px-8 sm:pt-16 lg:px-[144px] lg:pt-[290px]',
             isVerify && 'items-start bg-white px-6 pt-10 sm:px-8 sm:pt-16 lg:px-[144px] lg:pt-[166px]',
             variant === 'mfa' ? 'items-start overflow-hidden lg:py-8' : 'items-center',
           )}

@@ -57,17 +57,17 @@ export function ResetPasswordForm({ token, initialMessage }: ResetPasswordFormPr
   });
 
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full max-w-[672px]">
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
-      <h2 className="font-display text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+      <h2 className="text-[36px] font-semibold tracking-[-0.72px] text-[#1E2E28]">
         Reset password
       </h2>
-      <p className="mt-2 text-sm text-[#5C6D5F]">
+      <p className="mt-2 text-[15px] text-[#5C6D5F]">
         Choose a new password to secure your account.
       </p>
 
-      <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
+      <form className="mt-10 max-w-[672px] space-y-4" onSubmit={onSubmit} noValidate>
         <input type="hidden" {...register('token')} />
 
         <PasswordField
@@ -84,7 +84,7 @@ export function ResetPasswordForm({ token, initialMessage }: ResetPasswordFormPr
         <button
           type="submit"
           disabled={isLoading || formState.isSubmitting || !token}
-          className="mt-1 h-12 w-full rounded-full bg-[#3B6B4E] px-4 text-[16px] font-medium text-white transition-colors hover:bg-[#315C42] disabled:cursor-wait disabled:opacity-75"
+          className="mt-1 h-[54px] w-full rounded-[8px] bg-[#108135] px-4 text-[16px] font-medium text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75"
         >
           {isLoading || formState.isSubmitting ? 'Updating...' : 'Update password'}
         </button>

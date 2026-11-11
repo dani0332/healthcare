@@ -164,6 +164,8 @@ export type InputFieldProps<TFieldValues extends FieldValues = AuthFormValues> =
   /** Fixed, with a reason shown underneath: a sign-up from an invitation locks the email. */
   readOnly?: boolean;
   hint?: string;
+  /** Keeps the field invalid for styling and assistive technology while hiding a duplicate inline message. */
+  suppressErrorMessage?: boolean;
   register: UseFormRegister<TFieldValues>;
 };
 

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Link } from '@/i18n/navigation';
 import { LandingFooter } from '@/components/landing/landing-footer';
 import { LandingNav } from '@/components/landing/landing-nav';
+import { FaqAccordion } from '@/components/landing/faq-accordion';
 import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
@@ -169,21 +170,7 @@ export default function FaqPage() {
           </section>
 
           <section className="mt-12 w-full">
-            <div className="space-y-3">
-              {faqs.map((faq, index) => (
-                <details key={faq.question} open={index === 0} className="group rounded-xl border border-[#DCE8E0] bg-white transition-shadow open:shadow-[0_8px_22px_rgba(26,46,34,0.05)]">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-5 px-5 py-5 text-base font-semibold text-[#1E2E28] marker:hidden sm:px-6">
-                    <span>{faq.question}</span>
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EAF5ED] text-lg font-normal leading-none text-[#108135] transition-transform group-open:rotate-45" aria-hidden>
-                      +
-                    </span>
-                  </summary>
-                  <div className="border-t border-[#E8F0EA] px-5 pb-5 pt-4 text-sm leading-7 text-[#5C6D5F] sm:px-6">
-                    {faq.answer}
-                  </div>
-                </details>
-              ))}
-            </div>
+            <FaqAccordion faqs={faqs} />
           </section>
         </div>
       </main>

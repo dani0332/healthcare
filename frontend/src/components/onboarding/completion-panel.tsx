@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { TermsContent } from '@/components/legal/terms-content';
 import { formatConcernLabel, getOnboardingStepCount, resolvePostOnboardingDestination } from '@/lib/onboarding';
 import { useCompleteOnboardingMutation } from '@/store/api/onboardingApi';
 import { useAppDispatch } from '@/store/hooks';
@@ -38,7 +37,6 @@ export function CompletionPanel() {
   // person's authority over the care recipient's data, one about accepting the Terms.
   const [accepted, setAccepted] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [showTerms, setShowTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const profileCreated = useMemo(() => searchParams.get('profile') === 'created', [searchParams]);
@@ -192,7 +190,7 @@ export function CompletionPanel() {
                 }`}
               />
               <span>
-                I have read the terms and conditions and accept the{' '}
+                I have read and agree to the{' '}
                 <a
                   href="/terms"
                   target="_blank"
@@ -205,22 +203,6 @@ export function CompletionPanel() {
                 .
               </span>
             </label>
-
-            <div>
-              <button
-                type="button"
-                onClick={() => setShowTerms((open) => !open)}
-                aria-expanded={showTerms}
-                className="text-xs font-semibold text-[#315C42] underline decoration-[#315C42]/30 underline-offset-4"
-              >
-                {showTerms ? 'Hide the Terms of Service' : 'Read the Terms of Service here'}
-              </button>
-              {showTerms ? (
-                <div className="mt-3 max-h-64 space-y-4 overflow-y-auto rounded-[8px] border border-[#d8e4dc] bg-white px-4 py-4 text-sm leading-6 text-[#5C6D5F]">
-                  <TermsContent compact />
-                </div>
-              ) : null}
-            </div>
           </section>
         ) : (
           <p className="rounded-xl border border-[#dbe7dd] bg-[#f4f8f5] px-4 py-3 text-sm text-[#28503a]">

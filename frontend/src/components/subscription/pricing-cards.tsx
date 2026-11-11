@@ -6,10 +6,150 @@ import { FALLBACK_SUBSCRIPTION_PLANS, getCheckoutHref, getPlanPrice, maxAnnualSa
 import { useGetSubscriptionPlansQuery } from '@/store/api/subscriptionApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectIsAuthenticated } from '@/store/slices/authSlice';
-import type { BillingPeriod } from '@/types/subscription';
+import type { BillingPeriod, SubscriptionPlanKey } from '@/types/subscription';
+
+type PlanFeature = {
+  label: string;
+  explanation: string;
+};
+
+const PLAN_FEATURES: Record<Exclude<SubscriptionPlanKey, 'essential'>, PlanFeature[]> = {
+  solo: [
+    {
+      label: '1 care profile',
+      explanation: 'A profile holds everything for one person you care for, including yourself.',
+    },
+    {
+      label: 'Up to 5 Care Circle members',
+      explanation: 'Invite up to five family members or caregivers to see and help with this person’s care.',
+    },
+    {
+      label: 'Role-based access controls',
+      explanation: 'Choose what each person can see and do, such as view-only for a cousin and full access for a co-caregiver.',
+    },
+    {
+      label: 'Unlimited medications with FDA autocomplete',
+      explanation: 'Add as many medications as you need. As you type, Welluna suggests names from official FDA drug data, so there’s less typing and fewer mistakes.',
+    },
+    {
+      label: 'Drug interaction checker',
+      explanation: 'Flags possible adverse interactions between a person’s medications using FDA data. It’s a helpful check, not a substitute for advice from a doctor or pharmacist.',
+    },
+    {
+      label: 'Full appointment and vitals history',
+      explanation: 'See every past and upcoming appointment, plus readings like blood pressure and blood sugar over time.',
+    },
+    {
+      label: 'Adherence tracking',
+      explanation: 'See at a glance whether medications are being taken as scheduled.',
+    },
+    {
+      label: 'Preventive care tracking',
+      explanation: 'Get reminders for recommended screenings and checkups based on guidelines from groups like the USPSTF and CDC.',
+    },
+    {
+      label: '2GB storage with PDF export',
+      explanation: 'Store care documents in Welluna, and export information as a PDF to share with a doctor.',
+    },
+    {
+      label: 'Full LunaTag™',
+      explanation: 'A QR emergency card that gives first responders key health information when scanned. You’re emailed whenever it’s opened.',
+    },
+  ],
+  duo: [
+    {
+      label: '2 care profiles',
+      explanation: 'Manage care for two people from one account.',
+    },
+    {
+      label: 'Up to 10 Care Circle members',
+      explanation: 'Invite up to ten family members or caregivers.',
+    },
+    {
+      label: 'Shared appointment calendar',
+      explanation: 'One calendar showing everyone’s appointments, so nothing is missed or double-booked.',
+    },
+    {
+      label: 'Role-based access controls',
+      explanation: 'Choose what each person can see and do, such as view-only for a cousin and full access for a co-caregiver.',
+    },
+    {
+      label: 'Cross-profile care coordination',
+      explanation: 'See and manage the needs of both people in one place, without switching back and forth.',
+    },
+    {
+      label: 'Tasks and care reminders',
+      explanation: 'Create shared to-dos and reminders, like picking up a prescription, and see who’s handling what.',
+    },
+    {
+      label: 'Contacts management',
+      explanation: 'Keep doctors, specialists, pharmacies, and other key contacts together for each profile.',
+    },
+    {
+      label: '5GB shared storage',
+      explanation: 'Storage for documents, shared across both profiles.',
+    },
+    {
+      label: 'LunaTag™ for both profiles',
+      explanation: 'A QR emergency card for each profile that gives first responders key health information when scanned. You’re emailed whenever it’s opened.',
+    },
+  ],
+  family: [
+    {
+      label: 'Up to 6 care profiles',
+      explanation: 'Manage care for up to six people from one account.',
+    },
+    {
+      label: 'Unlimited Care Circle members',
+      explanation: 'Invite as many family members and caregivers as you need.',
+    },
+    {
+      label: 'Role-based access controls',
+      explanation: 'Choose what each person can see and do, such as view-only for a cousin and full access for a co-caregiver.',
+    },
+    {
+      label: 'Advanced analytics and trends',
+      explanation: 'Charts show how vitals and care activity change over time.',
+    },
+    {
+      label: 'Printable care reports',
+      explanation: 'Create a clean summary of vitals, medications, and history to bring to appointments.',
+    },
+    {
+      label: 'Audit logs',
+      explanation: 'A record of who viewed or changed information, so you always know what happened and when.',
+    },
+    {
+      label: '10GB shared storage',
+      explanation: 'More room for documents, shared across all profiles.',
+    },
+    {
+      label: 'Priority support and early access',
+      explanation: 'Get faster help from our team and first access to new features.',
+    },
+    {
+      label: 'LunaTag™ for both profiles',
+      explanation: 'A QR emergency card for each profile that gives first responders key health information when scanned. You’re emailed whenever it’s opened.',
+    },
+  ],
+};
+
+function getPlanFeatures(planKey: SubscriptionPlanKey, fallbackFeatures: string[]): PlanFeature[] {
+  if (planKey in PLAN_FEATURES) {
+    return PLAN_FEATURES[planKey as Exclude<SubscriptionPlanKey, 'essential'>];
+  }
+
+  return fallbackFeatures
+    .filter((feature) => !/\bAI\b/i.test(feature))
+    .map((feature) => ({
+      label: feature,
+      explanation: 'Included with this plan.',
+    }));
+}
 
 export function PricingCards() {
   const [billing, setBilling] = useState<BillingPeriod>('annual');
+  const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const { data } = useGetSubscriptionPlansQuery();
   // Every plan here is paid. The free tier has been withdrawn, so there is no longer a
@@ -41,6 +181,7 @@ export function PricingCards() {
         {plans.map((plan) => {
           const price = getPlanPrice(plan, billing);
           const href = isAuthenticated ? getCheckoutHref(plan.key, billing) : getSignupHref(plan.key, billing);
+          const features = getPlanFeatures(plan.key, plan.features);
 
           return (
             <article
@@ -68,14 +209,47 @@ export function PricingCards() {
                   )}
                 </div>
                 {billing === 'annual' && plan.annual_total > 0 ? <p className="mt-1 text-[12px] text-[#1E2E28]">${plan.annual_total}/year</p> : null}
-                <ul className="mt-8 space-y-3.5">
-                  {plan.features.map((feature) => (
-                    <li key={feature} className="flex gap-3 text-[14px] leading-[1.4] text-[#1E2E28]">
-                      <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#108135]" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="mt-8 border-t border-[#E1EAE4] pt-5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[1.2px] text-[#5C6D5F]">What’s included</p>
+                  <ul className="mt-3 divide-y divide-[#E8EFEA]">
+                    {features.map((feature, index) => {
+                      const tooltipId = `pricing-help-${plan.key}-${index}`;
+                      const isTooltipOpen = activeTooltip === tooltipId;
+
+                      return (
+                        <li key={feature.label} className="flex min-w-0 items-center gap-3 py-3 first:pt-2 last:pb-2">
+                          <svg aria-hidden="true" className="h-4 w-4 shrink-0 text-[#4D9664]" viewBox="0 0 20 20" fill="none">
+                            <path d="m5 10.25 3.1 3.1L15.5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                          <span className="min-w-0 flex-1 text-[14px] leading-[1.4] text-[#1E2E28]">{feature.label}</span>
+                          <span className="group/tooltip relative shrink-0">
+                            <button
+                              type="button"
+                              aria-label={`More information about ${feature.label}`}
+                              aria-describedby={tooltipId}
+                              aria-expanded={isTooltipOpen}
+                              onClick={() => setActiveTooltip((current) => (current === tooltipId ? null : tooltipId))}
+                              className="flex h-5 w-5 items-center justify-center rounded-full text-[#60766A] outline-none transition-colors hover:bg-[#EAF3ED] hover:text-[#2D6A4F] focus-visible:bg-[#EAF3ED] focus-visible:text-[#2D6A4F] focus-visible:ring-2 focus-visible:ring-[#108135] focus-visible:ring-offset-1"
+                            >
+                              <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 20 20" fill="none">
+                                <circle cx="10" cy="10" r="7.25" stroke="currentColor" strokeWidth="1.5" />
+                                <path d="M10 9.25v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                                <circle cx="10" cy="6.25" r=".85" fill="currentColor" />
+                              </svg>
+                            </button>
+                            <span
+                              id={tooltipId}
+                              role="tooltip"
+                              className={`pointer-events-none absolute right-0 top-full z-30 mt-2 w-[min(18rem,calc(100vw-3rem))] rounded-[10px] bg-[#1E2E28] px-4 py-3 text-left text-[12px] leading-[1.5] text-white shadow-[0_12px_28px_rgba(30,46,40,0.22)] transition duration-200 before:absolute before:-top-1 before:right-2 before:h-2 before:w-2 before:rotate-45 before:bg-[#1E2E28] group-hover/tooltip:pointer-events-auto group-hover/tooltip:opacity-100 group-focus-within/tooltip:pointer-events-auto group-focus-within/tooltip:opacity-100 ${isTooltipOpen ? 'pointer-events-auto opacity-100' : 'opacity-0'}`}
+                            >
+                              {feature.explanation}
+                            </span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               </div>
               <Link
                 href={href}

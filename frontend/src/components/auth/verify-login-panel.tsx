@@ -133,7 +133,7 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
 
       {/* Only when it has something to add. At rest it repeated the line above it word
           for word, so the page opened with the same sentence twice. */}
-      {status === 'success' || status === 'error' ? (
+      {status === 'success' ? (
         <div
           role="status"
           className={[
@@ -157,6 +157,7 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
           autoComplete="one-time-code"
           placeholder="123456"
           error={formState.errors.code?.message as string | undefined}
+          suppressErrorMessage={status === 'error'}
           register={register}
         />
 

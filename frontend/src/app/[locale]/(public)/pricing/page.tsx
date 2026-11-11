@@ -8,7 +8,7 @@ import { LandingFooter } from '@/components/landing/landing-footer';
 
 export const metadata: Metadata = {
   title: 'Pricing - Welluna',
-  description: 'Simple pricing for family care coordination with a free Essential plan and paid tiers for larger care teams.',
+  description: 'Compare Welluna plans for profiles, Care Circle members, medications, appointments, documents, and family care coordination.',
 };
 
 const faqs = [
@@ -29,11 +29,18 @@ const faqs = [
 const comparison = [
   ['Care profiles', '1', '2', 'Up to 6'],
   ['Care circle members', '5', '10', 'Unlimited'],
+  ['Role-based access controls', 'Included', 'Included', 'Included'],
   ['Medications tracked', 'Unlimited', 'Unlimited', 'Unlimited'],
   ['Vitals history', 'Full', 'Full', 'Full'],
+  ['Shared appointment calendar', '—', 'Included', 'Included'],
+  ['Tasks and care reminders', '—', 'Included', 'Included'],
+  ['Contacts management', '—', 'Included', 'Included'],
+  ['Analytics and trends', '—', '—', 'Advanced'],
+  ['Printable care reports', '—', '—', 'Included'],
   ['Storage', '2GB', '5GB', '10GB'],
   ['LunaTag™', 'Full', 'Full', 'Full'],
   ['Audit logs', 'No', 'No', 'Yes'],
+  ['Priority support and early access', '—', '—', 'Included'],
 ];
 
 export default async function PricingPage() {

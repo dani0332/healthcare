@@ -70,7 +70,14 @@ export function FieldError({ message }: FieldErrorProps) {
     return null;
   }
 
-  return <p className="mt-1 text-sm text-[#B5473A]">{message}</p>;
+  return (
+    <p role="alert" className="mt-1 flex items-start gap-2 text-sm text-[#B5473A]">
+      <svg className="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
+        <path fillRule="evenodd" d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4.25a.75.75 0 0 1 .75.75v3.25a.75.75 0 0 1-1.5 0V7a.75.75 0 0 1 .75-.75ZM10 13a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z" clipRule="evenodd" />
+      </svg>
+      <span>{message}</span>
+    </p>
+  );
 }
 
 export function FieldShell({ id, label, error, children, labelAction }: FieldShellProps) {
@@ -98,9 +105,9 @@ function inputClass(hasError?: boolean) {
   );
 }
 
-export function InputField<TFieldValues extends FieldValues>({ id, label, type, autoComplete, placeholder, error, register, inputMode, autoFocus, readOnly, hint }: InputFieldProps<TFieldValues>) {
+export function InputField<TFieldValues extends FieldValues>({ id, label, type, autoComplete, placeholder, error, register, inputMode, autoFocus, readOnly, hint, suppressErrorMessage }: InputFieldProps<TFieldValues>) {
   return (
-    <FieldShell id={id} label={label} error={error}>
+    <FieldShell id={id} label={label} error={suppressErrorMessage ? undefined : error}>
       <input
         id={id}
         type={type}

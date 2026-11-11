@@ -3,8 +3,34 @@
 import { useEffect, useState } from 'react';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { useCancelAccountDeletionMutation, useGetAccountDeletionStatusQuery, useScheduleAccountDeletionMutation } from '@/store/api/usersApi';
+import { useAppSelector } from '@/store/hooks';
+import { selectAuthUser } from '@/store/slices/authSlice';
+
+function formatDeletionDateTime(value: string, timeZone: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  const options: Intl.DateTimeFormatOptions = {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+    timeZoneName: 'short',
+  };
+
+  try {
+    return new Intl.DateTimeFormat(undefined, options).format(date);
+  } catch {
+    return new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }).format(date);
+  }
+}
 
 export function DeleteAccountSection() {
+  const user = useAppSelector(selectAuthUser);
   const { data } = useGetAccountDeletionStatusQuery();
   const [schedule, scheduleState] = useScheduleAccountDeletionMutation();
   const [cancel, cancelState] = useCancelAccountDeletionMutation();
@@ -12,7 +38,13 @@ export function DeleteAccountSection() {
   const [confirmText, setConfirmText] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [browserTimezone, setBrowserTimezone] = useState('UTC');
   const busy = scheduleState.isLoading || cancelState.isLoading;
+
+  useEffect(() => {
+    if (user?.timezone) return;
+    setBrowserTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+  }, [user?.timezone]);
 
   // Escape closes the confirmation. Nothing has happened at that point, so leaving by the
   // quickest route available should keep the account.
@@ -33,10 +65,12 @@ export function DeleteAccountSection() {
   };
 
   if (data?.isScheduled && data.deletionDueAt) {
+    const deletionDateTime = formatDeletionDateTime(data.deletionDueAt, user?.timezone || browserTimezone);
+
     return (
       <div className="rounded-2xl border border-[#c45c4a]/30 bg-[#fdf4f2] p-6">
         <h3 className="font-display text-lg font-medium text-[#7a3d32]">Account Deletion Scheduled</h3>
-        <p className="mt-2 text-sm text-[#7a3d32]">Your account is scheduled for permanent deletion on <strong>{new Date(data.deletionDueAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</strong>. All care profiles and health records will be permanently deleted.</p>
+        <p className="mt-2 text-sm text-[#7a3d32]">We’re sorry to see you go. Your account and all its information will be permanently deleted on <strong>{deletionDateTime}</strong>.</p>
         <p className="mt-2 text-sm text-[#7a3d32]">You can cancel this request any time before the deletion date.</p>
         {error ? <p className="mt-3 text-sm font-medium text-[#9b4336]">{error}</p> : null}
         <button type="button" disabled={busy} onClick={async () => { if (!window.confirm('Are you sure you want to cancel account deletion?')) return; try { await cancel().unwrap(); setError(null); } catch (e) { setError(getApiErrorMessage(e)); } }} className="mt-4 rounded-md border border-[#3B6B4E] bg-white px-5 py-2 text-sm font-semibold text-[#315C42] hover:bg-[#EBF4EE] disabled:opacity-60">{cancelState.isLoading ? 'Cancelling...' : 'Cancel deletion request'}</button>
