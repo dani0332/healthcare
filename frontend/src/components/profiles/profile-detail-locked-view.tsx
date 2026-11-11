@@ -182,19 +182,6 @@ export function ProfileDetailLockedView({ profileId, profile }: Props) {
         </div>
       </Card>
 
-      <nav className="flex gap-7 overflow-x-auto border-b border-[#DCE8E0]" aria-label="Patient profile sections">
-        {[
-          ['overview', 'Overview'],
-          ['medical-summary', 'Medical summary'],
-          ['emergency-information', 'Emergency information'],
-          ['care-circle', 'Care circle'],
-        ].map(([id, label], index) => (
-          <a key={id} href={`#${id}`} className={`shrink-0 border-b-2 pb-3 text-sm font-semibold ${index === 0 ? 'border-[#108135] text-[#108135]' : 'border-transparent text-[#5C6D5F] hover:border-[#A7C8B0] hover:text-[#108135]'}`}>
-            {label}
-          </a>
-        ))}
-      </nav>
-
       {/* Even thirds, stretched. The columns were 1fr, 1.08fr and 0.88fr, which is what made
           the cards read as slightly different sizes for no reason anybody could see. */}
       <div className="grid items-stretch gap-5 lg:grid-cols-2">
