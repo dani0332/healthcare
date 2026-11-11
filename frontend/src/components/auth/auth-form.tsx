@@ -254,7 +254,7 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
     <div data-auth-signup={isSignup ? 'true' : undefined} className={clsx('w-full', isLogin || isSignup ? 'max-w-[672px]' : 'max-w-md', isSignup && '[&_input]:h-[60px] [&_input]:rounded-[8px] [&_input]:border-[#E6EDEB] [&_input]:text-[16px] [&_input]:placeholder:text-[#778E88] [&_label]:text-[14px]')}>
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
-      <h2 className={clsx('font-semibold text-[#1E2E28]', (isLogin || isSignup) ? 'text-[36px] tracking-[-0.72px]' : 'font-display text-2xl font-medium tracking-[-0.02em]')}>{isLogin ? <>{'Sign in to '}<span className="font-bold text-[#108135]">Welluna</span></> : isSignup ? <>Start your <span className="text-[#108135]">14-day free trial</span></> : title}</h2>
+      <h2 className={clsx('font-semibold text-[#1E2E28]', (isLogin || isSignup) ? 'text-[36px] tracking-[-0.72px]' : 'font-display text-2xl font-medium tracking-[-0.02em]')}>{isLogin ? <>{'Sign in to '}<span className="font-nunito-sans font-bold text-[#108135]" style={{ fontFamily: '"Nunito Sans", var(--font-inter), ui-sans-serif, system-ui, sans-serif', fontWeight: 800 }}>Welluna</span></> : isSignup ? <>Start your <span className="text-[#108135]">14-day free trial</span></> : title}</h2>
       {isSignup ? <p className="mt-2 text-[15px] text-[#5C6D5F]">Set up takes just a few minutes.</p> : null}
       {!isSignup ? <p className="mt-2 text-sm text-[#5C6D5F]">
         {subtitle}{' '}

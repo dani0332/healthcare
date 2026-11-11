@@ -182,16 +182,31 @@ export function ProfileDetailLockedView({ profileId, profile }: Props) {
         </div>
       </Card>
 
-      <div className="flex gap-7 overflow-x-auto border-b border-[#DCE8E0]" role="tablist" aria-label="Patient profile sections">
-        <button type="button" role="tab" aria-selected="true" className="shrink-0 border-b-2 border-[#108135] pb-3 text-sm font-semibold text-[#108135]">Overview</button>
-      </div>
+      <nav className="flex gap-7 overflow-x-auto border-b border-[#DCE8E0]" aria-label="Patient profile sections">
+        {[
+          ['overview', 'Overview'],
+          ['medical-summary', 'Medical summary'],
+          ['emergency-information', 'Emergency information'],
+          ['care-circle', 'Care circle'],
+        ].map(([id, label], index) => (
+          <a key={id} href={`#${id}`} className={`shrink-0 border-b-2 pb-3 text-sm font-semibold ${index === 0 ? 'border-[#108135] text-[#108135]' : 'border-transparent text-[#5C6D5F] hover:border-[#A7C8B0] hover:text-[#108135]'}`}>
+            {label}
+          </a>
+        ))}
+      </nav>
 
       {/* Even thirds, stretched. The columns were 1fr, 1.08fr and 0.88fr, which is what made
           the cards read as slightly different sizes for no reason anybody could see. */}
-      <div className="grid items-stretch gap-5 lg:grid-cols-3">
+      <div className="grid items-stretch gap-5 lg:grid-cols-2">
         <div className="grid items-stretch gap-5 lg:col-span-2 lg:grid-cols-2">
-          <Card className="flex h-full flex-col">
-            <CardHeading title={profile ? `About ${profileName}` : 'About profile'} icon="user" />
+          <Card id="overview" className="flex h-full flex-col">
+            <div className="flex items-start gap-3">
+              <IconTile name="user" />
+              <div>
+                <h2 className="text-[19px] font-semibold leading-6 text-[#20362C]">Overview</h2>
+                <p className="mt-1 text-sm text-[#71877D]">Key information about {profileName}.</p>
+              </div>
+            </div>
             <dl className="mt-5 space-y-5 text-sm mb-5">
               {[
                 ['Date of Birth', profile ? formatDateLong(profile.dateOfBirth) : 'Loading...'],
@@ -202,24 +217,41 @@ export function ProfileDetailLockedView({ profileId, profile }: Props) {
             <Link href={profileRoutes.edit(profileId)} className="mt-auto inline-flex min-h-11 items-center justify-center rounded-lg border border-[#108135] px-4 text-sm font-semibold text-[#108135] transition hover:bg-[#F1F8F3]">Edit Information</Link>
           </Card>
 
-          <Card className="flex h-full flex-col">
-            <CardHeading title="Medical Conditions" icon="heart" />
-            <div className="mt-5 space-y-3">
-              {!profile ? <p className="rounded-lg border border-[#E1EAE5] p-3 text-sm text-[#789086]">Loading profile...</p> : profile.medicalConditions.length > 0 ? profile.medicalConditions.map((condition) => <div key={condition} className="rounded-lg border border-[#E1EAE5] p-3"><p className="font-semibold text-[#20362C]">{condition}</p></div>) : <p className="rounded-lg border border-[#E1EAE5] p-3 text-sm text-[#789086]">No medical conditions recorded.</p>}
+          <Card id="medical-summary" className="flex h-full flex-col">
+            <div className="flex items-start gap-3">
+              <IconTile name="heart" />
+              <div>
+                <h2 className="text-[19px] font-semibold leading-6 text-[#20362C]">Medical summary</h2>
+                <p className="mt-1 text-sm text-[#71877D]">Health conditions and allergies at a glance.</p>
+              </div>
             </div>
-            <button type="button" className="mt-auto inline-flex min-h-11 items-center justify-center rounded-lg border border-[#108135] px-4 text-sm font-semibold text-[#108135] transition hover:bg-[#F1F8F3]">View All Conditions</button>
-          </Card>
-
-          <Card id="allergies" className="lg:col-span-2">
-            <CardHeading title="Allergies" icon="heart" action={<button type="button" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#108135] hover:underline"><Icon name="plus" className="h-4 w-4" />Add Allergy</button>} />
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {!profile ? <p className="col-span-full rounded-lg border border-[#E1EAE5] p-3 text-sm text-[#789086]">Loading profile...</p> : profile.allergies.length > 0 ? profile.allergies.map((allergy) => <div key={allergy} className="rounded-lg border border-[#E1EAE5] bg-[#FBFCFB] p-3"><p className="text-sm font-semibold text-[#20362C]">{allergy}</p></div>) : <p className="col-span-full rounded-lg border border-[#E1EAE5] p-3 text-sm text-[#789086]">No allergies recorded.</p>}
+            <div className="mt-6 space-y-3">
+              <div className="flex items-center justify-between gap-4 rounded-lg border border-[#E1EAE5] px-4 py-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-[#20362C]">Medical Conditions</p>
+                  <p className="mt-1 text-sm text-[#5C6D5F]">{profile?.medicalConditions.length ? profile.medicalConditions.join(', ') : 'None recorded'}</p>
+                </div>
+                <button type="button" className="shrink-0 rounded-lg border border-[#108135] px-3 py-2 text-sm font-semibold text-[#108135] transition hover:bg-[#F1F8F3]">View All Conditions</button>
+              </div>
+              <div id="allergies" className="flex items-center justify-between gap-4 rounded-lg border border-[#E1EAE5] px-4 py-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-[#20362C]">Allergies</p>
+                  <p className="mt-1 text-sm text-[#5C6D5F]">{profile?.allergies.length ? profile.allergies.join(', ') : 'None recorded'}</p>
+                </div>
+                <button type="button" className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#108135] px-3 py-2 text-sm font-semibold text-[#108135] transition hover:bg-[#F1F8F3]"><Icon name="plus" className="h-4 w-4" />Add allergy</button>
+              </div>
             </div>
           </Card>
         </div>
 
-          <Card className="lg:col-span-3 border-[#108135]/25 bg-[#F1F8F3]">
-            <CardHeading title="Emergency Information" icon="heart" />
+          <Card id="emergency-information" className="flex h-full flex-col">
+            <div className="flex items-start gap-3">
+              <IconTile name="heart" />
+              <div>
+                <h2 className="text-[19px] font-semibold leading-6 text-[#20362C]">Emergency information</h2>
+                <p className="mt-1 text-sm text-[#71877D]">Critical contacts and access for urgent situations.</p>
+              </div>
+            </div>
             <div className="mt-5 grid gap-5 md:grid-cols-2">
               {/* Allergies are listed in their own card directly above, with the control
                   to add one. Echoing them here was the same list twice. */}
@@ -257,12 +289,13 @@ export function ProfileDetailLockedView({ profileId, profile }: Props) {
             </div>
           </Card>
 
-        <aside className="grid items-start gap-5">
+        <aside id="care-circle" className="grid items-start gap-5">
           {/* The Quick Summary card that sat here duplicated the sidebar: every row was a
               link to Appointments, Medications, Reports, Care Team or Bills, all of which
               are one click away in the navigation. */}
-          <Card>
-            <CardHeading title="Caregivers" action={<Link href={`${circleRoutes.list}${profileQuery}`} className="text-sm font-semibold text-[#108135] hover:underline">View All</Link>} />
+          <Card className="flex h-full flex-col">
+            <CardHeading title="Care circle" action={<Link href={`${circleRoutes.list}${profileQuery}`} className="text-sm font-semibold text-[#108135] hover:underline">View All</Link>} />
+            <p className="mt-1 text-sm text-[#71877D]">People involved in {profileName}&apos;s care and support.</p>
             <div className="mt-5 space-y-4">
               {!profile || !circleMembers ? <p className="rounded-lg border border-[#E1EAE5] p-3 text-sm text-[#789086]">Loading caregivers...</p> : circleMembers.length > 0 ? circleMembers.slice(0, 3).map((caregiver) => {
                 const caregiverName = caregiver.fullName?.trim() || caregiver.email;
