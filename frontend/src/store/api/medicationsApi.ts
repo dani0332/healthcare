@@ -6,6 +6,7 @@ import type {
   MedicationCompleteDoseInput,
   MedicationDose,
   MedicationDoseInput,
+  MedicationDoseLogEditInput,
   MedicationSkipDoseInput,
   MedicationDoseListQuery,
   MedicationDetailsResponse,
@@ -235,6 +236,28 @@ export const medicationsApi = createApi({
         { type: 'Medications', id: 'LIST' },
       ],
     }),
+    /**
+     * Correct an entry in the log.
+     *
+     * Invalidates the dose history and the per-medication list, but deliberately **not**
+     * `UPCOMING-DOSES`: correcting last Tuesday's record says nothing about what is due now,
+     * and refetching the dashboard tile after every edit made the Medications page flicker
+     * for no reason.
+     */
+    editDoseLog: builder.mutation<
+      MedicationDose,
+      { medicationId: string; doseId: string; data: MedicationDoseLogEditInput }
+    >({
+      query: ({ medicationId, doseId, data }) => ({
+        url: `/medications/${encodeURIComponent(medicationId)}/doses/${encodeURIComponent(doseId)}`,
+        method: 'PATCH',
+        data,
+      }),
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'Medications', id: `DOSES-${arg.medicationId}` },
+        { type: 'Medications', id: 'DOSE-HISTORY' },
+      ],
+    }),
     undoDose: builder.mutation<MedicationDose | { message?: string }, { medicationId: string; doseId: string }>({
       query: ({ medicationId, doseId }) => ({
         url: `/medications/${encodeURIComponent(medicationId)}/doses/${encodeURIComponent(doseId)}`,
@@ -254,6 +277,7 @@ export const {
   useCheckMedicationInteractionsMutation,
   useCreateMedicationMutation,
   useDeleteMedicationMutation,
+  useEditDoseLogMutation,
   useListProfileDosesQuery,
   useLazyListProfileDosesQuery,
   useLazyGetMedicationDetailsQuery,

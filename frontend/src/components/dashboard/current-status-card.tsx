@@ -7,11 +7,18 @@ type Props = {
 };
 
 export function CurrentStatusCard({ profileId, appointments }: Props) {
-  // Shared with the Today's Medications card so the two numbers on the same screen cannot
-  // disagree. This one used to subtract the missed doses, which is why it read "1 medication
-  // due today" beside a list of four.
+  /*
+    Shared with the Today's Medications card so the two numbers on the same screen cannot
+    disagree. This one used to subtract the missed doses, which is why it read "1 medication
+    due today" beside a list of four.
+
+    `doses` is now exactly the list that card renders — outstanding only — so the count is
+    the number of rows underneath it, with no filtering repeated here. The filter that used
+    to live on this line was a second copy of the rule, and a second copy is how the two
+    numbers disagreed in the first place.
+  */
   const { doses } = useTodayCareLoad(profileId);
-  const dueMedicationCount = doses.filter((dose) => !dose.takenAt && !dose.skipped).length;
+  const dueMedicationCount = doses.length;
   const appointment = appointments[0] ?? null;
   const appointmentCountLabel = `${appointments.length} appointment${appointments.length === 1 ? '' : 's'}`;
   const medicationCountLabel = `${dueMedicationCount} medication${dueMedicationCount === 1 ? '' : 's'}`;

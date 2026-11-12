@@ -4,6 +4,7 @@ import { IsNull, Repository } from 'typeorm';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { EntitlementsService } from '../entitlements/entitlements.service';
+import { isMissed } from '../medication-schedule/dose-state';
 import { MedicationScheduleService } from '../medication-schedule/medication-schedule.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { S3StorageService } from '../storage/storage.service';
@@ -12,6 +13,7 @@ import { CompleteDoseDto } from './dto/complete-dose.dto';
 import { CreateMedicationDto } from './dto/create-medication.dto';
 import { DoseListQueryDto } from './dto/dose-list-query.dto';
 import { DoseQueryDto } from './dto/dose-query.dto';
+import { EditDoseLogDto } from './dto/edit-dose-log.dto';
 import { ImportMedicationsDto } from './dto/import-medications.dto';
 import { ListMedicationsQueryDto } from './dto/list-medications-query.dto';
 import { RecordMedicationDoseDto } from './dto/record-medication-dose.dto';
@@ -23,6 +25,7 @@ import { UpdateMedicationDto } from './dto/update-medication.dto';
 import { MedicationDoseEntity } from './entities/medication-dose.entity';
 import { MedicationEntity } from './entities/medication.entity';
 import { getActiveFrequencies, MEDICATION_FREQUENCIES, resolveFrequency } from '../medication-schedule/medication-frequency.catalog';
+import { UserEntity } from '../users/entities/user.entity';
 import { mapDoseEntity } from './medication-doses.mapper';
 import { parseZonedTimestamp } from './parse-zoned-timestamp';
 import { mapMedicationEntity } from './medications.mapper';
@@ -226,6 +229,26 @@ function resolveDoseDay(value?: string | null) {
 const DOSE_DAY_EXPRESSION = `COALESCE(dose.scheduled_at, dose.taken_at)`;
 
 /**
+ * The instant a local calendar day begins, as a `timestamptz`.
+ *
+ * `CAST(:day AS timestamp)` rather than `CAST(:day AS date)`, and the difference is not
+ * cosmetic. Given a `date`, Postgres resolves `AT TIME ZONE` by promoting it to
+ * `timestamptz` at midnight **UTC** and then *rendering* that instant in the named zone,
+ * which yields a `timestamp without time zone` — for `America/New_York` that is 19:00 the
+ * previous day, and comparing it against a `timestamptz` column reads it back as 19:00 UTC.
+ * So the lower bound sat five hours before the day it named while the upper bound, which
+ * went through `date + interval` and so was already a plain `timestamp`, landed correctly.
+ * A day's window ran from 19:00 the night before to midnight local: "Today's Medications"
+ * listed yesterday evening's doses, and a reader in a US zone saw a row labelled
+ * "Yesterday 9:00 PM" on a list that promised today.
+ *
+ * With `timestamp` both bounds are wall-clock readings interpreted *in* the zone, which is
+ * what a calendar day means.
+ */
+const dayStart = (param: string) => `CAST(:${param} AS timestamp) AT TIME ZONE :zone`;
+const dayAfter = (param: string) => `(CAST(:${param} AS timestamp) + INTERVAL '1 day') AT TIME ZONE :zone`;
+
+/**
  * Resolve the day or range a dose query asks for, in the **owner's** timezone.
  *
  * Defaulting to "today" has to happen in that zone too. Using the server's clock would put
@@ -285,6 +308,40 @@ function resolveDoseListRange(query: DoseListQueryDto) {
   }
 
   return { start: query.start, end: query.end };
+}
+
+/**
+ * Turn a `RETURNING *` row back into something shaped like the entity.
+ *
+ * `QueryBuilder.update().returning('*')` hands back **driver rows**, keyed by column name —
+ * `taken_at`, `scheduled_at`, `logged_by` — not by entity property. TypeORM does not map
+ * them, so casting the result to `MedicationDoseEntity` compiled cleanly and produced an
+ * object whose every camelCase field was `undefined`. Recording a dose answered with
+ * `scheduledAt: null, takenAt: null`: a dose that had just been marked taken, described
+ * back to the caller as neither scheduled nor taken.
+ *
+ * Nothing rendered that response directly, which is why it went unnoticed — but it is the
+ * documented shape of the endpoint, and the next client to trust it would have shown the
+ * dose as still outstanding the instant somebody took it.
+ */
+function hydrateDoseRow(row: Record<string, unknown>): MedicationDoseEntity {
+  const instant = (value: unknown) => (value ? new Date(value as string) : null);
+
+  return {
+    ...(row as unknown as MedicationDoseEntity),
+    id: row.id as string,
+    medicationId: row.medication_id as string,
+    profileId: row.profile_id as string,
+    scheduledAt: instant(row.scheduled_at),
+    takenAt: instant(row.taken_at),
+    taken: Boolean(row.taken),
+    skipped: Boolean(row.skipped),
+    skipReason: (row.skip_reason as string | null) ?? null,
+    notes: (row.notes as string | null) ?? null,
+    loggedById: (row.logged_by as string | null) ?? null,
+    createdAt: instant(row.created_at) as Date,
+    updatedAt: instant(row.updated_at) as Date,
+  };
 }
 
 /** Comparable form of a nullable instant, so `Date` identity never stands in for equality. */
@@ -367,6 +424,11 @@ export class MedicationsService {
     private readonly medicationDoseRepository: Repository<MedicationDoseEntity>,
     @InjectRepository(AuditLogEntity)
     private readonly auditLogRepository: Repository<AuditLogEntity>,
+    // Only to put a name beside a dose somebody logged. The read paths join the relation;
+    // a write holds the id alone, and `loggedBy` would otherwise be the one field missing
+    // from the response to the very action that set it.
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
     private readonly profilesService: ProfilesService,
     private readonly storageService: S3StorageService,
     private readonly medicationScheduleService: MedicationScheduleService,
@@ -419,6 +481,8 @@ export class MedicationsService {
       .createQueryBuilder('dose')
       .leftJoin('dose.medication', 'medication')
       .addSelect(['medication.name', 'medication.frequency', 'medication.dosage'])
+      .leftJoin('dose.loggedBy', 'loggedBy')
+      .addSelect(['loggedBy.id', 'loggedBy.fullName'])
       .where('dose.medicationId = :medicationId', { medicationId: medication.id })
       // From the start of yesterday in the owner's zone, onwards.
       .andWhere(
@@ -854,11 +918,13 @@ export class MedicationsService {
       .createQueryBuilder('dose')
       .leftJoin('dose.medication', 'medication')
       .addSelect(['medication.name', 'medication.frequency', 'medication.dosage'])
+      .leftJoin('dose.loggedBy', 'loggedBy')
+      .addSelect(['loggedBy.id', 'loggedBy.fullName'])
       .where('dose.medicationId = :medicationId', { medicationId: medication.id })
       // The COALESCE is load-bearing: filtering on `scheduled_at` alone drops every legacy
       // and ad-hoc row, and the endpoint silently appears to have lost history.
-      .andWhere(`${DOSE_DAY_EXPRESSION} >= CAST(:startDate AS date) AT TIME ZONE :zone`, { startDate, zone })
-      .andWhere(`${DOSE_DAY_EXPRESSION} < (CAST(:endDate AS date) + INTERVAL '1 day') AT TIME ZONE :zone`, { endDate, zone })
+      .andWhere(`${DOSE_DAY_EXPRESSION} >= ${dayStart('startDate')}`, { startDate, zone })
+      .andWhere(`${DOSE_DAY_EXPRESSION} < ${dayAfter('endDate')}`, { endDate, zone })
       .orderBy(DOSE_DAY_EXPRESSION, 'ASC')
       // Two medications dosing at 09:00 produce identical timestamps, so the day expression
       // alone is a non-deterministic order — and offset paging over one repeats or drops
@@ -902,11 +968,13 @@ export class MedicationsService {
       .createQueryBuilder('dose')
       .innerJoin('dose.medication', 'medication')
       .addSelect(['medication.name', 'medication.frequency', 'medication.dosage'])
+      .leftJoin('dose.loggedBy', 'loggedBy')
+      .addSelect(['loggedBy.id', 'loggedBy.fullName'])
       .where('dose.profileId = :profileId', { profileId: profile.id })
       .andWhere('medication.deletedAt IS NULL')
       .andWhere('medication.isActive = true')
-      .andWhere(`${DOSE_DAY_EXPRESSION} >= CAST(:start AS date) AT TIME ZONE :zone`, { start, zone })
-      .andWhere(`${DOSE_DAY_EXPRESSION} < (CAST(:end AS date) + INTERVAL '1 day') AT TIME ZONE :zone`, { end, zone })
+      .andWhere(`${DOSE_DAY_EXPRESSION} >= ${dayStart('start')}`, { start, zone })
+      .andWhere(`${DOSE_DAY_EXPRESSION} < ${dayAfter('end')}`, { end, zone })
       // Newest first, so "show more" appends older rows.
       .orderBy(DOSE_DAY_EXPRESSION, 'DESC')
       .addOrderBy('dose.id', 'DESC')
@@ -941,6 +1009,16 @@ export class MedicationsService {
     return {
       doses: rows.slice(0, limit).map((dose) => mapDoseEntity(dose, zone, now)),
       hasMore,
+      /**
+       * The zone the day boundaries were resolved in — the care profile owner's.
+       *
+       * The dashboard has to decide which of these rows belong to "today", and it was doing
+       * it against the *reader's* browser zone. Two caregivers in different countries then
+       * disagreed about which doses were today's, on the same profile, looking at the same
+       * data. Naming the zone here is what lets every client answer that question the way
+       * the server just did.
+       */
+      timezone: zone,
     };
   }
 
@@ -1297,12 +1375,12 @@ export class MedicationsService {
       .returning('*')
       .execute();
 
-    const [row] = result.raw as MedicationDoseEntity[];
+    const [row] = result.raw as Array<Record<string, unknown>>;
     if (!row) {
       await this.explainFailedDoseClaim(doseId, medication);
     }
 
-    return row;
+    return hydrateDoseRow(row);
   }
 
   /**
@@ -1360,10 +1438,111 @@ export class MedicationsService {
   /** Writes return the same dose shape the reads do, in the owner's timezone. */
   private async mapWrittenDose(dose: MedicationDoseEntity, medication: MedicationEntity) {
     const zone = await this.medicationScheduleService.resolveOwnerTimezone(medication);
+    // The reads join this; a write holds only the id, so it is looked up once. Without it
+    // the response would be the one dose shape in the system missing its `loggedBy`, and
+    // a client rendering the write result would show a blank "marked by" beside every dose
+    // the person had just recorded themselves.
+    const loggedBy = dose.loggedById
+      ? await this.userRepository.findOne({
+          where: { id: dose.loggedById },
+          select: { id: true, fullName: true },
+        })
+      : null;
+
     return mapDoseEntity(
-      { ...dose, medication: { name: medication.name, frequency: medication.frequency, dosage: medication.dosage } },
+      {
+        ...dose,
+        medication: { name: medication.name, frequency: medication.frequency, dosage: medication.dosage },
+        loggedBy: loggedBy ?? null,
+      },
       zone,
     );
+  }
+
+  /**
+   * Correct a log entry that has already been written.
+   *
+   * The dashboard and the log answer two different questions. The dashboard asks "what does
+   * somebody still need to do today"; the log asks "what happened". So this endpoint writes
+   * only to the record and never puts a dose back in front of a caregiver: marking a missed
+   * entry as taken settles it, and marking a taken entry back to missed leaves it settled
+   * too, because by then its scheduled time is long past and the dashboard's window has
+   * moved on. The one case where a change *is* visible on the dashboard is correcting a
+   * dose still inside today's window, which is right — it has not happened yet.
+   *
+   * No optimistic-claim guard here, unlike {@link completeDose}. That guard exists to stop
+   * two people recording the same dose twice in the same moment; this is a deliberate
+   * correction of an entry somebody is looking at, and refusing it because the entry already
+   * has a value would refuse every edit there is.
+   */
+  async editDoseLog(
+    ownerId: string,
+    medicationId: string,
+    doseId: string,
+    dto: EditDoseLogDto,
+    context: MedicationAuditContext,
+  ) {
+    const medication = await this.requireWritableMedication(ownerId, medicationId, 'medications.edit');
+    const dose = await this.medicationDoseRepository.findOne({
+      where: { id: doseId, medicationId: medication.id, profileId: medication.profileId },
+    });
+
+    if (!dose) {
+      throw new NotFoundException('Dose not found for this medication.');
+    }
+
+    // `CHK_medication_doses_scheduled_or_taken`: a row with no slot exists only because
+    // somebody logged it as taken. Clearing that would leave a row describing nothing, and
+    // the database refuses it — better to say why than to surface a constraint violation.
+    if (dose.scheduledAt === null && dto.status !== 'taken') {
+      throw new BadRequestException(
+        'This dose was logged without a scheduled time, so it can only be recorded as taken. Delete it instead.',
+      );
+    }
+
+    const previous = dose.takenAt ? 'taken' : dose.skipped ? 'skipped' : isMissed(dose) ? 'missed' : 'pending';
+
+    if (dto.status === 'taken') {
+      dose.takenAt = resolveDoseDate(dto.takenAt);
+      dose.taken = true;
+      dose.skipped = false;
+      dose.skipReason = null;
+    } else if (dto.status === 'skipped') {
+      dose.takenAt = null;
+      dose.taken = false;
+      dose.skipped = true;
+      dose.skipReason = normalizeText(dto.skipReason);
+    } else {
+      // "Missed" is not a stored state — it is an unactioned slot whose time has gone. So
+      // correcting an entry back to missed means clearing the action, not writing a flag.
+      dose.takenAt = null;
+      dose.taken = false;
+      dose.skipped = false;
+      dose.skipReason = null;
+    }
+
+    if (dto.notes !== undefined) {
+      dose.notes = normalizeText(dto.notes);
+    }
+
+    // Who changed it, and — through `updated_at` — when. The log keeps both.
+    dose.loggedById = context.userId;
+    const saved = await this.medicationDoseRepository.save(dose);
+
+    await this.logAudit(context, {
+      action: 'edit_dose_log',
+      resourceType: 'dose',
+      resourceId: saved.id,
+      profileId: medication.profileId,
+      metadata: {
+        medicationId: medication.id,
+        from: previous,
+        to: dto.status,
+        takenAt: saved.takenAt?.toISOString() ?? null,
+      },
+    });
+
+    return this.mapWrittenDose(saved, medication);
   }
 
   /**

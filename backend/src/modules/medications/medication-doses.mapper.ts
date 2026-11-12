@@ -12,8 +12,9 @@ dayjs.extend(timezonePlugin);
  * used here rather than the full entity — writes pass a name they already hold instead of
  * re-fetching the relation just to satisfy a type.
  */
-type DoseWithMedication = Omit<MedicationDoseEntity, 'medication'> & {
+type DoseWithMedication = Omit<MedicationDoseEntity, 'medication' | 'loggedBy'> & {
   medication?: { name?: string | null; frequency?: string | null; dosage?: string | null } | null;
+  loggedBy?: { id?: string | null; fullName?: string | null } | null;
 };
 
 /**
@@ -68,5 +69,20 @@ export function mapDoseEntity(dose: DoseWithMedication, zone: string, now: Date 
     skipReason: dose.skipReason,
     isMissed: isMissed({ scheduledAt: dose.scheduledAt, skipped: dose.skipped, takenAt: dose.takenAt }, now),
     notes: dose.notes,
+
+    /**
+     * Who last wrote this entry, and when they wrote it.
+     *
+     * A shared care profile has several people marking doses, and a log that does not say
+     * which of them did it cannot answer the question anybody actually asks of it —
+     * "has Mum had her warfarin, or did someone else already give it to her?". `logged_by`
+     * was recorded on every write from the beginning and then returned by nothing.
+     *
+     * `recordedAt` is the row's `updated_at`, so an entry corrected later carries the time
+     * of the correction rather than of the original. That is deliberate: the log is a record
+     * of what is believed now, and `takenAt` already holds when the dose was actually taken.
+     */
+    loggedBy: dose.loggedBy?.id ? { id: dose.loggedBy.id, fullName: dose.loggedBy.fullName ?? null } : null,
+    recordedAt: dose.takenAt || dose.skipped ? inZone(dose.updatedAt ?? null, zone) : null,
   };
 }

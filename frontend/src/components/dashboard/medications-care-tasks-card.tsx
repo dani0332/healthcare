@@ -6,16 +6,14 @@ import type {
   MedicationStatus,
   TaskStatus,
 } from "./dashboard-card-types";
-import { RecordDoseDialog } from "@/components/medications/record-dose-dialog";
 import { medicationRoutes } from "@/lib/routes";
-import { getApiErrorMessage } from "@/lib/api-client";
+import { getApiErrorMessage, isApiStatus } from "@/lib/api-client";
 import { toast } from "sonner";
 import {
   useGetMedicationsQuery,
   useRecordDoseMutation,
 } from "@/store/api/medicationsApi";
 import { useTodayCareLoad } from "./use-today-care-load";
-import type { MedicationDoseInput } from "@/types/medications";
 import { formatMedicationDay, formatMedicationTime } from "@/lib/medication-time";
 
 const medicationTone: Record<MedicationStatus, string> = {
@@ -26,36 +24,53 @@ const markTakenButtonClass =
   "border border-[#16803B] bg-[#16803B] text-white shadow-[0_2px_5px_rgba(22,128,59,0.2)] hover:bg-white hover:text-[#16803B] hover:shadow-[0_4px_8px_rgba(22,128,59,0.24)]";
 
 /**
- * Today's doses, earliest first.
+ * What still needs doing today, earliest first.
  *
  * Care tasks used to be listed here too, under one heading, and the mix was the problem.
  * A dose row's left column is a clock time and a care task's is a date, so a 9:00 AM dose,
  * a task reading "Nov 6" and a 9:00 PM dose sat in a column that no longer read as a
- * schedule at all — which is why the order looked wrong. Care tasks have their own tab on
- * the Appointments page and their own card; this one is medications.
+ * schedule at all. Care tasks have their own tab on the Appointments page; this one is
+ * medications.
  *
- * The order comes from `useTodayCareLoad`, which sorts by `scheduledAt` ascending, so the
- * morning dose is above the evening one.
+ * ## It is a to-do list, not a record
+ *
+ * Only outstanding doses appear — today's, and anything missed in the last 24 hours. The
+ * moment a dose is marked taken it leaves, because it is no longer something to do; the
+ * Medications page keeps it, with who marked it and when.
+ *
+ * It used to render every dose the day's query returned, actioned or not, and derive the
+ * badge as `missed ? 'Missed' : 'Due'`. A dose that had just been taken was not missed, so
+ * it was labelled **Due** — the same row, still sitting there, now claiming the opposite of
+ * what had just happened — and its "Mark as taken" button was still live, so pressing it
+ * again produced "That dose has already been recorded."
  */
 export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
   const cardRef = useRef<HTMLElement>(null);
-  /** The dose awaiting confirmation in the record dialog. Null when nothing is pending. */
-  const [pendingDose, setPendingDose] = useState<DashboardTask | null>(null);
+  /**
+   * The dose currently being written, if any.
+   *
+   * Per row rather than a single global flag: disabling every button while one is in flight
+   * made the whole list feel stuck, and leaving them all enabled let a second click land
+   * before the first had come back.
+   */
+  const [savingDoseId, setSavingDoseId] = useState<string | null>(null);
 
-  const { doses: todayDoses, isLoading: careLoadLoading } = useTodayCareLoad(profileId);
+  const { doses: dueDoses, todayDoses, completed, isLoading: careLoadLoading } = useTodayCareLoad(profileId);
   const { data: medications = [], isLoading: medicationsLoading } =
     useGetMedicationsQuery({ profileId, isActive: true }, { skip: !profileId });
 
   // Writes through the same endpoint the Medications page uses, and its `invalidatesTags`
   // already cover both lists — which is what keeps the two views in step without this card
   // having to know the other exists.
-  const [recordDose, recordDoseState] = useRecordDoseMutation();
+  const [recordDose] = useRecordDoseMutation();
 
   const doseRows = useMemo<DashboardTask[]>(() => {
     const medicationById = new Map(medications.map((medication) => [medication.id, medication]));
-    return todayDoses.map((dose) => {
+    return dueDoses.map((dose) => {
       const medication = medicationById.get(dose.medicationId);
-      const status: TaskStatus = dose.takenAt ? 'Completed' : dose.skipped ? 'Skipped' : dose.isMissed ? 'Missed' : 'Pending';
+      // Every row here is outstanding — the hook has already dropped the rest — so the only
+      // question left is whether its time has gone.
+      const status: TaskStatus = dose.isMissed ? 'Missed' : 'Pending';
       return {
         id: dose.id,
         medicationId: dose.medicationId,
@@ -65,35 +80,52 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
         date: formatMedicationDay(dose.scheduledAt),
         time: formatMedicationTime(dose.scheduledAt),
         title: dose.medicationName ?? medication?.name ?? 'Medication',
-        detail: medication?.notes ?? dose.notes ?? 'Dose details unavailable',
+        detail: medication?.dosage ?? dose.notes ?? 'Dose details unavailable',
         icon: 'pills.svg',
         status,
-        medicationStatus: (status === 'Missed' ? 'Missed' : 'Due') as MedicationStatus
+        medicationStatus: (status === 'Missed' ? 'Missed' : 'Due') as MedicationStatus,
       };
     });
-  }, [medications, todayDoses]);
+  }, [medications, dueDoses]);
 
-  // Counted over doses only, so the ratio describes the list underneath it. Skipped counts
-  // as actioned but not completed: somebody decided about it, and it was not taken.
-  const completed = todayDoses.filter((dose) => Boolean(dose.takenAt)).length;
+  // Counted over the whole day rather than over the list below it, which now holds only
+  // what is outstanding. "4 of 6 Completed" has to keep counting the four that have gone.
   const total = todayDoses.length;
 
-  async function confirmDose(task: DashboardTask, data: MedicationDoseInput) {
-    if (!task.medicationId) return;
+  /**
+   * One click, one dose.
+   *
+   * No confirmation dialog on this screen. Marking a dose taken from a dashboard is a
+   * statement of fact about something that has already happened, and the dialog that used
+   * to open here asked for a time and a note before it would accept it — four interactions
+   * for the commonest action in the product. The Medications page still offers the dialog
+   * for the cases that need one: a dose taken at an unusual hour, or one worth a note.
+   */
+  async function markTaken(task: DashboardTask) {
+    if (!task.medicationId || savingDoseId) return;
+
+    setSavingDoseId(task.id);
     try {
-      const doseData: MedicationDoseInput = { ...data };
-      delete doseData.isAdhoc;
       await recordDose({
         medicationId: task.medicationId,
-        data: {
-          ...doseData,
-          medicationDoseId: task.id,
-        },
+        data: { medicationDoseId: task.id, takenAt: new Date().toISOString() },
       }).unwrap();
       toast.success(`Recorded ${task.title} as taken.`);
-      setPendingDose(null);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Could not record this dose."));
+      /*
+        409 means somebody else got there first — the other caregiver on this profile tapped
+        the same dose a moment earlier, or the same person double-tapped. The dose is taken
+        either way, which is what was wanted, so saying so is more honest than reporting a
+        failure. The list refreshes on the invalidation the mutation already fired and the
+        row leaves.
+      */
+      if (isApiStatus(error, 409)) {
+        toast.success(`${task.title} was already recorded as taken.`);
+      } else {
+        toast.error(getApiErrorMessage(error, "Could not record this dose."));
+      }
+    } finally {
+      setSavingDoseId(null);
     }
   }
 
@@ -111,7 +143,7 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
           />
           Today&apos;s Medications
         </h2>
-        {doseRows.length > 0 ? (
+        {total > 0 ? (
           <span className="text-sm font-semibold text-[#16803B]">
             {completed} of {total} Completed
           </span>
@@ -125,9 +157,23 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
             Loading today&apos;s medications...
           </p>
         ) : !doseRows.length ? (
+          /* Two different empty states. "Nothing scheduled" and "all of it done" are not
+             the same news, and showing the first to somebody who has just finished the
+             day's doses reads as though the list had lost them. */
           <div className="rounded-xl border border-dashed border-[#D7E3DA] bg-[#FBFDFC] px-4 py-8 text-center">
-            <p className="text-sm font-semibold text-[#24352D]">No medications scheduled for today</p>
-            <p className="mt-1 text-sm text-[#789087]">Today&apos;s doses will appear here when they are scheduled.</p>
+            {total > 0 ? (
+              <>
+                <p className="text-sm font-semibold text-[#24352D]">All of today&apos;s doses are recorded</p>
+                <p className="mt-1 text-sm text-[#789087]">
+                  {completed} of {total} taken. The full record is on the Medications page.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-semibold text-[#24352D]">No medications scheduled for today</p>
+                <p className="mt-1 text-sm text-[#789087]">Today&apos;s doses will appear here when they are scheduled.</p>
+              </>
+            )}
           </div>
         ) : null}
         {doseRows.map((task) => (
@@ -179,34 +225,23 @@ export function MedicationsCareTasksCard({ profileId }: { profileId: string }) {
               </span>
               <button
                 type="button"
-                disabled={recordDoseState.isLoading}
-                onClick={() => setPendingDose(task)}
+                disabled={savingDoseId !== null}
+                onClick={() => void markTaken(task)}
                 className={`h-8 rounded-md px-2.5 text-[11px] font-semibold transition hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-60 ${markTakenButtonClass}`}
               >
-                Mark as taken
+                {savingDoseId === task.id ? "Recording..." : "Mark as taken"}
               </button>
             </div>
           </div>
         ))}
       </div>
-      {doseRows.length > 0 ? (
+      {total > 0 ? (
         <Link
           href={medicationRoutes.list}
           className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-sm font-semibold text-[#16803B] transition hover:border-[#B8CDBD] hover:bg-[#F8FAFC]"
         >
           View All Medications
         </Link>
-      ) : null}
-
-      {pendingDose ? (
-        <RecordDoseDialog
-          open
-          medicationId={pendingDose.medicationId!}
-          doseId={pendingDose.id}
-          isPending={recordDoseState.isLoading}
-          onCancel={() => setPendingDose(null)}
-          onConfirm={(data) => void confirmDose(pendingDose, data)}
-        />
       ) : null}
     </article>
   );

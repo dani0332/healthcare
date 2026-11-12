@@ -7,13 +7,14 @@ import { StorageModule } from '../storage/storage.module';
 import { MedicationDoseEntity } from './entities/medication-dose.entity';
 import { MedicationEntity } from './entities/medication.entity';
 import { MedicationsController } from './medications.controller';
+import { UserEntity } from '../users/entities/user.entity';
 import { MedicationsService } from './medications.service';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { PlatformConfigModule } from '../platform-config/platform-config.module';
 
 @Module({
   imports: [PlatformConfigModule, EntitlementsModule, 
-    TypeOrmModule.forFeature([MedicationEntity, MedicationDoseEntity, AuditLogEntity]),
+    TypeOrmModule.forFeature([MedicationEntity, MedicationDoseEntity, AuditLogEntity, UserEntity]),
     ProfilesModule,
     StorageModule,
     MedicationScheduleModule,

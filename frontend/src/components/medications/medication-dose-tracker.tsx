@@ -57,14 +57,25 @@ export function MedicationDoseTracker({ medicationId, medicationName, frequency 
         toast.error('Please select a scheduled dose to skip.');
         return;
       }
-      if (!force && (countData?.count ?? 0) > 0 && (countData?.count ?? 0) < dailyLimit) {
-        setConfirmExtraDose(true);
-        return;
-      }
+      /*
+        The daily cap is about *extra* doses, not scheduled ones.
 
-      if ((countData?.count ?? 0) >= dailyLimit) {
-        toast.error(`Maximum doses for today reached (${dailyLimit}).`);
-        return;
+        It used to apply to every write, including logging a slot the schedule itself had
+        created — so a caregiver marking the second of two scheduled doses, after an extra
+        one had been logged, was told "Maximum doses for today reached (2)" and could not
+        record a dose the app had asked them to give. The cap is a safety check on somebody
+        adding a dose by hand; a slot the schedule generated has already been counted.
+      */
+      if (!pendingScheduledDoseId) {
+        if (!force && (countData?.count ?? 0) > 0 && (countData?.count ?? 0) < dailyLimit) {
+          setConfirmExtraDose(true);
+          return;
+        }
+
+        if ((countData?.count ?? 0) >= dailyLimit) {
+          toast.error(`Maximum doses for today reached (${dailyLimit}).`);
+          return;
+        }
       }
 
       await recordDose({

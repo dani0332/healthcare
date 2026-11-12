@@ -44,6 +44,9 @@ function buildService(options: { returning?: unknown[]; affected?: number; exist
     { createQueryBuilder: () => builder } as never,
     doseRepository as never,
     { save: async () => ({}), create: (v: unknown) => v } as never,
+    // The users repository, which `mapWrittenDose` reads to put a name against the person
+    // who logged the dose.
+    { findOne: async () => ({ id: 'user-1', fullName: 'Casey Caregiver' }) } as never,
     {} as never,
     {} as never,
     { resolveOwnerTimezone: async () => 'Asia/Karachi' } as never,

@@ -67,7 +67,7 @@ export default function MedicationsPage() {
           <div className="mt-8">
             <MedicationInteractionChecker medications={activeMedications} />
           </div>
-          <MedicationDoseHistoryTable profileId={profileId} />
+          <MedicationDoseHistoryTable profileId={profileId} canEdit={canEdit} />
         </>
       ) : isError ? (
         <p className="rounded-xl border border-[#F4B8C0] bg-[#FFF0F2] p-4 text-sm text-[#A9293D]">
