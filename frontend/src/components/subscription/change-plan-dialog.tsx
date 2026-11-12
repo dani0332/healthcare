@@ -2,8 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/lib/api-client';
 import { FALLBACK_SUBSCRIPTION_PLANS, getCheckoutHref, getPlanPrice, maxAnnualSavingPercent } from '@/lib/subscription';
-import { useGetSubscriptionPlansQuery } from '@/store/api/subscriptionApi';
+import { useChangePlanMutation, useGetSubscriptionPlansQuery } from '@/store/api/subscriptionApi';
+import { DowngradeBlockedDialog } from './downgrade-blocked-dialog';
+import { readPlanLimit, type PlanLimitDetails } from './plan-limit-dialog';
 import type { BillingPeriod, SubscriptionPlanKey } from '@/types/subscription';
 
 type Props = {
@@ -11,6 +15,15 @@ type Props = {
   onClose: () => void;
   currentPlan: SubscriptionPlanKey | null;
   currentBilling: BillingPeriod | null;
+  /**
+   * Whether this account already has a subscription in Stripe.
+   *
+   * It decides which of two genuinely different operations a click performs: moving the
+   * existing subscription onto another price, or buying a first one. Sending an existing
+   * subscriber to checkout creates a *second* subscription beside the first, which keeps
+   * billing — so this is not a cosmetic distinction.
+   */
+  hasSubscription?: boolean;
 };
 
 /**
@@ -24,11 +37,14 @@ type Props = {
  * embedded rather than redirecting to Stripe's own hosted page, so the only thing that ever
  * leaves Welluna is the card form itself — and that is inside an iframe on a Welluna page.
  */
-export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling }: Props) {
+export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling, hasSubscription = false }: Props) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDivElement>(null);
   const [billing, setBilling] = useState<BillingPeriod>(currentBilling ?? 'annual');
   const { data } = useGetSubscriptionPlansQuery(undefined, { skip: !open });
+  const [changePlan, { isLoading: isSwitching }] = useChangePlanMutation();
+  /** The refusal, when a chosen plan holds fewer care profiles than the account has. */
+  const [blocked, setBlocked] = useState<{ details: PlanLimitDetails; plan: SubscriptionPlanKey; name: string } | null>(null);
 
   const plans = data && data.length > 0 ? data : FALLBACK_SUBSCRIPTION_PLANS;
   // Read off the plans rather than written here: the badge said a flat "Save 20%",
@@ -56,12 +72,33 @@ export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling }:
 
   if (!open) return null;
 
-  function choosePlan(planKey: SubscriptionPlanKey) {
-    onClose();
+  async function choosePlan(planKey: SubscriptionPlanKey, planName: string) {
+    // A first purchase is a checkout. There is nothing to move yet, and the profile check
+    // runs server-side when the session is created.
+    if (!hasSubscription) {
+      onClose();
+      router.push(getCheckoutHref(planKey, billing));
+      return;
+    }
 
-    // Every plan is paid, so every choice goes through the in-app checkout — which also
-    // covers "add a payment method" for an account on trial.
-    router.push(getCheckoutHref(planKey, billing));
+    if (planKey === 'essential') return;
+
+    try {
+      await changePlan({ plan: planKey, billingPeriod: billing }).unwrap();
+      toast.success(`You are now on ${planName}.`);
+      onClose();
+    } catch (error) {
+      // A plan that holds fewer care profiles than the account does is not a failure to
+      // report and walk away from — it is a thing the person can resolve, so offer them the
+      // way through rather than a toast they cannot act on.
+      const limit = readPlanLimit(error);
+      if (limit && limit.feature === 'profiles') {
+        setBlocked({ details: limit, plan: planKey, name: planName });
+        return;
+      }
+
+      toast.error(getApiErrorMessage(error, 'Could not change your plan.'));
+    }
   }
 
   return (
@@ -167,15 +204,15 @@ export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling }:
 
                   <button
                     type="button"
-                    onClick={() => choosePlan(plan.key)}
-                    disabled={isCurrent}
+                    onClick={() => void choosePlan(plan.key, plan.name)}
+                    disabled={isCurrent || isSwitching}
                     className={`mt-5 inline-flex min-h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold transition disabled:cursor-not-allowed ${
                       isCurrent
                         ? 'border border-[#B8D9C2] bg-white text-[#2D6A4F] opacity-70'
                         : 'bg-[#108135] text-white hover:bg-[#0D6D2D]'
                     }`}
                   >
-                    {isCurrent ? 'Your current plan' : `Switch to ${plan.name}`}
+                    {isCurrent ? 'Your current plan' : isSwitching ? 'Switching...' : `Switch to ${plan.name}`}
                   </button>
                 </article>
               );
@@ -183,11 +220,27 @@ export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling }:
           </div>
 
           <p className="mt-5 text-xs leading-5 text-[#789087]">
-            Billing is handled securely by Stripe. Choosing a plan takes you to checkout inside Welluna, where payment
-            details can be added or updated.
+            Billing is handled securely by Stripe.{' '}
+            {hasSubscription
+              ? 'Changing plan adjusts the subscription you already have, and Stripe prorates the difference.'
+              : 'Choosing a plan takes you to checkout inside Welluna, where payment details can be added or updated.'}
           </p>
         </div>
       </div>
+
+      {blocked ? (
+        <DowngradeBlockedDialog
+          details={blocked.details}
+          targetPlan={blocked.plan}
+          targetPlanName={blocked.name}
+          isSwitching={isSwitching}
+          onClose={() => setBlocked(null)}
+          onContinue={() => {
+            setBlocked(null);
+            void choosePlan(blocked.plan, blocked.name);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

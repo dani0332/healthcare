@@ -15,6 +15,7 @@ import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { SubscriptionStatus } from '../shared/enums/domain.enums';
 import { UserEntity } from '../users/entities/user.entity';
 import { UserPlan } from '../users/entities/user.enums';
+import { ChangePlanDto } from './dto/change-plan.dto';
 import { CreateCheckoutSessionDto } from './dto/create-checkout-session.dto';
 import { SubscriptionEntity } from './entities/subscription.entity';
 import { SubscriptionPlanEntity } from './entities/subscription-plan.entity';
@@ -25,6 +26,7 @@ import { StripeClient } from './stripe.client';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { CircleMemberStatus } from '../shared/enums/domain.enums';
 import { FeatureFlagsService } from '../platform-config/feature-flags.service';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 
 type SubscriptionAuditContext = {
@@ -67,6 +69,7 @@ export class SubscriptionsService {
     private readonly stripeEventRepository: Repository<StripeEventEntity>,
     private readonly stripe: StripeClient,
     private readonly featureFlags: FeatureFlagsService,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   /**
@@ -147,6 +150,11 @@ export class SubscriptionsService {
       throw new BadRequestException('The Essential plan does not require checkout.');
     }
 
+    // Before any Stripe object exists. Paying for a plan that cannot hold the care profiles
+    // already on the account is a refund conversation, so the refusal belongs in front of
+    // the card form rather than behind it.
+    await this.entitlements.assertCanSwitchToPlan(userId, dto.plan);
+
     const { user } = await this.loadUserAndSubscription(userId);
     const priceId = this.getPriceId(dto.plan, dto.billingPeriod);
     const customerId = await this.ensureStripeCustomer(user, userEmail);
@@ -207,6 +215,7 @@ export class SubscriptionsService {
     const session = await this.stripe.client.billingPortal.sessions.create({
       customer: user.stripeCustomerId,
       return_url: returnUrl,
+      ...(await this.portalConfiguration()),
     });
 
     await this.logAudit(context, {
@@ -217,6 +226,63 @@ export class SubscriptionsService {
     });
 
     return { url: session.url };
+  }
+
+  /**
+   * A portal configuration with plan switching turned off.
+   *
+   * Stripe's portal is where cards are replaced, invoices are read and subscriptions are
+   * cancelled — all of which Welluna is happy to hand over. Plan switching is the one thing
+   * it must not offer, because the portal has no idea how many care profiles the account
+   * holds, and a customer who moves from Family to Solo there lands on a plan that allows
+   * one profile while holding four. Stripe would have no reason to refuse; it is not Stripe's
+   * question to answer.
+   *
+   * So plans change in the app instead, through `changePlan`, where the profile count is
+   * checked first and the customer can be shown exactly which profiles to remove.
+   *
+   * The configuration is created once and reused. If Stripe refuses to create one, the
+   * session is still opened against the account's default configuration: the portal is also
+   * how somebody fixes a card that is about to fail, and refusing them that in order to
+   * close a hole already closed at checkout, at the API and in the webhook would be the
+   * wrong trade. The failure is logged rather than swallowed.
+   */
+  private portalConfigurationId: string | null = null;
+
+  private async portalConfiguration(): Promise<{ configuration?: string }> {
+    if (this.portalConfigurationId) {
+      return { configuration: this.portalConfigurationId };
+    }
+
+    const env = getEnvironment();
+    const site = env.frontendUrl.replace(/\/+$/, '');
+
+    try {
+      const configuration = await this.stripe.client.billingPortal.configurations.create({
+        business_profile: {
+          headline: 'Welluna billing',
+          privacy_policy_url: `${site}/privacy`,
+          terms_of_service_url: `${site}/terms`,
+        },
+        features: {
+          customer_update: { enabled: true, allowed_updates: ['email', 'address', 'tax_id'] },
+          invoice_history: { enabled: true },
+          payment_method_update: { enabled: true },
+          subscription_cancel: { enabled: true, mode: 'at_period_end' },
+          // The point of the whole configuration.
+          subscription_update: { enabled: false },
+        },
+      });
+
+      this.portalConfigurationId = configuration.id;
+      return { configuration: configuration.id };
+    } catch (error) {
+      this.logger.error(
+        `Could not create the restricted billing portal configuration: ${(error as Error).message}. ` +
+          'Falling back to the account default, which may offer plan switching.',
+      );
+      return {};
+    }
   }
 
   /**
@@ -277,6 +343,10 @@ export class SubscriptionsService {
       return mapSubscriptionEntity(subscription, user);
     }
 
+    // Including the move to Essential below, which is the one plan change this endpoint
+    // actually performs — and the steepest downgrade available.
+    await this.entitlements.assertCanSwitchToPlan(userId, dto.plan);
+
     /*
       Downgrading to the free plan is the one change that needs no payment, so it is the only
       one handled here. Everything else goes through checkout or the billing portal, and the
@@ -336,6 +406,80 @@ export class SubscriptionsService {
     });
 
     return mapSubscriptionEntity(saved, user);
+  }
+
+  /**
+   * Move an existing subscription onto a different plan, in place.
+   *
+   * Every plan change used to go through a fresh embedded checkout, which is correct for a
+   * first purchase and wrong for anybody who already pays. `checkout.sessions.create` in
+   * `mode: 'subscription'` creates a **second** subscription rather than moving the first;
+   * `handleCheckoutCompleted` then overwrote `user.stripeSubscriptionId` with the new id and
+   * the original was left running, invisible to the app and still billing the customer every
+   * month. Switching plans twice would have left three.
+   *
+   * Updating the subscription item is what a plan change actually is. Stripe prorates it,
+   * the customer keeps one subscription, and `customer.subscription.updated` carries the new
+   * plan back through the same single writer every other path uses.
+   */
+  async changePlan(userId: string, dto: ChangePlanDto, context: SubscriptionAuditContext) {
+    if (dto.plan === UserPlan.ESSENTIAL) {
+      throw new BadRequestException('Essential is not a paid plan. Cancel the subscription instead.');
+    }
+
+    // First, and before anything is said to Stripe.
+    await this.entitlements.assertCanSwitchToPlan(userId, dto.plan);
+
+    const { user, subscription } = await this.loadUserAndSubscription(userId);
+    const stripeSubscriptionId = subscription?.stripeSubscriptionId ?? user.stripeSubscriptionId;
+
+    if (!stripeSubscriptionId || !this.stripe.isConfigured()) {
+      throw new BadRequestException('There is no active subscription to change. Choose a plan through checkout.');
+    }
+
+    const priceId = this.getPriceId(dto.plan, dto.billingPeriod);
+    const current = await this.stripe.client.subscriptions.retrieve(stripeSubscriptionId);
+
+    if (current.status === 'canceled' || current.status === 'incomplete_expired') {
+      throw new BadRequestException('This subscription has ended. Choose a plan through checkout.');
+    }
+
+    const item = current.items?.data?.[0];
+    if (!item) {
+      throw new InternalServerErrorException('That Stripe subscription has no billable item to move.');
+    }
+
+    if (item.price?.id === priceId) {
+      return mapSubscriptionEntity(subscription, user);
+    }
+
+    const updated = await this.stripe.client.subscriptions.update(current.id, {
+      // `deleted` on the old item and a new one would be the alternative; replacing by id
+      // keeps it a single item and lets Stripe prorate against what was already paid.
+      items: [{ id: item.id, price: priceId }],
+      proration_behavior: 'create_prorations',
+      // A plan change is a decision to continue, so it clears a pending cancellation.
+      cancel_at_period_end: false,
+      metadata: { ...(current.metadata ?? {}), userId, plan: dto.plan, billingPeriod: dto.billingPeriod },
+    });
+
+    await this.applyStripeSubscription(updated);
+
+    await this.logAudit(context, {
+      action: 'change_plan',
+      resourceType: 'subscription',
+      resourceId: subscription?.id ?? null,
+      metadata: {
+        previousPlan: subscription?.plan ?? user.plan,
+        plan: dto.plan,
+        billingPeriod: dto.billingPeriod,
+        priceId,
+        stripeSubscriptionId: updated.id,
+      },
+    });
+
+    const { user: refreshedUser, subscription: refreshed } = await this.loadUserAndSubscription(userId);
+    return mapSubscriptionEntity(refreshed, refreshedUser);
   }
 
   /**
@@ -627,6 +771,46 @@ export class SubscriptionsService {
     user.stripeSubscriptionId = stripeSubscriptionId ?? user.stripeSubscriptionId;
     user.stripeCustomerId = stripeCustomerId ?? user.stripeCustomerId;
     await this.userRepository.save(user);
+
+    await this.flagPlanTooSmallForProfiles(user, effectivePlan);
+  }
+
+  /**
+   * The last line of the downgrade check, and the only one that runs on something Welluna
+   * did not initiate.
+   *
+   * Checkout refuses a plan the account does not fit, `PATCH /subscriptions/me` refuses it,
+   * `changePlan` refuses it, and the portal is configured not to offer it. What remains is a
+   * change made in the Stripe dashboard by hand, or a subscription that lapses to Essential
+   * because an invoice went unpaid — neither of which asked Welluna's permission.
+   *
+   * It does not reverse the billing. Putting a customer back on a more expensive plan
+   * because our side of the arithmetic came out wrong is not a decision code should take on
+   * its own. It records the state plainly, so the account can be asked to resolve it: the
+   * usage endpoint already reports profiles held against profiles allowed, and the app asks
+   * the owner to remove the surplus before carrying on.
+   */
+  private async flagPlanTooSmallForProfiles(user: UserEntity, plan: UserPlan) {
+    const limits = await this.entitlements.getLimitsForPlan(plan);
+    if (limits.maxProfiles === null) return;
+
+    const profiles = await this.careProfileRepository.count({ where: { ownerId: user.id, deletedAt: IsNull() } });
+    if (profiles <= limits.maxProfiles) return;
+
+    this.logger.error(
+      `User ${user.id} is on "${plan}" (${limits.maxProfiles} care profiles) while holding ${profiles}. ` +
+        'The change did not come through checkout, the API or the portal.',
+    );
+
+    await this.auditLogRepository.save(
+      this.auditLogRepository.create({
+        userId: user.id,
+        action: 'plan_over_profile_limit',
+        resourceType: 'subscription',
+        resourceId: null,
+        metadata: { plan, allowed: limits.maxProfiles, held: profiles },
+      }),
+    );
   }
 
   /**

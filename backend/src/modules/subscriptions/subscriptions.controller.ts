@@ -5,6 +5,7 @@ import { Request } from 'express';
 import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
+import { ChangePlanDto } from './dto/change-plan.dto';
 import { CreateCheckoutSessionDto } from './dto/create-checkout-session.dto';
 import { UpdateSubscriptionDto } from './dto/update-subscription.dto';
 import { SubscriptionsService } from './subscriptions.service';
@@ -66,6 +67,19 @@ export class SubscriptionsController {
       ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
+  }
+
+  /**
+   * Move an existing subscription onto another plan.
+   *
+   * Distinct from `checkout-session`, which is for an account that has never paid. Sending
+   * an existing subscriber through checkout creates a second subscription beside the first.
+   */
+  @Post('me/change-plan')
+  @ApiBearerAuth('access-token')
+  @UseGuards(AuthGuard('jwt'))
+  changePlan(@CurrentUser() user: AuthSessionUser, @Body() dto: ChangePlanDto, @Req() request: Request) {
+    return this.subscriptionsService.changePlan(user.id, dto, this.context(user, request));
   }
 
   @Post('me/cancel')

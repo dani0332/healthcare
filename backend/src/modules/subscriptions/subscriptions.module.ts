@@ -13,6 +13,7 @@ import { PlatformConfigModule } from '../platform-config/platform-config.module'
 import { NotificationsModule } from '../notifications/notifications.module';
 import { TrialReminderService } from './trial-reminder.service';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { EntitlementsModule } from '../entitlements/entitlements.module';
 
 @Module({
   imports: [
@@ -21,6 +22,10 @@ import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
     PlatformConfigModule,
     // Supplies EmailService for the trial-ending reminder.
     NotificationsModule,
+    // Supplies the profile-count check that refuses a downgrade the account does not fit.
+    // Entitlements is a leaf (repositories and PlatformConfigModule only), so this closes
+    // no cycle — the dependency runs one way, from the feature to the limit.
+    EntitlementsModule,
     TypeOrmModule.forFeature([
       AuditLogEntity,
       SubscriptionEntity,

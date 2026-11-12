@@ -45,6 +45,17 @@ export type CreateCheckoutSessionInput = {
   billingPeriod: BillingPeriod;
 };
 
+/**
+ * `POST /subscriptions/me/change-plan` — moving an existing subscription to another plan.
+ *
+ * Not the same request as `CreateCheckoutSessionInput`, which buys a *new* subscription.
+ * Sending somebody who already pays through checkout gives them a second one.
+ */
+export type ChangePlanInput = {
+  plan: Exclude<SubscriptionPlanKey, 'essential'>;
+  billingPeriod: BillingPeriod;
+};
+
 export type CreateCheckoutSessionResponse = {
   clientSecret: string;
   sessionId: string;

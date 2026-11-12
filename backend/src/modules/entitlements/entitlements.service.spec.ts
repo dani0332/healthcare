@@ -247,6 +247,69 @@ describe('EntitlementsService', () => {
     });
   });
 
+  /**
+   * Item 2 of the 12 November fix list. Before this, plan limits were checked only when
+   * something was created, so an account could move *down* onto a plan it did not fit and
+   * nothing anywhere noticed.
+   */
+  describe('switching to a smaller plan', () => {
+    const soloLimits = { ...ESSENTIAL_LIMITS, maxProfiles: 1 };
+
+    it('refuses a plan that holds fewer care profiles than the account has', async () => {
+      planRepository.findOne.mockImplementation(async ({ where }: { where: { key: UserPlan } }) =>
+        where.key === UserPlan.SOLO ? { key: UserPlan.SOLO, name: 'Solo', limits: soloLimits } : null,
+      );
+      profileRepository.count.mockResolvedValue(4);
+
+      await expect(service.assertCanSwitchToPlan('user-1', UserPlan.SOLO)).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('says which plan, how many are held, and how many to remove', async () => {
+      planRepository.findOne.mockResolvedValue({ key: UserPlan.SOLO, name: 'Solo', limits: soloLimits });
+      profileRepository.count.mockResolvedValue(4);
+
+      // The exact sentence the fix list asks for. A caller cannot act on "upgrade to add
+      // another" when the thing they are trying to do is go the other way.
+      await expect(service.assertCanSwitchToPlan('user-1', UserPlan.SOLO)).rejects.toMatchObject({
+        response: {
+          code: 'plan_limit_reached',
+          feature: 'profiles',
+          limit: 1,
+          current: 4,
+          message: 'The Solo plan allows 1 care profile. You currently have 4. Delete 3 care profiles to switch to Solo.',
+        },
+      });
+    });
+
+    it('allows the switch once the account fits', async () => {
+      planRepository.findOne.mockResolvedValue({ key: UserPlan.SOLO, name: 'Solo', limits: soloLimits });
+      profileRepository.count.mockResolvedValue(1);
+
+      await expect(service.assertCanSwitchToPlan('user-1', UserPlan.SOLO)).resolves.toBeUndefined();
+    });
+
+    it('never stands in the way of an upgrade', async () => {
+      planRepository.findOne.mockResolvedValue({ key: UserPlan.FAMILY, name: 'Family', limits: { ...ESSENTIAL_LIMITS, maxProfiles: 6 } });
+      profileRepository.count.mockResolvedValue(2);
+
+      await expect(service.assertCanSwitchToPlan('user-1', UserPlan.FAMILY)).resolves.toBeUndefined();
+    });
+
+    it('allows anything when the plan has no profile limit', async () => {
+      planRepository.findOne.mockResolvedValue({ key: UserPlan.FAMILY, name: 'Family', limits: { ...ESSENTIAL_LIMITS, maxProfiles: null } });
+      profileRepository.count.mockResolvedValue(99);
+
+      await expect(service.assertCanSwitchToPlan('user-1', UserPlan.FAMILY)).resolves.toBeUndefined();
+    });
+
+    it('is off when enforcement is off, like every other limit', async () => {
+      featureFlags.isEnabled.mockResolvedValue(false);
+      profileRepository.count.mockResolvedValue(40);
+
+      await expect(service.assertCanSwitchToPlan('user-1', UserPlan.SOLO)).resolves.toBeUndefined();
+    });
+  });
+
   describe('missing configuration', () => {
     it('treats a plan with no row as unlimited rather than locking the user out', async () => {
       planRepository.findOne.mockResolvedValue(null);

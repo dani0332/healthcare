@@ -1,3 +1,4 @@
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Test } from '@nestjs/testing';
@@ -81,6 +82,15 @@ describe('SubscriptionsService webhooks', () => {
         { provide: getRepositoryToken(AuditLogEntity), useValue: repositoryMock() },
         { provide: getRepositoryToken(StripeEventEntity), useValue: events },
         // Checkout is behind the subscription_checkout kill switch; open by default here.
+        {
+          provide: EntitlementsService,
+          // Enforcement itself is covered in `entitlements.service.spec.ts`; these suites
+          // are about what the subscription path does once it is allowed to proceed.
+          useValue: {
+            assertCanSwitchToPlan: jest.fn().mockResolvedValue(undefined),
+            getLimitsForPlan: jest.fn().mockResolvedValue({ maxProfiles: null }),
+          },
+        },
         { provide: FeatureFlagsService, useValue: { isEnabled: jest.fn().mockResolvedValue(true) } },
       ],
     }).compile();
@@ -189,6 +199,15 @@ describe('SubscriptionsService entitlement mapping', () => {
         { provide: getRepositoryToken(UserEntity), useValue: users },
         { provide: getRepositoryToken(AuditLogEntity), useValue: repositoryMock() },
         { provide: getRepositoryToken(StripeEventEntity), useValue: repositoryMock() },
+        {
+          provide: EntitlementsService,
+          // Enforcement itself is covered in `entitlements.service.spec.ts`; these suites
+          // are about what the subscription path does once it is allowed to proceed.
+          useValue: {
+            assertCanSwitchToPlan: jest.fn().mockResolvedValue(undefined),
+            getLimitsForPlan: jest.fn().mockResolvedValue({ maxProfiles: null }),
+          },
+        },
         { provide: FeatureFlagsService, useValue: { isEnabled: jest.fn().mockResolvedValue(true) } },
       ],
     }).compile();

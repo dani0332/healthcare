@@ -188,6 +188,42 @@ export class EntitlementsService {
   }
 
   /**
+   * Whether this account would still fit inside a plan it is asking to move to.
+   *
+   * Upgrades always fit, so this only ever refuses a move *down*. It exists because nothing
+   * did: plan limits were checked on the create paths alone, which answers "may I add
+   * another profile" and never "may I keep the four I have". An account on Family with four
+   * care profiles could switch to Solo — through checkout, through `PATCH /subscriptions/me`
+   * or through the Stripe portal — and land on a plan that allows one, holding four, with
+   * every one of them still fully readable. Nothing was lost and nothing was blocked; the
+   * limit had simply stopped meaning anything.
+   *
+   * The refusal carries the arithmetic rather than a slogan, because the person reading it
+   * has to act on it: which plan, how many they hold, how many to remove.
+   */
+  async assertCanSwitchToPlan(userId: string, plan: UserPlan) {
+    if (!(await this.enforcementEnabled())) return;
+
+    const limits = await this.getLimitsForPlan(plan);
+    if (limits.maxProfiles === null) return;
+
+    const existing = await this.profileRepository.count({ where: { ownerId: userId, deletedAt: IsNull() } });
+    if (existing <= limits.maxProfiles) return;
+
+    const planRow = await this.planRepository.findOne({ where: { key: plan }, select: { key: true, name: true } });
+    const planName = planRow?.name ?? plan;
+    const surplus = existing - limits.maxProfiles;
+
+    this.deny(
+      'profiles',
+      limits.maxProfiles,
+      existing,
+      `The ${planName} plan allows ${limits.maxProfiles} care profile${limits.maxProfiles === 1 ? '' : 's'}. ` +
+        `You currently have ${existing}. Delete ${surplus} care profile${surplus === 1 ? '' : 's'} to switch to ${planName}.`,
+    );
+  }
+
+  /**
    * Counts against the **profile owner's** plan, not the inviter's — the owner is who pays
    * for the profile, and an editor inviting someone must not spend their own allowance.
    */

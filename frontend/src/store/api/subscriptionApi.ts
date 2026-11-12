@@ -2,6 +2,7 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { axiosBaseQuery } from './axios-base-query';
 import type {
+  ChangePlanInput,
   CreateCheckoutSessionInput,
   CreateCheckoutSessionResponse,
   SubscriptionPlan,
@@ -56,6 +57,23 @@ export const subscriptionApi = createApi({
       }),
       providesTags: [{ type: 'Subscription', id: 'USAGE' }],
     }),
+    /**
+     * Move an existing subscription onto another plan, in place.
+     *
+     * Invalidates usage as well as the subscription: the limits the usage panel measures
+     * against have just changed.
+     */
+    changePlan: builder.mutation<SubscriptionRecord, ChangePlanInput>({
+      query: (data) => ({
+        url: '/subscriptions/me/change-plan',
+        method: 'POST',
+        data,
+      }),
+      invalidatesTags: [
+        { type: 'Subscription', id: 'CURRENT' },
+        { type: 'Subscription', id: 'USAGE' },
+      ],
+    }),
     cancelSubscription: builder.mutation<SubscriptionRecord, void>({
       query: () => ({
         url: '/subscriptions/me/cancel',
@@ -68,6 +86,7 @@ export const subscriptionApi = createApi({
 
 export const {
   useCancelSubscriptionMutation,
+  useChangePlanMutation,
   useGetPlanUsageQuery,
   useCreateCheckoutSessionMutation,
   useGetCurrentSubscriptionQuery,

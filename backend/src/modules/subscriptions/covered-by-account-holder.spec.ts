@@ -1,3 +1,4 @@
+import { EntitlementsService } from '../entitlements/entitlements.service';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { SubscriptionsService } from './subscriptions.service';
@@ -60,6 +61,15 @@ describe('covered by the account holder', () => {
         { provide: getRepositoryToken(UserEntity), useValue: { findOne: jest.fn().mockResolvedValue(user) } },
         { provide: getRepositoryToken(AuditLogEntity), useValue: { create: jest.fn((v) => v), save: jest.fn() } },
         { provide: getRepositoryToken(StripeEventEntity), useValue: { findOne: jest.fn(), save: jest.fn() } },
+        {
+          provide: EntitlementsService,
+          // Enforcement itself is covered in `entitlements.service.spec.ts`; these suites
+          // are about what the subscription path does once it is allowed to proceed.
+          useValue: {
+            assertCanSwitchToPlan: jest.fn().mockResolvedValue(undefined),
+            getLimitsForPlan: jest.fn().mockResolvedValue({ maxProfiles: null }),
+          },
+        },
         { provide: FeatureFlagsService, useValue: { isEnabled: jest.fn().mockResolvedValue(true) } },
       ],
     }).compile();

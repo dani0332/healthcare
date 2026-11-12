@@ -615,7 +615,10 @@ export function SubscriptionCard({ user }: { user: AuthUser | null }) {
           <p className="border-t border-[#E7EEE9] px-5 py-3 text-xs leading-5 text-[#789087]">
             {isFreePlan
               ? 'Choosing a paid plan is where card details are entered — nothing is needed until then. Billing is handled by Stripe.'
-              : 'Billing is handled securely by Stripe. Changing plan takes you through checkout, where payment details can be updated.'}
+              : // A subscriber's plan change no longer goes through checkout — it moves the
+                // subscription that already exists, which is what keeps them from ending up
+                // with two. The sentence had to stop promising the old route.
+                'Billing is handled securely by Stripe. Changing plan adjusts the subscription you already have, and the difference is prorated.'}
           </p>
         </>
       )}
@@ -636,6 +639,10 @@ export function SubscriptionCard({ user }: { user: AuthUser | null }) {
         onClose={() => setPlanDialogOpen(false)}
         currentPlan={planKey}
         currentBilling={subscription?.billing_period ?? null}
+        // An account that already pays moves its subscription; one that does not buys a
+        // first. Only Stripe's own id can tell them apart — `plan` cannot, because a trial
+        // and a paid account both report a paid plan.
+        hasSubscription={Boolean(subscription?.stripe_subscription_id)}
       />
     </section>
   );
