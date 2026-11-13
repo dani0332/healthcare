@@ -12,78 +12,63 @@ export type SubscriptionPlanDefinition = {
   features: string[];
 };
 
+const EVERY_PLAN_FEATURES = [
+  'Role-based access controls',
+  'Unlimited medications with FDA autocomplete',
+  'Drug interaction checker',
+  'Full appointment and vitals history',
+  'Adherence tracking',
+  'Preventive care tracking',
+  'Shared appointment calendar',
+  'Tasks and care reminders',
+  'Contacts management',
+  'Cross-profile care coordination',
+  'Advanced analytics and trends',
+  'Printable care reports',
+  'PDF export',
+  'Audit logs',
+  'LunaTag™ for every profile',
+];
+
 /**
- * The plans a visitor can choose.
+ * The public catalogue used by the pricing page and checkout.
  *
- * Essential is deliberately absent. Welluna no longer offers a permanent free tier, so it is
- * not something anybody can select or be moved onto; `UserPlan.ESSENTIAL` survives only as
- * the stored value on accounts created before that decision, and those accounts are gated
- * like any other without a paid subscription.
+ * Every paid plan includes the same features. The plan size only changes the number of care
+ * profiles, Care Circle members, and storage available to the account.
  */
 export const SUBSCRIPTION_PLANS: SubscriptionPlanDefinition[] = [
   {
     key: UserPlan.SOLO,
     name: 'Solo',
-    tagline: 'Less than a monthly prescription copay',
-    monthlyPrice: 9.99,
+    tagline: 'For one person',
+    monthlyPrice: 7.99,
     annualPrice: 7.99,
     annualTotal: 95.88,
     highlighted: false,
     badge: null,
-    features: [
-      '1 care profile',
-      'Up to 5 care circle members',
-      'Unlimited medications with FDA autocomplete',
-      'Drug interaction checker',
-      'Full appointment and vitals history',
-      'Adherence tracking',
-      'Preventive care tracking',
-      '2GB storage with PDF export',
-      'Full LunaTag™',
-      'AI assistant, 50 messages per month',
-    ],
+    features: ['1 care profile', 'Up to 5 Care Circle members', '2GB', ...EVERY_PLAN_FEATURES],
   },
   {
     key: UserPlan.DUO,
     name: 'Duo',
-    tagline: 'Per family, not per person',
-    monthlyPrice: 16.99,
+    tagline: 'For two people',
+    monthlyPrice: 11.99,
     annualPrice: 11.99,
     annualTotal: 143.88,
-    highlighted: true,
-    badge: 'Most popular',
-    features: [
-      '2 care profiles',
-      'Up to 10 care circle members',
-      'Shared appointment calendar',
-      'Cross-profile care coordination',
-      'Tasks and care reminders',
-      'Contacts management',
-      '5GB shared storage',
-      'LunaTag™ for both profiles',
-      'AI assistant, 100 messages per month',
-    ],
+    highlighted: false,
+    badge: null,
+    features: ['2 care profiles', 'Up to 10 Care Circle members', '5GB shared', ...EVERY_PLAN_FEATURES],
   },
   {
     key: UserPlan.FAMILY,
     name: 'Family',
-    tagline: 'Less than one hour of care coordination',
-    monthlyPrice: 29.99,
+    tagline: 'For up to six people',
+    monthlyPrice: 19.99,
     annualPrice: 19.99,
     annualTotal: 239.88,
     highlighted: false,
     badge: null,
-    features: [
-      'Up to 6 care profiles',
-      'Unlimited care circle members',
-      'Role-based access controls',
-      'Advanced analytics and trends',
-      'Printable care reports',
-      'Audit logs',
-      '10GB shared storage',
-      'AI assistant, 200 messages per month',
-      'Priority support and early access',
-    ],
+    features: ['Up to 6 care profiles', 'Unlimited Care Circle members', '10GB shared', ...EVERY_PLAN_FEATURES],
   },
 ];
 

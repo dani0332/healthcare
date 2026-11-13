@@ -7,6 +7,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { useCustomerAccess } from '@/providers/customer-access-provider';
 
+type LandingNavProps = {
+  variant?: 'default' | 'pricing';
+};
+
 /**
  * The public header.
  *
@@ -15,7 +19,7 @@ import { useCustomerAccess } from '@/providers/customer-access-provider';
  * staging keeps everything on for testing. Both run this same component — the difference is
  * three feature flags an admin can flip from the console.
  */
-export function LandingNav() {
+export function LandingNav({ variant = 'default' }: LandingNavProps) {
   const t = useTranslations('nav');
   const { signInEnabled, registrationEnabled, waitlistEnabled } = useCustomerAccess();
   const [open, setOpen] = useState(false);
@@ -23,6 +27,7 @@ export function LandingNav() {
   const pathname = usePathname();
   const router = useRouter();
   const onHome = pathname === '/';
+  const pricingNav = variant === 'pricing';
 
   const scrollToHash = useCallback(
     (hash: string) => {
@@ -77,24 +82,30 @@ export function LandingNav() {
         <BrandLogo className="shrink-0" ariaLabel={t('home')} priority imageClassName="w-[112px] sm:w-[140px] lg:w-[168px]" />
 
         <nav className="hidden items-center gap-4 md:flex lg:gap-7" aria-label={t('primaryNav')}>
-          {onHome ? navLink('#features', t('features')) : (
-            <Link href="/#features" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
-              {t('features')}
-            </Link>
+          {pricingNav ? (
+            <>
+              <Link href="/#features" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">{t('features')}</Link>
+              <Link href="/pricing" className="border-b-2 border-[#108135] pb-1 text-[17px] font-medium leading-7 text-[#1A2E22]">{t('pricing')}</Link>
+              <Link href="/faq" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">{t('faq')}</Link>
+              <Link href="/contact" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">{t('contact')}</Link>
+            </>
+          ) : (
+            <>
+              {onHome ? navLink('#features', t('features')) : (
+                <Link href="/#features" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
+                  {t('features')}
+                </Link>
+              )}
+              {onHome ? navLink('#how-it-works', t('howItWorks')) : (
+                <Link href="/#how-it-works" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
+                  {t('howItWorks')}
+                </Link>
+              )}
+              <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
+                {t('pricing')}
+              </Link>
+            </>
           )}
-          {onHome ? navLink('#how-it-works', t('howItWorks')) : (
-            <Link href="/#how-it-works" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
-              {t('howItWorks')}
-            </Link>
-          )}
-          {/*{onHome ? navLink('#testimonials', t('testimonials')) : (*/}
-          {/*  <Link href="/#testimonials" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">*/}
-          {/*    Testimonials*/}
-          {/*  </Link>*/}
-          {/*)}*/}
-          <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
-            {t('pricing')}
-          </Link>
 
           {signInEnabled ? (
             <Link href="/login" className="text-[17px] font-medium leading-7 text-[#5C6D5F] transition hover:text-[#1A2E22]">
@@ -107,7 +118,7 @@ export function LandingNav() {
               href="/pricing"
               className="inline-flex items-center justify-center whitespace-nowrap rounded-[4px] bg-[#108135] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#0D6D2D] lg:px-8 lg:py-3.5 lg:text-base"
             >
-              {t('getStarted')}
+              {t(pricingNav ? 'startFreeTrial' : 'getStarted')}
             </Link>
           ) : null}
 
@@ -133,7 +144,7 @@ export function LandingNav() {
               href="/pricing"
               className="whitespace-nowrap rounded-[8px] bg-[#108135] px-2.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#0D6D2D] sm:px-4 sm:py-2.5 sm:text-sm"
             >
-              {t('getStartedShort')}
+              {t(pricingNav ? 'startFreeTrialShort' : 'getStartedShort')}
             </Link>
           ) : waitlistEnabled ? (
             <Link
@@ -172,12 +183,23 @@ export function LandingNav() {
 
       <div id="mobile-nav" className={`border-t border-[#DDE7E1] bg-white md:hidden ${open ? 'block' : 'hidden'}`}>
         <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-1 px-4 py-4 sm:px-5 lg:px-6">
-          {onHome ? navLink('#features', t('features')) : <Link href="/#features" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>{t('features')}</Link>}
-          {onHome ? navLink('#how-it-works', t('howItWorks')) : <Link href="/#how-it-works" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>{t('howItWorks')}</Link>}
-          {onHome ? navLink('#testimonials', t('testimonials')) : <Link href="/#testimonials" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>{t('testimonials')}</Link>}
-          <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
-            {t('pricing')}
-          </Link>
+          {pricingNav ? (
+            <>
+              <Link href="/#features" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>{t('features')}</Link>
+              <Link href="/pricing" className="font-semibold text-[#108135]" onClick={close}>{t('pricing')}</Link>
+              <Link href="/faq" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>{t('faq')}</Link>
+              <Link href="/contact" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>{t('contact')}</Link>
+            </>
+          ) : (
+            <>
+              {onHome ? navLink('#features', t('features')) : <Link href="/#features" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>{t('features')}</Link>}
+              {onHome ? navLink('#how-it-works', t('howItWorks')) : <Link href="/#how-it-works" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>{t('howItWorks')}</Link>}
+              {onHome ? navLink('#testimonials', t('testimonials')) : <Link href="/#testimonials" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>{t('testimonials')}</Link>}
+              <Link href="/pricing" className="text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
+                {t('pricing')}
+              </Link>
+            </>
+          )}
           {signInEnabled ? (
             <Link href="/login" className="mt-2 border-t border-[#DDE7E1] pt-3 text-[17px] font-medium leading-7 text-[#5C6D5F]" onClick={close}>
               {t('signIn')}
