@@ -233,6 +233,30 @@ export const EMAIL_TEMPLATE_DEFINITIONS: EmailTemplateDefinition[] = [
     },
   },
   {
+    key: 'circle_member_paused',
+    label: 'Care Circle access paused',
+    group: 'Billing',
+    description: 'Tells a Care Circle member that their access has been paused by a plan change.',
+    trigger: 'When an account moves to a smaller plan and this member is over its allowance.',
+    placeholders: [
+      { token: 'name', description: "The recipient's first name, or an empty string.", required: false },
+      { token: 'accountHolder', description: 'Whose account it is, so they know who to ask.', required: true },
+      { token: 'planName', description: 'The plan the account moved to.', required: false },
+    ],
+    defaults: {
+      subject: 'Welluna - Your Care Circle access is paused',
+      heading: 'Your access is paused for now',
+      preheader: '{{accountHolder}} moved to the {{planName}} plan.',
+      greeting: 'Hi {{name}},',
+      // Three things, in this order, because this arrives unexpectedly: it is not about
+      // you, nothing of yours is gone, and here is who can undo it.
+      intro:
+        "{{accountHolder}}'s Welluna account has moved to the {{planName}} plan, which includes fewer Care Circle members, so your access has been paused for now. You have not been removed and nothing you have added has been deleted. If {{accountHolder}} moves back to a larger plan, your access returns straight away.",
+      actionText: 'Go to Welluna',
+      footerNote: 'If you think this is a mistake, ask {{accountHolder}} — only they can change who is active.',
+    },
+  },
+  {
     key: 'trial_ending',
     label: 'Free trial ending',
     group: 'Billing',

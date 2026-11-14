@@ -1,3 +1,5 @@
+import { UserPreferencesEntity } from '../users/entities/user-preferences.entity';
+import { EmailService } from '../notifications/email.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -74,14 +76,24 @@ describe('SubscriptionsService webhooks', () => {
         { provide: getRepositoryToken(SubscriptionPlanEntity), useValue: repositoryMock() },
         // Used only to tell whether an account is covered by somebody else's plan; the
         // flows under test never reach it.
-        { provide: getRepositoryToken(CareCircleMemberEntity), useValue: { createQueryBuilder: jest.fn() } },
+        { provide: getRepositoryToken(CareCircleMemberEntity), useValue: { createQueryBuilder: jest.fn(), count: jest.fn().mockResolvedValue(0), find: jest.fn().mockResolvedValue([]), update: jest.fn().mockResolvedValue({ affected: 0 }) } },
         // Owning a care profile is what rules an account out of being covered by somebody
         // else's plan; these tests have no profiles.
-        { provide: getRepositoryToken(CareProfileEntity), useValue: { count: jest.fn().mockResolvedValue(0) } },
+        { provide: getRepositoryToken(CareProfileEntity), useValue: { count: jest.fn().mockResolvedValue(0), find: jest.fn().mockResolvedValue([]), update: jest.fn().mockResolvedValue({ affected: 0 }) } },
         { provide: getRepositoryToken(UserEntity), useValue: users },
         { provide: getRepositoryToken(AuditLogEntity), useValue: repositoryMock() },
         { provide: getRepositoryToken(StripeEventEntity), useValue: events },
         // Checkout is behind the subscription_checkout kill switch; open by default here.
+        {
+          provide: getRepositoryToken(UserPreferencesEntity),
+          // Only read to move the account off a care profile that has just been archived.
+          useValue: { createQueryBuilder: jest.fn() },
+        },
+        {
+          provide: EmailService,
+          // Only used to tell a paused Care Circle member their access has gone.
+          useValue: { sendCircleMemberPaused: jest.fn().mockResolvedValue(undefined) },
+        },
         {
           provide: EntitlementsService,
           // Enforcement itself is covered in `entitlements.service.spec.ts`; these suites
@@ -192,13 +204,23 @@ describe('SubscriptionsService entitlement mapping', () => {
         StripeClient,
         { provide: getRepositoryToken(SubscriptionEntity), useValue: subscriptions },
         { provide: getRepositoryToken(SubscriptionPlanEntity), useValue: repositoryMock() },
-        { provide: getRepositoryToken(CareCircleMemberEntity), useValue: { createQueryBuilder: jest.fn() } },
+        { provide: getRepositoryToken(CareCircleMemberEntity), useValue: { createQueryBuilder: jest.fn(), count: jest.fn().mockResolvedValue(0), find: jest.fn().mockResolvedValue([]), update: jest.fn().mockResolvedValue({ affected: 0 }) } },
         // Owning a care profile is what rules an account out of being covered by somebody
         // else's plan; these tests have no profiles.
-        { provide: getRepositoryToken(CareProfileEntity), useValue: { count: jest.fn().mockResolvedValue(0) } },
+        { provide: getRepositoryToken(CareProfileEntity), useValue: { count: jest.fn().mockResolvedValue(0), find: jest.fn().mockResolvedValue([]), update: jest.fn().mockResolvedValue({ affected: 0 }) } },
         { provide: getRepositoryToken(UserEntity), useValue: users },
         { provide: getRepositoryToken(AuditLogEntity), useValue: repositoryMock() },
         { provide: getRepositoryToken(StripeEventEntity), useValue: repositoryMock() },
+        {
+          provide: getRepositoryToken(UserPreferencesEntity),
+          // Only read to move the account off a care profile that has just been archived.
+          useValue: { createQueryBuilder: jest.fn() },
+        },
+        {
+          provide: EmailService,
+          // Only used to tell a paused Care Circle member their access has gone.
+          useValue: { sendCircleMemberPaused: jest.fn().mockResolvedValue(undefined) },
+        },
         {
           provide: EntitlementsService,
           // Enforcement itself is covered in `entitlements.service.spec.ts`; these suites

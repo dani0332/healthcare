@@ -1,3 +1,5 @@
+import { UserPreferencesEntity } from '../users/entities/user-preferences.entity';
+import { EmailService } from '../notifications/email.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -61,6 +63,16 @@ describe('covered by the account holder', () => {
         { provide: getRepositoryToken(UserEntity), useValue: { findOne: jest.fn().mockResolvedValue(user) } },
         { provide: getRepositoryToken(AuditLogEntity), useValue: { create: jest.fn((v) => v), save: jest.fn() } },
         { provide: getRepositoryToken(StripeEventEntity), useValue: { findOne: jest.fn(), save: jest.fn() } },
+        {
+          provide: getRepositoryToken(UserPreferencesEntity),
+          // Only read to move the account off a care profile that has just been archived.
+          useValue: { createQueryBuilder: jest.fn() },
+        },
+        {
+          provide: EmailService,
+          // Only used to tell a paused Care Circle member their access has gone.
+          useValue: { sendCircleMemberPaused: jest.fn().mockResolvedValue(undefined) },
+        },
         {
           provide: EntitlementsService,
           // Enforcement itself is covered in `entitlements.service.spec.ts`; these suites

@@ -18,6 +18,17 @@ export default function ProfilesPage() {
     skip: !authInitialized || !isAuthenticated,
   });
   const profileCount = profiles?.length ?? 0;
+  /*
+    The summary counts what the plan is actually holding.
+
+    An archived profile is still listed above — it is still theirs and still readable — but
+    it does not spend a profile allowance, so counting it here would contradict both the
+    Settings usage panel and the number the server enforces against. "2" beside four cards
+    needs the second line to explain it, which is why the archived count is shown rather
+    than quietly subtracted.
+  */
+  const archivedCount = (profiles ?? []).filter((profile) => profile.isArchived).length;
+  const activeProfileCount = profileCount - archivedCount;
 
   // Only worth offering with more than one profile; with a single profile there is nothing
   // to choose between and the control would be noise.
@@ -67,7 +78,7 @@ export default function ProfilesPage() {
                 key={profile.id}
                 profile={profile}
                 isDefault={profile.id === defaultProfileId}
-                onMakeDefault={profileCount > 1 ? handleMakeDefault : undefined}
+                onMakeDefault={activeProfileCount > 1 ? handleMakeDefault : undefined}
                 isSavingDefault={isSavingDefault}
               />
             ))}
@@ -107,7 +118,12 @@ export default function ProfilesPage() {
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-[#E5EEE8] bg-[#F7FBF8] p-4">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#789087]">Profiles</p>
-              <p className="mt-2 text-2xl font-semibold text-[#1a2e22]">{profileCount}</p>
+              <p className="mt-2 text-2xl font-semibold text-[#1a2e22]">{activeProfileCount}</p>
+              {archivedCount > 0 ? (
+                <p className="mt-1 text-xs text-[#789087]">
+                  plus {archivedCount} archived, kept in full
+                </p>
+              ) : null}
             </div>
           </div>
         </article>

@@ -68,6 +68,22 @@ type AppointmentReminderInput = {
   appointmentUrl: string;
 };
 
+/**
+ * Somebody whose Care Circle access has been paused because the account moved to a smaller
+ * plan.
+ *
+ * They did nothing and they were not removed. Without this note the only thing they can
+ * observe is a care profile that has vanished from their account, and the only available
+ * reading of that is that the family cut them out.
+ */
+type CircleMemberPausedInput = {
+  to: string;
+  memberName: string | null;
+  /** Whose account it is, so the recipient knows who to ask. */
+  accountHolder: string;
+  planName: string;
+};
+
 type TrialEndingInput = {
   to: string;
   recipientName: string | null;
@@ -671,6 +687,25 @@ export class EmailService {
       to: input.to,
       name: input.recipientName,
       link: input.billingUrl,
+      ...template,
+    });
+  }
+
+  async sendCircleMemberPaused(input: CircleMemberPausedInput) {
+    const planLabel = input.planName.replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+    const template = await this.templates.render('circle_member_paused', {
+      name: firstName(input.memberName) ?? '',
+      accountHolder: input.accountHolder,
+      planName: planLabel,
+    });
+
+    await this.deliver({
+      to: input.to,
+      name: input.memberName,
+      // Their dashboard, not a billing page: they are not the customer and there is nothing
+      // for them to pay. The other profiles they still have access to are there.
+      link: `${(this.env.frontendUrl ?? '').replace(/\/+$/, '')}/dashboard`,
       ...template,
     });
   }

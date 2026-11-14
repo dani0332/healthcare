@@ -1,6 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
+import { ArchivedProfileBanner } from '@/components/profiles/archived-profile-banner';
 import { ProfileDetailLockedView } from '@/components/profiles/profile-detail-locked-view';
 import { useGetProfileQuery } from '@/store/api/profilesApi';
 
@@ -26,5 +27,14 @@ export default function ProfileDetailPage() {
   }
 
   // The view renders its own loading state per card, so there is nothing to gate here.
-  return <ProfileDetailLockedView profileId={profileId} profile={profile ?? null} />;
+  return (
+    <>
+      {/* Above the record, not inside it: every control below is already disabled by the
+          server, and an explanation underneath them would be found second. */}
+      {profile?.isArchived ? (
+        <ArchivedProfileBanner profileId={profile.id} profileName={profile.fullName} />
+      ) : null}
+      <ProfileDetailLockedView profileId={profileId} profile={profile ?? null} />
+    </>
+  );
 }

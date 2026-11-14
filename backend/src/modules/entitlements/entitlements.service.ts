@@ -1,6 +1,6 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Not, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { CircleMemberStatus } from '../shared/enums/domain.enums';
 import { DocumentEntity } from '../documents/entities/document.entity';
@@ -44,6 +44,52 @@ export const ENTITLEMENT_ENFORCEMENT_FLAG = 'entitlement_enforcement';
  * rather than a generic error.
  */
 export type EntitlementFeature = 'profiles' | 'circle_members' | 'medications' | 'storage';
+
+/**
+ * What a downgrade would actually do, across all three limits that can bite.
+ *
+ * Exported because the API returns it verbatim: the dialog that asks somebody to choose has
+ * to show exactly the numbers the server will later check the choice against, and a second
+ * shape written on the client is how those two drift.
+ */
+export type DowngradePreview = {
+  plan: UserPlan;
+  planName: string;
+  limits: {
+    maxProfiles: number | null;
+    maxCircleMembersPerProfile: number | null;
+    storageBytes: number | null;
+  };
+  profiles: {
+    allowed: number | null;
+    current: number;
+    /** How many would be archived if nothing is chosen. Never a count of deletions. */
+    overBy: number;
+    items: Array<{
+      id: string;
+      fullName: string;
+      relationship: string;
+      isSelf: boolean;
+      circleMembers: number;
+    }>;
+  };
+  circleMembers: {
+    allowedPerProfile: number | null;
+    byProfile: Array<{
+      profileId: string;
+      profileName: string;
+      current: number;
+      overBy: number;
+      members: Array<{ id: string; fullName: string | null; email: string; role: string; status: string }>;
+    }>;
+  };
+  storage: {
+    allowed: number | null;
+    used: number;
+    /** Bytes beyond the allowance. Blocks new uploads; deletes nothing. */
+    overBy: number;
+  };
+};
 
 /** Marks a 403 as "your plan does not cover this" rather than "you may not do this". */
 export const PLAN_LIMIT_ERROR_CODE = 'plan_limit_reached';
@@ -105,9 +151,14 @@ export class EntitlementsService {
 
     const profiles = await this.profileRepository.find({
       where: { ownerId: userId, deletedAt: IsNull() },
-      select: { id: true },
+      select: { id: true, archivedAt: true },
     });
+    // Archived profiles keep their documents, so they keep spending storage — but they do
+    // not spend the profile allowance, which is the whole point of archiving them.
     const profileIds = profiles.map((profile) => profile.id);
+    // Truthiness rather than `=== null`: a caller that selected without the column gets
+    // `undefined`, and treating that as archived would report every profile parked.
+    const activeProfiles = profiles.filter((profile) => !profile.archivedAt);
 
     const [medications, documents, storageRow] = await Promise.all([
       profileIds.length
@@ -122,7 +173,8 @@ export class EntitlementsService {
     return {
       limits,
       usage: {
-        profiles: profiles.length,
+        profiles: activeProfiles.length,
+        archivedProfiles: profiles.length - activeProfiles.length,
         medications,
         documents,
         storageBytes: storageRow,
@@ -175,7 +227,7 @@ export class EntitlementsService {
     const limits = await this.getLimitsForUser(userId);
     if (limits.maxProfiles === null) return;
 
-    const existing = await this.profileRepository.count({ where: { ownerId: userId, deletedAt: IsNull() } });
+    const existing = await this.countActiveProfiles(userId);
 
     if (existing >= limits.maxProfiles) {
       this.deny(
@@ -187,40 +239,165 @@ export class EntitlementsService {
     }
   }
 
+  private async countActiveProfiles(userId: string) {
+    return this.profileRepository.count({ where: { ownerId: userId, deletedAt: IsNull(), archivedAt: IsNull() } });
+  }
+
   /**
-   * Whether this account would still fit inside a plan it is asking to move to.
+   * Everything a person needs in front of them before they agree to a smaller plan.
    *
-   * Upgrades always fit, so this only ever refuses a move *down*. It exists because nothing
-   * did: plan limits were checked on the create paths alone, which answers "may I add
-   * another profile" and never "may I keep the four I have". An account on Family with four
-   * care profiles could switch to Solo — through checkout, through `PATCH /subscriptions/me`
-   * or through the Stripe portal — and land on a plan that allows one, holding four, with
-   * every one of them still fully readable. Nothing was lost and nothing was blocked; the
-   * limit had simply stopped meaning anything.
+   * Three limits, not one. A downgrade from Family to Duo can be over on care profiles, on
+   * Care Circle members and on storage at the same time, and finding out about the second
+   * one only after dealing with the first is what makes people give up halfway through and
+   * ring support. They are shown together, with real numbers, before anything is agreed.
    *
-   * The refusal carries the arithmetic rather than a slogan, because the person reading it
-   * has to act on it: which plan, how many they hold, how many to remove.
+   * Returns the lists to choose from as well as the counts, because the next thing the
+   * person has to do is pick — and a dialog that says "remove 4" without saying *from what*
+   * is not a choice, it is a chore sent somewhere else.
    */
-  async assertCanSwitchToPlan(userId: string, plan: UserPlan) {
+  async getDowngradePreview(userId: string, plan: UserPlan): Promise<DowngradePreview> {
+    const limits = await this.getLimitsForPlan(plan);
+    const planRow = await this.planRepository.findOne({ where: { key: plan }, select: { key: true, name: true } });
+
+    const profiles = await this.profileRepository.find({
+      where: { ownerId: userId, deletedAt: IsNull() },
+      select: { id: true, fullName: true, relationship: true, isSelf: true, archivedAt: true, createdAt: true },
+      order: { isSelf: 'DESC', createdAt: 'ASC' },
+    });
+    const active = profiles.filter((profile) => !profile.archivedAt);
+    const activeIds = active.map((profile) => profile.id);
+
+    const members = activeIds.length
+      ? await this.circleRepository.find({
+          where: activeIds.map((profileId) => ({ profileId, status: Not(CircleMemberStatus.INACTIVE) })),
+          select: { id: true, profileId: true, fullName: true, email: true, role: true, status: true, createdAt: true },
+          order: { createdAt: 'ASC' },
+        })
+      : [];
+    const membersByProfile = new Map<string, typeof members>();
+    for (const member of members) {
+      const list = membersByProfile.get(member.profileId) ?? [];
+      list.push(member);
+      membersByProfile.set(member.profileId, list);
+    }
+
+    const storageUsed = await this.sumStorageBytes(profiles.map((profile) => profile.id));
+
+    return {
+      plan,
+      planName: planRow?.name ?? plan,
+      limits: {
+        maxProfiles: limits.maxProfiles,
+        maxCircleMembersPerProfile: limits.maxCircleMembersPerProfile,
+        storageBytes: limits.storageBytes,
+      },
+      profiles: {
+        allowed: limits.maxProfiles,
+        current: active.length,
+        // Archiving is reversible and keeps everything, so "over by" counts what goes
+        // read-only — never what is lost.
+        overBy: limits.maxProfiles === null ? 0 : Math.max(0, active.length - limits.maxProfiles),
+        items: active.map((profile) => ({
+          id: profile.id,
+          fullName: profile.fullName,
+          relationship: profile.relationship,
+          isSelf: profile.isSelf,
+          circleMembers: (membersByProfile.get(profile.id) ?? []).length,
+        })),
+      },
+      circleMembers: {
+        allowedPerProfile: limits.maxCircleMembersPerProfile,
+        byProfile: active.map((profile) => {
+          const list = membersByProfile.get(profile.id) ?? [];
+          return {
+            profileId: profile.id,
+            profileName: profile.fullName,
+            current: list.length,
+            overBy:
+              limits.maxCircleMembersPerProfile === null
+                ? 0
+                : Math.max(0, list.length - limits.maxCircleMembersPerProfile),
+            members: list.map((member) => ({
+              id: member.id,
+              fullName: member.fullName,
+              email: member.email,
+              role: member.role,
+              status: member.status,
+            })),
+          };
+        }),
+      },
+      storage: {
+        allowed: limits.storageBytes,
+        used: storageUsed,
+        // Documents are never deleted to fit a plan. Being over means new uploads are
+        // refused until something is removed or the plan goes back up: a restriction, not a
+        // loss, and the only one of the three that cannot be settled by choosing.
+        overBy: limits.storageBytes === null ? 0 : Math.max(0, storageUsed - limits.storageBytes),
+      },
+    };
+  }
+
+  /**
+   * Does what the owner chose actually fit?
+   *
+   * The dialog enforces this too, but the dialog is a convenience and this is the rule. A
+   * selection arrives from a browser: it can name profiles belonging to somebody else,
+   * profiles deleted since the page loaded, or simply too many.
+   */
+  async assertSelectionFits(
+    userId: string,
+    plan: UserPlan,
+    selection: { profileIds: string[]; circleMemberIds: string[] },
+  ) {
     if (!(await this.enforcementEnabled())) return;
 
     const limits = await this.getLimitsForPlan(plan);
-    if (limits.maxProfiles === null) return;
+    const preview = await this.getDowngradePreview(userId, plan);
 
-    const existing = await this.profileRepository.count({ where: { ownerId: userId, deletedAt: IsNull() } });
-    if (existing <= limits.maxProfiles) return;
+    const ownedProfiles = new Set(preview.profiles.items.map((profile) => profile.id));
+    const chosen = new Set(selection.profileIds);
+    const keptProfiles = [...chosen].filter((id) => ownedProfiles.has(id));
 
-    const planRow = await this.planRepository.findOne({ where: { key: plan }, select: { key: true, name: true } });
-    const planName = planRow?.name ?? plan;
-    const surplus = existing - limits.maxProfiles;
+    if (keptProfiles.length !== chosen.size) {
+      throw new BadRequestException('One of the care profiles you chose is no longer on this account.');
+    }
 
-    this.deny(
-      'profiles',
-      limits.maxProfiles,
-      existing,
-      `The ${planName} plan allows ${limits.maxProfiles} care profile${limits.maxProfiles === 1 ? '' : 's'}. ` +
-        `You currently have ${existing}. Delete ${surplus} care profile${surplus === 1 ? '' : 's'} to switch to ${planName}.`,
-    );
+    if (limits.maxProfiles !== null) {
+      if (keptProfiles.length > limits.maxProfiles) {
+        this.deny(
+          'profiles',
+          limits.maxProfiles,
+          keptProfiles.length,
+          `${preview.planName} keeps ${limits.maxProfiles} care profile${limits.maxProfiles === 1 ? '' : 's'} active. You chose ${keptProfiles.length}.`,
+        );
+      }
+
+      // Fewer than the allowance is fine — somebody may want to park a profile they are not
+      // using. None at all is not: an account with nothing active has nothing to sign in to.
+      if (keptProfiles.length === 0 && preview.profiles.current > 0) {
+        throw new BadRequestException('Choose at least one care profile to keep active.');
+      }
+    }
+
+    if (limits.maxCircleMembersPerProfile === null) return;
+
+    const keptMembers = new Set(selection.circleMemberIds);
+    for (const profile of preview.circleMembers.byProfile) {
+      if (!keptProfiles.includes(profile.profileId)) continue;
+
+      const keeping = profile.members.filter((member) => keptMembers.has(member.id)).length;
+      if (keeping > limits.maxCircleMembersPerProfile) {
+        this.deny(
+          'circle_members',
+          limits.maxCircleMembersPerProfile,
+          keeping,
+          `${preview.planName} keeps ${limits.maxCircleMembersPerProfile} Care Circle member${
+            limits.maxCircleMembersPerProfile === 1 ? '' : 's'
+          } active on ${profile.profileName}. You chose ${keeping}.`,
+        );
+      }
+    }
   }
 
   /**
@@ -238,8 +415,12 @@ export class EntitlementsService {
 
     // Pending invitations count: an unaccepted invite is a seat already spoken for, and not
     // counting it would let the limit be walked past by inviting everyone at once.
+    //
+    // Paused members do not. They are over the allowance already and hold no access; making
+    // them count would mean an account that downgraded could never invite anybody again
+    // without first removing people it has deliberately kept.
     const existing = await this.circleRepository.count({
-      where: { profileId, status: Not(CircleMemberStatus.INACTIVE) },
+      where: { profileId, status: Not(In([CircleMemberStatus.INACTIVE, CircleMemberStatus.PAUSED])) },
     });
 
     if (existing + addingCount > limits.maxCircleMembersPerProfile) {

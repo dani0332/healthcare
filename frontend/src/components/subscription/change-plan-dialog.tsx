@@ -6,8 +6,7 @@ import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/api-client';
 import { FALLBACK_SUBSCRIPTION_PLANS, getCheckoutHref, getPlanPrice, maxAnnualSavingPercent } from '@/lib/subscription';
 import { useChangePlanMutation, useGetSubscriptionPlansQuery } from '@/store/api/subscriptionApi';
-import { DowngradeBlockedDialog } from './downgrade-blocked-dialog';
-import { readPlanLimit, type PlanLimitDetails } from './plan-limit-dialog';
+import { DowngradePlannerDialog } from './downgrade-planner-dialog';
 import type { BillingPeriod, SubscriptionPlanKey } from '@/types/subscription';
 
 type Props = {
@@ -37,14 +36,33 @@ type Props = {
  * embedded rather than redirecting to Stripe's own hosted page, so the only thing that ever
  * leaves Welluna is the card form itself — and that is inside an iframe on a Welluna page.
  */
+/**
+ * Which way a plan change goes, mirroring `planRank` on the server.
+ *
+ * Only used to decide which dialog to open; the server decides what is actually allowed and
+ * refuses a downgrade sent through the upgrade path. Keeping the order here as data rather
+ * than as a comparison of prices means a change to the plans does not quietly reverse it.
+ */
+const PLAN_ORDER: SubscriptionPlanKey[] = ['essential', 'solo', 'duo', 'family'];
+
+function isDowngradeFrom(current: SubscriptionPlanKey | null, target: SubscriptionPlanKey) {
+  if (!current) return false;
+  return PLAN_ORDER.indexOf(target) < PLAN_ORDER.indexOf(current);
+}
+
 export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling, hasSubscription = false }: Props) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDivElement>(null);
   const [billing, setBilling] = useState<BillingPeriod>(currentBilling ?? 'annual');
   const { data } = useGetSubscriptionPlansQuery(undefined, { skip: !open });
   const [changePlan, { isLoading: isSwitching }] = useChangePlanMutation();
-  /** The refusal, when a chosen plan holds fewer care profiles than the account has. */
-  const [blocked, setBlocked] = useState<{ details: PlanLimitDetails; plan: SubscriptionPlanKey; name: string } | null>(null);
+  /**
+   * The smaller plan somebody has asked for, which opens the planner rather than switching.
+   *
+   * Going down is a different operation from going up: it waits for the end of the period
+   * already paid for, and it needs the owner to say what stays active when it arrives.
+   */
+  const [downgrading, setDowngrading] = useState<{ plan: Exclude<SubscriptionPlanKey, 'essential'>; name: string } | null>(null);
 
   const plans = data && data.length > 0 ? data : FALLBACK_SUBSCRIPTION_PLANS;
   // Read off the plans rather than written here: the badge said a flat "Save 20%",
@@ -73,8 +91,7 @@ export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling, h
   if (!open) return null;
 
   async function choosePlan(planKey: SubscriptionPlanKey, planName: string) {
-    // A first purchase is a checkout. There is nothing to move yet, and the profile check
-    // runs server-side when the session is created.
+    // A first purchase is a checkout. There is nothing to move yet.
     if (!hasSubscription) {
       onClose();
       router.push(getCheckoutHref(planKey, billing));
@@ -83,20 +100,25 @@ export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling, h
 
     if (planKey === 'essential') return;
 
+    /*
+      Down and up are different operations.
+
+      Up applies immediately and Stripe prorates it. Down waits for the end of the period
+      already paid for — no proration, no refund, nothing lost before the day — and needs
+      the owner to choose what stays active when it arrives. The server refuses a downgrade
+      through `change-plan` for exactly that reason, so routing it here is not a shortcut
+      past a check; it is the only way the request is accepted.
+    */
+    if (isDowngradeFrom(currentPlan, planKey)) {
+      setDowngrading({ plan: planKey, name: planName });
+      return;
+    }
+
     try {
       await changePlan({ plan: planKey, billingPeriod: billing }).unwrap();
       toast.success(`You are now on ${planName}.`);
       onClose();
     } catch (error) {
-      // A plan that holds fewer care profiles than the account does is not a failure to
-      // report and walk away from — it is a thing the person can resolve, so offer them the
-      // way through rather than a toast they cannot act on.
-      const limit = readPlanLimit(error);
-      if (limit && limit.feature === 'profiles') {
-        setBlocked({ details: limit, plan: planKey, name: planName });
-        return;
-      }
-
       toast.error(getApiErrorMessage(error, 'Could not change your plan.'));
     }
   }
@@ -228,16 +250,15 @@ export function ChangePlanDialog({ open, onClose, currentPlan, currentBilling, h
         </div>
       </div>
 
-      {blocked ? (
-        <DowngradeBlockedDialog
-          details={blocked.details}
-          targetPlan={blocked.plan}
-          targetPlanName={blocked.name}
-          isSwitching={isSwitching}
-          onClose={() => setBlocked(null)}
-          onContinue={() => {
-            setBlocked(null);
-            void choosePlan(blocked.plan, blocked.name);
+      {downgrading ? (
+        <DowngradePlannerDialog
+          plan={downgrading.plan}
+          planName={downgrading.name}
+          billingPeriod={billing}
+          onClose={() => setDowngrading(null)}
+          onScheduled={() => {
+            setDowngrading(null);
+            onClose();
           }}
         />
       ) : null}

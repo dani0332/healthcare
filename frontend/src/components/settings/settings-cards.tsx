@@ -12,6 +12,7 @@ import { getApiErrorMessage } from '@/lib/api-client';
 import { authRoutes, profileRoutes, reportRoutes } from '@/lib/routes';
 import { useDeleteProfileMutation } from '@/store/api/profilesApi';
 import {
+  useCancelPendingDowngradeMutation,
   useCancelSubscriptionMutation,
   useGetCurrentSubscriptionQuery,
   useGetPlanUsageQuery,
@@ -474,6 +475,7 @@ export function SubscriptionCard({ user }: { user: AuthUser | null }) {
   const { data: remotePlans } = useGetSubscriptionPlansQuery();
   const [cancelSubscription, cancelState] = useCancelSubscriptionMutation();
   const [pendingCancel, setPendingCancel] = useState(false);
+  const [cancelPendingDowngrade, cancelDowngradeState] = useCancelPendingDowngradeMutation();
   const [planDialogOpen, setPlanDialogOpen] = useState(false);
 
   /**
@@ -523,6 +525,21 @@ export function SubscriptionCard({ user }: { user: AuthUser | null }) {
       setPendingCancel(false);
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Could not cancel this subscription.'));
+    }
+  };
+
+  /**
+   * Call off a plan change that has not happened yet.
+   *
+   * No confirmation step, unlike cancelling the subscription: this undoes something, and
+   * the worst case is that somebody has to schedule it again.
+   */
+  const handleCancelDowngrade = async () => {
+    try {
+      await cancelPendingDowngrade().unwrap();
+      toast.success('Your plan change has been cancelled.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Could not cancel the scheduled plan change.'));
     }
   };
 
@@ -612,13 +629,44 @@ export function SubscriptionCard({ user }: { user: AuthUser | null }) {
             </div>
           </div>
 
+          {/* A change already agreed, which nothing else on this page would show: the plan,
+              the price, the limits and the usage all still describe the plan they are on,
+              because they are still on it until the day comes. */}
+          {subscription?.pending_plan ? (
+            <div className="border-t border-[#E7EEE9] bg-[#FBFAF6] px-5 py-4">
+              <p className="text-sm font-semibold text-[#7A6A4F]">
+                Moving to {subscription.pending_plan_name ?? subscription.pending_plan} on{' '}
+                {subscription.pending_plan_effective_at
+                  ? new Date(subscription.pending_plan_effective_at).toLocaleDateString(undefined, {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    })
+                  : 'the end of this billing period'}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-[#8A7A5F]">
+                Everything stays as it is until then. Care profiles over the new plan&apos;s allowance will be
+                archived — readable and printable, never deleted — and Care Circle members over it will be paused.
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleCancelDowngrade()}
+                disabled={cancelDowngradeState.isLoading}
+                data-testid="cancel-pending-downgrade"
+                className="mt-3 inline-flex min-h-9 items-center justify-center rounded-lg border border-[#D8CEC2] bg-white px-3 text-xs font-semibold text-[#7A6A4F] transition hover:bg-[#F5F2EA] disabled:opacity-60"
+              >
+                {cancelDowngradeState.isLoading ? 'Cancelling...' : 'Cancel this change and stay on my plan'}
+              </button>
+            </div>
+          ) : null}
+
           <p className="border-t border-[#E7EEE9] px-5 py-3 text-xs leading-5 text-[#789087]">
             {isFreePlan
               ? 'Choosing a paid plan is where card details are entered — nothing is needed until then. Billing is handled by Stripe.'
-              : // A subscriber's plan change no longer goes through checkout — it moves the
-                // subscription that already exists, which is what keeps them from ending up
-                // with two. The sentence had to stop promising the old route.
-                'Billing is handled securely by Stripe. Changing plan adjusts the subscription you already have, and the difference is prorated.'}
+              : // Up and down are not the same operation and no longer read as though they
+                // were: one is immediate and prorated, the other waits for the period
+                // already paid for so that nothing is refunded and nothing is lost early.
+                'Billing is handled securely by Stripe. Moving to a larger plan applies at once and is prorated; moving to a smaller one takes effect at the end of the period you have already paid for.'}
           </p>
         </>
       )}

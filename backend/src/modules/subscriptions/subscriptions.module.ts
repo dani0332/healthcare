@@ -13,6 +13,7 @@ import { PlatformConfigModule } from '../platform-config/platform-config.module'
 import { NotificationsModule } from '../notifications/notifications.module';
 import { TrialReminderService } from './trial-reminder.service';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { UserPreferencesEntity } from '../users/entities/user-preferences.entity';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 
 @Module({
@@ -36,6 +37,8 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
       // another family's circle who owns no care profile of their own.
       CareCircleMemberEntity,
       CareProfileEntity,
+      // Only to move the account off a care profile that has just been archived.
+      UserPreferencesEntity,
     ]),
   ],
   controllers: [SubscriptionsController],

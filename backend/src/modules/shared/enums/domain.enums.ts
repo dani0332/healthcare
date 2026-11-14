@@ -138,6 +138,15 @@ export enum CircleMemberStatus {
   PENDING = 'pending',
   ACTIVE = 'active',
   INACTIVE = 'inactive',
+  /**
+   * Over the allowance of the plan the account moved down to.
+   *
+   * Distinct from `INACTIVE`, which is somebody the owner removed. A paused member has no
+   * access and has lost nothing: their membership, their role and their history are intact,
+   * and an upgrade restores them without a fresh invitation. Treat `PAUSED` as "no access"
+   * everywhere access is decided, and as "still a member" everywhere membership is listed.
+   */
+  PAUSED = 'paused',
 }
 
 export enum TodoPriority {

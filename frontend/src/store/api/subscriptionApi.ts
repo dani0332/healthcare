@@ -3,6 +3,9 @@ import { createApi } from '@reduxjs/toolkit/query/react';
 import { axiosBaseQuery } from './axios-base-query';
 import type {
   ChangePlanInput,
+  DowngradePreview,
+  ScheduleDowngradeInput,
+  SubscriptionPlanKey,
   CreateCheckoutSessionInput,
   CreateCheckoutSessionResponse,
   SubscriptionPlan,
@@ -63,6 +66,39 @@ export const subscriptionApi = createApi({
      * Invalidates usage as well as the subscription: the limits the usage panel measures
      * against have just changed.
      */
+    /** What a smaller plan would do, across all three limits, before anybody agrees to it. */
+    getDowngradePreview: builder.query<DowngradePreview, { plan: SubscriptionPlanKey }>({
+      query: ({ plan }) => ({
+        url: '/subscriptions/me/downgrade-preview',
+        method: 'GET',
+        params: { plan },
+      }),
+      // Deliberately not cached against the subscription tag: the counts come from care
+      // profiles and circle members, which change while the dialog is open.
+      keepUnusedDataFor: 0,
+    }),
+    /** Agree to the smaller plan, and say what stays active when it arrives. */
+    scheduleDowngrade: builder.mutation<SubscriptionRecord, ScheduleDowngradeInput>({
+      query: (data) => ({
+        url: '/subscriptions/me/schedule-downgrade',
+        method: 'POST',
+        data,
+      }),
+      invalidatesTags: [
+        { type: 'Subscription', id: 'CURRENT' },
+        { type: 'Subscription', id: 'USAGE' },
+      ],
+    }),
+    cancelPendingDowngrade: builder.mutation<SubscriptionRecord, void>({
+      query: () => ({
+        url: '/subscriptions/me/pending-downgrade',
+        method: 'DELETE',
+      }),
+      invalidatesTags: [
+        { type: 'Subscription', id: 'CURRENT' },
+        { type: 'Subscription', id: 'USAGE' },
+      ],
+    }),
     changePlan: builder.mutation<SubscriptionRecord, ChangePlanInput>({
       query: (data) => ({
         url: '/subscriptions/me/change-plan',
@@ -85,7 +121,10 @@ export const subscriptionApi = createApi({
 });
 
 export const {
+  useCancelPendingDowngradeMutation,
   useCancelSubscriptionMutation,
+  useGetDowngradePreviewQuery,
+  useScheduleDowngradeMutation,
   useChangePlanMutation,
   useGetPlanUsageQuery,
   useCreateCheckoutSessionMutation,

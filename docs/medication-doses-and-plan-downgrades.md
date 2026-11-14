@@ -1,7 +1,7 @@
 # Dashboard medications, and downgrading to a smaller plan
 
 Written for: the Welluna team and the client, working through the two items in the
-12 November 2026 fix list.
+12 November 2026 fix list, and the revision to the second of them on 13 November.
 
 Both were verified against a running stack — a real browser for anything on a screen, real
 Stripe test-mode subscriptions for anything involving money. Nothing below is marked done
@@ -102,72 +102,92 @@ usually matter.
 
 ---
 
-## 2. Downgrading to a plan with fewer care profiles
+## 2. Downgrading to a smaller plan
 
-### What was actually wrong
+Revised on 13 November, after the first version was built. Worth reading the change itself,
+because it reverses a decision.
 
-Nothing refused it, anywhere. Plan limits were enforced only on the **create** paths —
-`assertCanCreateProfile` and friends — which answer *"may I add another?"* and never *"may I
-keep the four I have?"*. An account on Family with four care profiles could move to Solo,
-which allows one, and keep all four: readable, editable, and invisible to every limit in the
-system. The only thing that stopped was adding a fifth.
+### What the first version got wrong
 
-There was a second problem underneath it. Every plan change went through a fresh embedded
-checkout, which is right for a first purchase and wrong for anybody who already pays:
-`checkout.sessions.create` in `mode: 'subscription'` creates a **second** subscription rather
-than moving the first. `handleCheckoutCompleted` then overwrote `user.stripeSubscriptionId`
-with the new id, and the original kept billing, invisible to the app. Switching plans twice
-would have left three.
+It refused the downgrade until the customer deleted care profiles, and offered to delete
+them from inside the dialog. That is a terrible trade to put in front of somebody: the
+cheaper plan costs them a parent's entire record, permanently, and a mis-click is
+unrecoverable. It also made **downgrading more destructive than cancelling**, which leaves
+everything intact — an incentive exactly the wrong way round.
 
-### The rules now
+It was also only about care profiles. A move from Family to Duo can be over on Care Circle
+members and on storage at the same time, and finding out about the second after dealing with
+the first is what makes people abandon the flow and ring support.
 
-**Four places refuse a plan the account does not fit**, and they all share one check,
-`EntitlementsService.assertCanSwitchToPlan`:
+### What it does now
 
-| Route | What happens |
-|---|---|
-| The in-app plan change | 403 with the arithmetic, and the dialog below |
-| `POST /subscriptions/checkout-session` | 403 before any Stripe object exists |
-| `PATCH /subscriptions/me` | 403, including the drop to Essential |
-| The Stripe billing portal | plan switching is not offered at all |
+**Nothing is destroyed, and nothing happens today.**
 
-The refusal carries the numbers rather than a slogan, because the person reading it has to
-act on it:
+| | Over the allowance | What happens |
+|---|---|---|
+| Care profiles | archived | Read-only. Still listed, still readable, still printable. Back on an upgrade. |
+| Care Circle members | paused | No access, membership and role kept. Told by email. Back on an upgrade. |
+| Storage | frozen | Files stay. New uploads refused until something is removed or the plan goes back up. |
 
-> The Solo plan allows 1 care profile. You currently have 4. Delete 3 care profiles to
-> switch to Solo.
+**The timing.** The change takes effect at the end of the period already paid for. No
+proration, no refund, and the customer keeps everything until the day. Held in Stripe as a
+**subscription schedule** with two phases — the price they are paying now until the period
+ends, then the new one — so Stripe applies it rather than a job of ours remembering to. The
+`customer.subscription.updated` that Stripe sends when the phases turn over is also what
+parks the records, which is what stops the billing and the records moving on different days.
 
-**The portal keeps everything else.** Cards, invoices and cancellation still work; only
-`subscription_update` is switched off, through a billing portal configuration Welluna owns.
-Stripe has no idea how many care profiles an account holds, and it is not Stripe's question
-to answer — so plan changes happen in the app, where the count is checked and the person can
-be shown exactly which profiles to remove. If Stripe refuses to create that configuration
-the session is still opened against the account default, and the failure is logged: the
-portal is also how somebody fixes a card that is about to fail, and refusing them that in
-order to close a hole already closed three other ways would be the wrong trade.
+**The choosing comes first.** Before agreeing, the owner sees all three limits together with
+real numbers, and picks which care profiles stay active and which Care Circle members keep
+their seats. The selection is stored with the pending change, because weeks pass between the
+choice and the day it is applied, and re-deciding on renewal morning without asking anybody
+is how the wrong parent's record ends up archived.
 
-**Refusing is only half of it.** The person wants the cheaper plan, and the only way to it is
-to remove care profiles — which otherwise lives on another page behind another menu. So the
-dialog lists their profiles, deletes them one at a time behind a confirmation that spells
-out what goes with each (documents, medications, appointments, Care Circle access, LunaTag),
-keeps the count up to date, and offers the switch the moment the numbers work.
+The dialog pre-selects a sensible answer — the profile marked as "self" first, then oldest —
+in the same order an upgrade restores in, so most people change nothing. It will not let
+them keep more than the plan holds, and it will not let them keep none at all.
 
-Nothing is batched. A single "delete 3 profiles" button is how somebody removes the wrong
-parent.
+**An export is offered before confirming**, as a printable report per profile about to be
+archived, because the point of a copy is to have it in hand before anything changes.
 
-**A plan change now moves the subscription it already has.** `POST /subscriptions/me/change-plan`
-updates the subscription item's price, Stripe prorates it, and the customer keeps exactly one
-subscription. Checkout is for accounts that have never paid.
+**It can be called off.** Settings shows the change and the date with a button to cancel it;
+nothing has happened yet, so cancelling is releasing a Stripe schedule and forgetting a row.
 
-**And a backstop for what we do not control.** If a downgrade still arrives — changed by hand
-in the Stripe dashboard, or a subscription lapsing to Essential over an unpaid invoice — the
-webhook records it: an error in the log and a `plan_over_profile_limit` audit entry naming
-the plan, what it allows, and what is held. It does **not** reverse the billing. Putting a
-customer back on a more expensive plan because our side of the arithmetic came out wrong is
-not a decision code should take on its own. `GET /entitlements/usage` reports the account as
-over its limit, which is what the app reads to ask the owner to resolve it.
+**Upgrading reverses all of it, immediately** — archived profiles come back, paused members
+come back, and it runs on the plan change itself rather than on a nightly sweep.
 
----
+### Landing on a small plan without choosing
+
+Not every plan change asks our permission: a price edited by hand in the Stripe dashboard, a
+subscription lapsing to Essential over an unpaid invoice, a first purchase smaller than the
+trial it replaces. The first version refused those paths and told the customer to delete
+profiles, which both contradicted everything above and failed in the one direction that
+matters — a lapsed invoice is not a request we can decline, so the account simply sat over
+its limit with nothing enforcing anything.
+
+Now the overflow is parked by the same documented order, and recorded in the audit log as
+`plan_over_profile_limit` with `chosenByOwner: false`. Choosing on somebody's behalf is
+acceptable **only because nothing is lost and an upgrade undoes it**; it would not be
+acceptable if the alternative were deletion.
+
+### Things worth knowing
+
+- `care_profiles.archived_at` is deliberately **not** `deleted_at`. One means parked, the
+  other means the person asked for this gone. Conflating them is the whole mistake this
+  revision undoes.
+- `CircleMemberStatus.PAUSED` is likewise not `INACTIVE`. Every access path in the codebase
+  already filters on `status = ACTIVE`, so a paused member loses access everywhere without
+  thirty modules learning a new concept. Nobody can set it by hand — it is the billing
+  system's answer, not an opinion.
+- Read-only is enforced in **one place**: `requireProfileAccess` strips every write
+  permission from an archived profile. Every module reaches its guard through there, so the
+  next feature to be written inherits it without remembering to.
+- If the account's default care profile is archived, it moves to one that stays active.
+  Otherwise the first thing the customer sees on renewal morning is the app sitting on a
+  read-only record with every control dead — the most alarming possible way to learn that a
+  plan change happened.
+- A plan change through `change-plan` is for going **up** only, and refuses a downgrade with
+  a message pointing at the flow that asks what to keep.
+
 
 ## What was checked, and how
 
@@ -175,18 +195,20 @@ over its limit, which is what the app reads to ask the owner to resolve it.
 |---|---|---|
 | Item 1, server | 26 | Live stack: day windows across zones, write responses, `loggedBy`, log edits, a second caregiver on the same profile |
 | Item 1, browser | 28 | Real Chromium: the card, one-click marking, the race between two caregivers, the log table, the edit dialog |
-| Item 2, server | 23 | Real Stripe test-mode subscriptions, the portal configuration, the webhook backstop |
-| Item 2, browser | 16 | Real Chromium: the refusal, the profile list, three deletions, the switch, then Stripe's own view of it |
+| Item 2, server | 60 | Real Stripe test-mode subscriptions and schedules: the preview, selections that fit and that do not, the phases Stripe holds, the rollover, archive and pause, cancelling, and an upgrade putting it all back |
+| Item 2, storage | 11 | A real upload, the allowance shrinking underneath it, and the next upload refused while the file stays |
+| Item 2, browser | 29 | Real Chromium: three limits on one screen, the choice, the export offer, the scheduled date, Settings, and the archived profile afterwards |
 
-Plus 564 backend unit tests, both type-checks, and a clean production build on both sides.
+Plus 567 backend unit tests, both type-checks, and a clean production build on both sides.
 
 Regression guards worth knowing about:
 
 - `backend/src/modules/medications/dose-day-window.spec.ts` asserts on the **generated SQL**,
   because the failure it guards is a type coercion: the wrong query returns rows, runs
   quickly, and raises nothing.
-- `assertCanSwitchToPlan` has its own cases in `entitlements.service.spec.ts`, including the
-  exact sentence above.
+- `assertSelectionFits` has its own cases in `entitlements.service.spec.ts`, including the
+  one that is easy to get wrong: members on a profile nobody is keeping must not count
+  against the seats on a profile they are.
 
 ## Still open
 
@@ -197,3 +219,9 @@ Regression guards worth knowing about:
 - The monthly price mismatch from the 10 November round is still open and still needs the
   client's decision: the pricing page asks $16.99 for Duo and $29.99 for Family where Stripe
   charges $14.99 and $24.99.
+- **Paused members are told by email; archived profiles are not announced to anyone.** The
+  account holder made that choice themselves and has just seen the screen explaining it, so
+  a mail saying what they did seemed like noise. Say if it should go out anyway.
+- **A trial account buying a smaller plan than its trial** is the one path with no chooser:
+  there is no period paid for to schedule against, so the overflow is parked by the default
+  order on the way in. Giving it the planner as well is a small change if it matters.

@@ -35,6 +35,7 @@ import { CreateCareProfileDto } from './dto/create-care-profile.dto';
 import { UpdateCareProfileDto } from './dto/update-care-profile.dto';
 import { CareProfileResponse, ProfileAuditContext } from './types/profiles.types';
 import { StorageUploadFile } from '../storage/types';
+import { isWritePermission } from './profile-permissions';
 import { mapCareProfileEntity } from './profiles.mapper';
 import { UsersService } from '../users/users.service';
 import { UserMode } from '../users/entities/user.enums';
@@ -581,6 +582,33 @@ export class ProfilesService {
     return access.profile;
   }
 
+  /**
+   * An archived profile is readable and nothing more.
+   *
+   * Applied here rather than at each write because here is the one place every module asks
+   * about access. Medications, documents, vitals, appointments, the circle — all of them
+   * reach their guard through `requireProfileAccess`, so stripping the write permissions
+   * once makes the whole record read-only without thirty call sites learning what
+   * "archived" means, and without the next module to be written having to remember.
+   *
+   * Reads are deliberately untouched. The point of archiving rather than deleting is that
+   * the family keeps everything: they can open it, read it, and print it.
+   */
+  private applyArchiveLock<T extends { profile: CareProfileEntity; permissions: Set<string>; canEdit: boolean; canManageCircle: boolean }>(
+    access: T,
+  ): T {
+    if (!access.profile.archivedAt) {
+      return access;
+    }
+
+    return {
+      ...access,
+      permissions: new Set([...access.permissions].filter((permission) => !isWritePermission(permission))),
+      canEdit: false,
+      canManageCircle: false,
+    };
+  }
+
   private async requireProfileAccess(userId: string, profileId: string) {
     const profile = await this.profileRepository.findOne({
       where: { id: profileId, deletedAt: IsNull() },
@@ -591,20 +619,22 @@ export class ProfilesService {
     }
 
     if (profile.ownerId === userId) {
-      return {
+      return this.applyArchiveLock({
         profile,
         role: CircleMemberRole.ADMIN,
         isOwner: true,
-        permissions: new Set(ALL_PROFILE_PERMISSIONS),
+        permissions: new Set<string>(ALL_PROFILE_PERMISSIONS),
         canEdit: true,
         canManageCircle: true,
-      };
+      });
     }
 
     const membership = await this.circleRepository.findOne({
       where: {
         profileId,
         userId,
+        // `ACTIVE` only, which is what already excludes a paused member: a pause removes
+        // access and keeps the record, so it must not read as membership here.
         status: CircleMemberStatus.ACTIVE,
         inviteAccepted: true,
       },
@@ -617,13 +647,13 @@ export class ProfilesService {
 
     const resolved = await resolveMemberRole(this.profileRoleRepository, profileId, membership);
 
-    return {
+    return this.applyArchiveLock({
       profile,
       isOwner: false,
       roleSlug: resolved.slug,
       roleName: resolved.name,
       ...profileAccessFromPermissions(membership.role, resolved.permissions),
-    };
+    });
   }
 
   private async requireOwnedProfile(ownerId: string, profileId: string) {

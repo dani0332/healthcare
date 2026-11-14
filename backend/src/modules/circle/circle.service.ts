@@ -222,6 +222,13 @@ export class CircleService {
     }
 
     if (dto.status !== undefined) {
+      // Bringing somebody back from `paused` takes a seat the plan may not have. The same
+      // check an invitation runs, for the same reason: this is how an owner would otherwise
+      // walk past the allowance one member at a time.
+      if (member.status === CircleMemberStatus.PAUSED && dto.status === CircleMemberStatus.ACTIVE) {
+        await this.entitlementsService.assertCanAddCircleMember(member.profileId);
+      }
+
       member.status = dto.status;
 
       if (dto.status === CircleMemberStatus.PENDING) {

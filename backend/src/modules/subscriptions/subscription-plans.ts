@@ -72,6 +72,34 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlanDefinition[] = [
   },
 ];
 
+/**
+ * Which way a plan change goes.
+ *
+ * Needed because the two directions are different operations with different rules: an
+ * upgrade applies immediately and Stripe prorates it, a downgrade waits for the end of the
+ * period already paid for and prorates nothing. Deciding that from the limits would be
+ * ambiguous — a plan can allow more of one thing and less of another — so the order is
+ * stated once, here, rather than inferred at each call site.
+ *
+ * Essential sits below the paid plans: it is what an account falls back to when nothing is
+ * entitling it, so moving to it is the steepest downgrade there is.
+ */
+const PLAN_RANK: Record<UserPlan, number> = {
+  [UserPlan.ESSENTIAL]: 0,
+  [UserPlan.SOLO]: 1,
+  [UserPlan.DUO]: 2,
+  [UserPlan.FAMILY]: 3,
+};
+
+export function planRank(plan: UserPlan) {
+  return PLAN_RANK[plan] ?? 0;
+}
+
+/** True when `target` sits below `current` — the case that waits for the period to end. */
+export function isDowngrade(current: UserPlan, target: UserPlan) {
+  return planRank(target) < planRank(current);
+}
+
 export function getSubscriptionPlanDefinition(plan: UserPlan) {
   return SUBSCRIPTION_PLANS.find((definition) => definition.key === plan) ?? SUBSCRIPTION_PLANS[0];
 }

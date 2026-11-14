@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Patch, Post, RawBodyRequest, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Patch, Post, Query, RawBodyRequest, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -6,6 +6,8 @@ import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { ChangePlanDto } from './dto/change-plan.dto';
+import { DowngradePreviewQueryDto } from './dto/downgrade-preview-query.dto';
+import { ScheduleDowngradeDto } from './dto/schedule-downgrade.dto';
 import { CreateCheckoutSessionDto } from './dto/create-checkout-session.dto';
 import { UpdateSubscriptionDto } from './dto/update-subscription.dto';
 import { SubscriptionsService } from './subscriptions.service';
@@ -80,6 +82,41 @@ export class SubscriptionsController {
   @UseGuards(AuthGuard('jwt'))
   changePlan(@CurrentUser() user: AuthSessionUser, @Body() dto: ChangePlanDto, @Req() request: Request) {
     return this.subscriptionsService.changePlan(user.id, dto, this.context(user, request));
+  }
+
+  /**
+   * What moving down to `plan` would do, before anybody agrees to it.
+   *
+   * A GET with the plan in the query, because it changes nothing and the dialog asks for it
+   * again every time somebody picks a different plan to compare.
+   */
+  @Get('me/downgrade-preview')
+  @ApiBearerAuth('access-token')
+  @UseGuards(AuthGuard('jwt'))
+  previewDowngrade(@CurrentUser() user: AuthSessionUser, @Query() query: DowngradePreviewQueryDto, @Req() request: Request) {
+    return this.subscriptionsService.previewDowngrade(user.id, query.plan, this.context(user, request));
+  }
+
+  /**
+   * Agree to a smaller plan, and say what should stay active when it arrives.
+   *
+   * Separate from `change-plan`, which applies at once. A downgrade waits for the end of
+   * the period already paid for, so that nobody is charged a proration or refunded for time
+   * they might still want.
+   */
+  @Post('me/schedule-downgrade')
+  @ApiBearerAuth('access-token')
+  @UseGuards(AuthGuard('jwt'))
+  scheduleDowngrade(@CurrentUser() user: AuthSessionUser, @Body() dto: ScheduleDowngradeDto, @Req() request: Request) {
+    return this.subscriptionsService.scheduleDowngrade(user.id, dto, this.context(user, request));
+  }
+
+  /** Call off a scheduled downgrade. Nothing has happened yet, so nothing has to be undone. */
+  @Delete('me/pending-downgrade')
+  @ApiBearerAuth('access-token')
+  @UseGuards(AuthGuard('jwt'))
+  cancelPendingDowngrade(@CurrentUser() user: AuthSessionUser, @Req() request: Request) {
+    return this.subscriptionsService.cancelPendingDowngrade(user.id, this.context(user, request));
   }
 
   @Post('me/cancel')

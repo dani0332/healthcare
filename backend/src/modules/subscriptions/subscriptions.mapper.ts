@@ -28,6 +28,16 @@ export type SubscriptionResponse = {
   current_period_start: string | null;
   current_period_end: string | null;
   cancel_at_period_end: boolean;
+  /**
+   * A smaller plan already agreed, waiting for the period already paid for to run out.
+   *
+   * Everything about the account still reports the plan they are on, because they are still
+   * on it — this is the only field that says otherwise, and the UI has to carry it or a
+   * customer who has agreed to move down sees no sign of it until the day it happens.
+   */
+  pending_plan: string | null;
+  pending_plan_effective_at: string | null;
+  pending_plan_name: string | null;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   plan_details: SubscriptionPlanResponse;
@@ -170,6 +180,11 @@ export function mapSubscriptionEntity(
     current_period_start: toIso(subscription?.currentPeriodStart),
     current_period_end: toIso(subscription?.currentPeriodEnd),
     cancel_at_period_end: subscription?.cancelAtPeriodEnd ?? false,
+    pending_plan: subscription?.pendingPlan ?? null,
+    pending_plan_effective_at: toIso(subscription?.pendingPlanEffectiveAt),
+    pending_plan_name: subscription?.pendingPlan
+      ? getSubscriptionPlanDefinition(subscription.pendingPlan).name
+      : null,
     stripe_customer_id: subscription?.stripeCustomerId ?? user.stripeCustomerId ?? null,
     stripe_subscription_id: subscription?.stripeSubscriptionId ?? user.stripeSubscriptionId ?? null,
     plan_details: mapSubscriptionPlan(getSubscriptionPlanDefinition(plan)),

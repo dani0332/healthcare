@@ -99,6 +99,18 @@ export class CareProfileEntity {
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt!: Date;
 
+  /**
+   * Set when the profile is over the allowance of a plan the owner chose to move down to.
+   *
+   * **Not a soft delete.** `deleted_at` means somebody asked for this record to be gone;
+   * this means the record is intact and parked. An archived profile is still listed, still
+   * readable, still exportable, and comes back the instant the plan can hold it again. The
+   * two must stay separate columns or a downgrade becomes indistinguishable from a
+   * deletion, which is the thing this whole feature exists to avoid.
+   */
+  @Column({ name: 'archived_at', type: 'timestamptz', nullable: true })
+  archivedAt!: Date | null;
+
   @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz' })
   deletedAt!: Date | null;
 }

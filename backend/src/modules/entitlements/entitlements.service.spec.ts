@@ -26,7 +26,7 @@ describe('EntitlementsService', () => {
   let userRepository: { findOne: jest.Mock };
   let planRepository: { findOne: jest.Mock };
   let profileRepository: { count: jest.Mock; find: jest.Mock; findOne: jest.Mock; createQueryBuilder: jest.Mock };
-  let circleRepository: { count: jest.Mock };
+  let circleRepository: { count: jest.Mock; find: jest.Mock };
   let medicationRepository: { count: jest.Mock };
   let documentRepository: { count: jest.Mock; createQueryBuilder: jest.Mock };
   let featureFlags: { isEnabled: jest.Mock };
@@ -40,7 +40,7 @@ describe('EntitlementsService', () => {
       findOne: jest.fn().mockResolvedValue({ id: 'profile-1', ownerId: 'user-1' }),
       createQueryBuilder: jest.fn(),
     };
-    circleRepository = { count: jest.fn().mockResolvedValue(0) };
+    circleRepository = { count: jest.fn().mockResolvedValue(0), find: jest.fn().mockResolvedValue([]) };
     medicationRepository = { count: jest.fn().mockResolvedValue(0) };
     documentRepository = {
       count: jest.fn().mockResolvedValue(0),
@@ -248,65 +248,119 @@ describe('EntitlementsService', () => {
   });
 
   /**
-   * Item 2 of the 12 November fix list. Before this, plan limits were checked only when
-   * something was created, so an account could move *down* onto a plan it did not fit and
-   * nothing anywhere noticed.
+   * The 13 November revision: a downgrade parks what does not fit instead of refusing until
+   * the customer deletes it. These cover the rule the choice is checked against.
    */
-  describe('switching to a smaller plan', () => {
-    const soloLimits = { ...ESSENTIAL_LIMITS, maxProfiles: 1 };
+  describe('choosing what stays active', () => {
+    const duoLimits = { ...ESSENTIAL_LIMITS, maxProfiles: 2, maxCircleMembersPerProfile: 10, storageBytes: 5_368_709_120 };
+    const profileRows = [
+      { id: 'p1', fullName: 'Margaret Doyle', relationship: 'parent', isSelf: false, archivedAt: null, createdAt: new Date(1) },
+      { id: 'p2', fullName: 'Ronald Doyle', relationship: 'parent', isSelf: false, archivedAt: null, createdAt: new Date(2) },
+      { id: 'p3', fullName: 'Arthur Finch', relationship: 'parent', isSelf: false, archivedAt: null, createdAt: new Date(3) },
+      { id: 'p4', fullName: 'Beatrice Finch', relationship: 'parent', isSelf: false, archivedAt: null, createdAt: new Date(4) },
+    ];
+    const memberRows = Array.from({ length: 12 }, (_, index) => ({
+      id: `m${index + 1}`,
+      profileId: 'p1',
+      fullName: `Helper ${index + 1}`,
+      email: `helper${index + 1}@example.com`,
+      role: 'viewer',
+      status: 'active',
+      createdAt: new Date(index + 1),
+    }));
 
-    it('refuses a plan that holds fewer care profiles than the account has', async () => {
-      planRepository.findOne.mockImplementation(async ({ where }: { where: { key: UserPlan } }) =>
-        where.key === UserPlan.SOLO ? { key: UserPlan.SOLO, name: 'Solo', limits: soloLimits } : null,
-      );
-      profileRepository.count.mockResolvedValue(4);
-
-      await expect(service.assertCanSwitchToPlan('user-1', UserPlan.SOLO)).rejects.toBeInstanceOf(ForbiddenException);
+    beforeEach(() => {
+      planRepository.findOne.mockResolvedValue({ key: UserPlan.DUO, name: 'Duo', limits: duoLimits });
+      profileRepository.find.mockResolvedValue(profileRows);
+      circleRepository.find.mockResolvedValue(memberRows);
     });
 
-    it('says which plan, how many are held, and how many to remove', async () => {
-      planRepository.findOne.mockResolvedValue({ key: UserPlan.SOLO, name: 'Solo', limits: soloLimits });
-      profileRepository.count.mockResolvedValue(4);
+    it('reports all three limits in one answer', async () => {
+      const preview = await service.getDowngradePreview('user-1', UserPlan.DUO);
 
-      // The exact sentence the fix list asks for. A caller cannot act on "upgrade to add
-      // another" when the thing they are trying to do is go the other way.
-      await expect(service.assertCanSwitchToPlan('user-1', UserPlan.SOLO)).rejects.toMatchObject({
+      expect(preview.profiles).toMatchObject({ current: 4, allowed: 2, overBy: 2 });
+      expect(preview.circleMembers.byProfile[0]).toMatchObject({ profileName: 'Margaret Doyle', current: 12, overBy: 2 });
+      expect(preview.storage.allowed).toBe(5_368_709_120);
+    });
+
+    it('lists what there is to choose from, not just how many', async () => {
+      // A refusal that says "remove two" without saying from what is not a choice.
+      const preview = await service.getDowngradePreview('user-1', UserPlan.DUO);
+
+      expect(preview.profiles.items.map((profile) => profile.fullName)).toEqual([
+        'Margaret Doyle',
+        'Ronald Doyle',
+        'Arthur Finch',
+        'Beatrice Finch',
+      ]);
+      expect(preview.circleMembers.byProfile[0].members).toHaveLength(12);
+    });
+
+    it('accepts a selection that fits', async () => {
+      await expect(
+        service.assertSelectionFits('user-1', UserPlan.DUO, {
+          profileIds: ['p1', 'p2'],
+          circleMemberIds: memberRows.slice(0, 10).map((member) => member.id),
+        }),
+      ).resolves.toBeUndefined();
+    });
+
+    it('refuses more care profiles than the plan keeps active', async () => {
+      await expect(
+        service.assertSelectionFits('user-1', UserPlan.DUO, { profileIds: ['p1', 'p2', 'p3'], circleMemberIds: [] }),
+      ).rejects.toMatchObject({
+        response: { code: 'plan_limit_reached', message: 'Duo keeps 2 care profiles active. You chose 3.' },
+      });
+    });
+
+    it('refuses more circle members than a kept profile has seats for', async () => {
+      await expect(
+        service.assertSelectionFits('user-1', UserPlan.DUO, {
+          profileIds: ['p1', 'p2'],
+          circleMemberIds: memberRows.map((member) => member.id),
+        }),
+      ).rejects.toMatchObject({
         response: {
-          code: 'plan_limit_reached',
-          feature: 'profiles',
-          limit: 1,
-          current: 4,
-          message: 'The Solo plan allows 1 care profile. You currently have 4. Delete 3 care profiles to switch to Solo.',
+          feature: 'circle_members',
+          message: 'Duo keeps 10 Care Circle members active on Margaret Doyle. You chose 12.',
         },
       });
     });
 
-    it('allows the switch once the account fits', async () => {
-      planRepository.findOne.mockResolvedValue({ key: UserPlan.SOLO, name: 'Solo', limits: soloLimits });
-      profileRepository.count.mockResolvedValue(1);
-
-      await expect(service.assertCanSwitchToPlan('user-1', UserPlan.SOLO)).resolves.toBeUndefined();
+    it('ignores members on a profile nobody is keeping', async () => {
+      // They are not competing for a seat on a profile that is being archived, and counting
+      // them would refuse a selection that is perfectly valid.
+      await expect(
+        service.assertSelectionFits('user-1', UserPlan.DUO, {
+          profileIds: ['p2', 'p3'],
+          circleMemberIds: memberRows.map((member) => member.id),
+        }),
+      ).resolves.toBeUndefined();
     });
 
-    it('never stands in the way of an upgrade', async () => {
-      planRepository.findOne.mockResolvedValue({ key: UserPlan.FAMILY, name: 'Family', limits: { ...ESSENTIAL_LIMITS, maxProfiles: 6 } });
-      profileRepository.count.mockResolvedValue(2);
-
-      await expect(service.assertCanSwitchToPlan('user-1', UserPlan.FAMILY)).resolves.toBeUndefined();
+    it('refuses a profile that is not on this account', async () => {
+      await expect(
+        service.assertSelectionFits('user-1', UserPlan.DUO, { profileIds: ['p1', 'somebody-elses'], circleMemberIds: [] }),
+      ).rejects.toThrow('no longer on this account');
     });
 
-    it('allows anything when the plan has no profile limit', async () => {
-      planRepository.findOne.mockResolvedValue({ key: UserPlan.FAMILY, name: 'Family', limits: { ...ESSENTIAL_LIMITS, maxProfiles: null } });
-      profileRepository.count.mockResolvedValue(99);
-
-      await expect(service.assertCanSwitchToPlan('user-1', UserPlan.FAMILY)).resolves.toBeUndefined();
+    it('refuses keeping nothing at all', async () => {
+      // Fewer than the allowance is fine; none is not. An account with nothing active has
+      // nothing to sign in to.
+      await expect(
+        service.assertSelectionFits('user-1', UserPlan.DUO, { profileIds: [], circleMemberIds: [] }),
+      ).rejects.toThrow('at least one care profile');
     });
 
-    it('is off when enforcement is off, like every other limit', async () => {
-      featureFlags.isEnabled.mockResolvedValue(false);
-      profileRepository.count.mockResolvedValue(40);
+    it('does not count archived profiles against the allowance', async () => {
+      profileRepository.find.mockResolvedValue([
+        ...profileRows.slice(0, 2),
+        { ...profileRows[2], archivedAt: new Date() },
+        { ...profileRows[3], archivedAt: new Date() },
+      ]);
 
-      await expect(service.assertCanSwitchToPlan('user-1', UserPlan.SOLO)).resolves.toBeUndefined();
+      const preview = await service.getDowngradePreview('user-1', UserPlan.DUO);
+      expect(preview.profiles).toMatchObject({ current: 2, overBy: 0 });
     });
   });
 

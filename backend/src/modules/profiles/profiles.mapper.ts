@@ -34,6 +34,15 @@ export function mapCareProfileEntity(
     canEdit: access?.canEdit ?? true,
     canManageCircle: access?.canManageCircle ?? accessRole === CircleMemberRole.ADMIN,
     fullName: profile.fullName,
+    /**
+     * Parked by a downgrade: readable, exportable, and not editable.
+     *
+     * The client needs this on every profile it lists, not only on the one being viewed —
+     * the profile switcher has to be able to mark them, or somebody opens one, finds every
+     * button dead, and has no idea why.
+     */
+    isArchived: profile.archivedAt !== null,
+    archivedAt: profile.archivedAt ? profile.archivedAt.toISOString() : null,
     isSelf: profile.isSelf,
     relationship: profile.relationship,
     gender: profile.gender,

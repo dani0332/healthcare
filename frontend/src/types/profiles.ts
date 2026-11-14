@@ -38,6 +38,15 @@ export type CareProfile = {
   canEdit: boolean;
   canManageCircle: boolean;
   fullName: string;
+  /**
+   * Parked by a downgrade: readable and exportable, not editable.
+   *
+   * The server strips every write permission from an archived profile, so `canEdit` is
+   * already false and nothing can be saved against it. This flag is what lets the UI say
+   * *why* rather than presenting a screen of dead buttons.
+   */
+  isArchived: boolean;
+  archivedAt: string | null;
   isSelf: boolean;
   relationship: CareProfileRelationship;
   gender: CareProfileGender;
@@ -69,7 +78,16 @@ export type CareProfileListItem = CareProfile;
 
 export type CareProfileSummary = Pick<
   CareProfile,
-  'id' | 'fullName' | 'isSelf' | 'relationship' | 'dateOfBirth' | 'photoUrl' | 'gender' | 'careSituation' | 'bloodType'
+  | 'id'
+  | 'fullName'
+  | 'isArchived'
+  | 'isSelf'
+  | 'relationship'
+  | 'dateOfBirth'
+  | 'photoUrl'
+  | 'gender'
+  | 'careSituation'
+  | 'bloodType'
 >;
 
 export type CareProfileCreateInput = {

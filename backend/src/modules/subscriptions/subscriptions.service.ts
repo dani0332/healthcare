@@ -8,14 +8,16 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import Stripe from 'stripe';
 import { getEnvironment } from '../../config/environment';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { SubscriptionStatus } from '../shared/enums/domain.enums';
 import { UserEntity } from '../users/entities/user.entity';
 import { UserPlan } from '../users/entities/user.enums';
+import { isDowngrade } from './subscription-plans';
 import { ChangePlanDto } from './dto/change-plan.dto';
+import { ScheduleDowngradeDto } from './dto/schedule-downgrade.dto';
 import { CreateCheckoutSessionDto } from './dto/create-checkout-session.dto';
 import { SubscriptionEntity } from './entities/subscription.entity';
 import { SubscriptionPlanEntity } from './entities/subscription-plan.entity';
@@ -27,6 +29,8 @@ import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.en
 import { CircleMemberStatus } from '../shared/enums/domain.enums';
 import { FeatureFlagsService } from '../platform-config/feature-flags.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
+import { EmailService } from '../notifications/email.service';
+import { UserPreferencesEntity } from '../users/entities/user-preferences.entity';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 
 type SubscriptionAuditContext = {
@@ -70,6 +74,13 @@ export class SubscriptionsService {
     private readonly stripe: StripeClient,
     private readonly featureFlags: FeatureFlagsService,
     private readonly entitlements: EntitlementsService,
+    // Only to tell a paused member that their access has gone and why. Nothing else in this
+    // service sends mail; billing speaks through Stripe's own receipts.
+    private readonly email: EmailService,
+    // Only to move the account off a profile that has just been archived, so nobody opens
+    // the app onto a read-only record with no explanation.
+    @InjectRepository(UserPreferencesEntity)
+    private readonly userPreferenceRepository: Repository<UserPreferencesEntity>,
   ) {}
 
   /**
@@ -149,11 +160,6 @@ export class SubscriptionsService {
     if (dto.plan === UserPlan.ESSENTIAL) {
       throw new BadRequestException('The Essential plan does not require checkout.');
     }
-
-    // Before any Stripe object exists. Paying for a plan that cannot hold the care profiles
-    // already on the account is a refund conversation, so the refusal belongs in front of
-    // the card form rather than behind it.
-    await this.entitlements.assertCanSwitchToPlan(userId, dto.plan);
 
     const { user } = await this.loadUserAndSubscription(userId);
     const priceId = this.getPriceId(dto.plan, dto.billingPeriod);
@@ -343,9 +349,6 @@ export class SubscriptionsService {
       return mapSubscriptionEntity(subscription, user);
     }
 
-    // Including the move to Essential below, which is the one plan change this endpoint
-    // actually performs — and the steepest downgrade available.
-    await this.entitlements.assertCanSwitchToPlan(userId, dto.plan);
 
     /*
       Downgrading to the free plan is the one change that needs no payment, so it is the only
@@ -427,12 +430,27 @@ export class SubscriptionsService {
       throw new BadRequestException('Essential is not a paid plan. Cancel the subscription instead.');
     }
 
-    // First, and before anything is said to Stripe.
-    await this.entitlements.assertCanSwitchToPlan(userId, dto.plan);
-
     const { user, subscription } = await this.loadUserAndSubscription(userId);
+    const currentPlan = subscription?.plan ?? user.plan;
+
+    /*
+      A downgrade is a different operation and goes somewhere else.
+
+      Not a tidiness point. This path updates the subscription item immediately and lets
+      Stripe prorate it, which on the way *down* means crediting the customer for time they
+      have already paid for and have not used — a refund the client explicitly does not
+      want, and a day's notice before losing access to records they may still need. The
+      other path waits for the period to end and asks first what should stay active.
+    */
+    if (isDowngrade(currentPlan, dto.plan)) {
+      throw new BadRequestException(
+        'Moving to a smaller plan takes effect at the end of the period you have already paid for. Use the downgrade flow so you can choose what stays active.',
+      );
+    }
     const stripeSubscriptionId = subscription?.stripeSubscriptionId ?? user.stripeSubscriptionId;
 
+    // An upgrade can never leave the account over its limits, so there is nothing to check
+    // on the way up; `assertCanSwitchToPlan` is what the downgrade path runs instead.
     if (!stripeSubscriptionId || !this.stripe.isConfigured()) {
       throw new BadRequestException('There is no active subscription to change. Choose a plan through checkout.');
     }
@@ -450,7 +468,28 @@ export class SubscriptionsService {
     }
 
     if (item.price?.id === priceId) {
-      return mapSubscriptionEntity(subscription, user);
+      /*
+        Stripe is already charging for the plan being asked for, so there is no billing
+        change to make — but there may well be records still parked, and that is the half
+        of an upgrade people actually notice.
+
+        The two can disagree. A scheduled downgrade that has been applied locally but not
+        yet rolled over in Stripe, a webhook that arrived twice, a plan put back by hand in
+        the dashboard: in each case the price matches and the archive does not. Returning
+        early used to mean "upgrade" quietly did nothing at all, with a 200 to say it had
+        worked. Doing the restore first makes the request idempotent in the direction that
+        matters: ask twice and nothing breaks, ask once after a half-finished change and it
+        finishes it.
+      */
+      await this.releasePendingDowngrade(userId, 'already on this price');
+      // Stripe is the authority on which plan is being paid for, so re-apply what it says
+      // rather than what the local row happens to hold; that is also what brings the
+      // archived records back, through the one writer every path uses.
+      await this.applyStripeSubscription(current);
+      await this.restoreParkedRecords(userId, dto.plan);
+
+      const { user: settledUser, subscription: settled } = await this.loadUserAndSubscription(userId);
+      return mapSubscriptionEntity(settled, settledUser);
     }
 
     const updated = await this.stripe.client.subscriptions.update(current.id, {
@@ -464,6 +503,12 @@ export class SubscriptionsService {
     });
 
     await this.applyStripeSubscription(updated);
+
+    // Going up cancels anything that was waiting to go down, and brings back whatever a
+    // previous downgrade had parked. "Upgrading again reactivates them instantly" is the
+    // promise the archive is sold on; it has to be kept here, not in a nightly job.
+    await this.releasePendingDowngrade(userId, 'upgraded');
+    await this.restoreParkedRecords(userId, dto.plan);
 
     await this.logAudit(context, {
       action: 'change_plan',
@@ -480,6 +525,239 @@ export class SubscriptionsService {
 
     const { user: refreshedUser, subscription: refreshed } = await this.loadUserAndSubscription(userId);
     return mapSubscriptionEntity(refreshed, refreshedUser);
+  }
+
+  /**
+   * What moving down to `plan` would actually do, before anybody agrees to it.
+   *
+   * Carries the effective date as well as the three limits, because the date is half the
+   * answer: "you would lose two profiles" and "you would lose two profiles on 13 December,
+   * and nothing before then" are different sentences, and only the second is true.
+   */
+  async previewDowngrade(userId: string, plan: UserPlan, context: SubscriptionAuditContext) {
+    const { user, subscription } = await this.loadUserAndSubscription(userId);
+    const preview = await this.entitlements.getDowngradePreview(userId, plan);
+
+    await this.logAudit(context, {
+      action: 'preview_downgrade',
+      resourceType: 'subscription',
+      resourceId: subscription?.id ?? null,
+      metadata: { plan, from: subscription?.plan ?? user.plan },
+    });
+
+    return {
+      ...preview,
+      currentPlan: subscription?.plan ?? user.plan,
+      effectiveAt: this.downgradeEffectiveAt(subscription)?.toISOString() ?? null,
+    };
+  }
+
+  /**
+   * When a downgrade would take hold: the end of the period already paid for.
+   *
+   * Falls back to the trial end for an account still inside one, and to null when Stripe
+   * has told us neither — in which case the caller has to say "at the end of your current
+   * period" rather than invent a date.
+   */
+  private downgradeEffectiveAt(subscription: SubscriptionEntity | null) {
+    return subscription?.currentPeriodEnd ?? subscription?.trialEndsAt ?? null;
+  }
+
+  /**
+   * Agree now, apply at the end of the period already paid for.
+   *
+   * ## Why a Stripe subscription schedule
+   *
+   * The obvious implementation — update the subscription item with
+   * `proration_behavior: 'none'` — changes the price *now* and simply declines to adjust
+   * the money, which means the customer is on the smaller plan immediately despite having
+   * paid through to the end of the month. The other obvious one, recording it locally and
+   * changing Stripe later, leaves Stripe billing the old price until a job we wrote
+   * remembers to act, and nothing reconciles the two if it does not.
+   *
+   * A schedule says the thing we actually mean: this price until this date, then that one.
+   * Stripe holds it, Stripe applies it, and `customer.subscription.updated` tells us when
+   * it has — which is also what triggers the parking below, so the records and the billing
+   * can never move on different days.
+   *
+   * `end_behavior: 'release'` hands the subscription back once the second phase starts, so
+   * it carries on renewing at the new price like any other.
+   */
+  async scheduleDowngrade(userId: string, dto: ScheduleDowngradeDto, context: SubscriptionAuditContext) {
+    const { user, subscription } = await this.loadUserAndSubscription(userId);
+    const currentPlan = subscription?.plan ?? user.plan;
+
+    if (!isDowngrade(currentPlan, dto.plan)) {
+      throw new BadRequestException('That is not a smaller plan. Change up through the plan picker, which applies at once.');
+    }
+
+    // What the owner chose has to fit before Stripe is told anything.
+    await this.entitlements.assertSelectionFits(userId, dto.plan, {
+      profileIds: dto.keepProfileIds ?? [],
+      circleMemberIds: dto.keepCircleMemberIds ?? [],
+    });
+
+    const stripeSubscriptionId = subscription?.stripeSubscriptionId ?? user.stripeSubscriptionId;
+    if (!stripeSubscriptionId || !this.stripe.isConfigured()) {
+      throw new BadRequestException('There is no active subscription to change.');
+    }
+
+    /*
+      Let go of whatever schedule is already attached, before asking for another.
+
+      Stripe allows one schedule per subscription, so a second `create` is refused outright.
+      The id is read from Stripe rather than from our own column on purpose: the two can
+      disagree — a schedule that completed, a row cleared by a rollover, a change made in
+      the dashboard — and trusting our bookkeeping here would make every later downgrade on
+      that account fail with an error about a schedule the customer has never heard of.
+    */
+    const liveSubscription = await this.stripe.client.subscriptions.retrieve(stripeSubscriptionId);
+    const attachedSchedule =
+      typeof liveSubscription.schedule === 'string' ? liveSubscription.schedule : liveSubscription.schedule?.id ?? null;
+
+    for (const id of new Set([attachedSchedule, subscription?.stripeScheduleId].filter(Boolean) as string[])) {
+      await this.releaseStripeSchedule(id);
+    }
+
+    const priceId = dto.plan === UserPlan.ESSENTIAL ? null : this.getPriceId(dto.plan, dto.billingPeriod);
+    let scheduleId: string | null = null;
+    let effectiveAt = this.downgradeEffectiveAt(subscription);
+
+    if (priceId) {
+      const schedule = await this.stripe.client.subscriptionSchedules.create({
+        from_subscription: stripeSubscriptionId,
+      });
+      const phase = schedule.phases[0];
+
+      const updated = await this.stripe.client.subscriptionSchedules.update(schedule.id, {
+        end_behavior: 'release',
+        phases: [
+          {
+            // The current phase, repeated verbatim. Stripe replaces the whole array on an
+            // update, so leaving it out would rewrite what the customer is paying now.
+            items: (phase.items ?? []).map((item) => ({
+              price: typeof item.price === 'string' ? item.price : item.price.id,
+              quantity: item.quantity ?? 1,
+            })),
+            start_date: phase.start_date,
+            end_date: phase.end_date,
+            proration_behavior: 'none',
+          },
+          {
+            items: [{ price: priceId, quantity: 1 }],
+            iterations: 1,
+            proration_behavior: 'none',
+            metadata: { userId, plan: dto.plan, billingPeriod: dto.billingPeriod },
+          },
+        ],
+        metadata: { userId, plan: dto.plan, billingPeriod: dto.billingPeriod },
+      });
+
+      scheduleId = updated.id;
+      const phaseEnd = updated.phases?.[0]?.end_date;
+      if (phaseEnd) effectiveAt = this.fromUnix(phaseEnd);
+    } else {
+      // Essential is not a Stripe price: it is what is left when a subscription ends. So
+      // the "downgrade" is a cancellation at period end, which Stripe already models.
+      const cancelled = await this.stripe.client.subscriptions.update(stripeSubscriptionId, {
+        cancel_at_period_end: true,
+      });
+      await this.applyStripeSubscription(cancelled);
+      effectiveAt = this.fromUnix(cancelled.cancel_at ?? null) ?? effectiveAt;
+    }
+
+    const row =
+      subscription ?? this.subscriptionRepository.create({ userId, stripeCustomerId: user.stripeCustomerId, stripeSubscriptionId });
+    row.pendingPlan = dto.plan;
+    row.pendingPlanEffectiveAt = effectiveAt;
+    row.pendingPlanSelection = {
+      profileIds: [...new Set(dto.keepProfileIds ?? [])],
+      circleMemberIds: [...new Set(dto.keepCircleMemberIds ?? [])],
+    };
+    row.stripeScheduleId = scheduleId;
+    const saved = await this.subscriptionRepository.save(row);
+
+    await this.logAudit(context, {
+      action: 'schedule_downgrade',
+      resourceType: 'subscription',
+      resourceId: saved.id,
+      metadata: {
+        from: currentPlan,
+        plan: dto.plan,
+        billingPeriod: dto.billingPeriod,
+        effectiveAt: effectiveAt?.toISOString() ?? null,
+        keepingProfiles: saved.pendingPlanSelection.profileIds?.length ?? 0,
+        keepingCircleMembers: saved.pendingPlanSelection.circleMemberIds?.length ?? 0,
+        stripeScheduleId: scheduleId,
+      },
+    });
+
+    return mapSubscriptionEntity(saved, user);
+  }
+
+  /**
+   * Change your mind.
+   *
+   * Nothing has happened yet — that is the whole shape of this feature — so calling it off
+   * is releasing a Stripe schedule and forgetting a row. Worth having as its own endpoint
+   * rather than "downgrade back to the plan you are on", which reads as a no-op and is not.
+   */
+  async cancelPendingDowngrade(userId: string, context: SubscriptionAuditContext) {
+    const { user, subscription } = await this.loadUserAndSubscription(userId);
+
+    if (!subscription?.pendingPlan) {
+      throw new BadRequestException('There is no scheduled plan change to cancel.');
+    }
+
+    const was = subscription.pendingPlan;
+    await this.releasePendingDowngrade(userId, 'cancelled by the customer');
+
+    // A move to Essential is held as `cancel_at_period_end` rather than a schedule.
+    if (was === UserPlan.ESSENTIAL && subscription.stripeSubscriptionId && this.stripe.isConfigured()) {
+      const resumed = await this.stripe.client.subscriptions.update(subscription.stripeSubscriptionId, {
+        cancel_at_period_end: false,
+      });
+      await this.applyStripeSubscription(resumed);
+    }
+
+    await this.logAudit(context, {
+      action: 'cancel_pending_downgrade',
+      resourceType: 'subscription',
+      resourceId: subscription.id,
+      metadata: { plan: was },
+    });
+
+    const { user: freshUser, subscription: fresh } = await this.loadUserAndSubscription(userId);
+    return mapSubscriptionEntity(fresh, freshUser);
+  }
+
+  private async releaseStripeSchedule(scheduleId: string) {
+    if (!this.stripe.isConfigured()) return;
+    try {
+      await this.stripe.client.subscriptionSchedules.release(scheduleId);
+    } catch (error) {
+      // Already released, already completed, or gone. None of those should stop the local
+      // row being cleared — leaving it set would show the customer a change that is not
+      // coming.
+      this.logger.warn(`Could not release Stripe schedule ${scheduleId}: ${(error as Error).message}`);
+    }
+  }
+
+  /** Forget a scheduled downgrade, in Stripe and locally. Safe to call when there is none. */
+  private async releasePendingDowngrade(userId: string, reason: string) {
+    const subscription = await this.subscriptionRepository.findOne({ where: { userId } });
+    if (!subscription?.pendingPlan) return;
+
+    if (subscription.stripeScheduleId) {
+      await this.releaseStripeSchedule(subscription.stripeScheduleId);
+    }
+
+    this.logger.log(`Scheduled downgrade to ${subscription.pendingPlan} for user ${userId} released: ${reason}.`);
+    subscription.pendingPlan = null;
+    subscription.pendingPlanEffectiveAt = null;
+    subscription.pendingPlanSelection = {};
+    subscription.stripeScheduleId = null;
+    await this.subscriptionRepository.save(subscription);
   }
 
   /**
@@ -767,39 +1045,296 @@ export class SubscriptionsService {
       this.logger.log(`User ${user.id}: plan ${user.plan} -> ${effectivePlan} (subscription ${status}).`);
     }
 
+    const previousPlan = user.plan;
     user.plan = effectivePlan;
     user.stripeSubscriptionId = stripeSubscriptionId ?? user.stripeSubscriptionId;
     user.stripeCustomerId = stripeCustomerId ?? user.stripeCustomerId;
     await this.userRepository.save(user);
 
-    await this.flagPlanTooSmallForProfiles(user, effectivePlan);
+    /*
+      The moment the schedule rolls over.
+
+      Stripe moves the subscription to the second phase and sends
+      `customer.subscription.updated`; every path funnels through here, so this is where the
+      records are parked — the same event, the same transaction of thought. Doing it on a
+      timer instead would mean the billing and the records could move on different days, and
+      whichever went first would be wrong for as long as the gap lasted.
+    */
+    if (effectivePlan !== previousPlan) {
+      await this.applyPendingSelection(user, effectivePlan);
+      await this.restoreParkedRecords(user.id, effectivePlan);
+    }
+
+    await this.parkOverflowForPlan(user, effectivePlan);
   }
 
   /**
-   * The last line of the downgrade check, and the only one that runs on something Welluna
-   * did not initiate.
+   * Park whatever the new plan cannot hold, following the choices the owner made when they
+   * agreed to it.
    *
-   * Checkout refuses a plan the account does not fit, `PATCH /subscriptions/me` refuses it,
-   * `changePlan` refuses it, and the portal is configured not to offer it. What remains is a
-   * change made in the Stripe dashboard by hand, or a subscription that lapses to Essential
-   * because an invoice went unpaid — neither of which asked Welluna's permission.
+   * Nothing here deletes. Profiles are archived, members are paused, documents are left
+   * exactly where they are — being over on storage blocks the next upload and nothing else.
+   * A downgrade must never cost more than a cancellation, which keeps everything.
    *
-   * It does not reverse the billing. Putting a customer back on a more expensive plan
-   * because our side of the arithmetic came out wrong is not a decision code should take on
-   * its own. It records the state plainly, so the account can be asked to resolve it: the
-   * usage endpoint already reports profiles held against profiles allowed, and the app asks
-   * the owner to remove the surplus before carrying on.
+   * Runs only when a pending downgrade matches the plan that has just arrived. A plan
+   * change nobody scheduled — an invoice failing, say — parks nothing, because nobody was
+   * asked what to keep; `flagPlanTooSmallForProfiles` records that case instead.
    */
-  private async flagPlanTooSmallForProfiles(user: UserEntity, plan: UserPlan) {
+  private async applyPendingSelection(user: UserEntity, plan: UserPlan) {
+    const subscription = await this.subscriptionRepository.findOne({ where: { userId: user.id } });
+    if (!subscription?.pendingPlan || subscription.pendingPlan !== plan) return;
+
+    const keepProfiles = new Set(subscription.pendingPlanSelection?.profileIds ?? []);
+    const keepMembers = new Set(subscription.pendingPlanSelection?.circleMemberIds ?? []);
+    const now = new Date();
+
+    const profiles = await this.careProfileRepository.find({
+      where: { ownerId: user.id, deletedAt: IsNull(), archivedAt: IsNull() },
+      select: { id: true, fullName: true },
+    });
+
+    const toArchive = profiles.filter((profile) => !keepProfiles.has(profile.id));
+    if (toArchive.length > 0) {
+      await this.careProfileRepository.update(
+        { id: In(toArchive.map((profile) => profile.id)) },
+        { archivedAt: now },
+      );
+
+      /*
+        Move the account off an archived profile if that is where it opens.
+
+        Otherwise the first thing the customer sees on renewal morning is the app sitting on
+        a read-only record with every control dead — the single most alarming way to learn
+        that a plan change has happened, and the one most likely to read as data loss. The
+        profile is fine; it is just no longer the one to land on.
+      */
+      const archivedIds = toArchive.map((profile) => profile.id);
+      const stillActive = profiles.find((profile) => keepProfiles.has(profile.id));
+
+      if (stillActive) {
+        await this.userPreferenceRepository
+          .createQueryBuilder()
+          .update()
+          .set({ defaultProfileId: stillActive.id })
+          .where('user_id = :userId', { userId: user.id })
+          .andWhere('default_profile_id IN (:...archivedIds)', { archivedIds })
+          .execute();
+      }
+    }
+
+    // Members of a profile that has just been archived are left alone: the profile is
+    // read-only for everybody, so pausing them as well would be a second restriction doing
+    // the same work, and an upgrade would then have to undo two things instead of one.
+    const activeProfileIds = profiles.filter((profile) => keepProfiles.has(profile.id)).map((profile) => profile.id);
+    let paused = 0;
+
+    if (activeProfileIds.length > 0) {
+      const members = await this.circleMemberRepository.find({
+        where: activeProfileIds.map((profileId) => ({ profileId, status: CircleMemberStatus.ACTIVE })),
+        select: { id: true, email: true, fullName: true, profileId: true },
+      });
+      const toPause = members.filter((member) => !keepMembers.has(member.id));
+
+      if (toPause.length > 0) {
+        await this.circleMemberRepository.update(
+          { id: In(toPause.map((member) => member.id)) },
+          { status: CircleMemberStatus.PAUSED },
+        );
+        paused = toPause.length;
+        await this.notifyPausedMembers(user, plan, toPause);
+      }
+    }
+
+    /*
+      The schedule has done its job, so let it go rather than merely forgetting the id.
+
+      With `end_behavior: 'release'` Stripe releases it on its own once the second phase
+      starts, and releasing an already-released schedule is a no-op that logs a warning —
+      so this costs nothing in the normal case and covers the one where the phase ended
+      some other way. Clearing the column without it leaves a schedule attached in Stripe
+      that nothing on our side knows about, and the next downgrade is refused.
+    */
+    if (subscription.stripeScheduleId) {
+      await this.releaseStripeSchedule(subscription.stripeScheduleId);
+    }
+
+    subscription.pendingPlan = null;
+    subscription.pendingPlanEffectiveAt = null;
+    subscription.pendingPlanSelection = {};
+    subscription.stripeScheduleId = null;
+    await this.subscriptionRepository.save(subscription);
+
+    this.logger.log(
+      `Applied the scheduled move to ${plan} for user ${user.id}: ${toArchive.length} profile(s) archived, ${paused} member(s) paused.`,
+    );
+
+    await this.auditLogRepository.save(
+      this.auditLogRepository.create({
+        userId: user.id,
+        action: 'apply_scheduled_downgrade',
+        resourceType: 'subscription',
+        resourceId: subscription.id,
+        metadata: {
+          plan,
+          archivedProfiles: toArchive.map((profile) => profile.id),
+          pausedMembers: paused,
+        },
+      }),
+    );
+  }
+
+  /**
+   * Tell the people who have just lost access, because nothing else will.
+   *
+   * A paused member's next visit is a profile that has simply vanished from their account.
+   * They did nothing, they were not removed, and without a note from us the only available
+   * reading is that the family cut them out.
+   *
+   * Failures are logged and swallowed: an email that will not send is not a reason to leave
+   * the account billing for a plan it is not on.
+   */
+  private async notifyPausedMembers(
+    user: UserEntity,
+    plan: UserPlan,
+    members: Array<{ email: string; fullName: string | null }>,
+  ) {
+    const planRow = await this.planRepository.findOne({ where: { key: plan }, select: { key: true, name: true } });
+    const planName = planRow?.name ?? plan;
+    const accountHolder = user.fullName?.trim() || user.email;
+
+    for (const member of members) {
+      try {
+        await this.email.sendCircleMemberPaused({
+          to: member.email,
+          memberName: member.fullName,
+          accountHolder,
+          planName,
+        });
+      } catch (error) {
+        this.logger.error(`Could not tell ${member.email} that their access is paused: ${(error as Error).message}`);
+      }
+    }
+  }
+
+  /**
+   * Bring back whatever a smaller plan had parked, as far as the new one reaches.
+   *
+   * "Upgrading again reactivates them instantly" is the promise that makes archiving
+   * acceptable, so it runs on the plan change itself rather than on a nightly sweep.
+   *
+   * Order matters: oldest first, and a profile the owner marked as themselves ahead of the
+   * rest. Going from Solo back to Duo restores one of three archived profiles, and the one
+   * it restores should be predictable rather than whatever the planner returned first.
+   */
+  private async restoreParkedRecords(userId: string, plan: UserPlan) {
+    const limits = await this.entitlements.getLimitsForPlan(plan);
+
+    const archived = await this.careProfileRepository.find({
+      where: { ownerId: userId, deletedAt: IsNull(), archivedAt: Not(IsNull()) },
+      select: { id: true, isSelf: true, createdAt: true },
+      order: { isSelf: 'DESC', createdAt: 'ASC' },
+    });
+    if (archived.length === 0) return;
+
+    const activeCount = await this.careProfileRepository.count({
+      where: { ownerId: userId, deletedAt: IsNull(), archivedAt: IsNull() },
+    });
+    const room = limits.maxProfiles === null ? archived.length : Math.max(0, limits.maxProfiles - activeCount);
+    const restoring = archived.slice(0, room);
+    if (restoring.length === 0) return;
+
+    await this.careProfileRepository.update({ id: In(restoring.map((profile) => profile.id)) }, { archivedAt: null });
+
+    // And the members paused on them, as far as the new allowance reaches.
+    for (const profile of restoring) {
+      const seats = limits.maxCircleMembersPerProfile;
+      const activeMembers = await this.circleMemberRepository.count({
+        where: { profileId: profile.id, status: Not(In([CircleMemberStatus.INACTIVE, CircleMemberStatus.PAUSED])) },
+      });
+      const pausedMembers = await this.circleMemberRepository.find({
+        where: { profileId: profile.id, status: CircleMemberStatus.PAUSED },
+        select: { id: true, createdAt: true },
+        order: { createdAt: 'ASC' },
+      });
+      const memberRoom = seats === null ? pausedMembers.length : Math.max(0, seats - activeMembers);
+      const restoreMembers = pausedMembers.slice(0, memberRoom);
+      if (restoreMembers.length > 0) {
+        await this.circleMemberRepository.update(
+          { id: In(restoreMembers.map((member) => member.id)) },
+          { status: CircleMemberStatus.ACTIVE },
+        );
+      }
+    }
+
+    // Profiles that stayed active through the downgrade can have paused members too.
+    const stillActive = await this.careProfileRepository.find({
+      where: { ownerId: userId, deletedAt: IsNull(), archivedAt: IsNull() },
+      select: { id: true },
+    });
+    for (const profile of stillActive) {
+      if (restoring.some((restored) => restored.id === profile.id)) continue;
+      const seats = limits.maxCircleMembersPerProfile;
+      const activeMembers = await this.circleMemberRepository.count({
+        where: { profileId: profile.id, status: Not(In([CircleMemberStatus.INACTIVE, CircleMemberStatus.PAUSED])) },
+      });
+      const pausedMembers = await this.circleMemberRepository.find({
+        where: { profileId: profile.id, status: CircleMemberStatus.PAUSED },
+        select: { id: true, createdAt: true },
+        order: { createdAt: 'ASC' },
+      });
+      const memberRoom = seats === null ? pausedMembers.length : Math.max(0, seats - activeMembers);
+      const restoreMembers = pausedMembers.slice(0, memberRoom);
+      if (restoreMembers.length > 0) {
+        await this.circleMemberRepository.update(
+          { id: In(restoreMembers.map((member) => member.id)) },
+          { status: CircleMemberStatus.ACTIVE },
+        );
+      }
+    }
+
+    this.logger.log(`Restored ${restoring.length} archived care profile(s) for user ${userId} on ${plan}.`);
+  }
+
+  /**
+   * Park whatever a plan cannot hold, when nobody was asked what to keep.
+   *
+   * `applyPendingSelection` covers the case where the customer chose. This covers every
+   * other way an account can end up on a plan too small for it: a price changed by hand in
+   * the Stripe dashboard, a subscription lapsing to Essential over an unpaid invoice, a
+   * first purchase of a smaller plan than the trial they were on.
+   *
+   * **It parks rather than refuses.** An earlier version blocked those paths and told the
+   * customer to delete care profiles until they fit, which contradicted the rest of the
+   * feature: being over an allowance archives, it does not destroy. Refusing also failed in
+   * the one direction that matters — a lapsed invoice is not a request we can decline, so
+   * the account simply sat over its limit with nothing enforcing anything.
+   *
+   * **The order is stated, not incidental.** The profile the owner marked as themselves
+   * stays, then the oldest: the same order the planner proposes and the same order an
+   * upgrade restores in, so a customer who never opened the planner still gets the answer
+   * it would have suggested. Nothing is lost either way, which is what makes choosing on
+   * their behalf acceptable here and would not make deleting on their behalf acceptable.
+   */
+  private async parkOverflowForPlan(user: UserEntity, plan: UserPlan) {
     const limits = await this.entitlements.getLimitsForPlan(plan);
     if (limits.maxProfiles === null) return;
 
-    const profiles = await this.careProfileRepository.count({ where: { ownerId: user.id, deletedAt: IsNull() } });
-    if (profiles <= limits.maxProfiles) return;
+    const active = await this.careProfileRepository.find({
+      where: { ownerId: user.id, deletedAt: IsNull(), archivedAt: IsNull() },
+      select: { id: true, fullName: true, isSelf: true, createdAt: true },
+      order: { isSelf: 'DESC', createdAt: 'ASC' },
+    });
+    if (active.length <= limits.maxProfiles) return;
 
-    this.logger.error(
-      `User ${user.id} is on "${plan}" (${limits.maxProfiles} care profiles) while holding ${profiles}. ` +
-        'The change did not come through checkout, the API or the portal.',
+    const overflow = active.slice(limits.maxProfiles);
+    await this.careProfileRepository.update(
+      { id: In(overflow.map((profile) => profile.id)) },
+      { archivedAt: new Date() },
+    );
+
+    this.logger.warn(
+      `User ${user.id} landed on "${plan}" (${limits.maxProfiles} care profiles) holding ${active.length}; ` +
+        `archived ${overflow.length} without being asked, because the change did not come through the downgrade flow.`,
     );
 
     await this.auditLogRepository.save(
@@ -808,7 +1343,13 @@ export class SubscriptionsService {
         action: 'plan_over_profile_limit',
         resourceType: 'subscription',
         resourceId: null,
-        metadata: { plan, allowed: limits.maxProfiles, held: profiles },
+        metadata: {
+          plan,
+          allowed: limits.maxProfiles,
+          held: active.length,
+          archived: overflow.map((profile) => profile.id),
+          chosenByOwner: false,
+        },
       }),
     );
   }
