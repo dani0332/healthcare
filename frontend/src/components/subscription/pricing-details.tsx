@@ -121,57 +121,103 @@ function Avatar({ children, tone = 'profile' }: { children: string; tone?: 'prof
 }
 
 export function PricingDetails() {
+  const [activeCountTab, setActiveCountTab] = useState<'profile' | 'circle'>('profile');
   const [activeFeature, setActiveFeature] = useState<string | null>(null);
 
   return (
     <>
-      <section className="bg-white px-4 py-10 sm:px-5 sm:py-12 lg:px-6">
+      <section className="bg-white px-4 py-16 sm:px-5 sm:py-20 lg:px-6 lg:py-24">
         <div className="mx-auto w-full max-w-[1114px]">
           <div className="text-center">
             <h2 className="text-[34px] font-semibold leading-[1.08] tracking-[-1px] text-[#1E2E28] sm:text-[38px]">Who counts as what?</h2>
             <p className="mt-2 text-[16px] leading-7 text-[#40554C] sm:text-[18px]">Plans are sized by the people you care for and the people who help.</p>
           </div>
 
-          <div className="mt-7 grid gap-6 md:grid-cols-2">
-            <article className="min-h-[194px] rounded-[18px] bg-[#E7F1E7] p-[26px]">
+          <div role="tablist" aria-label="Care plan count types" className="mt-7 grid gap-6 md:grid-cols-2">
+            <button
+              id="count-tab-profile"
+              type="button"
+              role="tab"
+              aria-selected={activeCountTab === 'profile'}
+              aria-controls="count-example-panel"
+              tabIndex={activeCountTab === 'profile' ? 0 : -1}
+              onClick={() => setActiveCountTab('profile')}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                  event.preventDefault();
+                  setActiveCountTab('circle');
+                  document.getElementById('count-tab-circle')?.focus();
+                }
+              }}
+              className={`min-h-[194px] rounded-[18px] border p-[26px] text-left outline-none transition focus-visible:ring-2 focus-visible:ring-[#108135] focus-visible:ring-offset-3 ${
+                activeCountTab === 'profile'
+                  ? 'border-[#D4E5D7] bg-[#E7F1E7]'
+                  : 'border-[#D9E3DD] bg-white hover:bg-[#F7FBF8]'
+              }`}
+            >
               <p className="text-[13px] font-bold uppercase tracking-[1.2px] text-[#245F3C]">Care profile</p>
               <h3 className="mt-2 text-[24px] font-semibold leading-[30px] tracking-[-0.45px] text-[#1E2E28]">Someone you care for</h3>
               <p className="mt-2 text-[16px] leading-6 text-[#40554C]">Each care profile holds one person’s medications, appointments, vitals, contacts and LunaTag. Think of it as their care file.</p>
-            </article>
-            <article className="min-h-[194px] rounded-[18px] border border-[#D9E3DD] bg-white p-[26px]">
+            </button>
+            <button
+              id="count-tab-circle"
+              type="button"
+              role="tab"
+              aria-selected={activeCountTab === 'circle'}
+              aria-controls="count-example-panel"
+              tabIndex={activeCountTab === 'circle' ? 0 : -1}
+              onClick={() => setActiveCountTab('circle')}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  setActiveCountTab('profile');
+                  document.getElementById('count-tab-profile')?.focus();
+                }
+              }}
+              className={`min-h-[194px] rounded-[18px] border p-[26px] text-left outline-none transition focus-visible:ring-2 focus-visible:ring-[#108135] focus-visible:ring-offset-3 ${
+                activeCountTab === 'circle'
+                  ? 'border-[#D4E5D7] bg-[#E7F1E7]'
+                  : 'border-[#D9E3DD] bg-white hover:bg-[#F7FBF8]'
+              }`}
+            >
               <p className="text-[13px] font-bold uppercase tracking-[1.2px] text-[#245F3C]">Care Circle member</p>
               <h3 className="mt-2 text-[24px] font-semibold leading-[30px] tracking-[-0.45px] text-[#1E2E28]">Someone who helps</h3>
               <p className="mt-2 text-[16px] leading-6 text-[#40554C]">Family, friends and professional caregivers you invite. Each member creates their own account from your invite. Only the main account holder pays.</p>
-            </article>
+            </button>
           </div>
 
-          <article className="mt-7 rounded-[18px] border border-[#D9E3DD] bg-white px-7 py-6 sm:px-8 sm:py-7">
+          <article
+            id="count-example-panel"
+            role="tabpanel"
+            aria-labelledby={`count-tab-${activeCountTab}`}
+            className="mt-7 rounded-[18px] border border-[#D9E3DD] bg-white px-7 py-6 sm:px-8 sm:py-7"
+          >
             <h3 className="text-[20px] font-semibold leading-7 tracking-[-0.3px] text-[#1E2E28]">Example: Maria on the Solo plan</h3>
 
-            <div className="mt-4 grid gap-7 lg:grid-cols-[0.75fr_1.25fr] lg:gap-8">
+            {activeCountTab === 'profile' ? (
               <div>
-                <p className="text-[14px] font-semibold leading-5 text-[#40554C]">Care profiles: 1 of 1</p>
+                <p className="mt-4 text-[14px] font-semibold leading-5 text-[#40554C]">Care profiles: 1 of 1</p>
                 <div className="mt-3 flex items-center gap-3">
                   <Avatar>M</Avatar>
                   <span className="text-[16px] leading-6 text-[#1E2E28]">Mom, the person Maria cares for</span>
                 </div>
               </div>
+            ) : (
               <div>
-                <p className="text-[14px] font-semibold leading-5 text-[#40554C]">Care Circle members: 3 of 5</p>
+                <p className="mt-4 text-[14px] font-semibold leading-5 text-[#40554C]">Care Circle members: 3 of 5</p>
                 <div className="mt-3 flex flex-wrap gap-x-6 gap-y-3">
                   <div className="flex items-center gap-3"><Avatar tone="circle">Ma</Avatar><span className="text-[16px] leading-6 text-[#1E2E28]">Maria, caregiver</span></div>
                   <div className="flex items-center gap-3"><Avatar tone="circle">B</Avatar><span className="text-[16px] leading-6 text-[#1E2E28]">Her brother</span></div>
                   <div className="flex items-center gap-3"><Avatar tone="circle">A</Avatar><span className="text-[16px] leading-6 text-[#1E2E28]">Home aide</span></div>
                 </div>
+                <p className="mt-4 border-t border-[#E0E8E3] pt-4 text-[15px] leading-6 text-[#40554C]">Care Circle limits cover your whole account, across all care profiles.</p>
               </div>
-            </div>
-
-            <p className="mt-4 border-t border-[#E0E8E3] pt-4 text-[15px] leading-6 text-[#40554C]">Care Circle limits cover your whole account, across all care profiles.</p>
+            )}
           </article>
         </div>
       </section>
 
-      <section id="features" className="mx-auto w-full max-w-[1220px] px-4 py-20 sm:px-5 sm:py-24 lg:px-6 lg:py-32">
+      <section id="features" className="mx-auto w-full max-w-[1220px] px-4 py-16 sm:px-5 sm:py-20 lg:px-6 lg:py-24">
         <div className="max-w-2xl">
           <p className="text-[12px] font-semibold uppercase tracking-[1.2px] text-[#108135]">Every plan includes</p>
           <h2 className="mt-3 text-[34px] font-semibold leading-[1.08] tracking-[-1px] text-[#1E2E28] sm:text-[46px]">Everything you need, in every plan</h2>
@@ -214,7 +260,7 @@ export function PricingDetails() {
         </div>
       </section>
 
-      <section id="faq" className="bg-[#F7FBF8] px-4 py-20 sm:px-5 sm:py-24 lg:px-6 lg:py-28">
+      <section id="faq" className="bg-[#F7FBF8] px-4 py-16 sm:px-5 sm:py-20 lg:px-6 lg:py-24">
         <div className="mx-auto w-full max-w-[1220px]">
           <div className="max-w-2xl">
             <p className="text-[12px] font-semibold uppercase tracking-[1.2px] text-[#108135]">Questions</p>
