@@ -49,8 +49,8 @@ export function LandingFooter() {
       <div className="mx-auto mt-12 flex w-full max-w-[1280px] flex-col gap-4 border-t border-white/15 px-4 pt-6 text-[13px] text-white/75 sm:px-5 md:flex-row md:items-center md:justify-between lg:px-6">
         <p>{t('availability')}</p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <a href="/privacy" className="transition hover:text-white">{t('privacyPolicy')}</a>
-          <a href="/terms" className="transition hover:text-white">{t('termsOfService')}</a>
+          <span>{t('privacyPolicy')}</span>
+          <span>{t('termsOfService')}</span>
           <span>{t('compactCopyright')}</span>
         </div>
       </div>

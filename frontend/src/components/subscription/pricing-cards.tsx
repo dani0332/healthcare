@@ -93,7 +93,7 @@ export function PricingCards() {
           >
             Annual
           </button>
-          <span className="rounded-full bg-[#E6F4E9] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.5px] text-[#108135]">Save 20%</span>
+          <span className="rounded-full bg-[#E6F4E9] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.5px] text-[#108135]">Save 33%</span>
         </div>
       </div>
 
