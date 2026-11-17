@@ -1,4 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { EmailTemplateService } from './email-template.service';
+import { EMAIL_CODE_TTL_MINUTES } from '../auth/auth.constants';
 import { getEnvironment } from '../../config/environment';
 
 type AuthEmailInput = {
@@ -22,11 +24,28 @@ type AuthEmailInput = {
   /** Why this person is receiving the email. Rendered below the card, above the company line. */
   legalNote?: string;
   /**
+   * Where a reply should go, when that is not the sending address.
+   *
+   * A support request is sent from Welluna's own verified sender — SendGrid will not accept
+   * an arbitrary person's address as `from` — so without this, hitting reply in the support
+   * inbox answers Welluna rather than the person who wrote in.
+   */
+  replyTo?: { email: string; name?: string };
+  /**
    * SendGrid Unsubscribe Group id. Set only on emails the recipient may opt out of, which is why it
    * is per-send rather than global: suppressing a password reset or a verification code would lock
    * someone out of their account. When set, the footer offers SendGrid's hosted opt-out link.
    */
   unsubscribeGroupId?: number;
+};
+
+type SupportRequestInput = {
+  name: string;
+  email: string;
+  topic?: string;
+  message: string;
+  /** Present when the message came from inside the app rather than the marketing site. */
+  accountId?: string | null;
 };
 
 type CareCircleInviteInput = {
@@ -47,6 +66,32 @@ type AppointmentReminderInput = {
   doctorName: string | null;
   location: string | null;
   appointmentUrl: string;
+};
+
+/**
+ * Somebody whose Care Circle access has been paused because the account moved to a smaller
+ * plan.
+ *
+ * They did nothing and they were not removed. Without this note the only thing they can
+ * observe is a care profile that has vanished from their account, and the only available
+ * reading of that is that the family cut them out.
+ */
+type CircleMemberPausedInput = {
+  to: string;
+  memberName: string | null;
+  /** Whose account it is, so the recipient knows who to ask. */
+  accountHolder: string;
+  planName: string;
+};
+
+type TrialEndingInput = {
+  to: string;
+  recipientName: string | null;
+  /** The stored plan key; capitalised for display by the sender. */
+  planName: string;
+  trialEndsAt: Date;
+  /** Where to review or cancel — their own settings page. */
+  billingUrl: string;
 };
 
 type LunaTagAccessInput = {
@@ -73,7 +118,32 @@ const WELLUNA_FROM_ADDRESS = 'Welluna <noreply@getwelluna.com>';
 const WELLUNA_BRAND_NAME = 'Welluna';
 const WELLUNA_LEGAL_NAME = 'Welluna, Inc.';
 const WELLUNA_SITE = 'getwelluna.com';
+/** Where the Contact Support form delivers. Overridable so staging can be pointed elsewhere. */
+const SUPPORT_INBOX = process.env.SUPPORT_INBOX_EMAIL?.trim() || `support@${WELLUNA_SITE}`;
 const WELLUNA_SUPPORT_EMAIL = 'support@getwelluna.com';
+
+/**
+ * The logo, as a hosted image rather than inline.
+ *
+ * Absolute and on the marketing site, not the app: an email is read long after it was sent,
+ * often by someone who is not signed in, and most clients refuse to load an image that needs
+ * a session. Served at twice its display size so it stays sharp on a phone, and every client
+ * that blocks images by default falls back to the alt text, which is why that carries the
+ * brand name.
+ */
+/**
+ * Where the logo lives, relative to whichever app host is sending.
+ *
+ * This was hardcoded to `https://www.getwelluna.com/images/logo-email.png`, which returns
+ * 404: the image is served by the Next.js app, and `www` is the marketing site — a different
+ * host entirely. Every email therefore carried a broken image, which is exactly what was
+ * reported, and a template preview could not show it because the preview renders the same
+ * dead URL.
+ *
+ * Derived from `FRONTEND_URL` instead, so each environment points at its own copy and the
+ * image is always served by a host that actually has it.
+ */
+const WELLUNA_LOGO_PATH = '/images/logo-email.png';
 
 /**
  * Mirrors the onboarding flow's design language (frontend/src/components/onboarding/onboarding-card.tsx
@@ -140,6 +210,8 @@ export class EmailService {
   private readonly logger = new Logger(EmailService.name);
   private readonly env = getEnvironment();
 
+  constructor(private readonly templates: EmailTemplateService) {}
+
   private hasRealSendgridKey() {
     return Boolean(this.env.sendgridApiKey) && !this.env.sendgridApiKey.startsWith(PLACEHOLDER_SENDGRID_KEY_PREFIX);
   }
@@ -174,6 +246,12 @@ export class EmailService {
     return trimmed.includes('@') ? { email: trimmed } : null;
   }
 
+  /** The absolute logo URL for this environment. Trailing slashes are trimmed so the path does not double up. */
+  private logoUrl() {
+    const base = (this.env.frontendUrl ?? '').replace(/\/+$/, '');
+    return `${base}${WELLUNA_LOGO_PATH}`;
+  }
+
   private buildHtmlEmail(input: AuthEmailInput) {
     const heading = escapeHtml(input.heading);
     const intro = escapeHtml(input.intro);
@@ -206,7 +284,9 @@ export class EmailService {
       <td align="center" style="padding:40px 16px 48px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px; margin:0 auto;">
           <tr>
-            <td style="padding:0 2px 40px; font-family:${FONT_HEADING}; font-size:22px; font-weight:700; letter-spacing:-0.03em; color:${BRAND.primary};">${brandName}</td>
+            <td style="padding:0 2px 40px;">
+              <img src="${this.logoUrl()}" width="220" height="60" alt="${brandName}" style="display:block; width:220px; max-width:220px; height:auto; border:0; outline:none; text-decoration:none;" />
+            </td>
           </tr>
           <tr>
             <td style="background:${BRAND.cardBg}; border:1px solid ${BRAND.cardBorder}; border-radius:${BRAND.cardRadius}; box-shadow:${BRAND.cardShadow}; padding:40px 32px;">
@@ -224,6 +304,7 @@ export class EmailService {
                         <td align="center" style="padding:20px 24px;">
                           <div style="font-family:${FONT_BODY}; font-size:12px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:${BRAND.primary}; padding-bottom:10px;">Your verification code</div>
                           <div style="font-family:${FONT_HEADING}; font-size:30px; font-weight:600; letter-spacing:0.2em; color:${BRAND.heading};">${escapeHtml(verificationCode)}</div>
+                          <div style="font-family:${FONT_BODY}; font-size:13px; line-height:1.6; color:${BRAND.muted}; padding-top:10px;">Expires in ${EMAIL_CODE_TTL_MINUTES} minutes.</div>
                         </td>
                       </tr>
                     </table>
@@ -275,13 +356,20 @@ export class EmailService {
           </tr>
           ${input.legalNote ? `
           <tr>
-            <td style="padding:28px 8px 0; font-family:${FONT_BODY}; font-size:12px; line-height:1.7; color:${BRAND.muted};">${escapeHtml(input.legalNote)}</td>
+            <td align="center" style="padding:28px 8px 0; font-family:${FONT_BODY}; font-size:12px; line-height:1.7; color:${BRAND.muted}; text-align:center;">${escapeHtml(input.legalNote)}</td>
           </tr>` : ''}
+          <!--
+            Centred, and with the align attribute as well as the CSS property: Outlook on
+            Windows renders these tables through Word, which ignores text-align on a table
+            cell. The footer sat hard against the left edge under a centred card.
+          -->
           <tr>
-            <td style="padding:${input.legalNote ? 14 : 28}px 8px 0; font-family:${FONT_BODY}; font-size:12px; line-height:1.7; color:${BRAND.muted};">
-              ${WELLUNA_LEGAL_NAME} &middot; <a href="https://${WELLUNA_SITE}" style="color:${BRAND.muted}; text-decoration:underline;">${WELLUNA_SITE}</a> &middot; Questions? Contact <a href="mailto:${WELLUNA_SUPPORT_EMAIL}" style="color:${BRAND.muted}; text-decoration:underline;">${WELLUNA_SUPPORT_EMAIL}</a>
+            <td align="center" style="padding:${input.legalNote ? 14 : 28}px 8px 0; font-family:${FONT_BODY}; font-size:12px; line-height:1.7; color:${BRAND.muted}; text-align:center;">
+              Questions? Contact us at <a href="mailto:${WELLUNA_SUPPORT_EMAIL}" style="color:${BRAND.muted}; text-decoration:underline;">${WELLUNA_SUPPORT_EMAIL}</a>
+              <br />${WELLUNA_LEGAL_NAME} &middot; <a href="https://${WELLUNA_SITE}" style="color:${BRAND.muted}; text-decoration:underline;">${WELLUNA_SITE}</a>
+              <br />This is an automated message, so please don&rsquo;t reply to it.
               ${input.unsubscribeGroupId ? `<br /><a href="${SENDGRID_UNSUBSCRIBE_URL_TAG}" style="color:${BRAND.muted}; text-decoration:underline;">Unsubscribe from these alerts</a>` : ''}
-              <br />&copy; ${year} ${brandName}
+              <br />&copy; ${year} ${WELLUNA_LEGAL_NAME}
             </td>
           </tr>
         </table>
@@ -311,7 +399,10 @@ export class EmailService {
       ...(input.signOff?.length ? ['', ...input.signOff] : []),
       '',
       input.legalNote ?? null,
-      `${WELLUNA_LEGAL_NAME} - ${WELLUNA_SITE} - Questions? Contact ${WELLUNA_SUPPORT_EMAIL}`,
+      `Questions? Contact us at ${WELLUNA_SUPPORT_EMAIL}`,
+      `${WELLUNA_LEGAL_NAME} - ${WELLUNA_SITE}`,
+      `This is an automated message, so please don't reply to it.`,
+      `(c) ${new Date().getFullYear()} ${WELLUNA_LEGAL_NAME}`,
       input.unsubscribeGroupId ? `Unsubscribe from these alerts: ${SENDGRID_UNSUBSCRIBE_URL_TAG}` : null,
     ]
       .filter((line): line is string => line !== null)
@@ -338,6 +429,7 @@ export class EmailService {
           },
         ],
         from: sender,
+        ...(input.replyTo ? { reply_to: input.replyTo } : {}),
         content: [
           {
             type: 'text/plain',
@@ -385,57 +477,108 @@ export class EmailService {
   }
 
   async sendVerificationEmail(to: string, name: string | null, verificationCode: string, link: string) {
+    const template = await this.templates.render('email_verification', { name: firstName(name) ?? "", code: verificationCode });
+
     await this.deliver({
       to,
       name,
       link,
       verificationCode,
-      subject: `${this.env.appName} - Verify your email`,
-      heading: 'Verify your email address',
-      intro: `Hi${name ? ` ${name}` : ''}, enter the code below to activate your account.`,
-      actionText: 'Open verification page',
-      footerNote: 'This verification code is for account security and will expire automatically.',
+      ...template,
     });
   }
 
   async sendLoginVerificationEmail(to: string, name: string | null, verificationCode: string, link: string) {
+    const template = await this.templates.render('login_verification', { name: firstName(name) ?? "", code: verificationCode });
+
     await this.deliver({
       to,
       name,
       link,
       verificationCode,
-      subject: `${WELLUNA_BRAND_NAME} - Login verification code`,
-      heading: 'Confirm this sign-in',
-      intro: `Hi${name ? ` ${name}` : ''}, enter the code below to finish signing in to your account.`,
-      actionText: 'Open sign-in verification',
-      footerNote: 'This code is required for this login attempt and will expire automatically.',
+      ...template,
     });
   }
 
   async sendPasswordResetEmail(to: string, name: string | null, link: string) {
+    const template = await this.templates.render('password_reset', { name: firstName(name) ?? "" });
+
     await this.deliver({
       to,
       name,
       link,
-      subject: `${this.env.appName} - Reset your password`,
-      heading: 'Reset your password',
-      intro: `Hi${name ? ` ${name}` : ''}, we received a request to reset your password.`,
-      actionText: 'Reset password',
-      footerNote: 'If you did not request this reset, you can safely ignore this email.',
+      ...template,
     });
   }
 
   async sendPasswordChangedEmail(to: string, name: string | null) {
-    const link = `${this.env.frontendUrl}/dashboard`;
+    const template = await this.templates.render('password_changed', { name: firstName(name) ?? "" });
+
     await this.deliver({
       to,
       name,
-      link,
-      subject: `${this.env.appName} - Password changed`,
-      heading: 'Your password was changed',
-      intro: `Hi${name ? ` ${name}` : ''}, your account password has been successfully updated.`,
-      actionText: 'Open app',
-      footerNote: 'If this change was not made by you, contact support immediately.',
+      link: `${this.env.frontendUrl}/dashboard`,
+      ...template,
+    });
+  }
+
+  /**
+   * The code that confirms a new login address, sent to that new address.
+   *
+   * Deliberately not routed through the stored templates: this one is only ever sent to an
+   * address the account has not yet proven it controls, and an operator editing the template
+   * must not be able to turn it into something that reads like a routine notice.
+   */
+  async sendEmailChangeVerificationEmail(to: string, name: string | null, code: string, previousEmail: string) {
+    await this.deliver({
+      to,
+      name,
+      link: `${this.env.frontendUrl}/settings`,
+      subject: `${code} is your Welluna email change code`,
+      heading: 'Confirm your new email address',
+      preheader: `Use ${code} to finish changing the email on your Welluna account.`,
+      greeting: firstName(name) ? `Hi ${firstName(name)},` : 'Hi,',
+      intro: `A request was made to change the email on the Welluna account currently using ${previousEmail} to this address. Enter this code in Welluna to confirm it.`,
+      verificationCode: code,
+      actionText: 'Open Welluna settings',
+      sections: [
+        {
+          heading: "Didn't request this?",
+          body: 'Ignore this email and nothing will change. The address on the account stays as it is, and this code expires on its own.',
+        },
+      ],
+      signOff: ['Take care,', 'The Welluna Team'],
+      footerNote: `Expires in ${EMAIL_CODE_TTL_MINUTES} minutes.`,
+    });
+  }
+
+  /**
+   * Tells the old address that the login email moved.
+   *
+   * Sent after the change, to the address that is losing access. Somebody who takes over an
+   * unlocked session can change the address; this is the only notice the real owner gets,
+   * and without it the first they would know is a failed sign-in.
+   */
+  async sendEmailChangedNoticeEmail(to: string, name: string | null, newEmail: string) {
+    await this.deliver({
+      to,
+      name,
+      link: `${this.env.frontendUrl}/forgot-password`,
+      subject: 'The email on your Welluna account was changed',
+      heading: 'Your account email was changed',
+      preheader: `Welluna sign-in for this account has moved to ${newEmail}.`,
+      greeting: firstName(name) ? `Hi ${firstName(name)},` : 'Hi,',
+      intro: `The email used to sign in to your Welluna account was changed to ${newEmail}. Sign-in and all future notifications now go there instead of here.`,
+      actionText: 'Secure your account',
+      sections: [
+        {
+          heading: "Didn't do this?",
+          body:
+            'Someone else may have access to your account. Reset the password immediately using the button above, and contact support@getwelluna.com so we can help you recover it.',
+        },
+      ],
+      signOff: ['Take care,', 'The Welluna Team'],
+      footerNote: 'You are receiving this at the previous address because the change affects access to the account.',
     });
   }
 
@@ -450,42 +593,29 @@ export class EmailService {
     const normalizedRole = input.role.trim().toLowerCase();
     const roleDescription = roleDescriptions[normalizedRole] ?? 'Has shared access based on the selected role.';
 
+    const template = await this.templates.render('care_circle_invite', {
+      inviterName: input.inviterName,
+      profileName: input.elderName,
+      roleLabel: normalizedRole || 'viewer',
+      roleDescription,
+    });
+
     await this.deliver({
       to: input.to,
       name: input.inviteeName,
       link: input.inviteUrl,
-      subject: `${input.inviterName} invited you to ${WELLUNA_BRAND_NAME}`,
-      heading: 'You have been invited to a care circle',
-      intro: `${input.inviterName} invited you to help care for ${input.elderName}. Your role will be ${normalizedRole || 'viewer'}.`,
-      actionText: 'Review invitation',
-      footerNote: `Role access: ${roleDescription} This invitation expires in 48 hours.`,
+      ...template,
     });
   }
 
   async sendWaitlistConfirmationEmail(to: string, name: string | null) {
-    const recipientFirstName = firstName(name);
+    const template = await this.templates.render('waitlist_confirmation', { name: firstName(name) ?? "" });
 
     await this.deliver({
       to,
       name,
       link: this.env.frontendUrl,
-      subject: `${WELLUNA_BRAND_NAME} - You're on the waitlist`,
-      heading: "You're on the Welluna waitlist",
-      preheader: "Thanks for joining - we'll email you as soon as your spot is ready.",
-      greeting: recipientFirstName ? `Hi ${recipientFirstName},` : 'Hi,',
-      intro:
-        "Thanks for joining the Welluna waitlist. We'll email you as soon as your spot is ready - there's nothing else you need to do for now.",
-      actionText: 'Visit Welluna',
-      footerNote: "In the meantime, you're welcome to look around the site to see what we're building.",
-      sections: [
-        {
-          heading: 'What happens next',
-          body:
-            "We're opening access in small groups so we can help each family get set up properly. You'll get an email from us the moment your spot is ready.",
-        },
-      ],
-      signOff: ['Take care,', 'The Welluna Team'],
-      legalNote: 'You received this because this address was submitted on the Welluna waitlist form.',
+      ...template,
     });
   }
 
@@ -504,15 +634,18 @@ export class EmailService {
       input.location ? `Location: ${input.location}.` : null,
     ].filter((value): value is string => Boolean(value)).join(' ');
 
+    const template = await this.templates.render('appointment_reminder', {
+      appointmentTitle: input.appointmentTitle,
+      profileName: input.profileName,
+      when,
+      details,
+    });
+
     await this.deliver({
       to: input.to,
       name: input.recipientName,
       link: input.appointmentUrl,
-      subject: `${this.env.appName} - Appointment reminder`,
-      heading: 'Appointment reminder',
-      intro: `${input.appointmentTitle} for ${input.profileName} is scheduled for ${when}. ${details}`.trim(),
-      actionText: 'View appointment',
-      footerNote: 'This reminder was sent approximately 24 hours before the scheduled appointment.',
+      ...template,
     });
   }
 
@@ -528,6 +661,55 @@ export class EmailService {
    * scanned saw. There is deliberately no link to an authenticated screen, which keeps the email
    * useless to anyone who intercepts it, and the recovery step is plain text for the same reason.
    */
+  /**
+   * Warns a customer that a free trial is about to become a charge.
+   *
+   * Says the date, the plan, and what happens if they do nothing, because the complaint
+   * this exists to prevent is "I was charged and nobody told me". The link goes to their
+   * own settings, where the subscription can be changed or cancelled before the date.
+   */
+  async sendTrialEndingEmail(input: TrialEndingInput) {
+    const when = input.trialEndsAt.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    const planLabel = input.planName.replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+    const template = await this.templates.render('trial_ending', {
+      name: firstName(input.recipientName) ?? '',
+      planName: planLabel,
+      when,
+    });
+
+    await this.deliver({
+      to: input.to,
+      name: input.recipientName,
+      link: input.billingUrl,
+      ...template,
+    });
+  }
+
+  async sendCircleMemberPaused(input: CircleMemberPausedInput) {
+    const planLabel = input.planName.replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+    const template = await this.templates.render('circle_member_paused', {
+      name: firstName(input.memberName) ?? '',
+      accountHolder: input.accountHolder,
+      planName: planLabel,
+    });
+
+    await this.deliver({
+      to: input.to,
+      name: input.memberName,
+      // Their dashboard, not a billing page: they are not the customer and there is nothing
+      // for them to pay. The other profiles they still have access to are there.
+      link: `${(this.env.frontendUrl ?? '').replace(/\/+$/, '')}/dashboard`,
+      ...template,
+    });
+  }
+
   async sendLunaTagAccessEmail(input: LunaTagAccessInput) {
     const profileFirstName = firstName(input.profileName) ?? input.profileName;
     const recipientFirstName = firstName(input.recipientName);
@@ -556,6 +738,43 @@ export class EmailService {
       // The one email in this service a recipient may switch off. Handled wholly by SendGrid, so
       // opting out is invisible to the app: the app still calls this method and SendGrid drops it.
       unsubscribeGroupId: this.env.sendgridLunaTagUnsubscribeGroupId || undefined,
+    });
+  }
+
+  /**
+   * A message someone sent through the Contact Support form.
+   *
+   * Goes to Welluna's own support inbox, from Welluna's verified sender, with the writer's
+   * address as reply-to — SendGrid will not accept an arbitrary person's address as `from`,
+   * and support needs to be able to just hit reply.
+   *
+   * It throws when delivery fails. The form shows success only on a resolved promise, which
+   * is the whole point of the change: it used to open a `mailto:` link and then claim the
+   * message was on its way whether or not anything happened.
+   */
+  async sendSupportRequestEmail(input: SupportRequestInput) {
+    const topic = input.topic?.trim() || 'General question';
+    const senderName = input.name.trim();
+
+    await this.deliver({
+      to: SUPPORT_INBOX,
+      name: 'Welluna Support',
+      replyTo: { email: input.email, name: senderName || undefined },
+      link: `https://${WELLUNA_SITE}`,
+      subject: `Support request: ${topic}`,
+      heading: 'New support request',
+      preheader: `${senderName || input.email} wrote in about ${topic}.`,
+      greeting: 'Hi,',
+      intro: `${senderName || 'Someone'} (${input.email}) sent a message through the Contact Support form.`,
+      // The button is noise on an internal notification, but the template requires one.
+      actionText: 'Open Welluna',
+      sections: [
+        { heading: 'Topic', body: topic },
+        { heading: 'Message', body: input.message.trim() },
+        ...(input.accountId ? [{ heading: 'Account', body: `${input.email} (user ${input.accountId})` }] : []),
+      ],
+      signOff: [],
+      footerNote: `Reply to this email to answer ${senderName || input.email} directly.`,
     });
   }
 }

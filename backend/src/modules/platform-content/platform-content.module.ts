@@ -11,6 +11,8 @@ import { MedicationFrequencyEntity } from './entities/medication-frequency.entit
 import { PreventiveCareRuleEntity } from './entities/preventive-care-rule.entity';
 import { PlansAdminService } from './plans-admin.service';
 import { PlatformContentController } from './platform-content.controller';
+import { StripePriceReconciler } from './stripe-price-reconciler';
+import { StripeClient } from '../subscriptions/stripe.client';
 
 /**
  * A leaf, like `PlatformConfigModule`: repositories only. Feature modules that read a
@@ -28,7 +30,17 @@ import { PlatformContentController } from './platform-content.controller';
     ]),
   ],
   controllers: [PlatformContentController, ContentPublicController],
-  providers: [ContentBlocksService, CatalogsService, PlansAdminService],
+  providers: [
+    ContentBlocksService,
+    CatalogsService,
+    PlansAdminService,
+    StripePriceReconciler,
+    // Provided directly rather than by importing SubscriptionsModule. StripeClient holds no
+    // dependencies of its own — it reads the environment and owns an SDK instance — so this
+    // keeps the leaf property above intact. Importing the subscriptions module here would
+    // make every feature module that reads a catalog depend on billing.
+    StripeClient,
+  ],
   exports: [ContentBlocksService, CatalogsService],
 })
 export class PlatformContentModule {}

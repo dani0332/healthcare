@@ -1,3 +1,9 @@
+import createNextIntlPlugin from 'next-intl/plugin';
+
+// Points the plugin at the request config that loads message catalogs. Without it,
+// `getRequestConfig` is never wired up and every translated page renders raw message keys.
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
@@ -7,6 +13,9 @@ const nextConfig = {
       {
         pathname: '/images/**',
         search: '?v=2',
+      },
+      {
+        pathname: '/welluna-logo-primary.png',
       },
     ],
   },
@@ -59,4 +68,4 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

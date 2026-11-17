@@ -180,7 +180,7 @@ function UserRow({ user }: { user: AdminUserDetails }) {
           </div>
 
           {user.deletionScheduled ? (
-            <div className="mb-4 border-t border-[#E8E0D8] pt-3">
+            <div className="mb-4 border-t border-[#DDE7E1] pt-3">
               <p className="mb-2 text-xs font-medium text-[#5C6D5F]">This account is scheduled for deletion</p>
               <button type="button" onClick={() => void run(() => cancelDeletion(user.id).unwrap(), 'Deletion cancelled.')} className="rounded-lg border border-[#3B6B4E] bg-[#EBF4EE] px-3 py-2 text-sm font-medium text-[#2D6A4F] transition-colors hover:bg-[#D4EDDA]">
                 Cancel scheduled deletion
@@ -189,7 +189,7 @@ function UserRow({ user }: { user: AdminUserDetails }) {
           ) : null}
 
           {canDelete ? (
-            <div className="mb-4 border-t border-[#E8E0D8] pt-3">
+            <div className="mb-4 border-t border-[#DDE7E1] pt-3">
               {!confirmDelete ? (
                 <button
                   type="button"
@@ -248,7 +248,7 @@ export function AdminUsersPageClient({ initialFilter = '' }: { initialFilter?: s
                 Back to admin dashboard
               </Link>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#315C42]">Admin</p>
-              <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">User Management</h1>
+              <h1 className="mt-2 font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">User Management</h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">{data?.total ?? 0} total user{(data?.total ?? 0) !== 1 ? 's' : ''}</p>
             </div>
           </div>

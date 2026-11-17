@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } fro
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { AcceptCircleInviteDto } from './dto/accept-circle-invite.dto';
@@ -22,7 +23,7 @@ export class CircleController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -33,7 +34,7 @@ export class CircleController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -49,7 +50,7 @@ export class CircleController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -60,7 +61,7 @@ export class CircleController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -71,7 +72,7 @@ export class CircleController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -82,7 +83,7 @@ export class CircleController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }

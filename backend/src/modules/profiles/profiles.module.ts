@@ -2,7 +2,10 @@ import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { StorageModule } from '../storage/storage.module';
+import { ProfilePermissionsService } from './profile-permissions.service';
+import { ProfileRoleEntity } from './entities/profile-role.entity';
 import { CareProfileEntity } from './entities/care-profile.entity';
+import { ProfileRolesController } from './profile-roles.controller';
 import { ProfilesController } from './profiles.controller';
 import { ProfilesService } from './profiles.service';
 import { UsersModule } from '../users/users.module';
@@ -16,6 +19,7 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
   imports: [EntitlementsModule, 
     TypeOrmModule.forFeature([
       CareProfileEntity,
+      ProfileRoleEntity,
       CareCircleMemberEntity,
       DocumentEntity,
       SymptomJournalEntryEntity,
@@ -25,8 +29,8 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
     UsersModule,
     forwardRef(() => PreventiveCareModule),
   ],
-  controllers: [ProfilesController],
-  providers: [ProfilesService],
-  exports: [ProfilesService],
+  controllers: [ProfilesController, ProfileRolesController],
+  providers: [ProfilesService, ProfilePermissionsService],
+  exports: [ProfilesService, ProfilePermissionsService],
 })
 export class ProfilesModule {}

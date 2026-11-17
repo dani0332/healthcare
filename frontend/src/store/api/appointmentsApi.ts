@@ -77,6 +77,24 @@ export const appointmentsApi = createApi({
         { type: 'Appointments', id: arg.appointmentId },
       ],
     }),
+    /**
+     * Its own endpoint rather than a date-only update: the server also returns the
+     * appointment to `upcoming` and re-arms its reminder, so the two are not interchangeable.
+     */
+    rescheduleAppointment: builder.mutation<Appointment, { appointmentId: string; appointmentDate: string; reason?: string }>({
+      query: ({ appointmentId, ...data }) => ({
+        url: `/appointments/${encodeURIComponent(appointmentId)}/reschedule`,
+        method: 'PATCH',
+        data,
+      }),
+      // UPCOMING matters as much as LIST here: a rescheduled appointment moves between the
+      // two lists, so refreshing only one leaves it showing in both or neither.
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'Appointments', id: 'LIST' },
+        { type: 'Appointments', id: 'UPCOMING' },
+        { type: 'Appointments', id: arg.appointmentId },
+      ],
+    }),
     uploadAppointmentAttachment: builder.mutation<Appointment, { appointmentId: string; file: File }>({
       query: ({ appointmentId, file }) => {
         const formData = new FormData();
@@ -94,16 +112,29 @@ export const appointmentsApi = createApi({
         { type: 'Appointments', id: arg.appointmentId },
       ],
     }),
-    deleteAppointment: builder.mutation<AppointmentDeleteResponse, string>({
-      query: (appointmentId) => ({
-        url: `/appointments/${encodeURIComponent(appointmentId)}`,
-        method: 'DELETE',
-      }),
-      invalidatesTags: (_result, _error, appointmentId) => [
+    deleteAppointment: builder.mutation<AppointmentDeleteResponse, string | { appointmentId: string; scope?: 'occurrence' | 'series' }>({
+      query: (arg) => {
+        const { appointmentId, scope } = typeof arg === 'string' ? { appointmentId: arg, scope: undefined } : arg;
+        return {
+          url: `/appointments/${encodeURIComponent(appointmentId)}`,
+          method: 'DELETE',
+          // Only sent when deleting a whole series, so an ordinary delete is unchanged.
+          params: scope === 'series' ? { scope } : undefined,
+        };
+      },
+      invalidatesTags: (_result, _error, arg) => [
         { type: 'Appointments', id: 'LIST' },
         { type: 'Appointments', id: 'UPCOMING' },
-        { type: 'Appointments', id: appointmentId },
+        { type: 'Appointments', id: typeof arg === 'string' ? arg : arg.appointmentId },
       ],
+    }),
+    getCalendarSubscription: builder.query<{ url: string; webcalUrl: string; createdAt: string }, void>({
+      query: () => ({ url: '/appointments/calendar/subscription', method: 'GET' }),
+      providesTags: [{ type: 'Appointments', id: 'CALENDAR-FEED' }],
+    }),
+    rotateCalendarSubscription: builder.mutation<{ url: string; webcalUrl: string; createdAt: string }, void>({
+      query: () => ({ url: '/appointments/calendar/subscription/rotate', method: 'POST' }),
+      invalidatesTags: [{ type: 'Appointments', id: 'CALENDAR-FEED' }],
     }),
   }),
 });
@@ -117,4 +148,7 @@ export const {
   useSearchAppointmentSpecialtiesQuery,
   useUploadAppointmentAttachmentMutation,
   useUpdateAppointmentMutation,
+  useRescheduleAppointmentMutation,
+  useGetCalendarSubscriptionQuery,
+  useRotateCalendarSubscriptionMutation,
 } = appointmentsApi;

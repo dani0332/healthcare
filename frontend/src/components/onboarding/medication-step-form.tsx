@@ -31,6 +31,9 @@ const emptyMedication: MedicationDraft = {
 const frequencyOptions = ['', 'Once daily', 'Twice daily', 'Three times daily', 'Every 8 hours', 'As needed', 'Weekly'];
 
 export function MedicationStepForm() {
+  // 'en-CA' gives YYYY-MM-DD in local time; toISOString would give UTC's date, which is
+  // the previous day for anyone west of Greenwich in the evening.
+  const todayDateValue = new Date().toLocaleDateString('en-CA');
   const router = useRouter();
   const searchParams = useSearchParams();
   const { state, isLoading, isSaving, saveStateInBackground } = useOnboardingStep('medication', onboardingRoutes.medication);
@@ -243,6 +246,11 @@ export function MedicationStepForm() {
                       id={`onboarding-med-${field}-${index}`}
                       type="date"
                       value={medication[field]}
+                      // Every medication added here is a new schedule, and the server will
+                      // not accept one starting in the past. Without a floor the date is
+                      // selectable and only rejected on save, which is where this was
+                      // being reported.
+                      min={field === 'startDate' ? todayDateValue : medication.startDate || todayDateValue}
                       onChange={(event) => {
                         const next = [...medications];
                         next[index] = { ...next[index], [field]: event.target.value };

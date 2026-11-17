@@ -23,7 +23,7 @@ export function CareModesSection() {
 
         <div className="mt-10 grid gap-4 sm:mt-12 md:grid-cols-3">
           {careModes.map((mode) => (
-            <motion.article key={mode.title} variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="rounded-[12px] border border-[#E6EDEB] bg-white p-6 shadow-[0_12px_30px_rgba(30,46,40,0.03)] sm:p-7">
+            <motion.article key={mode.title} variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }} className="rounded-[12px] border border-[#E6EDEB] bg-white p-6 shadow-[0_12px_30px_rgba(30,46,40,0.03)] transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#9BC9A8] hover:bg-[#F5FBF6] hover:shadow-[0_14px_30px_rgba(30,90,50,0.12)] sm:p-7">
               <h3 className="text-[20px] font-semibold leading-[1.3] text-[#1E2E28]">{mode.title}</h3>
               <p className="mt-4 text-[14px] leading-[1.55] text-[#5C6D5F]">{mode.body}</p>
             </motion.article>

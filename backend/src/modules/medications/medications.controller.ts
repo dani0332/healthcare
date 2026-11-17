@@ -3,6 +3,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { BufferedUploadFile } from '../storage/types';
@@ -10,6 +11,7 @@ import { CompleteDoseDto } from './dto/complete-dose.dto';
 import { CreateMedicationDto } from './dto/create-medication.dto';
 import { DoseListQueryDto } from './dto/dose-list-query.dto';
 import { DoseQueryDto } from './dto/dose-query.dto';
+import { EditDoseLogDto } from './dto/edit-dose-log.dto';
 import { ImportMedicationsDto } from './dto/import-medications.dto';
 import { ListMedicationsQueryDto } from './dto/list-medications-query.dto';
 import { MedicationDetailsDto } from './dto/medication-details.dto';
@@ -39,7 +41,7 @@ export class MedicationsController {
     return this.medicationsService.listMedications(user.id, query, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -49,7 +51,7 @@ export class MedicationsController {
     return this.medicationsService.createMedication(user.id, dto, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -59,7 +61,7 @@ export class MedicationsController {
     return this.medicationsService.importMedications(user.id, dto, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -74,7 +76,7 @@ export class MedicationsController {
     return this.medicationsService.getUpcomingDoses(user.id, query, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -90,7 +92,7 @@ export class MedicationsController {
     return this.medicationsService.listProfileDoses(user.id, query, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -100,7 +102,7 @@ export class MedicationsController {
     return this.medicationsService.checkInteractions(user.id, body.medications ?? [], {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -120,7 +122,7 @@ export class MedicationsController {
     return this.medicationsService.getMedication(user.id, id, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -132,7 +134,7 @@ export class MedicationsController {
     return this.medicationsService.getTodayDoseCount(user.id, id, query, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -142,7 +144,7 @@ export class MedicationsController {
     return this.medicationsService.getDoses(user.id, id, query, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -157,7 +159,7 @@ export class MedicationsController {
     return this.medicationsService.recordDose(user.id, id, dto, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -180,7 +182,7 @@ export class MedicationsController {
     return this.medicationsService.completeDose(user.id, id, doseId, dto, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -197,7 +199,29 @@ export class MedicationsController {
     return this.medicationsService.skipDose(user.id, id, doseId, dto, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  /**
+   * Correct an entry in the log — the Medications page's edit action.
+   *
+   * Separate from `complete` and `skip` because it is allowed to overwrite a dose that has
+   * already been actioned, which those two refuse by design.
+   */
+  @Patch(':id/doses/:doseId')
+  editDoseLog(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @Param('doseId') doseId: string,
+    @Body() dto: EditDoseLogDto,
+    @Req() request: Request,
+  ) {
+    return this.medicationsService.editDoseLog(user.id, id, doseId, dto, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -212,7 +236,7 @@ export class MedicationsController {
     return this.medicationsService.undoDose(user.id, id, doseId, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -227,7 +251,7 @@ export class MedicationsController {
     return this.medicationsService.updateMedication(user.id, id, dto, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -242,7 +266,7 @@ export class MedicationsController {
     return this.medicationsService.updateMedicationStatus(user.id, id, dto, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -259,7 +283,7 @@ export class MedicationsController {
     return this.medicationsService.uploadMedicationAttachment(user.id, id, file, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -269,7 +293,7 @@ export class MedicationsController {
     return this.medicationsService.deleteMedication(user.id, id, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }

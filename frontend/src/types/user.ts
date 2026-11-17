@@ -14,6 +14,8 @@ export type UserPreferences = {
   primaryConcern: OnboardingPrimaryConcern | null;
   onboardingCompleted: boolean;
   onboardingChecklistDismissed: boolean;
+  /** The care profile this account opens on. Null means choose automatically. */
+  defaultProfileId?: string | null;
   createdAt?: string;
   updatedAt?: string;
 };

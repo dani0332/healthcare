@@ -15,7 +15,7 @@ export default function AppointmentDetailPage() {
 
   if (!appointmentId) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <p className="text-sm text-[#5c6d5f]">We could not find that appointment.</p>
       </section>
     );
@@ -23,7 +23,7 @@ export default function AppointmentDetailPage() {
 
   if (isLoading) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <section className="rounded-[1.75rem] border border-[#DDE7E1] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <p className="text-sm text-[#5c6d5f]">Loading appointment...</p>
       </section>
     );
@@ -35,7 +35,7 @@ export default function AppointmentDetailPage() {
         <p className="text-sm text-[#9b4336]">We could not load that appointment.</p>
         <Link
           href={appointmentRoutes.list}
-          className="mt-4 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
+          className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25"
         >
           Back to appointments
         </Link>

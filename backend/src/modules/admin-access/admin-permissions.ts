@@ -102,6 +102,23 @@ export const ADMIN_PERMISSION_GROUPS = [
     ],
   },
   {
+    key: 'email_templates',
+    label: 'Email templates',
+    permissions: [
+      {
+        key: 'email_templates.read',
+        label: 'View email templates',
+        description: 'See the wording of the emails the platform sends.',
+      },
+      {
+        key: 'email_templates.write',
+        label: 'Edit email templates',
+        description:
+          'Change the wording of system emails, including password reset and verification. A reworded reset email is a ready-made phishing message from the real domain.',
+      },
+    ],
+  },
+  {
     key: 'catalogs',
     label: 'Catalogs and options',
     permissions: [
@@ -115,6 +132,22 @@ export const ADMIN_PERMISSION_GROUPS = [
     permissions: [
       { key: 'feature_flags.read', label: 'View feature flags', description: 'See which features are enabled.' },
       { key: 'feature_flags.write', label: 'Toggle feature flags', description: 'Turn platform features on or off.' },
+    ],
+  },
+  {
+    key: 'messages',
+    label: 'Messaging',
+    permissions: [
+      {
+        key: 'messages.read',
+        label: 'View own conversations',
+        description: 'Read the conversations this admin is a participant in, and see who can be messaged.',
+      },
+      {
+        key: 'messages.write',
+        label: 'Message users',
+        description: 'Start conversations with caregivers and patients, create group chats, and manage their members.',
+      },
     ],
   },
   {
@@ -181,7 +214,16 @@ export const ADMIN_ROLE_PRESETS: {
     name: 'Support Admin',
     description: 'Customer support: look up accounts, reset passwords, end sessions, and read the audit trail.',
     isSystem: true,
-    permissions: ['platform.dashboard.view', 'users.read', 'users.security', 'audit.read', 'content.read', 'catalogs.read'],
+    permissions: [
+      'platform.dashboard.view',
+      'users.read',
+      'users.security',
+      'audit.read',
+      'content.read',
+      'catalogs.read',
+      'messages.read',
+      'messages.write',
+    ],
   },
   {
     slug: 'finance-admin',
@@ -206,6 +248,8 @@ export const ADMIN_ROLE_PRESETS: {
       'waitlist.export',
       'catalogs.read',
       'catalogs.write',
+      'messages.read',
+      'messages.write',
     ],
   },
   {

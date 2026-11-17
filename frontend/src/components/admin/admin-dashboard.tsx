@@ -48,7 +48,7 @@ export function AdminDashboard() {
       body: 'Define what each kind of admin can reach. Build roles from the permission catalog.',
       href: adminRoutes.roles,
       permission: 'roles.read',
-      iconBg: '#F3EEE8',
+      iconBg: '#F5F8F6',
       iconStroke: '#5C6D5F',
       icon: 'grid',
     },
@@ -77,7 +77,7 @@ export function AdminDashboard() {
       body: 'Limits and thresholds that used to need a code change: upload sizes, note lengths, search depth, AI limits.',
       href: adminRoutes.settings,
       permission: 'settings.read',
-      iconBg: '#F3EEE8',
+      iconBg: '#F5F8F6',
       iconStroke: '#5C6D5F',
       icon: 'grid',
     },
@@ -177,7 +177,7 @@ export function AdminDashboard() {
           <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#315C42]">Admin</p>
-              <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+              <h1 className="mt-2 font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
                 Admin Dashboard
               </h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">Manage users, accounts, and platform health.</p>
@@ -205,7 +205,7 @@ export function AdminDashboard() {
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: action.iconBg }}>
                     {renderIcon(action)}
                   </div>
-                  <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg font-medium text-[#1A2E22]">{action.title}</h2>
+                  <h2 className="font-display text-lg font-medium text-[#1A2E22]">{action.title}</h2>
                 </div>
                 <p className="text-sm leading-6 text-[#5C6D5F]">{action.body}</p>
               </Link>

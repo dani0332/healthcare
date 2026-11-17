@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -15,6 +16,7 @@ import { S3StorageService } from '../storage/storage.service';
 import { BufferedUploadFile } from '../storage/types';
 import { DocumentResponse, mapDocumentEntity } from './documents.mapper';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
+import { UpdateDocumentDto } from './dto/update-document.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
 import { DocumentEntity } from './entities/document.entity';
 
@@ -63,6 +65,8 @@ function getExtensionFromName(name: string | null | undefined) {
 
 @Injectable()
 export class DocumentsService {
+  private readonly logger = new Logger(DocumentsService.name);
+
   constructor(
     @InjectRepository(DocumentEntity)
     private readonly documentRepository: Repository<DocumentEntity>,
@@ -79,7 +83,7 @@ export class DocumentsService {
     query: ListDocumentsQueryDto,
     context: DocumentsAuditContext,
   ): Promise<DocumentResponse[]> {
-    const profile = await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+    const profile = await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'documents.view');
 
     const documents = await this.documentRepository.find({
       where: {
@@ -111,7 +115,7 @@ export class DocumentsService {
       throw new BadRequestException('Please choose a file to upload.');
     }
 
-    const profile = await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+    const profile = await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'documents.add');
     // Checked before the upload reaches storage, so a file that would breach the allowance
     // never lands in S3 and then has to be cleaned up.
     await this.entitlementsService.assertWithinStorageAllowance(dto.profileId, file.size);
@@ -214,8 +218,124 @@ export class DocumentsService {
     };
   }
 
-  async deleteDocument(ownerId: string, documentId: string, context: DocumentsAuditContext) {
+  /**
+   * Rename, recategorise, or re-describe a document. The stored file is untouched.
+   */
+  async updateDocument(
+    ownerId: string,
+    documentId: string,
+    dto: UpdateDocumentDto,
+    context: DocumentsAuditContext,
+  ): Promise<DocumentResponse> {
     const document = await this.requireWritableDocument(ownerId, documentId);
+
+    const before = { name: document.name, category: document.category, description: document.description };
+
+    if (dto.name !== undefined) document.name = dto.name;
+    if (dto.category !== undefined) document.category = dto.category;
+    // `undefined` means "not sent"; an explicit null clears it. Collapsing the two would
+    // make every rename also wipe the description.
+    if (dto.description !== undefined) document.description = normalizeOptionalText(dto.description);
+
+    const saved = await this.documentRepository.save(document);
+
+    await this.logAudit(context, {
+      action: 'update_document',
+      resourceType: 'document',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: {
+        from: before,
+        to: { name: saved.name, category: saved.category, description: saved.description },
+      },
+    });
+
+    return mapDocumentEntity(saved);
+  }
+
+  /**
+   * Swap the stored file, keeping the document's identity, history, and place in the chart.
+   *
+   * Written in an order that cannot lose data: the new file is uploaded, then the row is
+   * saved, and only then is the old object destroyed. Deleting first would mean a failed
+   * upload leaves a document whose file no longer exists — and the usual reason for
+   * replacing one is that the first scan was unreadable, so the original still matters
+   * until the new one is safely in place.
+   */
+  async replaceDocumentFile(
+    ownerId: string,
+    documentId: string,
+    file: BufferedUploadFile | undefined,
+    context: DocumentsAuditContext,
+  ): Promise<DocumentResponse> {
+    if (!file) {
+      throw new BadRequestException('Please choose a file to upload.');
+    }
+
+    const document = await this.requireWritableDocument(ownerId, documentId);
+
+    // Only the growth counts against the allowance: the file being replaced is already
+    // included in what is used, so charging the full new size would refuse a swap that
+    // frees space.
+    const previousBytes = document.fileSize ? Number(document.fileSize) : 0;
+    const additionalBytes = Math.max(0, file.size - (Number.isFinite(previousBytes) ? previousBytes : 0));
+    await this.entitlementsService.assertWithinStorageAllowance(document.profileId, additionalBytes);
+    await this.validateDocumentFile(file);
+
+    if (!this.storageService.isConfigured()) {
+      throw new ServiceUnavailableException('Document storage is not configured.');
+    }
+
+    const safeOriginalName = sanitizeFilename(file.originalname);
+    const previousPath = document.filePath;
+
+    const uploadResult = await this.storageService.uploadPrivateRawFile(
+      { ...file, originalname: safeOriginalName },
+      `${ownerId}/${document.profileId}/documents`,
+      `document-${document.profileId}`,
+    );
+
+    document.filePath = uploadResult.publicId;
+    document.storageProvider = STORAGE_PROVIDER;
+    document.fileSize = String(uploadResult.bytes ?? file.size);
+    document.fileType = file.mimetype || null;
+    document.originalFilename = safeOriginalName;
+    document.fileExtension = getFileExtension(file);
+
+    const saved = await this.documentRepository.save(document);
+
+    if (previousPath && previousPath !== saved.filePath) {
+      try {
+        await this.storageService.destroyRawFile(previousPath);
+      } catch (error) {
+        // The replacement is already committed and the document is correct. An orphaned
+        // object costs storage; failing the request here would tell the caller their upload
+        // did not work when it did.
+        this.logger.warn(
+          `Replaced document ${saved.id} but could not remove the previous file ${previousPath}: ${
+            error instanceof Error ? error.message : 'unknown error'
+          }`,
+        );
+      }
+    }
+
+    await this.logAudit(context, {
+      action: 'replace_document_file',
+      resourceType: 'document',
+      resourceId: saved.id,
+      profileId: saved.profileId,
+      metadata: {
+        name: saved.name,
+        previousBytes: previousBytes || null,
+        bytes: saved.fileSize ? Number(saved.fileSize) : null,
+      },
+    });
+
+    return mapDocumentEntity(saved);
+  }
+
+  async deleteDocument(ownerId: string, documentId: string, context: DocumentsAuditContext) {
+    const document = await this.requireWritableDocument(ownerId, documentId, 'documents.delete');
 
     await this.storageService.destroyRawFile(document.filePath);
     await this.documentRepository.softDelete(document.id);
@@ -246,13 +366,13 @@ export class DocumentsService {
       throw new NotFoundException('Document not found.');
     }
 
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, document.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, document.profileId, 'documents.view');
     return document;
   }
 
-  private async requireWritableDocument(ownerId: string, documentId: string) {
+  private async requireWritableDocument(ownerId: string, documentId: string, permission = 'documents.edit') {
     const document = await this.requireAccessibleDocument(ownerId, documentId);
-    await this.profilesService.requireWritableProfileEntity(ownerId, document.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, document.profileId, permission);
     return document;
   }
 

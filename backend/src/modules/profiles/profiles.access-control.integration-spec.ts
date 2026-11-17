@@ -5,6 +5,7 @@ import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { DocumentEntity } from '../documents/entities/document.entity';
 import { CareProfileEntity } from './entities/care-profile.entity';
+import { ProfileRoleEntity } from './entities/profile-role.entity';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { PreventiveCareService } from '../preventive-care/preventive-care.service';
 import { CircleMemberRole, CircleMemberStatus } from '../shared/enums/domain.enums';
@@ -12,6 +13,7 @@ import { S3StorageService } from '../storage/storage.service';
 import { SymptomJournalEntryEntity } from '../symptoms/entities/symptom-journal-entry.entity';
 import { UsersService } from '../users/users.service';
 import { ProfilesService } from './profiles.service';
+import { DataSource } from 'typeorm';
 
 function repositoryMock(overrides: Record<string, jest.Mock> = {}) {
   return {
@@ -35,6 +37,7 @@ describe('ProfilesService access control integration', () => {
   let service: ProfilesService;
   let profileRepository: ReturnType<typeof repositoryMock>;
   let circleRepository: ReturnType<typeof repositoryMock>;
+  let roleRepository: ReturnType<typeof repositoryMock>;
   let documentRepository: ReturnType<typeof repositoryMock>;
   let symptomRepository: ReturnType<typeof repositoryMock>;
   let auditLogRepository: ReturnType<typeof repositoryMock>;
@@ -43,6 +46,7 @@ describe('ProfilesService access control integration', () => {
   beforeEach(async () => {
     profileRepository = repositoryMock();
     circleRepository = repositoryMock();
+    roleRepository = repositoryMock({ findOne: jest.fn(async () => null), find: jest.fn(async () => []) });
     documentRepository = repositoryMock();
     symptomRepository = repositoryMock();
     auditLogRepository = repositoryMock();
@@ -58,6 +62,10 @@ describe('ProfilesService access control integration', () => {
         ProfilesService,
         { provide: getRepositoryToken(CareProfileEntity), useValue: profileRepository },
         { provide: getRepositoryToken(CareCircleMemberEntity), useValue: circleRepository },
+        // Access resolves through the permission matrix now. Empty is the ordinary case: a
+        // member with no role row falls back to their legacy enum, which is what every
+        // member invited before roles existed does.
+        { provide: getRepositoryToken(ProfileRoleEntity), useValue: roleRepository },
         { provide: getRepositoryToken(DocumentEntity), useValue: documentRepository },
         { provide: getRepositoryToken(SymptomJournalEntryEntity), useValue: symptomRepository },
         { provide: getRepositoryToken(AuditLogEntity), useValue: auditLogRepository },
@@ -66,6 +74,8 @@ describe('ProfilesService access control integration', () => {
         { provide: PreventiveCareService, useValue: { seedForProfile: jest.fn() } },
         // These tests are about access control, not plan limits; let every create through.
         { provide: EntitlementsService, useValue: { assertCanCreateProfile: jest.fn() } },
+        // Used only by the default-profile recovery path, which these tests do not reach.
+        { provide: DataSource, useValue: { transaction: jest.fn() } },
       ],
     }).compile();
 

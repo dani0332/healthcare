@@ -37,7 +37,7 @@ export function HeaderAccountDropdown({ onSignOut }: { onSignOut: () => void }) 
         <svg className="hidden h-4 w-4 shrink-0 text-[#315C42] sm:block" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="m5 7.5 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {isOpen ? <div className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[220px] overflow-hidden rounded-xl border border-[#E5E7EB] bg-white p-1.5 shadow-[0_16px_36px_rgba(26,46,34,0.14)]">
-        <div className="border-b border-[#E8E0D8] px-3 py-2"><p className="truncate text-sm font-semibold text-[#1A2E22]">{name}</p><p className="truncate text-xs text-[#6F8178]">{user?.email}</p></div>
+        <div className="border-b border-[#DDE7E1] px-3 py-2"><p className="truncate text-sm font-semibold text-[#1A2E22]">{name}</p><p className="truncate text-xs text-[#6F8178]">{user?.email}</p></div>
         <Link href={authRoutes.settings} onClick={() => setIsOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm text-[#1A2E22] hover:bg-[#F4F8F5]">Settings</Link>
         <button type="button" onClick={onSignOut} className="w-full rounded-lg px-3 py-2.5 text-left text-sm text-[#A33D32] hover:bg-[#FDF4F2]">Logout</button>
       </div> : null}

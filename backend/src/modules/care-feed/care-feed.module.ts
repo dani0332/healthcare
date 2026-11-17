@@ -6,6 +6,7 @@ import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { ProfilesModule } from '../profiles/profiles.module';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { ProfileRoleEntity } from '../profiles/entities/profile-role.entity';
 import { QrVisibilityEntity } from '../qr/entities/qr-visibility.entity';
 import { WellWishEntity } from '../well-wishes/entities/well-wish.entity';
 import { CareFeedController } from './care-feed.controller';
@@ -24,6 +25,7 @@ import { PlatformConfigModule } from '../platform-config/platform-config.module'
       QrVisibilityEntity,
       WellWishEntity,
       AuditLogEntity,
+      ProfileRoleEntity,
     ]),
     ProfilesModule,
     JwtModule.registerAsync(jwtConfig()),

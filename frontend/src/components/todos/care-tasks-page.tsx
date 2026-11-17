@@ -1,506 +1,62 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
-import { TableActionsMenu } from '@/components/shared/table-actions-menu';
-import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
-import { careFeedRoutes, documentRoutes, profileRoutes, todoRoutes } from '@/lib/routes';
-import { formatTodoDueDate, getDaysUntilDue, getTodoErrorMessage, isTodoOverdue, TODO_PRIORITY_LABELS, TODO_STATUS_LABELS } from '@/lib/todos';
+import { useMemo, useState } from 'react';
+import { todoRoutes } from '@/lib/routes';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
+import { isTodoOverdue } from '@/lib/todos';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
-import { useDeleteTodoMutation, useGetTodosQuery, useUpdateTodoMutation } from '@/store/api/todosApi';
+import { useGetTodosQuery } from '@/store/api/todosApi';
 import { useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
 import { selectActiveProfileId } from '@/store/slices/profileSlice';
 import type { Todo, TodoStatus } from '@/types/todos';
+import { CareTaskGrid } from './care-task-grid';
+import { CareTasksSkeleton } from './care-tasks-skeleton';
 
-type TaskFilter = 'all' | 'pending' | 'completed';
-type TodoFilter = 'all' | Exclude<TodoStatus, 'cancelled'>;
+type HistoryTab = 'all' | 'completed' | 'cancelled' | 'missed';
 
-type CareTask = {
-  id: string;
-  title: string;
-  description: string;
-  time: string;
-  assignee: string;
-  avatarClass: string;
-  status: Exclude<TodoStatus, 'cancelled'>;
-};
-
-const taskFilters: Array<{ value: TaskFilter; label: string }> = [
-  { value: 'all', label: 'All Tasks' },
-  { value: 'pending', label: 'Pending' },
-  { value: 'completed', label: 'Completed' },
-];
-
-const legacyFilters: Array<{ value: TodoFilter; label: string }> = [
+const historyTabs: { value: HistoryTab; label: string }[] = [
   { value: 'all', label: 'All' },
-  { value: 'pending', label: 'Pending' },
-  { value: 'in_progress', label: 'In Progress' },
   { value: 'completed', label: 'Completed' },
+  { value: 'cancelled', label: 'Canceled' },
+  { value: 'missed', label: 'Missed' },
 ];
 
-const todoStatusOptions: ThemedSelectOption<TodoStatus>[] = [
-  { value: 'pending', label: TODO_STATUS_LABELS.pending },
-  { value: 'in_progress', label: TODO_STATUS_LABELS.in_progress },
-  { value: 'completed', label: TODO_STATUS_LABELS.completed },
-  { value: 'cancelled', label: TODO_STATUS_LABELS.cancelled },
-];
-
-const avatarClasses = ['bg-[#1f2f4f]', 'bg-[#e7ddd3]', 'bg-[#f0c88c]', 'bg-[#7a4b2b]', 'bg-[#376855]'];
-const LOCKED_TASKS_PAGE_SIZE = 10;
-
-function mapTodoToCareTask(todo: Todo, index: number): CareTask | null {
-  if (todo.status === 'cancelled') return null;
-
-  return {
-    id: todo.id,
-    title: todo.title,
-    description: todo.description ?? '',
-    time: todo.dueDate ? formatTodoDueDate(todo.dueDate) : 'No due date',
-    assignee: todo.assignedProfileName || todo.assignedToName || todo.profileName || 'Unassigned',
-    avatarClass: avatarClasses[index % avatarClasses.length],
-    status: todo.status,
-  };
-}
-
-function Avatar({ name, className }: { name: string; className: string }) {
-  const initials = name
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2);
-
-  return (
-    <span className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white ring-1 ring-white ${className}`}>
-      {initials}
-    </span>
-  );
-}
-
-function lockedStatusSelectClass(status: CareTask['status']) {
-  if (status === 'completed') {
-    return 'min-h-[38px] min-w-[128px] justify-center rounded-md border-transparent bg-[#EEF8F1] px-4 py-2 text-sm font-medium leading-none text-[#0E8A3B] shadow-none hover:bg-[#EEF8F1] [&>span:first-child]:whitespace-nowrap [&>span:last-child]:shrink-0';
-  }
-
-  if (status === 'in_progress') {
-    return 'min-h-[38px] min-w-[128px] justify-center rounded-md border-transparent bg-[#EAF2FF] px-4 py-2 text-sm font-medium leading-none text-[#2563EB] shadow-none hover:bg-[#EAF2FF] [&>span:first-child]:whitespace-nowrap [&>span:last-child]:shrink-0';
-  }
-
-  return 'min-h-[38px] min-w-[128px] justify-center rounded-md border-transparent bg-[#FFF0E3] px-4 py-2 text-sm font-medium leading-none text-[#FF7A00] shadow-none hover:bg-[#FFF0E3] [&>span:first-child]:whitespace-nowrap [&>span:last-child]:shrink-0';
-}
-
-function TaskRow({
-  task,
-  onDelete,
-  onStatusChange,
-  deleting,
-  updating,
-}: {
-  task: CareTask;
-  onDelete: (taskId: string) => void;
-  onStatusChange: (taskId: string, status: TodoStatus) => void;
-  deleting: boolean;
-  updating: boolean;
-}) {
-  return (
-    <div className="grid min-h-[94px] grid-cols-[48px_minmax(210px,1fr)_220px_140px_28px] items-center gap-4 overflow-visible rounded-lg border border-[#EEF2EF] bg-white px-4 transition hover:border-[#DCE8E0] hover:bg-[#FCFEFD]">
-      <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#EEF8F1]">
-        <img src="/images/dashboard/care-tasks.svg" alt="" className="h-7 w-7" />
-      </span>
-      <div className="min-w-0">
-        <Link href={todoRoutes.detail(task.id)} className="block truncate text-sm font-bold text-[#1A2E22] hover:underline">
-          {task.title}
-        </Link>
-        {task.description ? <p className="mt-1 truncate text-sm text-[#8A9590]">{task.description}</p> : null}
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-[#8A9590]">
-          <span aria-hidden className="flex h-3.5 w-3.5 items-center justify-center rounded-[2px] border border-current" />
-          {task.time}
-        </p>
-      </div>
-      <div className="flex items-center gap-3">
-        <Avatar name={task.assignee} className={task.avatarClass} />
-        <span className="text-base font-semibold text-[#1A2E22]">{task.assignee}</span>
-      </div>
-      <ThemedSelect
-        ariaLabel={`Status for ${task.title}`}
-        value={task.status}
-        options={todoStatusOptions}
-        disabled={updating}
-        onChange={(status) => onStatusChange(task.id, status)}
-        className={lockedStatusSelectClass(task.status)}
-        menuWidth={180}
-      />
-      <TableActionsMenu
-        label={`Actions for ${task.title}`}
-        items={[
-          { label: 'Edit', href: todoRoutes.edit(task.id) },
-          { label: 'Delete', onSelect: () => onDelete(task.id), disabled: deleting, destructive: true },
-        ]}
-      />
-    </div>
-  );
-}
-
-function TaskPanel({
-  title,
-  tasks,
-  showTabs,
-  filter,
-  setFilter,
-  isLoading,
-  isError,
-  emptyMessage,
-  onDelete,
-  onStatusChange,
-  deleting,
-  updating,
-}: {
-  title: string;
-  tasks: CareTask[];
-  showTabs?: boolean;
-  filter: TaskFilter;
-  setFilter: (filter: TaskFilter) => void;
-  isLoading?: boolean;
-  isError?: boolean;
-  emptyMessage: string;
-  onDelete: (taskId: string) => void;
-  onStatusChange: (taskId: string, status: TodoStatus) => void;
-  deleting: boolean;
-  updating: boolean;
-}) {
-  const [page, setPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(tasks.length / LOCKED_TASKS_PAGE_SIZE));
-  const paginatedTasks = tasks.slice((page - 1) * LOCKED_TASKS_PAGE_SIZE, page * LOCKED_TASKS_PAGE_SIZE);
-
-  useEffect(() => {
-    setPage((currentPage) => Math.min(currentPage, totalPages));
-  }, [totalPages]);
-
-  return (
-    <section className="rounded-xl border border-[#DCE8E0] bg-white p-6">
-      {showTabs ? (
-        <div className="flex items-center justify-between border-b border-[#EEF2EF] pb-3">
-          <div className="flex items-center gap-10">
-            {taskFilters.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={() => setFilter(item.value)}
-                className={`relative pb-3 text-sm font-semibold transition ${
-                  filter === item.value ? 'text-[#16803B]' : 'text-[#1A2E22] hover:text-[#16803B]'
-                }`}
-              >
-                {item.label}
-                {filter === item.value ? <span className="absolute inset-x-0 -bottom-[13px] h-0.5 bg-[#16803B]" /> : null}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-      <h2 className={showTabs ? 'mt-6 text-2xl font-bold text-[#1A2E22]' : 'text-2xl font-bold text-[#1A2E22]'}>
-        {title}
-      </h2>
-      <div className="mt-5 space-y-2">
-        {isError ? (
-          <div className="rounded-lg border border-[#F0D5CF] bg-[#FFF7F5] px-4 py-6 text-sm font-medium text-[#9B4336]">
-            We could not load tasks right now.
-          </div>
-        ) : isLoading ? (
-          <div className="rounded-lg border border-[#EEF2EF] bg-white px-4 py-6 text-sm font-medium text-[#748A80]">
-            Loading tasks...
-          </div>
-        ) : tasks.length ? (
-          paginatedTasks.map((task) => (
-            <TaskRow
-              key={task.id}
-              task={task}
-              onDelete={onDelete}
-              onStatusChange={onStatusChange}
-              deleting={deleting}
-              updating={updating}
-            />
-          ))
-        ) : (
-          <div className="rounded-lg border border-[#EEF2EF] bg-white px-4 py-6 text-sm font-medium text-[#748A80]">
-            {emptyMessage}
-          </div>
-        )}
-      </div>
-      {showTabs && totalPages > 1 ? (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF2EF] pt-4">
-          <p className="text-xs text-[#748A80]">Page {page} of {totalPages}</p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page === 1}
-              onClick={() => setPage((currentPage) => Math.max(1, currentPage - 1))}
-              className="rounded-lg border border-[#DCE8E0] bg-white px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F6FAF7] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={page === totalPages}
-              onClick={() => setPage((currentPage) => Math.min(totalPages, currentPage + 1))}
-              className="rounded-lg border border-[#DCE8E0] bg-white px-3 py-1.5 text-xs font-semibold text-[#16803B] transition hover:bg-[#F6FAF7] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      ) : null}
-      {!showTabs ? (
-        <div className="mt-6 flex justify-center">
-          <button type="button" className="h-12 min-w-[220px] rounded-lg border border-[#28A65A] bg-white px-8 text-sm font-bold text-[#16803B] transition hover:bg-[#F6FAF7]">
-            View All Tasks
-          </button>
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
-function PatientProfileCard() {
-  return (
-    <aside className="rounded-xl border border-[#DCE8E0] bg-white p-6">
-      <h2 className="text-lg font-bold text-[#1A2E22]">Patient Profile</h2>
-      <div className="mt-7 flex items-center gap-4">
-        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#D9E9E0] text-lg font-bold text-[#16803B]">
-          A
-        </div>
-        <div>
-          <p className="text-lg font-bold text-[#1A2E22]">Alex</p>
-          <p className="mt-1 text-sm text-[#1A2E22]">Male, 68 years</p>
-          <p className="mt-1 text-sm text-[#1A2E22]">Patient ID: PT-1024</p>
-        </div>
-      </div>
-      <Link href={profileRoutes.list} className="mt-7 flex h-12 items-center justify-center rounded-lg border border-[#28A65A] bg-white text-sm font-bold text-[#16803B] transition hover:bg-[#F6FAF7]">
-        View Full Profile
-      </Link>
-      <h3 className="mt-8 text-lg font-bold text-[#1A2E22]">Quick Action</h3>
-      <div className="mt-6 space-y-5">
-        <Link href={todoRoutes.create} className="flex items-center gap-3 text-sm font-medium text-[#1A2E22] hover:text-[#16803B]">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md border border-[#28A65A] text-[#16803B]">+</span>
-          Add Task
-        </Link>
-        <Link href={todoRoutes.create} className="flex items-center gap-3 text-sm font-medium text-[#1A2E22] hover:text-[#16803B]">
-          <span className="flex h-6 w-6 items-center justify-center text-[#1A2E22]" aria-hidden>
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-              <path d="M7 7h10M7 12h10M7 17h6" strokeLinecap="round" />
-              <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13Z" />
-            </svg>
-          </span>
-          Assign Task
-        </Link>
-        <Link href={documentRoutes.list} className="flex items-center gap-3 text-sm font-medium text-[#1A2E22] hover:text-[#16803B]">
-          <span className="flex h-6 w-6 items-center justify-center text-[#1A2E22]" aria-hidden>
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-              <path d="M7 20h10a2 2 0 0 0 2-2V9l-5-5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" />
-              <path d="M14 4v5h5M12 16V10M9.5 12.5 12 10l2.5 2.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-          Upload Documents
-        </Link>
-        <Link href={careFeedRoutes.list} className="flex items-center gap-3 text-sm font-medium text-[#1A2E22] hover:text-[#16803B]">
-          <span className="flex h-6 w-6 items-center justify-center text-[#1A2E22]" aria-hidden>
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-              <path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6A2.5 2.5 0 0 1 16.5 15H10l-4 4v-4.2A2.5 2.5 0 0 1 5 12.5v-6Z" />
-            </svg>
-          </span>
-          Send Message
-        </Link>
-      </div>
-    </aside>
-  );
-}
-
-function statusSelectClass(overdue: boolean) {
-  return overdue
-    ? 'border-[#c45c4a]/45 bg-[#fdf4f2] text-[#9b4336] hover:bg-[#fdf4f2]'
-    : 'border-[#3B6B4E]/35 bg-white text-[#315C42] hover:bg-[#F6FAF7]';
-}
-
-function TodoDueDate({ todo }: { todo: { dueDate: string | null; status: TodoStatus } }) {
-  if (!todo.dueDate) {
-    return <span className="text-[#8A9A8D]">No due date</span>;
-  }
-
-  if (!isTodoOverdue(todo)) {
-    return <span>{formatTodoDueDate(todo.dueDate)}</span>;
-  }
-
-  const overdueDays = Math.abs(getDaysUntilDue(todo) ?? 0);
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="font-semibold text-[#9b4336]">{formatTodoDueDate(todo.dueDate)}</span>
-      <span className="w-fit rounded-full border border-[#c45c4a]/35 bg-[#fdf4f2] px-2.5 py-0.5 text-xs font-semibold text-[#9b4336]">
-        Overdue {overdueDays} day{overdueDays === 1 ? '' : 's'}
-      </span>
-    </div>
-  );
-}
-
-function ExistingTodosWorkSection() {
-  const authInitialized = useAppSelector(selectAuthInitialized);
-  const isAuthenticated = useAppSelector(selectIsAuthenticated);
-  const activeProfileId = useAppSelector(selectActiveProfileId);
-  const [filter, setFilter] = useState<TodoFilter>('all');
-  const [updateTodo, updateState] = useUpdateTodoMutation();
-  const [deleteTodo, deleteState] = useDeleteTodoMutation();
-  const { data: profiles, isLoading: profilesLoading, isError: profilesError } = useGetProfilesQuery(undefined, {
-    skip: !authInitialized || !isAuthenticated,
+function sortTasks(tasks: Todo[]) {
+  return [...tasks].sort((left, right) => {
+    const leftOverdue = isTodoOverdue(left) ? 0 : 1;
+    const rightOverdue = isTodoOverdue(right) ? 0 : 1;
+    if (leftOverdue !== rightOverdue) return leftOverdue - rightOverdue;
+    if (!left.dueDate && !right.dueDate) return left.title.localeCompare(right.title);
+    if (!left.dueDate) return 1;
+    if (!right.dueDate) return -1;
+    return left.dueDate.localeCompare(right.dueDate);
   });
-  const profileId = activeProfileId && profiles?.some((profile) => profile.id === activeProfileId)
-    ? activeProfileId
-    : profiles?.[0]?.id;
-  const { data: todos = [], isLoading, isFetching, isError } = useGetTodosQuery(
-    profileId ? { profileId } : undefined,
-    { skip: !profileId },
-  );
-  const visibleTodos = todos.filter((todo) => filter === 'all' || todo.status === filter);
+}
 
-  async function handleStatusChange(todoId: string, status: TodoStatus) {
-    try {
-      await updateTodo({ todoId, data: { status } }).unwrap();
-      toast.success('Task updated.');
-    } catch (error) {
-      toast.error(getTodoErrorMessage(error, 'Could not update this task.'));
-    }
-  }
-
-  async function handleDelete(todoId: string) {
-    if (!window.confirm('Delete this task?')) return;
-    try {
-      await deleteTodo(todoId).unwrap();
-      toast.success('Task deleted.');
-    } catch (error) {
-      toast.error(getTodoErrorMessage(error, 'Could not delete this task.'));
-    }
-  }
+function EmptyTaskState({ tab, canAdd }: { tab: 'upcoming' | HistoryTab; canAdd: boolean }) {
+  const isUpcoming = tab === 'upcoming';
+  const label = isUpcoming ? 'upcoming' : tab;
 
   return (
-    <section className="w-full pb-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
-      <h2 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">To-Dos</h2>
-      <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Coordinate tasks across your care circle.</p>
-
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-2">
-          {legacyFilters.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setFilter(option.value)}
-              className={`rounded-full border px-5 py-2 text-sm font-semibold transition ${
-                filter === option.value
-                  ? 'border-[#3B6B4E] bg-[#3B6B4E] text-white shadow-sm'
-                  : 'border-[#3B6B4E]/40 bg-white text-[#315C42] hover:bg-[#EBF4EE]'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-        <Link href={todoRoutes.create} className="rounded-2xl bg-[#3B6B4E] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#315C42]">
-          + Add task
-        </Link>
-      </div>
-
-      <section className="mt-7 min-h-[265px] rounded-2xl border border-[#E8E0D8] bg-white p-8 shadow-sm">
-        {profilesError ? (
-          <p className="text-sm text-[#9B4336]">We could not load the active care profile. Please refresh and try again.</p>
-        ) : profilesLoading || !profileId ? (
-          <p className="text-sm text-[#5C6D5F]">Preparing your care profile...</p>
-        ) : isLoading || isFetching ? (
-          <p className="text-sm text-[#5C6D5F]">Loading tasks...</p>
-        ) : isError ? (
-          <p className="text-sm text-[#9B4336]">We could not load tasks right now.</p>
-        ) : visibleTodos.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1050px] text-left text-sm">
-              <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
-                <tr>
-                  <th className="px-5 py-3">Task</th>
-                  <th className="px-4 py-3">Profile</th>
-                  <th className="px-4 py-3">Priority</th>
-                  <th className="px-4 py-3">Due date</th>
-                  <th className="px-4 py-3">Assigned to</th>
-                  <th className="px-4 py-3">Medical contact</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E8E0D8]">
-                {visibleTodos.map((todo) => {
-                  const overdue = isTodoOverdue(todo);
-
-                  return (
-                    <tr key={todo.id} className={`align-top ${overdue ? 'bg-[#fdf4f2]/70 hover:bg-[#fdf4f2]' : 'hover:bg-[#FDF8F4]'}`}>
-                      <td className="px-5 py-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link href={todoRoutes.detail(todo.id)} className={`font-semibold hover:underline ${overdue ? 'text-[#9b4336]' : 'text-[#1A2E22]'}`}>
-                            {todo.title}
-                          </Link>
-                          {overdue ? (
-                            <span className="rounded-full bg-[#c45c4a] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white">
-                              Past due
-                            </span>
-                          ) : null}
-                        </div>
-                        {todo.description ? <span className="mt-1 block max-w-[260px] truncate text-xs text-[#8A9A8D]">{todo.description}</span> : null}
-                      </td>
-                      <td className="px-4 py-4 text-[#5C6D5F]">{todo.profileName || '-'}</td>
-                      <td className="px-4 py-4 text-[#5C6D5F]">{TODO_PRIORITY_LABELS[todo.priority]}</td>
-                      <td className="px-4 py-4 text-[#5C6D5F]">
-                        <TodoDueDate todo={todo} />
-                      </td>
-                      <td className="px-4 py-4 text-[#5C6D5F]">{todo.assignedProfileName || todo.assignedToName || 'Unassigned'}</td>
-                      <td className="px-4 py-4 text-[#5C6D5F]">{todo.medicalContactName || '-'}</td>
-                      <td className="px-4 py-4">
-                        <ThemedSelect
-                          ariaLabel={`Status for ${todo.title}`}
-                          value={todo.status}
-                          options={todoStatusOptions}
-                          disabled={updateState.isLoading}
-                          onChange={(status) => void handleStatusChange(todo.id, status)}
-                          className={statusSelectClass(overdue)}
-                          menuWidth={180}
-                        />
-                      </td>
-                      <td className="px-5 py-4">
-                        <TableActionsMenu
-                          label={`Actions for ${todo.title}`}
-                          items={[
-                            { label: 'Open task', href: todoRoutes.detail(todo.id) },
-                            { label: 'Edit', href: todoRoutes.edit(todo.id) },
-                            { label: 'Delete', onSelect: () => handleDelete(todo.id), disabled: deleteState.isLoading, destructive: true },
-                          ]}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="flex min-h-[200px] flex-col items-center justify-center text-center">
-            <p className="text-base text-[#5C6D5F]">No tasks yet.</p>
-            <Link href={todoRoutes.create} className="mt-6 rounded-2xl bg-[#3B6B4E] px-7 py-3 text-sm font-semibold text-white hover:bg-[#315C42]">
-              Add first task
-            </Link>
-          </div>
-        )}
-      </section>
-
-      <p className="mt-9 text-center">
-        <Link href="/dashboard" className="text-sm font-medium text-[#315C42] hover:underline">
-          Back to dashboard
-        </Link>
+    <div className="flex min-h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-[#D7E3DA] bg-[#FBFDFC] px-6 py-10 text-center">
+      <p className="text-base font-semibold text-[#1A2E22]">No {label} tasks</p>
+      <p className="mt-2 max-w-md text-sm leading-6 text-[#789087]">
+        {isUpcoming
+          ? 'New pending tasks will appear here when they are assigned to this care profile.'
+          : `Tasks marked ${label} will appear here for easy reference.`}
       </p>
-    </section>
+      {isUpcoming && canAdd ? (
+        <Link
+          href={todoRoutes.create}
+          className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0B8738] px-4 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-4 focus:ring-[#0B8738]/15"
+        >
+          <span aria-hidden className="text-lg font-medium leading-none">+</span>
+          Add task
+        </Link>
+      ) : null}
+    </div>
   );
 }
 
@@ -508,80 +64,108 @@ export function CareTasksPage() {
   const authInitialized = useAppSelector(selectAuthInitialized);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const activeProfileId = useAppSelector(selectActiveProfileId);
-  const [filter, setFilter] = useState<TaskFilter>('all');
-  const [updateTodo, updateState] = useUpdateTodoMutation();
-  const [deleteTodo, deleteState] = useDeleteTodoMutation();
-  const { data: profiles, isLoading: profilesLoading, isError: profilesError } = useGetProfilesQuery(undefined, {
-    skip: !authInitialized || !isAuthenticated,
-  });
-  const profileId = activeProfileId && profiles?.some((profile) => profile.id === activeProfileId)
-    ? activeProfileId
-    : profiles?.[0]?.id;
-  const { data: todos = [], isLoading, isFetching, isError } = useGetTodosQuery(
-    profileId ? { profileId } : undefined,
-    { skip: !profileId },
+  const [historyTab, setHistoryTab] = useState<HistoryTab>('all');
+
+  const {
+    data: profiles,
+    isLoading: profilesLoading,
+    isError: profilesError,
+  } = useGetProfilesQuery(undefined, { skip: !authInitialized || !isAuthenticated });
+
+  const activeProfile = profiles?.find((profile) => profile.id === activeProfileId) ?? profiles?.[0] ?? null;
+  const profileId = activeProfile?.id;
+  // Each control asks for the permission it needs rather than one coarse "can edit", so a
+  // role that may log a task but not remove one gets exactly that.
+  const { can } = useProfilePermissions(activeProfile?.id);
+  const canAdd = can('todos.add');
+  const canEdit = can('todos.edit');
+  const canDelete = can('todos.delete');
+
+  const {
+    data: todos = [],
+    isLoading,
+    isFetching,
+    isError,
+  } = useGetTodosQuery(profileId ? { profileId } : undefined, { skip: !profileId });
+
+  const upcomingTasks = useMemo(
+    () => sortTasks(todos.filter((todo) => (todo.status === 'pending' || todo.status === 'in_progress') && !isTodoOverdue(todo))),
+    [todos],
+  );
+  const historyTasks = useMemo(
+    () => sortTasks(todos.filter((todo) => {
+      const missed = isTodoOverdue(todo);
+      if (historyTab === 'missed') return missed;
+      if (historyTab === 'completed') return todo.status === 'completed';
+      if (historyTab === 'cancelled') return todo.status === 'cancelled';
+      return missed || todo.status === 'completed' || todo.status === 'cancelled';
+    })),
+    [historyTab, todos],
   );
 
-  const careTasks = todos
-    .map((todo, index) => mapTodoToCareTask(todo, index))
-    .filter((task): task is CareTask => task !== null);
-  const visibleTasks = careTasks.filter((task) => filter === 'all' || task.status === filter);
-  const loadingTasks = profilesLoading || isLoading || isFetching || (!profilesError && !profileId);
-  const taskError = profilesError || isError;
-
-  async function handleDelete(taskId: string) {
-    if (!window.confirm('Delete this task?')) return;
-
-    try {
-      await deleteTodo(taskId).unwrap();
-      toast.success('Task deleted.');
-    } catch (error) {
-      toast.error(getTodoErrorMessage(error, 'Could not delete this task.'));
-    }
-  }
-
-  async function handleStatusChange(taskId: string, status: TodoStatus) {
-    try {
-      await updateTodo({ todoId: taskId, data: { status } }).unwrap();
-      toast.success('Task updated.');
-    } catch (error) {
-      toast.error(getTodoErrorMessage(error, 'Could not update this task.'));
-    }
-  }
-
   return (
-    <main className="w-full pb-10">
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_268px]">
-        <div className="min-w-0">
-          <header>
-            <h1 className="text-[32px] font-bold leading-tight tracking-[-0.02em] text-[#1A2E22]">Care Tasks</h1>
-            <p className="mt-2 text-lg text-[#748A80]">Assign and manage tasks for the patients's caregivers.</p>
-          </header>
+    <main className="w-full pb-12 font-body">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="mt-2 text-base leading-7 text-[#748A80] sm:text-[18px]">Assign and manage tasks for the patients&apos; caregivers</p>
+        </div>
+        {canAdd ? (
+          <Link
+            href={todoRoutes.create}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#08712F] focus:outline-none focus:ring-4 focus:ring-[#0B8738]/15"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+            </svg>
+            Add task
+          </Link>
+        ) : null}
+      </header>
 
-          <div className="mt-7 space-y-6">
-            <TaskPanel
-              title={filter === 'completed' ? 'Completed Tasks' : 'Upcoming Tasks'}
-              tasks={visibleTasks}
-              showTabs
-              filter={filter}
-              setFilter={setFilter}
-              isLoading={loadingTasks}
-              isError={taskError}
-              emptyMessage="No upcoming tasks found."
-              onDelete={handleDelete}
-              onStatusChange={handleStatusChange}
-              deleting={deleteState.isLoading}
-              updating={updateState.isLoading}
-            />
-          </div>
+      {profilesError ? (
+        <p className="mt-7 rounded-xl border border-[#F4B8C0] bg-[#FFF0F2] p-4 text-sm text-[#A9293D]">We could not load the active care profile. Please refresh and try again.</p>
+      ) : profilesLoading || !profileId || ((isLoading || isFetching) && !todos.length) ? (
+        <CareTasksSkeleton />
+      ) : isError ? (
+        <p className="mt-7 rounded-xl border border-[#F4B8C0] bg-[#FFF0F2] p-4 text-sm text-[#A9293D]">We could not load tasks right now.</p>
+      ) : (
+        <div className="mt-7 space-y-6">
+          <section className="w-full rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
+            <div className="border-b border-[#E8EFEA] pb-4">
+              <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-[#1A2E22]">Upcoming Tasks</h2>
+            </div>
+            <div className="mt-5">
+              {upcomingTasks.length ? <CareTaskGrid todos={upcomingTasks} canEdit={canEdit} canDelete={canDelete} layout="list" /> : <EmptyTaskState tab="upcoming" canAdd={canAdd} />}
+            </div>
+          </section>
+
+          <section className="w-full rounded-2xl border border-[#DCE8E0] bg-white p-4 sm:p-6">
+            <div className="border-b border-[#E8EFEA]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-[#1A2E22]">Task History</h2>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2" role="tablist" aria-label="Task history">
+                {historyTabs.map((tab) => (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={historyTab === tab.value}
+                    onClick={() => setHistoryTab(tab.value)}
+                    className={`relative min-h-11 px-1 text-sm font-semibold transition ${historyTab === tab.value ? 'text-[#0B8738]' : 'text-[#5C6D5F] hover:text-[#0B8738]'}`}
+                  >
+                    {tab.label}
+                    <span className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full transition ${historyTab === tab.value ? 'bg-[#0B8738]' : 'bg-transparent'}`} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-5">
+              {historyTasks.length ? <CareTaskGrid todos={historyTasks} canEdit={canEdit} canDelete={canDelete} layout="list" /> : <EmptyTaskState tab={historyTab} canAdd={canAdd} />}
+            </div>
+          </section>
         </div>
-        <div className="xl:pt-[88px]">
-          <PatientProfileCard />
-        </div>
-      </div>
-      <div className="mt-16 border-t border-[#E8E0D8] pt-12">
-        <ExistingTodosWorkSection />
-      </div>
+      )}
     </main>
   );
 }

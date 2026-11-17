@@ -3,15 +3,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import clsx from 'clsx';
+import { useAddProfileGate } from '@/components/profiles/add-profile-gate';
 import { formatProfileSubtitle, profileRelationshipLabels } from '@/lib/profiles';
 import { profileRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
+import { useGetUserPreferencesQuery } from '@/store/api/usersApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
-import { selectActiveProfileId, selectProfiles, setActiveProfileId, setProfiles } from '@/store/slices/profileSlice';
+import {
+  selectActiveProfileId,
+  selectProfiles,
+  setActiveProfileId,
+  setDefaultProfileId,
+  setProfiles,
+} from '@/store/slices/profileSlice';
 import type { ProfileOption } from '@/types/layout';
 import type { CareProfile } from '@/types/profiles';
 import { ProfileAvatarPlaceholder } from '@/components/profiles/profile-avatar-placeholder';
+import { useAccountRole } from '@/lib/use-account-role';
 
 function mapProfilesToOptions(profiles: CareProfile[] | undefined): ProfileOption[] {
   return (profiles ?? []).map((profile) => ({
@@ -56,6 +65,18 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
   });
 
   const mappedProfiles = useMemo(() => mapProfilesToOptions(data), [data]);
+  // The account's chosen default. The slice decides whether to act on it: it moves the view
+  // only when the open profile was picked automatically, never after a deliberate switch.
+  const { data: preferences } = useGetUserPreferencesQuery(undefined, {
+    skip: !authInitialized || !isAuthenticated,
+  });
+
+  useEffect(() => {
+    if (preferences) dispatch(setDefaultProfileId(preferences.defaultProfileId ?? null));
+  }, [dispatch, preferences]);
+
+  const routeProfileId = /^\/profiles\/([^/]+)$/.exec(pathname)?.[1];
+  const routeSelectionId = routeProfileId ? decodeURIComponent(routeProfileId) : null;
 
   useEffect(() => {
     if (mappedProfiles.length === 0) {
@@ -74,6 +95,7 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
 
     const queryProfileId = searchParams.get('profileId');
     const nextSelection =
+      mappedProfiles.find((profile) => profile.id === routeSelectionId) ??
       mappedProfiles.find((profile) => profile.id === queryProfileId) ??
       mappedProfiles.find((profile) => profile.id === activeProfileId) ??
       mappedProfiles[0] ??
@@ -82,7 +104,7 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
     if (nextSelection && nextSelection.id !== activeProfileId) {
       dispatch(setActiveProfileId(nextSelection.id));
     }
-  }, [activeProfileId, dispatch, mappedProfiles, profiles, searchParams]);
+  }, [activeProfileId, dispatch, mappedProfiles, pathname, profiles, routeSelectionId, searchParams]);
 
   const activeProfile = profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null;
   const showLoading = isLoading || isFetching;
@@ -116,6 +138,12 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
 
     dispatch(setActiveProfileId(profileId));
     setIsOpen(false);
+
+    if (/^\/profiles\/[^/]+$/.test(pathname)) {
+      router.replace(profileRoutes.detail(profileId));
+      return;
+    }
+
     const next = new URLSearchParams(searchParams.toString());
 
     if (next.has('profileId')) {
@@ -124,7 +152,17 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
     }
   };
 
+  const { blockIfAtLimit } = useAddProfileGate();
+  const { isCaregiver } = useAccountRole();
+
   const handleAddProfile = () => {
+    // Checked before navigating: the form would be filled in and then refused by the
+    // server, which is a worse way to learn about the allowance.
+    if (blockIfAtLimit()) {
+      setIsOpen(false);
+      return;
+    }
+
     setIsOpen(false);
     router.push(profileRoutes.create);
   };
@@ -148,7 +186,7 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
           isOpen ? 'bg-[#F8FAFC]' : '',
         )}
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EBF4EE] text-sm text-[#315C42] ring-1 ring-[#E8E0D8]">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EBF4EE] text-sm text-[#315C42] ring-1 ring-[#DDE7E1]">
           {activeProfile?.photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={activeProfile.photoUrl} alt="" className="h-full w-full object-cover" />
@@ -174,7 +212,7 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
 
       {isOpen ? (
         <div className={clsx(
-          'absolute top-[calc(100%+0.65rem)] z-50 w-[260px] overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)]',
+          'absolute top-[calc(100%+0.65rem)] z-50 w-[260px] overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white shadow-[0_18px_38px_rgba(26,46,34,0.14)]',
           isSidebar ? 'left-0' : 'right-0',
         )}>
           <div role="listbox" aria-label="Select active care profile" className="welluna-card-scrollbar max-h-72 overflow-y-auto">
@@ -220,16 +258,19 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
               <div className="rounded-xl bg-[#F7FBF8] px-3 py-3 text-sm text-[#5C6D5F]">Loading profiles...</div>
             )}
           </div>
-          <button
-            type="button"
-            onClick={handleAddProfile}
-            className="flex w-full items-center gap-3 border-t border-[#D7E5DA] bg-white px-4 py-3 text-left text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE] hover:text-[#1A2E22]"
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EBF4EE] text-lg leading-none text-[#315C42]" aria-hidden>
-              +
-            </span>
-            <span>Add new profile</span>
-          </button>
+          {/* Caregivers are on the account holder's plan and do not create care profiles. */}
+          {isCaregiver ? null : (
+            <button
+              type="button"
+              onClick={handleAddProfile}
+              className="flex w-full items-center gap-3 border-t border-[#D7E5DA] bg-white px-4 py-3 text-left text-sm font-semibold text-[#315C42] transition hover:bg-[#EBF4EE] hover:text-[#1A2E22]"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EBF4EE] text-lg leading-none text-[#315C42]" aria-hidden>
+                +
+              </span>
+              <span>Add new profile</span>
+            </button>
+          )}
           {onSignOut ? (
             <button
               type="button"

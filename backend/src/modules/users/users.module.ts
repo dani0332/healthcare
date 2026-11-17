@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 import { TermsAcceptanceEntity } from './entities/terms-acceptance.entity';
+import { CareAuthorityConsentEntity } from './entities/care-authority-consent.entity';
 import { UserGuideProgressEntity } from './entities/user-guide-progress.entity';
 import { UserPreferencesEntity } from './entities/user-preferences.entity';
 import { UserSecurityTokenEntity } from './entities/user-security-token.entity';
@@ -23,6 +24,7 @@ import { MedicationScheduleModule } from '../medication-schedule/medication-sche
       UserPreferencesEntity,
       UserGuideProgressEntity,
       TermsAcceptanceEntity,
+      CareAuthorityConsentEntity,
       UserSecurityTokenEntity,
       SubscriptionEntity,
     ]),

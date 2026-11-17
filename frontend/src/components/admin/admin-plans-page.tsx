@@ -52,7 +52,7 @@ function LimitInput({
   const displayed = value === null ? '' : field.unit === 'MB' ? Math.round(value / MB) : value;
 
   return (
-    <div className="rounded-lg border border-[#E8E0D8] bg-[#FBFAF8] p-3">
+    <div className="rounded-lg border border-[#DDE7E1] bg-[#FBFAF8] p-3">
       <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#8A9A8D]">{field.label}</p>
       <p className="mt-0.5 text-xs text-[#5C6D5F]">{field.hint}</p>
 
@@ -126,7 +126,7 @@ function PlanCard({ plan, canEdit }: { plan: AdminPlan; canEdit: boolean }) {
               <span className="rounded-full bg-[#EBF4EE] px-2 py-0.5 text-xs font-bold text-[#315C42]">{plan.badge ?? 'Highlighted'}</span>
             ) : null}
             {!plan.isPublic ? (
-              <span className="rounded-full bg-[#F3EEE8] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Hidden</span>
+              <span className="rounded-full bg-[#F5F8F6] px-2 py-0.5 text-xs font-bold text-[#8A9A8D]">Hidden</span>
             ) : null}
           </div>
           <p className="mt-0.5 text-sm text-[#5C6D5F]">{plan.tagline}</p>
@@ -138,7 +138,7 @@ function PlanCard({ plan, canEdit }: { plan: AdminPlan; canEdit: boolean }) {
       </button>
 
       {open ? (
-        <div className="border-t border-[#E8E0D8] p-4">
+        <div className="border-t border-[#DDE7E1] p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1 block text-xs font-bold uppercase tracking-[0.1em] text-[#8A9A8D]">Name</span>
@@ -266,7 +266,7 @@ export function AdminPlansPageClient() {
       <main className="pb-16 pt-8">
         <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-6">
-            <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+            <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
               Plans and limits
             </h1>
             <p className="mt-1 text-sm text-[#5C6D5F]">

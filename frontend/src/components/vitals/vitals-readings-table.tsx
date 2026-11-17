@@ -31,22 +31,22 @@ export function VitalsReadingsTable({ type, vitals, onEdit, onDelete, isDeleting
   const rows = [...vitals].sort((first, second) => new Date(second.measuredAt).getTime() - new Date(first.measuredAt).getTime());
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-[#E8E0D8] px-5 py-4">
+    <section className="overflow-hidden rounded-2xl border border-[#DDE7E1] bg-white shadow-sm">
+      <div className="flex items-center justify-between border-b border-[#DDE7E1] px-5 py-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#3B6B4E]">Reading history</p>
-          <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
+          <h2 className="font-display text-xl text-[#1A2E22]">
             {getVitalTypeLabel(type)} readings
           </h2>
         </div>
-        <span className="rounded-full bg-[#F3EEE8] px-3 py-1 text-xs font-semibold text-[#5C6D5F]">
+        <span className="rounded-full bg-[#F5F8F6] px-3 py-1 text-xs font-semibold text-[#5C6D5F]">
           Newest first
         </span>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[960px] border-collapse text-left text-sm">
-          <thead className="bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
+          <thead className="bg-[#F5F8F6] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]">
             <tr>
               <th className="px-5 py-3">Date and time</th>
               <th className="px-4 py-3">Reading</th>
@@ -57,13 +57,13 @@ export function VitalsReadingsTable({ type, vitals, onEdit, onDelete, isDeleting
               <th className="px-5 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E8E0D8]">
+          <tbody className="divide-y divide-[#DDE7E1]">
             {rows.map((vital) => {
               const classification = getVitalDisplayClassification(vital);
               const note = stripExpectedVitalNote(vital.notes);
               const expected = isExpectedVitalReading(vital.notes);
               return (
-              <tr key={vital.id} className="align-top transition-colors hover:bg-[#FDF8F4]">
+              <tr key={vital.id} className="align-top cursor-default transition-colors hover:bg-[#FDF8F4]">
                 <td className="whitespace-nowrap px-5 py-4 font-medium text-[#1A2E22]">{formatVitalDateTime(vital.measuredAt)}</td>
                 <td className="whitespace-nowrap px-4 py-4 font-semibold text-[#1A2E22]">
                   {vital.displayValue}

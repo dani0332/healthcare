@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+input[type="checkbox"] {
+  accent-color: #108135;
+}
+
 .welluna-card-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: #a7c8b0 #f7fbf8;
@@ -109,7 +113,19 @@ html::-webkit-scrollbar-thumb:hover {
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("/fonts/nunito-sans/NunitoSans-Italic-Variable.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
+  /*
+   * The app body remains on Inter. Nunito Sans is retained for branded text that explicitly
+   * uses `.font-nunito-sans`; the legacy display aliases still resolve to Inter.
+   */
   --font-inter: "Inter", "Segoe UI", Arial, sans-serif;
   --font-nunito-sans: "Nunito Sans", var(--font-inter);
   --font-dm-sans: var(--font-inter);
@@ -120,10 +136,71 @@ body {
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-.font-display {
+/*
+ * Headings and body share a family and, importantly, the same fallback chain.
+ *
+ * Headings used to carry `var(--font-lora), ui-serif, Georgia, serif` inline. That resolved
+ * to Inter like everything else, but its fallback was a serif — so in any state where Inter
+ * had not painted, some headings rendered in Georgia and the rest in a sans fallback.
+ *
+ */
+.font-display,
+.font-body {
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 .font-nunito-sans {
   font-family: "Nunito Sans", var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * One page title, everywhere.
+ *
+ * Every screen had rolled its own: nineteen of them across the signed-in app, between them
+ * using seven sizes (30, 32, 34, 36, 38, 40 and 48px), three weights (500, 600 and 700),
+ * eight shades of near-black and six different letter-spacings. They all resolved to Inter,
+ * so the family was never the problem -- but "Contacts" at 38px/500 beside "Settings" at
+ * 34px/700 reads as two different typefaces, which is what was reported.
+ *
+ * The values here are the ones most screens already used. Changing the scale is a change to
+ * this block, not to nineteen files.
+ */
+.page-title {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: #1A2E22;
+}
+
+@media (min-width: 640px) {
+  .page-title {
+    font-size: 2.25rem;
+  }
+}
+
+/** The line under a page title: what this screen is for. */
+.page-subtitle {
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+  color: #5C6D5F;
+}
+
+@keyframes checkin-emoji-hover {
+  0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+  35% { transform: translateY(-5px) scale(1.12) rotate(-4deg); }
+  65% { transform: translateY(0) scale(1.06) rotate(4deg); }
+}
+
+.group:hover .checkin-emoji {
+  animation: checkin-emoji-hover 650ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .checkin-emoji {
+    animation: none;
+  }
 }

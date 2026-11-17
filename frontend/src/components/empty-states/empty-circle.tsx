@@ -1,15 +1,26 @@
-export function EmptyCircle() {
-  const roles = [
-    { name: 'Viewer', description: 'Can see health info but not edit', color: '#8A9A8D', bg: '#F3EEE8', border: '#E8E0D8' },
-    { name: 'Editor', description: 'Can log vitals, notes, and doses', color: '#2d5c3d', bg: '#EBF4EE', border: '#3B6B4E55' },
-    { name: 'Admin', description: 'Full access including medications', color: '#2d4a38', bg: '#315C4218', border: '#315C4240' },
-  ];
+/**
+ * The four roles a care circle member can hold.
+ *
+ * Caregiver used to be missing from this list, which made it a misleading summary of what
+ * inviting somebody can mean — it is the role most invitations actually want.
+ *
+ * One treatment for all four rather than three unrelated palettes, one of which was a cream
+ * left over from the previous design. Access increases down the list, and the badge gets
+ * progressively more emphasis to say so, which is the only thing colour is doing here.
+ */
+const ROLES = [
+  { name: 'Viewer', description: 'Can see what is shared and send messages, but change nothing' },
+  { name: 'Caregiver', description: 'Logs day-to-day care without changing the record around it' },
+  { name: 'Editor', description: 'Can view and update day-to-day care, without managing access' },
+  { name: 'Admin', description: 'Full access, including inviting and removing caregivers' },
+];
 
+export function EmptyCircle() {
   return (
     <div className="mt-4">
-      <div className="rounded-xl border border-[#E8E0D8] bg-[#F3EEE8]/60 px-6 py-8 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm" aria-hidden>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3B6B4E" strokeWidth="1.75">
+      <div className="rounded-[12px] border border-[#DDE7E1] bg-[#F7FBF8] px-6 py-8 text-center">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white shadow-sm" aria-hidden>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#108135" strokeWidth="1.75">
             <circle cx="9" cy="8" r="3" />
             <path d="M4 19v-1a4 4 0 014-4h2a4 4 0 014 4v1" strokeLinecap="round" />
             <circle cx="17" cy="9" r="2.5" />
@@ -22,21 +33,17 @@ export function EmptyCircle() {
         </p>
       </div>
       <div className="mt-4">
-        <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-[#8A9A8D]">Access roles</p>
+        <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-[#789087]">Access roles</p>
         <div className="space-y-2">
-          {roles.map((role) => (
+          {ROLES.map((role) => (
             <div
               key={role.name}
-              className="flex items-center gap-3 rounded-xl border px-4 py-3"
-              style={{ borderColor: role.border, backgroundColor: role.bg }}
+              className="flex flex-wrap items-center gap-3 rounded-[10px] border border-[#DDE7E1] bg-white px-4 py-3"
             >
-              <span
-                className="shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold"
-                style={{ color: role.color, borderColor: role.border, backgroundColor: 'white' }}
-              >
+              <span className="shrink-0 rounded-full border border-[#B8D9C2] bg-[#EBF4EE] px-2.5 py-0.5 text-xs font-semibold text-[#2D6A4F]">
                 {role.name}
               </span>
-              <span className="text-sm text-[#5C6D5F]">{role.description}</span>
+              <span className="min-w-0 text-sm text-[#43584B]">{role.description}</span>
             </div>
           ))}
         </div>

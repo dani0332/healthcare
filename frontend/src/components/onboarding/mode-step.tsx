@@ -10,6 +10,34 @@ import type { UserMode } from '@/types/user';
 
 type ModeCard = 'self' | 'someone';
 
+/**
+ * Onboarding option icons.
+ *
+ * These were emoji — a lotus and a handshake — which render as a different picture on every
+ * platform, carry a colour palette nothing else in Welluna uses, and read as decoration
+ * rather than as part of the product. Drawn in the same stroked line style as the rest of
+ * the app's icons, and inheriting the card's colour so they shift with its selected state.
+ */
+function SelfCareIcon() {
+  return (
+    <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+      <circle cx="12" cy="7" r="3.2" />
+      <path d="M5 20c.9-3.8 3.6-5.8 7-5.8s6.1 2 7 5.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function SharedCareIcon() {
+  return (
+    <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+      <circle cx="8.5" cy="7.5" r="2.8" />
+      <circle cx="16.5" cy="9" r="2.3" />
+      <path d="M3 19.5c.8-3.3 3-5 5.5-5s4.7 1.7 5.5 5" strokeLinecap="round" />
+      <path d="M16 14.6c2 .4 3.4 1.9 4 4.9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function ModeStep() {
   const router = useRouter();
   const { state, isLoading, isSaving, saveState } = useOnboardingStep('mode', onboardingRoutes.concern);
@@ -83,8 +111,8 @@ export function ModeStep() {
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:mx-auto lg:max-w-[760px]">
         <button type="button" className={cardClass(selectedCard === 'self')} onClick={() => { setMode('self'); setSelectedCard('self'); }}>
-          <div className="text-2xl" aria-hidden>
-            🧘
+          <div className="text-[#108135]">
+            <SelfCareIcon />
           </div>
           <p className="mt-3 font-semibold text-[#1A2E22]">My health</p>
           <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">
@@ -93,8 +121,8 @@ export function ModeStep() {
         </button>
 
         <button type="button" className={cardClass(selectedCard === 'someone')} onClick={() => { setMode('caregiver'); setSelectedCard('someone'); }}>
-          <div className="text-2xl" aria-hidden>
-            🤝
+          <div className="text-[#108135]">
+            <SharedCareIcon />
           </div>
           <p className="mt-3 font-semibold text-[#1A2E22]">Someone I care for</p>
           <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">

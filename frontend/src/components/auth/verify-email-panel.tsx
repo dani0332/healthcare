@@ -10,7 +10,7 @@ import { consumeFlashMessage, flashKeys } from '@/lib/flash';
 import { verifyEmailSchema, getAuthErrorMessage } from '@/lib/auth';
 import { authRoutes, resolveAuthLandingPath } from '@/lib/routes';
 import { isOnboardingComplete, resolveOnboardingResumePath } from '@/lib/onboarding';
-import { useVerifyEmailMutation } from '@/store/api/authApi';
+import { useResendVerificationMutation, useVerifyEmailMutation } from '@/store/api/authApi';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import type { VerifyEmailFormValues, VerifyEmailPanelProps } from '@/types/auth';
 import { InputField } from './auth-fields';
@@ -29,6 +29,11 @@ function normalizeVerifyEmailMessage(value: string | undefined) {
 export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: VerifyEmailPanelProps) {
   const router = useRouter();
   const [verifyEmail, { isLoading }] = useVerifyEmailMutation();
+  const [resendVerification, resendState] = useResendVerificationMutation();
+  // Asked for here because there is no session yet: the code is matched by its own hash, so
+  // nothing on this screen knows whose account it belongs to.
+  const [resendEmail, setResendEmail] = useState('');
+  const [resendOpen, setResendOpen] = useState(false);
   const [message, setMessage] = useState<string>(
     normalizeVerifyEmailMessage(initialMessage) ?? 'Enter the 6-digit code sent to your email.',
   );
@@ -117,6 +122,25 @@ export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: Veri
     };
   }, []);
 
+  const handleResend = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const email = resendEmail.trim();
+    if (!email) return;
+
+    try {
+      const response = await resendVerification({ email }).unwrap();
+      // Intentionally the same whether or not the address is registered — the endpoint does
+      // not reveal which, and neither should this.
+      const text = response.message ?? 'If that account still needs verifying, a new code has been sent.';
+      setMessage(text);
+      setStatus('idle');
+      setResendOpen(false);
+      toast.success(text);
+    } catch (error) {
+      toast.error(getAuthErrorMessage(error));
+    }
+  };
+
   return (
     <div className="w-full max-w-[672px]">
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
@@ -160,6 +184,55 @@ export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: Veri
           {isLoading || formState.isSubmitting ? 'Verifying...' : 'Verify email'}
         </button>
       </form>
+
+      {/* Registration sent a code and this screen offered no way to get another, so an
+          expired code or an email that never arrived left people stranded here. */}
+      <div className="mt-6 rounded-xl border border-[#E6EDEB] bg-[#F6FAF7] px-4 py-4">
+        {resendOpen ? (
+          <form onSubmit={handleResend} className="space-y-3">
+            <label htmlFor="resend-email" className="block text-sm font-medium text-[#1E2E28]">
+              Email address on the account
+            </label>
+            <input
+              id="resend-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={resendEmail}
+              onChange={(event) => setResendEmail(event.target.value)}
+              placeholder="you@example.com"
+              className="h-12 w-full rounded-[8px] border border-[#E6EDEB] bg-white px-4 text-sm text-[#1E2E28] outline-none focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15"
+            />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="submit"
+                disabled={resendState.isLoading}
+                className="inline-flex h-11 items-center justify-center rounded-[8px] bg-[#108135] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0D6D2D] disabled:cursor-wait disabled:opacity-75"
+              >
+                {resendState.isLoading ? 'Sending...' : 'Send a new code'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setResendOpen(false)}
+                className="inline-flex h-11 items-center justify-center rounded-[8px] border border-[#E6EDEB] bg-white px-5 text-sm font-semibold text-[#1E2E28] transition-colors hover:bg-[#F4F8F5]"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : (
+          <p className="text-sm leading-6 text-[#5C6D5F]">
+            Code expired or never arrived?{' '}
+            <button
+              type="button"
+              onClick={() => setResendOpen(true)}
+              className="font-semibold text-[#108135] underline-offset-2 hover:underline"
+            >
+              Send a new one
+            </button>
+          </p>
+        )}
+      </div>
 
       <div className="mt-5">
         <Link

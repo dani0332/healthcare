@@ -116,6 +116,16 @@ export type MedicationDose = {
   skipReason: string | null;
   isMissed: boolean;
   notes: string | null;
+  /**
+   * Who last wrote this entry. Null for a dose nobody has actioned, and for rows written
+   * before the column was populated.
+   */
+  loggedBy: { id: string; fullName: string | null } | null;
+  /**
+   * When the entry was written or last corrected, in the profile owner's zone. Null while
+   * the dose is still outstanding — nothing has been recorded about it yet.
+   */
+  recordedAt: string | null;
 };
 
 
@@ -127,6 +137,15 @@ export type MedicationDosesResponse = {
   doses: MedicationDose[];
   /** Present on the paged reads. Fetch the next page with `offset += limit`. */
   hasMore?: boolean;
+  /**
+   * The IANA zone the server resolved the day boundaries in — the care profile owner's.
+   *
+   * Read this rather than assuming the reader's browser zone. "Today" on a care profile is
+   * today where the person being cared for lives, not where the caregiver is sitting, and
+   * the two are routinely different: this is a product for families who are not in the same
+   * place. Present on both paged reads.
+   */
+  timezone?: string;
 };
 
 export type MedicationDoseListQuery = {
@@ -174,6 +193,21 @@ export type MedicationCompleteDoseInput = {
 };
 
 export type MedicationSkipDoseInput = {
+  skipReason?: string;
+};
+
+/**
+ * `PATCH /medications/:id/doses/:doseId` — correcting an entry in the log.
+ *
+ * Unlike `complete` and `skip`, this is allowed to overwrite an entry that has already been
+ * actioned. That is the whole point: "I did give her that tablet, I just forgot to say so."
+ */
+export type MedicationDoseLogEditInput = {
+  status: 'taken' | 'missed' | 'skipped';
+  /** Only read when `status` is `taken`. Defaults to now. */
+  takenAt?: string;
+  notes?: string;
+  /** Only read when `status` is `skipped`. */
   skipReason?: string;
 };
 

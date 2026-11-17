@@ -2,10 +2,16 @@
 
 import { useState } from 'react';
 import type { CareProfile } from '@/types/profiles';
-import type { ContactCategory, ContactRecord, ContactUpsertInput } from '@/types/contacts';
+import type { ContactCategory, ContactRecord, ContactType, ContactUpsertInput } from '@/types/contacts';
 import { CONTACT_CATEGORY_LABELS } from '@/lib/contacts';
+import { ThemedSelect } from '@/components/shared/themed-select';
 
 const categories: ContactCategory[] = ['medical', 'care_circle', 'legal', 'general'];
+
+const contactTypes: { value: ContactType; label: string }[] = [
+  { value: 'individual', label: 'Individual' },
+  { value: 'organization', label: 'Business / Organization' },
+];
 
 type ContactFormProps = {
   profiles: CareProfile[];
@@ -16,6 +22,7 @@ type ContactFormProps = {
 };
 
 export function ContactForm({ profiles, initialValues, isSaving = false, onCancel, onSubmit }: ContactFormProps) {
+  const [contactType, setContactType] = useState<ContactType>(initialValues?.contact_type ?? 'individual');
   const [firstName, setFirstName] = useState(initialValues?.first_name ?? '');
   const [lastName, setLastName] = useState(initialValues?.last_name ?? '');
   const [organization, setOrganization] = useState(initialValues?.organization ?? '');
@@ -25,7 +32,7 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
   const [email, setEmail] = useState(initialValues?.email ?? '');
   const [phone, setPhone] = useState(initialValues?.phone ?? '');
   const [phoneAlt, setPhoneAlt] = useState(initialValues?.phone_alt ?? '');
-  const [address, setAddress] = useState(initialValues?.address ?? '');
+  const [address] = useState(initialValues?.address ?? '');
   const [city, setCity] = useState(initialValues?.city ?? '');
   const [state, setState] = useState(initialValues?.state ?? '');
   const [zip, setZip] = useState(initialValues?.zip ?? '');
@@ -33,16 +40,21 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
   const [isFavorite, setIsFavorite] = useState(initialValues?.is_favorite ?? false);
 
   const inputClass =
-    'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
-  const labelClass = 'mb-1 block text-sm font-medium text-[#2d4a38]';
+    'min-h-[60px] w-full rounded-[10px] border border-[#DCE8E0] bg-white px-5 py-3 text-sm text-[#26382E] shadow-none outline-none placeholder:text-[#789087] focus:border-[#0B8738] focus:ring-2 focus:ring-[#0B8738]/10';
+  const labelClass = 'mb-2 block text-sm font-medium text-[#26382E]';
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const isOrganization = contactType === 'organization';
+
     await onSubmit({
       profileId: profileId || null,
       category,
-      firstName,
-      lastName,
+      contactType,
+      // A business has neither. Sending whatever was typed before the type was switched
+      // would save a stray personal name against a company.
+      firstName: isOrganization ? undefined : firstName,
+      lastName: isOrganization ? '' : lastName,
       organization,
       title,
       email,
@@ -58,7 +70,27 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div>
+        <label className={labelClass}>Contact type</label>
+        <div className="flex flex-wrap gap-2">
+          {contactTypes.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => setContactType(item.value)}
+              className={`inline-flex h-8 items-center rounded-[4px] border px-5 text-xs font-medium transition-colors ${
+                contactType === item.value
+                  ? 'border-[#0B8738] bg-[#0B8738] text-white'
+                  : 'border-[#D6E0DA] bg-white text-[#26382E] hover:border-[#0B8738] hover:bg-[#F3F8F4]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div>
         <label className={labelClass}>Category</label>
         <div className="flex flex-wrap gap-2">
@@ -67,8 +99,8 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
               key={item}
               type="button"
               onClick={() => setCategory(item)}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
-                category === item ? 'bg-[#3B6B4E] text-white' : 'border border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F3EEE8]'
+              className={`inline-flex h-8 items-center rounded-[4px] border px-5 text-xs font-medium transition-colors ${
+                category === item ? 'border-[#0B8738] bg-[#0B8738] text-white' : 'border-[#D6E0DA] bg-white text-[#26382E] hover:border-[#0B8738] hover:bg-[#F3F8F4]'
               }`}
             >
               {CONTACT_CATEGORY_LABELS[item]}
@@ -77,47 +109,51 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className={labelClass} htmlFor="contact-first-name">
-            First name <span className="text-[#b85a2c]">*</span>
-          </label>
-          <input
-            id="contact-first-name"
-            className={inputClass}
-            value={firstName}
-            onChange={(event) => setFirstName(event.target.value)}
-            placeholder="First name"
-            required
-            disabled={isSaving}
-          />
+      {contactType === 'individual' ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className={labelClass} htmlFor="contact-first-name">
+              First name <span className="text-[#b85a2c]">*</span>
+            </label>
+            <input
+              id="contact-first-name"
+              className={inputClass}
+              value={firstName}
+              onChange={(event) => setFirstName(event.target.value)}
+              placeholder="First name"
+              required
+              disabled={isSaving}
+            />
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="contact-last-name">
+              Last name
+            </label>
+            <input
+              id="contact-last-name"
+              className={inputClass}
+              value={lastName}
+              onChange={(event) => setLastName(event.target.value)}
+              placeholder="Last name"
+              disabled={isSaving}
+            />
+          </div>
         </div>
-        <div>
-          <label className={labelClass} htmlFor="contact-last-name">
-            Last name
-          </label>
-          <input
-            id="contact-last-name"
-            className={inputClass}
-            value={lastName}
-            onChange={(event) => setLastName(event.target.value)}
-            placeholder="Last name"
-            disabled={isSaving}
-          />
-        </div>
-      </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={labelClass} htmlFor="contact-organization">
-            Organization
+            {contactType === 'organization' ? 'Business / Organization name' : 'Organization'}
+            {contactType === 'organization' ? <span className="text-[#b85a2c]"> *</span> : null}
           </label>
           <input
             id="contact-organization"
             className={inputClass}
             value={organization}
             onChange={(event) => setOrganization(event.target.value)}
-            placeholder="e.g. Memorial Hospital"
+            placeholder={contactType === 'organization' ? 'e.g. Paramount Landscapers' : 'e.g. Memorial Hospital'}
+            required={contactType === 'organization'}
             disabled={isSaving}
           />
         </div>
@@ -180,20 +216,6 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
         />
       </div>
 
-      <div>
-        <label className={labelClass} htmlFor="contact-address">
-          Street address
-        </label>
-        <input
-          id="contact-address"
-          className={inputClass}
-          value={address}
-          onChange={(event) => setAddress(event.target.value)}
-          placeholder="123 Main St"
-          disabled={isSaving}
-        />
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label className={labelClass} htmlFor="contact-city">
@@ -220,20 +242,21 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
           <label className={labelClass} htmlFor="contact-profile">
             Link to care profile (optional)
           </label>
-          <select
+          <ThemedSelect
             id="contact-profile"
+            ariaLabel="Link to care profile (optional)"
             className={inputClass}
             value={profileId}
-            onChange={(event) => setProfileId(event.target.value)}
+            options={[
+              { value: '', label: 'No Profile Linked' },
+              ...profiles.map((profile) => ({ value: profile.id, label: profile.fullName })),
+            ]}
+            onChange={setProfileId}
+            variant="field"
+            chevronVariant="card"
+            menuWidth={360}
             disabled={isSaving}
-          >
-            <option value="">No profile linked</option>
-            {profiles.map((profile) => (
-              <option key={profile.id} value={profile.id}>
-                {profile.fullName}
-              </option>
-            ))}
-          </select>
+          />
         </div>
       ) : null}
 
@@ -244,7 +267,7 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
         <textarea
           id="contact-notes"
           rows={3}
-          className={inputClass}
+          className={`${inputClass} min-h-[100px] resize-none py-4`}
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
           placeholder="Any additional notes about this contact..."
@@ -259,21 +282,21 @@ export function ContactForm({ profiles, initialValues, isSaving = false, onCance
           aria-label="Mark as favorite"
           aria-checked={isFavorite}
           onClick={() => setIsFavorite((value) => !value)}
-          className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors ${
-            isFavorite ? 'bg-[#E8B86D]' : 'bg-[#E8E0D8]'
+          className={`relative inline-flex h-8 w-14 shrink-0 rounded-md border border-transparent p-1 transition-colors ${
+            isFavorite ? 'bg-[#0B8738]' : 'bg-[#E7F0EA]'
           }`}
         >
-          <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${isFavorite ? 'translate-x-5' : 'translate-x-0'}`} />
+          <span className={`inline-block h-6 w-6 transform rounded-[4px] shadow-sm transition duration-200 ${isFavorite ? 'translate-x-6 bg-white' : 'translate-x-0 bg-[#0B8738]'}`} />
         </button>
-        <span className="text-sm text-[#5C6D5F]">Mark as favorite</span>
+        <span className="text-sm text-[#789087]">Mark as favorite</span>
       </div>
 
-      <div className="flex justify-end gap-3 border-t border-[#E8E0D8] pt-4">
-        <button type="button" onClick={onCancel} className="rounded-full border border-[#E8E0D8] bg-white px-4 py-2 text-sm font-semibold text-[#5C6D5F] hover:bg-[#F3EEE8]">
+      <div className="flex flex-col-reverse items-stretch justify-between gap-4 pt-1 sm:flex-row sm:items-center">
+        <button type="button" onClick={onCancel} className="min-h-12 rounded-lg border border-[#26382E] bg-white px-7 text-sm font-semibold text-[#26382E] transition hover:bg-[#F3F8F4]">
           Cancel
         </button>
-        <button type="submit" disabled={isSaving} className="rounded-full bg-[#3B6B4E] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:opacity-60">
-          {isSaving ? 'Saving...' : initialValues?.id ? 'Save changes' : 'Add contact'}
+        <button type="submit" disabled={isSaving} className="min-h-12 rounded-lg bg-[#0B8738] px-7 text-sm font-semibold text-white transition hover:bg-[#08712F] disabled:opacity-60">
+          {isSaving ? 'Saving...' : initialValues?.id ? 'Save Changes' : 'Add Contact'}
         </button>
       </div>
     </form>

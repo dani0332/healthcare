@@ -4,6 +4,7 @@ import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { AuthModule } from '../auth/auth.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { ProfileRoleEntity } from '../profiles/entities/profile-role.entity';
 import { ProfilesModule } from '../profiles/profiles.module';
 import { UsersModule } from '../users/users.module';
 import { UserEntity } from '../users/entities/user.entity';
@@ -15,7 +16,7 @@ import { EntitlementsModule } from '../entitlements/entitlements.module';
 
 @Module({
   imports: [EntitlementsModule, 
-    TypeOrmModule.forFeature([CareCircleMemberEntity, AuditLogEntity, CareProfileEntity, UserEntity]),
+    TypeOrmModule.forFeature([CareCircleMemberEntity, AuditLogEntity, CareProfileEntity, ProfileRoleEntity, UserEntity]),
     AuthModule,
     ProfilesModule,
     NotificationsModule,

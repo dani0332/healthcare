@@ -1,458 +1,344 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
-import { toast } from 'sonner';
-import { appointmentRoutes } from '@/lib/routes';
-import { getAppointmentErrorMessage } from '@/lib/appointments';
-import { useDeleteAppointmentMutation } from '@/store/api/appointmentsApi';
-import type { Appointment } from '@/types/appointments';
+import { useMemo, useState } from 'react';
+import { appointmentRoutes, billRoutes } from '@/lib/routes';
+import { useGetBillsQuery } from '@/store/api/billsApi';
+import type { Appointment, AppointmentStatus } from '@/types/appointments';
+import type { BillRecord } from '@/types/bills';
 
-type Props = {
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+const statusDot: Record<AppointmentStatus, string> = {
+  upcoming: 'bg-[#0B8738]',
+  pending: 'bg-[#E8A33D]',
+  completed: 'bg-[#8A9590]',
+  cancelled: 'bg-[#C0392B]',
+};
+
+/**
+ * A date key in the viewer's own timezone.
+ *
+ * Deliberately not `toISOString().slice(0, 10)`: an appointment at 7pm local time in a zone
+ * behind UTC is already the next day in UTC, so a UTC key files it on the wrong square —
+ * and the one it lands on is the day after the person is expecting it.
+ */
+function dayKey(value: Date) {
+  const month = `${value.getMonth() + 1}`.padStart(2, '0');
+  const day = `${value.getDate()}`.padStart(2, '0');
+  return `${value.getFullYear()}-${month}-${day}`;
+}
+
+function startOfMonth(value: Date) {
+  return new Date(value.getFullYear(), value.getMonth(), 1);
+}
+
+/**
+ * The six-week window a month grid draws: from the Sunday on or before the 1st, to the
+ * Saturday on or after the last day. Always 42 squares, so the grid does not change height
+ * between months and the surrounding page does not jump when you page through it.
+ */
+function monthGrid(month: Date) {
+  const first = startOfMonth(month);
+  const start = new Date(first);
+  start.setDate(start.getDate() - start.getDay());
+
+  return Array.from({ length: 42 }, (_, index) => {
+    const date = new Date(start);
+    date.setDate(start.getDate() + index);
+    return date;
+  });
+}
+
+function formatTime(appointment: Appointment) {
+  if (appointment.appointmentTime) {
+    const [hours, minutes] = appointment.appointmentTime.split(':').map(Number);
+    const time = new Date(2000, 0, 1, hours, minutes);
+    if (!Number.isNaN(time.getTime())) {
+      return time.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    }
+  }
+
+  const date = new Date(appointment.appointmentDate);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+/**
+ * Appointments on a month grid.
+ *
+ * A list answers "what is next"; a calendar answers "which days are already busy", which is
+ * the question when booking around a week of care. The .ics export remains alongside it —
+ * that puts appointments in someone's own calendar app, which is a different job from
+ * seeing the month inside Welluna.
+ */
+export function AppointmentsCalendar({
+  appointments,
+  profileId,
+  canAdd,
+  isLoading = false,
+  isError = false,
+}: {
   appointments: Appointment[];
   profileId: string;
-};
+  canAdd: boolean;
+  isLoading?: boolean;
+  isError?: boolean;
+}) {
+  const today = useMemo(() => new Date(), []);
+  const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(new Date()));
+  const [selectedKey, setSelectedKey] = useState<string>(() => dayKey(new Date()));
 
-type ViewMode = 'calendar' | 'list';
+  // Bills are a separate layer rather than being merged into the appointment list: they are
+  // not visits, they have no time of day, and a caregiver scanning for "which days are
+  // already busy" should be able to turn them off.
+  const [showBills, setShowBills] = useState(true);
+  const { data: bills } = useGetBillsQuery(profileId ? { profileId } : undefined, { skip: !profileId });
 
-type DayCell = {
-  key: string;
-  date: Date;
-  isCurrentMonth: boolean;
-  isToday: boolean;
-  isPast: boolean;
-  appointments: Appointment[];
-};
+  const billsByDay = useMemo(() => {
+    const map = new Map<string, BillRecord[]>();
+    if (!showBills) return map;
 
-const VIEW_KEY = 'kincare-appointments-view';
-
-function parseAppointmentLocal(value: string) {
-  const trimmed = value.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return new Date(`${trimmed}T12:00:00`);
-  }
-
-  return new Date(trimmed);
-}
-
-function dateKey(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function monthTitle(date: Date) {
-  return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-}
-
-function timeLabel(value: string) {
-  const date = parseAppointmentLocal(value);
-  if (Number.isNaN(date.getTime())) return '';
-
-  return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-}
-
-function dayListLabel(value: string) {
-  const date = parseAppointmentLocal(value);
-  if (Number.isNaN(date.getTime())) return '-';
-
-  return date.toLocaleString(undefined, { weekday: 'short', day: 'numeric' });
-}
-
-function monthHeading(value: string) {
-  const date = parseAppointmentLocal(value);
-  if (Number.isNaN(date.getTime())) return 'Unknown month';
-
-  return date.toLocaleString(undefined, { month: 'long', year: 'numeric' }).toUpperCase();
-}
-
-function specialtyColor(specialty: string | null) {
-  const normalized = (specialty ?? '').toLowerCase();
-  if (normalized.includes('cardio')) return '#F2A97E';
-  if (normalized.includes('ophthal') || normalized.includes('eye')) return '#89B8D4';
-  if (normalized.includes('primary') || normalized.includes('gp') || normalized.includes('family')) return '#3B6B4E';
-  if (normalized.includes('neuro')) return '#A89CC8';
-  if (normalized.includes('dent')) return '#E8B86D';
-  if (normalized.includes('lab') || normalized.includes('blood')) return '#5DCAA5';
-  return '#B4B2A9';
-}
-
-function specialtyBadgeClass(specialty: string | null) {
-  const normalized = (specialty ?? '').toLowerCase();
-  if (normalized.includes('cardio')) return 'bg-[#FDF0E8] text-[#8b4a24]';
-  if (normalized.includes('ophthal') || normalized.includes('eye')) return 'bg-[#e9f4fb] text-[#356783]';
-  if (normalized.includes('primary') || normalized.includes('gp') || normalized.includes('family')) return 'bg-[#EBF4EE] text-[#2d5c3d]';
-  if (normalized.includes('neuro')) return 'bg-[#f1edf8] text-[#6f628f]';
-  if (normalized.includes('dent')) return 'bg-[#FDF4E3] text-[#854F0B]';
-  if (normalized.includes('lab') || normalized.includes('blood')) return 'bg-[#EAF9F4] text-[#2f7f66]';
-  return 'bg-[#F3EEE8] text-[#5C6D5F]';
-}
-
-function buildMonthCells(monthAnchor: Date, byDay: Map<string, Appointment[]>) {
-  const year = monthAnchor.getFullYear();
-  const month = monthAnchor.getMonth();
-  const first = new Date(year, month, 1);
-  const gridStart = new Date(year, month, 1 - first.getDay());
-  const today = new Date();
-  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
-
-  const cells: DayCell[] = [];
-  for (let index = 0; index < 42; index += 1) {
-    const date = new Date(gridStart);
-    date.setDate(gridStart.getDate() + index);
-    const key = dateKey(date);
-    const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-    cells.push({
-      key,
-      date,
-      isCurrentMonth: date.getMonth() === month,
-      isToday: dayStart === todayStart,
-      isPast: dayStart < todayStart,
-      appointments: byDay.get(key) ?? [],
+    (bills ?? []).forEach((bill) => {
+      // due_date is a calendar day, so it is split rather than passed through Date, which
+      // would read it as UTC midnight and land on the day before west of Greenwich.
+      const [year, month, day] = bill.due_date.slice(0, 10).split('-').map(Number);
+      if (!year || !month || !day) return;
+      const key = dayKey(new Date(year, month - 1, day));
+      map.set(key, [...(map.get(key) ?? []), bill]);
     });
-  }
 
-  return cells;
-}
-
-function selectedPanelDateLabel(key: string) {
-  const date = parseAppointmentLocal(key);
-  if (Number.isNaN(date.getTime())) return key;
-
-  return date.toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-export function AppointmentsCalendar({ appointments, profileId }: Props) {
-  const [view, setView] = useState<ViewMode>('calendar');
-  const [monthDate, setMonthDate] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
-  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
-  const [deleteAppointment, deleteState] = useDeleteAppointmentMutation();
-
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(VIEW_KEY);
-      if (stored === 'calendar' || stored === 'list') setView(stored);
-    } catch {
-      // Storage can be unavailable in private browsing.
-    }
-  }, []);
-
-  function changeView(nextView: ViewMode) {
-    setView(nextView);
-    try {
-      window.localStorage.setItem(VIEW_KEY, nextView);
-    } catch {
-      // Storage persistence is a convenience, not required.
-    }
-  }
-
-  async function handleDelete(appointment: Appointment) {
-    if (!window.confirm('Delete this appointment? This action cannot be undone.')) {
-      return;
-    }
-
-    try {
-      await deleteAppointment(appointment.id).unwrap();
-      toast.success('Appointment deleted.');
-      if (selectedDayKey && (byDay.get(selectedDayKey)?.length ?? 0) <= 1) {
-        setSelectedDayKey(null);
-      }
-    } catch (error) {
-      toast.error(getAppointmentErrorMessage(error, 'Could not delete this appointment.'));
-    }
-  }
-
-  const sorted = useMemo(
-    () =>
-      [...appointments].sort(
-        (first, second) =>
-          parseAppointmentLocal(first.appointmentDate).getTime() -
-          parseAppointmentLocal(second.appointmentDate).getTime(),
-      ),
-    [appointments],
-  );
-
-  const byMonth = useMemo(() => {
-    const output = new Map<string, Appointment[]>();
-    for (const appointment of sorted) {
-      const key = monthHeading(appointment.appointmentDate);
-      const current = output.get(key) ?? [];
-      current.push(appointment);
-      output.set(key, current);
-    }
-
-    return output;
-  }, [sorted]);
+    map.forEach((items) => items.sort((a, b) => a.name.localeCompare(b.name)));
+    return map;
+  }, [bills, showBills]);
 
   const byDay = useMemo(() => {
-    const output = new Map<string, Appointment[]>();
-    for (const appointment of sorted) {
-      const date = parseAppointmentLocal(appointment.appointmentDate);
-      if (Number.isNaN(date.getTime())) continue;
-      const key = dateKey(date);
-      const current = output.get(key) ?? [];
-      current.push(appointment);
-      output.set(key, current);
-    }
+    const map = new Map<string, Appointment[]>();
+    appointments.forEach((appointment) => {
+      const date = new Date(appointment.appointmentDate);
+      if (Number.isNaN(date.getTime())) return;
+      const key = dayKey(date);
+      map.set(key, [...(map.get(key) ?? []), appointment]);
+    });
+    map.forEach((items) => items.sort((a, b) => a.appointmentDate.localeCompare(b.appointmentDate)));
+    return map;
+  }, [appointments]);
 
-    return output;
-  }, [sorted]);
+  const days = useMemo(() => monthGrid(visibleMonth), [visibleMonth]);
+  const todayKey = dayKey(today);
+  const selectedAppointments = byDay.get(selectedKey) ?? [];
+  const selectedBills = billsByDay.get(selectedKey) ?? [];
 
-  const cells = useMemo(() => buildMonthCells(monthDate, byDay), [byDay, monthDate]);
-  const monthHasAppointments = useMemo(
-    () => cells.some((cell) => cell.isCurrentMonth && cell.appointments.length > 0),
-    [cells],
-  );
-  const selectedAppointments = selectedDayKey ? byDay.get(selectedDayKey) ?? [] : [];
-  const nowIso = new Date().toISOString();
-  const createHref = `${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`;
+  const monthLabel = visibleMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+  const shiftMonth = (delta: number) => {
+    setVisibleMonth((current) => new Date(current.getFullYear(), current.getMonth() + delta, 1));
+  };
+
+  const selectedLabel = useMemo(() => {
+    const [year, month, day] = selectedKey.split('-').map(Number);
+    const date = new Date(year, (month ?? 1) - 1, day ?? 1);
+    return Number.isNaN(date.getTime())
+      ? selectedKey
+      : date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  }, [selectedKey]);
+
+  if (isError) {
+    return (
+      <p className="rounded-xl border border-[#F4B8C0] bg-[#FFF0F2] p-4 text-sm text-[#A9293D]">
+        We could not load appointments right now.
+      </p>
+    );
+  }
 
   return (
-    <div className="space-y-4">
+    <section className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-full border border-[#E8E0D8] bg-white p-1 shadow-sm">
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => changeView('calendar')}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              view === 'calendar' ? 'bg-[#3B6B4E] text-white' : 'bg-white text-[#315C42] hover:bg-[#F3EEE8]'
-            }`}
+            onClick={() => shiftMonth(-1)}
+            aria-label="Previous month"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#DCE8E0] text-[#1A2E22] transition hover:bg-[#F6FAF7]"
           >
-            Calendar
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="m14 6-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
+          <h2 className="min-w-[11rem] text-center text-lg font-bold text-[#1A2E22]">{monthLabel}</h2>
           <button
             type="button"
-            onClick={() => changeView('list')}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              view === 'list' ? 'bg-[#3B6B4E] text-white' : 'bg-white text-[#315C42] hover:bg-[#F3EEE8]'
-            }`}
+            onClick={() => shiftMonth(1)}
+            aria-label="Next month"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#DCE8E0] text-[#1A2E22] transition hover:bg-[#F6FAF7]"
           >
-            List
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="m10 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
         </div>
 
-        <Link
-          href={createHref}
-          className="inline-flex items-center justify-center rounded-lg bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42]"
-        >
-          Add appointment
-        </Link>
-      </div>
-
-      {view === 'calendar' ? (
-        <section className="rounded-2xl border border-[#E8E0D8] bg-white p-4 shadow-sm sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setVisibleMonth(startOfMonth(new Date()));
+              setSelectedKey(dayKey(new Date()));
+            }}
+            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#DCE8E0] bg-white px-4 text-sm font-semibold text-[#1A2E22] transition hover:bg-[#F6FAF7]"
+          >
+            Today
+          </button>
+          {bills?.length ? (
             <button
               type="button"
-              onClick={() => setMonthDate((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}
-              className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-sm font-semibold text-[#315C42] hover:bg-[#F3EEE8]"
-              aria-label="Previous month"
+              onClick={() => setShowBills((value) => !value)}
+              aria-pressed={showBills}
+              className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition ${
+                showBills
+                  ? 'border-[#E0A64A] bg-[#FFF8EC] text-[#8A6224]'
+                  : 'border-[#DCE8E0] bg-white text-[#5C6D5F] hover:bg-[#F6FAF7]'
+              }`}
             >
-              Prev
+              <span className="h-2 w-2 rounded-full bg-[#E0A64A]" aria-hidden />
+              Bill due dates
             </button>
-            <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl tracking-[-0.02em] text-[#1A2E22]">
-              {monthTitle(monthDate)}
-            </h2>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const now = new Date();
-                  setMonthDate(new Date(now.getFullYear(), now.getMonth(), 1));
-                  setSelectedDayKey(null);
-                }}
-                className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#315C42] hover:bg-[#F3EEE8]"
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                onClick={() => setMonthDate((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}
-                className="rounded-full border border-[#E8E0D8] bg-white px-3 py-1.5 text-sm font-semibold text-[#315C42] hover:bg-[#F3EEE8]"
-                aria-label="Next month"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wide text-[#8A9A8D]">
-            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
-              <span key={day}>{day}</span>
-            ))}
-          </div>
-
-          <div className="relative mt-1 grid grid-cols-7 gap-1">
-            {cells.map((cell) => {
-              const firstColor = cell.appointments.length > 0 ? specialtyColor(cell.appointments[0]?.specialty ?? null) : null;
-              const muted = !cell.isCurrentMonth ? 'opacity-35' : cell.isPast ? 'opacity-60' : '';
-
-              return (
-                <button
-                  key={cell.key}
-                  type="button"
-                  onClick={() => {
-                    if (cell.appointments.length === 0) return;
-                    setSelectedDayKey((current) => (current === cell.key ? null : cell.key));
-                  }}
-                  className={`group relative aspect-square rounded-lg border border-transparent p-1 text-left transition-all sm:p-1.5 ${
-                    cell.appointments.length > 0 ? 'border-[#E8E0D8] hover:border-[#3B6B4E]/45' : ''
-                  } ${cell.isToday ? 'ring-2 ring-[#3B6B4E]' : ''} ${muted}`}
-                  style={{ background: firstColor ? `${firstColor}1A` : 'transparent' }}
-                >
-                  <span className="block text-[11px] font-semibold text-[#1A2E22] sm:text-xs">{cell.date.getDate()}</span>
-                  <div className="mt-0.5 space-y-0.5 sm:space-y-1">
-                    {cell.appointments.slice(0, 2).map((appointment) => {
-                      const color = specialtyColor(appointment.specialty);
-                      const time = timeLabel(appointment.appointmentDate);
-
-                      return (
-                        <span
-                          key={appointment.id}
-                          className="flex items-center gap-1 rounded px-1 py-0.5 text-[10px] text-[#1A2E22]"
-                          style={{ backgroundColor: `${color}33` }}
-                        >
-                          <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                          <span className="hidden truncate sm:inline">
-                            {(appointment.doctorName?.trim() || appointment.title).slice(0, 14)}
-                            {time ? ` - ${time}` : ''}
-                          </span>
-                        </span>
-                      );
-                    })}
-                    {cell.appointments.length > 2 ? (
-                      <span className="block px-1 text-[10px] text-[#8A9A8D]">+{cell.appointments.length - 2} more</span>
-                    ) : null}
-                  </div>
-                </button>
-              );
-            })}
-
-            {!monthHasAppointments ? (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div className="rounded-full border border-[#E8E0D8] bg-white/90 px-4 py-2 text-sm text-[#8A9A8D]">
-                  No appointments this month
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          {selectedDayKey && selectedAppointments.length > 0 ? (
-            <div className="mt-5 rounded-2xl border-y border-r border-l-4 border-[#E8E0D8] border-l-[#3B6B4E] bg-white p-4 shadow-sm">
-              <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">
-                {selectedPanelDateLabel(selectedDayKey)}
-              </h3>
-              <ul className="mt-3 space-y-3">
-                {selectedAppointments.map((appointment) => {
-                  const time = timeLabel(appointment.appointmentDate);
-
-                  return (
-                    <li key={appointment.id} className="rounded-xl border border-[#E8E0D8] bg-[#FAFAF9] p-3">
-                      <p className="font-semibold text-[#1A2E22]">{appointment.title}</p>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[#5C6D5F]">
-                        {appointment.doctorName?.trim() ? <span>{appointment.doctorName}</span> : null}
-                        {appointment.specialty?.trim() ? (
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${specialtyBadgeClass(appointment.specialty)}`}>
-                            {appointment.specialty}
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="mt-1 text-sm text-[#5C6D5F]">
-                        {selectedPanelDateLabel(dateKey(parseAppointmentLocal(appointment.appointmentDate)))}
-                        {time ? ` - ${time}` : ''}
-                      </p>
-                      {appointment.location?.trim() ? <p className="mt-1 text-sm text-[#5C6D5F]">{appointment.location}</p> : null}
-                      {appointment.notes?.trim() ? <p className="mt-2 line-clamp-2 text-sm text-[#5C6D5F]">{appointment.notes.trim()}</p> : null}
-                      <div className="mt-2 flex items-center gap-3">
-                        <Link href={appointmentRoutes.detail(appointment.id)} className="text-sm font-semibold text-[#315C42] hover:underline">
-                          View details
-                        </Link>
-                        <Link href={appointmentRoutes.edit(appointment.id)} className="text-sm font-semibold text-[#5C6D5F] hover:text-[#1A2E22]">
-                          Edit
-                        </Link>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
           ) : null}
-        </section>
-      ) : (
-        <div className="space-y-8">
-          {Array.from(byMonth.entries()).map(([month, items]) => (
-            <section key={month}>
-              <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">{month}</h2>
-              <ul className="mt-3 space-y-3">
-                {items.map((appointment) => {
-                  const isPast = appointment.appointmentDate < nowIso;
-
-                  return (
-                    <li
-                      key={appointment.id}
-                      id={`appointment-${appointment.id}`}
-                      className={`rounded-xl border border-[#3B6B4E]/20 bg-white px-4 py-3 shadow-sm ${isPast ? 'opacity-50' : ''}`}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#1a2e22]">
-                            <span className="text-[#315C42]">{dayListLabel(appointment.appointmentDate)}</span> - {appointment.title}
-                          </p>
-                          <p className="mt-1 text-sm text-[#2d4a38]">
-                            {appointment.doctorName?.trim()
-                              ? `${appointment.doctorName} @ ${timeLabel(appointment.appointmentDate) || 'Time TBD'}`
-                              : timeLabel(appointment.appointmentDate) || 'Time TBD'}
-                          </p>
-                          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                            {appointment.specialty?.trim() ? (
-                              <span className={`rounded-full px-2.5 py-0.5 font-semibold ${specialtyBadgeClass(appointment.specialty)}`}>
-                                {appointment.specialty}
-                              </span>
-                            ) : null}
-                            {appointment.location?.trim() ? <span className="text-[#5c6d5f]">{appointment.location}</span> : null}
-                          </div>
-                          {appointment.notes?.trim() ? <p className="mt-2 text-sm text-[#5c6d5f]">{appointment.notes}</p> : null}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Link
-                            href={appointmentRoutes.detail(appointment.id)}
-                            className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#315C42] transition-colors hover:bg-[#F3EEE8]"
-                          >
-                            View
-                          </Link>
-                          <Link
-                            href={appointmentRoutes.edit(appointment.id)}
-                            className="rounded-lg border border-[#E8E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition-colors hover:bg-[#F3EEE8]"
-                          >
-                            Edit
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(appointment)}
-                            disabled={deleteState.isLoading}
-                            className="rounded-lg border border-[#c45c4a]/35 bg-white px-3 py-1.5 text-xs font-semibold text-[#9b4336] hover:bg-[#fdf4f2] disabled:opacity-60"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+          {canAdd ? (
+            <Link
+              href={`${appointmentRoutes.create}?profileId=${encodeURIComponent(profileId)}`}
+              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0B8738] px-4 text-sm font-semibold text-white transition hover:bg-[#08712F]"
+            >
+              Add appointment
+            </Link>
+          ) : null}
         </div>
-      )}
-    </div>
+      </div>
+
+      {isLoading ? <p className="mt-5 text-sm text-[#789087]">Loading appointments...</p> : null}
+
+      <div className="mt-5 grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-[#DCE8E0] bg-[#DCE8E0]">
+        {WEEKDAYS.map((weekday) => (
+          <div key={weekday} className="bg-[#F1F8F3] px-1 py-2 text-center text-[11px] font-bold uppercase tracking-[0.06em] text-[#5C6D5F]">
+            <span className="hidden sm:inline">{weekday}</span>
+            <span className="sm:hidden">{weekday.charAt(0)}</span>
+          </div>
+        ))}
+
+        {days.map((date) => {
+          const key = dayKey(date);
+          const inMonth = date.getMonth() === visibleMonth.getMonth();
+          const dayAppointments = byDay.get(key) ?? [];
+          const isToday = key === todayKey;
+          const isSelected = key === selectedKey;
+
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={isSelected}
+              aria-label={`${date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}, ${dayAppointments.length} appointment${dayAppointments.length === 1 ? '' : 's'}`}
+              onClick={() => setSelectedKey(key)}
+              className={`min-h-[84px] p-1.5 text-left align-top transition sm:min-h-[104px] sm:p-2 ${
+                isSelected ? 'bg-[#EBF4EE]' : inMonth ? 'bg-white hover:bg-[#F8FAF8]' : 'bg-[#FBFCFB]'
+              }`}
+            >
+              <span
+                className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                  isToday
+                    ? 'bg-[#0B8738] text-white'
+                    : inMonth
+                      ? 'text-[#1A2E22]'
+                      : 'text-[#B0BAB4]'
+                }`}
+              >
+                {date.getDate()}
+              </span>
+
+              {/* Two entries at most on the square; the rest are counted. A day with five
+                  visits would otherwise make its row taller than the others. */}
+              <span className="mt-1 block space-y-1">
+                {dayAppointments.slice(0, 2).map((appointment) => (
+                  <span key={appointment.id} className="flex items-center gap-1 text-[10px] leading-4 text-[#1A2E22]">
+                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDot[appointment.status]}`} aria-hidden />
+                    <span className="truncate">{appointment.title}</span>
+                  </span>
+                ))}
+                {dayAppointments.length > 2 ? (
+                  <span className="block text-[10px] font-semibold text-[#078834]">
+                    +{dayAppointments.length - 2} more
+                  </span>
+                ) : null}
+                {(billsByDay.get(key) ?? []).slice(0, 1).map((bill) => (
+                  <span key={bill.id} className="flex items-center gap-1 text-[10px] leading-4 text-[#8A6224]">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#E0A64A]" aria-hidden />
+                    <span className="truncate">{bill.name}</span>
+                  </span>
+                ))}
+                {(billsByDay.get(key)?.length ?? 0) > 1 ? (
+                  <span className="block text-[10px] font-semibold text-[#8A6224]">
+                    +{(billsByDay.get(key)?.length ?? 0) - 1} more due
+                  </span>
+                ) : null}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-6">
+        <h3 className="text-base font-bold text-[#1A2E22]">{selectedLabel}</h3>
+        {selectedAppointments.length ? (
+          <ul className="mt-3 space-y-2">
+            {selectedAppointments.map((appointment) => (
+              <li key={appointment.id}>
+                <Link
+                  href={appointmentRoutes.detail(appointment.id)}
+                  className="flex flex-wrap items-center gap-3 rounded-lg border border-[#DCE8E0] bg-white px-4 py-3 transition hover:bg-[#F8FAF8]"
+                >
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${statusDot[appointment.status]}`} aria-hidden />
+                  <span className="w-20 shrink-0 text-sm font-semibold text-[#078834]">{formatTime(appointment)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-[#1A2E22]">{appointment.title}</span>
+                    <span className="block truncate text-xs text-[#5C6D5F]">
+                      {[appointment.doctorName, appointment.location].filter(Boolean).join(' · ') || 'No details recorded'}
+                    </span>
+                  </span>
+                  <span className="text-xs font-semibold capitalize text-[#5C6D5F]">{appointment.status}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : selectedBills.length === 0 ? (
+          <p className="mt-3 rounded-lg border border-dashed border-[#DCE8E0] bg-[#FBFDFC] px-4 py-6 text-center text-sm text-[#789087]">
+            Nothing scheduled on this day.
+          </p>
+        ) : null}
+
+        {selectedBills.length ? (
+          <ul className="mt-3 space-y-2">
+            {selectedBills.map((bill) => (
+              <li key={bill.id}>
+                <Link
+                  href={billRoutes.list}
+                  className="flex flex-wrap items-center gap-3 rounded-lg border border-[#F0DFC0] bg-[#FFFCF6] px-4 py-3 transition hover:bg-[#FFF8EC]"
+                >
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E0A64A]" aria-hidden />
+                  <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-wide text-[#8A6224]">Bill due</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-[#1A2E22]">{bill.name}</span>
+                    <span className="block truncate text-xs text-[#5C6D5F]">
+                      {bill.amount === null
+                        ? 'Amount not recorded'
+                        : new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(bill.amount)}
+                    </span>
+                  </span>
+                  <span className="text-xs font-semibold capitalize text-[#5C6D5F]">{bill.status}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </section>
   );
 }

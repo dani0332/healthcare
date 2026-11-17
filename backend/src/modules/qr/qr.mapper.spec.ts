@@ -83,6 +83,11 @@ describe('QR mapping', () => {
 
     expect(snapshot).toEqual({
       full_name: 'Alice Ewing',
+      // Neither is ever on the public card, whatever the toggles say. The emergency link is
+      // a bearer credential, and a photograph of the care recipient is not something to put
+      // behind it uninvited.
+      photo_url: null,
+      gender: null,
       age: null,
       date_of_birth: null,
       blood_type: null,
@@ -118,8 +123,29 @@ describe('QR mapping', () => {
       preferred_hospital_name: 'Northside Medical',
       preferred_hospital_location: 'Austin, TX',
       language: null,
-      emergency_contacts: [{ name: 'Tammy', phone: '555-0101', relationship: 'Daughter' }],
+      // A contact stored before the per-contact flag existed carries no `showOnTag`, and
+      // absent has to mean visible, or every tag in the database would lose its extras.
+      emergency_contacts: [{ name: 'Tammy', phone: '555-0101', relationship: 'Daughter', show_on_tag: true }],
     });
+  });
+
+  it('leaves a contact off the public tag when its own switch is off', () => {
+    const preferences = mapPublicQrEmergencyPreferences(
+      {
+        preferredHospitalName: null,
+        preferredHospitalLocation: null,
+        preferredLanguage: null,
+        additionalEmergencyContacts: [
+          { name: 'Tammy', phone: '555-0101', relationship: 'Daughter', showOnTag: false },
+          { name: 'Raj', phone: '555-0202', relationship: 'Son', showOnTag: true },
+        ],
+      } as never,
+      { showPreferredHospital: false, showPreferredLanguage: false, showAdditionalEmergencyContacts: true } as never,
+    );
+
+    expect(preferences.emergency_contacts).toEqual([
+      { name: 'Raj', phone: '555-0202', relationship: 'Son', show_on_tag: true },
+    ]);
   });
 
   it('hides prescribing doctor and pharmacy from public medications unless toggled on', () => {

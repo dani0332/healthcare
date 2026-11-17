@@ -22,6 +22,8 @@ export type QrEmergencyContact = {
   name: string;
   phone: string;
   relationship: string | null;
+  /** Whether this contact is published on the LunaTag. Absent means yes. */
+  show_on_tag?: boolean;
 };
 
 export type QrEmergencyPreferences = {
@@ -33,6 +35,9 @@ export type QrEmergencyPreferences = {
 
 export type QrProfileSnapshot = {
   full_name: string;
+  /** The care recipient's photo. Null when none is uploaded, or on the public card. */
+  photo_url: string | null;
+  gender: string | null;
   age: number | null;
   date_of_birth: string | null;
   blood_type: string | null;

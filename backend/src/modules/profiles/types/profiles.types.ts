@@ -13,6 +13,9 @@ export interface CareProfileResponse {
   canEdit: boolean;
   canManageCircle: boolean;
   fullName: string;
+  /** Parked by a downgrade: readable and exportable, not editable. */
+  isArchived: boolean;
+  archivedAt: string | null;
   isSelf: boolean;
   relationship: CareProfileRelationship;
   gender: CareProfileGender;

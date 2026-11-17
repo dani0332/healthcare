@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { SkeletonAnnounce, SkeletonForm } from '@/components/shared/skeleton';
 import { TodoForm } from '@/components/todos/todo-form';
 import { todoRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
@@ -9,37 +11,59 @@ import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/aut
 import { selectActiveProfile, selectActiveProfileId } from '@/store/slices/profileSlice';
 
 export default function NewTodoPage() {
+  const router = useRouter();
   const authInitialized = useAppSelector(selectAuthInitialized);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const activeProfileId = useAppSelector(selectActiveProfileId);
   const activeProfile = useAppSelector(selectActiveProfile);
-  const { data: profiles, isLoading, isError } = useGetProfilesQuery(undefined, {
-    skip: !authInitialized || !isAuthenticated,
-  });
-  const resolvedProfileId = activeProfileId && profiles?.some((profile) => profile.id === activeProfileId)
-    ? activeProfileId
-    : profiles?.[0]?.id ?? null;
-  const resolvedProfileName = activeProfile?.label ?? profiles?.find((profile) => profile.id === resolvedProfileId)?.fullName ?? null;
+  const {
+    data: profiles,
+    isLoading,
+    isError,
+  } = useGetProfilesQuery(undefined, { skip: !authInitialized || !isAuthenticated });
+
+  const resolvedProfileId =
+    activeProfileId && profiles?.some((profile) => profile.id === activeProfileId)
+      ? activeProfileId
+      : (profiles?.[0]?.id ?? null);
+  const resolvedProfileName =
+    activeProfile?.label ?? profiles?.find((profile) => profile.id === resolvedProfileId)?.fullName ?? null;
 
   return (
-    <main className="mx-auto w-full max-w-3xl pb-12">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
-      <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Add task</h1>
-      <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">Coordinate the next care task and keep everyone aligned.</p>
+    <main className="mx-auto w-full max-w-4xl pb-12 font-body">
+      <header>
+        <h1 className="page-title">Add task</h1>
+        <p className="mt-2 text-base leading-7 text-[#748A80] sm:text-[18px]">
+          Coordinate the next care task and keep everyone aligned
+        </p>
+      </header>
 
-      <section className="mt-8 rounded-2xl border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-sm sm:p-8">
-        <div className="mb-8 h-1 w-16 rounded-full bg-[#F2A97E]" />
+      <div className="mt-7">
         {resolvedProfileId ? (
-          <TodoForm mode="create" profileId={resolvedProfileId} profileName={resolvedProfileName} />
+          <TodoForm
+            mode="create"
+            profileId={resolvedProfileId}
+            profileName={resolvedProfileName}
+            // Cancel returns to the list rather than doing nothing, which is what an
+            // undefined handler amounted to before.
+            onSaved={() => router.push(todoRoutes.list)}
+          />
         ) : isError ? (
-          <p className="rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] p-4 text-sm text-[#7a3d32]">We could not load the active care profile. Please return to tasks and try again.</p>
+          <p className="rounded-xl border border-[#F4B8C0] bg-[#FFF0F2] p-4 text-sm text-[#A9293D]">
+            We could not load the active care profile. Please return to tasks and try again.
+          </p>
         ) : (
-          <p className="text-sm text-[#5C6D5F]">{isLoading ? 'Loading the active profile...' : 'Preparing your care profile...'}</p>
+          <>
+            <SkeletonAnnounce label={isLoading ? 'Loading the active profile' : 'Preparing your care profile'} />
+            <SkeletonForm fields={6} />
+          </>
         )}
-      </section>
+      </div>
 
       <p className="mt-8 text-center text-sm text-[#5C6D5F]">
-        <Link href={todoRoutes.list} className="font-medium text-[#315C42] underline-offset-2 hover:underline">Back to tasks</Link>
+        <Link href={todoRoutes.list} className="font-medium text-[#315C42] underline-offset-2 hover:underline">
+          Back to tasks
+        </Link>
       </p>
     </main>
   );

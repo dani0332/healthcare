@@ -16,7 +16,7 @@ import {
 
 type Step = 'credentials' | 'mfa' | 'enroll' | 'backup-codes' | 'password';
 
-const cardClass = 'w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-7 shadow-[0_18px_40px_rgba(26,46,34,0.08)]';
+const cardClass = 'w-full max-w-md rounded-2xl border border-[#DDE7E1] bg-white p-7 shadow-[0_18px_40px_rgba(26,46,34,0.08)]';
 const labelClass = 'mb-2 block text-sm font-medium text-[#1E2E28]';
 const inputClass =
   'h-12 w-full rounded-xl border border-[#d8d1c9] bg-white px-4 text-sm text-[#1A2E22] outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15';
@@ -27,7 +27,7 @@ function Heading({ title, hint }: { title: string; hint: string }) {
   return (
     <div className="mb-6">
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c45c4a]">Welluna Admin</p>
-      <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+      <h1 className="mt-2 font-display text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
         {title}
       </h1>
       <p className="mt-1.5 text-sm text-[#5C6D5F]">{hint}</p>
@@ -204,12 +204,12 @@ export function AdminLoginClient({ nextPath }: { nextPath?: string }) {
           <p className="py-8 text-center text-sm text-[#5C6D5F]">Preparing your setup code...</p>
         ) : (
           <>
-            <div className="mb-4 flex justify-center rounded-xl border border-[#E8E0D8] bg-[#F6FAF7] p-5">
+            <div className="mb-4 flex justify-center rounded-xl border border-[#DDE7E1] bg-[#F6FAF7] p-5">
               <QRCodeSVG value={otpauthUrl} size={168} bgColor="#F6FAF7" fgColor="#1A2E22" />
             </div>
             <details className="mb-5">
               <summary className="cursor-pointer text-xs font-semibold text-[#315C42]">Can&apos;t scan? Enter the key manually</summary>
-              <p className="mt-2 break-all rounded-lg bg-[#F3EEE8] px-3 py-2 font-mono text-xs text-[#1A2E22]">{mfaSecret}</p>
+              <p className="mt-2 break-all rounded-lg bg-[#F5F8F6] px-3 py-2 font-mono text-xs text-[#1A2E22]">{mfaSecret}</p>
             </details>
 
             <form onSubmit={handleConfirmEnrollment} className="space-y-4">
@@ -241,7 +241,7 @@ export function AdminLoginClient({ nextPath }: { nextPath?: string }) {
     return (
       <div className={cardClass}>
         <Heading title="Save your backup codes" hint="Each code works once if you lose your authenticator. They are not shown again." />
-        <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl border border-[#E8E0D8] bg-[#F3EEE8] p-4">
+        <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl border border-[#DDE7E1] bg-[#F5F8F6] p-4">
           {backupCodes.map((backupCode) => (
             <code key={backupCode} className="text-center font-mono text-sm text-[#1A2E22]">
               {backupCode}

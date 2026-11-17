@@ -66,6 +66,23 @@ export function readApiMessage(payload: unknown): string | undefined {
   return undefined;
 }
 
+/**
+ * Was this rejection a particular HTTP status?
+ *
+ * Errors reach the UI from three places with three shapes — an `ApiError`, an Axios
+ * rejection, and whatever RTK Query's `unwrap()` re-throws — and each puts the status
+ * somewhere different. Callers that need to treat one status as an ordinary outcome rather
+ * than a failure (a 409 on a dose two caregivers recorded at once, say) should not have to
+ * know which shape they were handed.
+ */
+export function isApiStatus(error: unknown, status: number) {
+  if (error instanceof ApiError) return error.status === status;
+  if (typeof error !== 'object' || !error) return false;
+
+  const record = error as { status?: unknown; originalStatus?: unknown; response?: { status?: unknown } };
+  return record.status === status || record.originalStatus === status || record.response?.status === status;
+}
+
 export function getApiErrorMessage(error: unknown, fallback = 'Request failed.') {
   if (error instanceof ApiError) {
     if (error.status === 403 && error.message.toLowerCase().includes('view-only')) {

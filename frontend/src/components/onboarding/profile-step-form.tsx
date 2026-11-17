@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { appendCompletedOnboardingStep, getOnboardingStepCount, onboardingRoutes } from '@/lib/onboarding';
 import { useCreateProfileMutation, useGetProfilesQuery, useUpdateProfileMutation } from '@/store/api/profilesApi';
 import { CatalogTagEditor } from './catalog-tag-editor';
+import { validateDateOfBirth } from '@/lib/date-of-birth';
 import { HealthBasicsFields } from './health-basics-fields';
 import { OnboardingCard } from './onboarding-card';
 import { OnboardingLoadingCard } from './onboarding-loading-card';
@@ -41,6 +42,7 @@ export function ProfileStepForm() {
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [bloodType, setBloodType] = useState<BloodType>('unknown');
   const [error, setError] = useState<string | null>(null);
+  const [dobError, setDobError] = useState<string | null>(null);
   const hydratedProfileIdRef = useRef<string | null>(null);
   const hydratedAccountNameRef = useRef(false);
   const savedProfileIdRef = useRef<string | null>(null);
@@ -112,6 +114,19 @@ export function ProfileStepForm() {
       setError('We could not load this care profile. Please refresh and try again.');
       return;
     }
+
+    // Says which field is wrong. The server's rejection arrived here as "We could not save
+    // the care profile right now", which does not.
+    const nextDobError = validateDateOfBirth(dateOfBirth);
+    if (nextDobError) {
+      setDobError(nextDobError);
+      toast.error(nextDobError);
+      const field = document.getElementById('onboarding-dob');
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      field?.focus({ preventScroll: true });
+      return;
+    }
+    setDobError(null);
 
     submittingRef.current = true;
     try {
@@ -270,9 +285,13 @@ export function ProfileStepForm() {
         />
 
         <HealthBasicsFields
+          dateOfBirthError={dobError}
           dateOfBirth={dateOfBirth}
           bloodType={bloodType}
-          onDateOfBirthChange={setDateOfBirth}
+          onDateOfBirthChange={(value) => {
+            setDateOfBirth(value);
+            if (dobError) setDobError(null);
+          }}
           onBloodTypeChange={setBloodType}
         />
 

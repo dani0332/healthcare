@@ -4,7 +4,7 @@ import { IsNull, Repository } from 'typeorm';
 import { AuditLogEntity } from '../audit/entities/audit-log.entity';
 import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.entity';
 import { ProfilesService } from '../profiles/profiles.service';
-import { CircleMemberStatus, ContactCategory } from '../shared/enums/domain.enums';
+import { CircleMemberStatus, ContactCategory, ContactType } from '../shared/enums/domain.enums';
 import { CreateContactDto } from './dto/create-contact.dto';
 import { ListContactsQueryDto } from './dto/list-contacts-query.dto';
 import { SetContactFavoriteDto } from './dto/set-contact-favorite.dto';
@@ -25,7 +25,7 @@ function normalizeText(value: string | undefined | null) {
   return trimmed && trimmed.length > 0 ? trimmed : null;
 }
 
-function buildLegacyName(firstName: string, lastName?: string | null, organization?: string | null) {
+function buildLegacyName(firstName?: string | null, lastName?: string | null, organization?: string | null) {
   return [firstName, lastName].map((value) => value?.trim()).filter(Boolean).join(' ') || organization?.trim() || 'Contact';
 }
 
@@ -65,7 +65,7 @@ export class ContactsService {
     builder.andWhere('(contact.profileId IS NULL OR profile.deletedAt IS NULL)');
 
     if (query.profileId) {
-      await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'contacts.view');
       builder.where('contact.profileId = :profileId', { profileId: query.profileId });
       builder.andWhere('contact.deletedAt IS NULL');
     }
@@ -107,24 +107,38 @@ export class ContactsService {
   }
 
   async createContact(ownerId: string, dto: CreateContactDto, context: ContactAuditContext) {
-    const firstName = dto.firstName.trim();
-    if (!firstName) {
-      throw new BadRequestException('First name is required.');
+    const contactType = dto.contactType ?? ContactType.INDIVIDUAL;
+    const isOrganization = contactType === ContactType.ORGANIZATION;
+
+    // A business has no first name and a person must have one. Checked here as well as in
+    // the DTO because the database CHECK will refuse the row either way, and a validation
+    // message reads better than a constraint violation.
+    const firstName = isOrganization ? null : normalizeText(dto.firstName);
+    const organization = normalizeText(dto.organization);
+
+    if (!isOrganization && !firstName) {
+      throw new BadRequestException('Enter a first name.');
+    }
+    if (isOrganization && !organization) {
+      throw new BadRequestException('Enter the business or organization name.');
     }
 
     const profileId = dto.profileId ?? null;
     if (profileId) {
-      await this.profilesService.requireWritableProfileEntity(ownerId, profileId);
+      await this.profilesService.requireProfilePermission(ownerId, profileId, 'contacts.add');
     }
 
     const contact = this.contactRepository.create({
       ownerId,
       profileId,
       category: dto.category ?? ContactCategory.GENERAL,
+      contactType,
       firstName,
-      lastName: normalizeText(dto.lastName),
-      organization: normalizeText(dto.organization),
-      legacyName: buildLegacyName(firstName, dto.lastName, dto.organization),
+      // A business has no surname either; carrying one over would show "Paramount
+      // Landscapers Ltd" with a stray second word after it.
+      lastName: isOrganization ? null : normalizeText(dto.lastName),
+      organization,
+      legacyName: buildLegacyName(firstName, isOrganization ? null : dto.lastName, organization),
       title: normalizeText(dto.title),
       email: normalizeText(dto.email),
       phone: normalizeText(dto.phone),
@@ -160,7 +174,7 @@ export class ContactsService {
 
     if (dto.profileId !== undefined) {
       if (dto.profileId) {
-        await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+        await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'contacts.edit');
         contact.profileId = dto.profileId;
       } else {
         contact.profileId = null;
@@ -171,13 +185,12 @@ export class ContactsService {
       contact.category = dto.category;
     }
 
-    if (dto.firstName !== undefined) {
-      const firstName = dto.firstName.trim();
-      if (!firstName) {
-        throw new BadRequestException('First name is required.');
-      }
+    if (dto.contactType !== undefined) {
+      contact.contactType = dto.contactType;
+    }
 
-      contact.firstName = firstName;
+    if (dto.firstName !== undefined) {
+      contact.firstName = normalizeText(dto.firstName);
     }
 
     if (dto.lastName !== undefined) {
@@ -228,7 +241,23 @@ export class ContactsService {
       contact.isFavorite = dto.isFavorite;
     }
 
-    if (dto.firstName !== undefined || dto.lastName !== undefined || dto.organization !== undefined) {
+    // Checked against the merged row rather than the request: switching a contact from a
+    // person to a business, or back, changes which field is required, and a PATCH may send
+    // only one of them. Doing it per-field would reject a legal change and accept an illegal
+    // one, and the database CHECK would then reject the save with no useful message.
+    if (contact.contactType === ContactType.ORGANIZATION) {
+      if (!contact.organization) {
+        throw new BadRequestException('Enter the business or organization name.');
+      }
+      // A business has neither, and leaving them behind would show a stray personal name
+      // alongside the company.
+      contact.firstName = null;
+      contact.lastName = null;
+    } else if (!contact.firstName) {
+      throw new BadRequestException('Enter a first name.');
+    }
+
+    if (dto.firstName !== undefined || dto.lastName !== undefined || dto.organization !== undefined || dto.contactType !== undefined) {
       contact.legacyName = buildLegacyName(contact.firstName, contact.lastName, contact.organization);
     }
 
@@ -269,7 +298,7 @@ export class ContactsService {
   }
 
   async deleteContact(ownerId: string, contactId: string, context: ContactAuditContext) {
-    const contact = await this.requireWritableContact(ownerId, contactId);
+    const contact = await this.requireWritableContact(ownerId, contactId, 'contacts.delete');
     await this.contactRepository.softDelete(contact.id);
 
     await this.logAudit(context, {
@@ -300,7 +329,7 @@ export class ContactsService {
     }
 
     if (contact.profileId) {
-      await this.profilesService.requireAccessibleProfileEntity(ownerId, contact.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, contact.profileId, 'contacts.view');
       return contact;
     }
 
@@ -311,10 +340,10 @@ export class ContactsService {
     return contact;
   }
 
-  private async requireWritableContact(ownerId: string, contactId: string) {
+  private async requireWritableContact(ownerId: string, contactId: string, permission = 'contacts.edit') {
     const contact = await this.requireAccessibleContact(ownerId, contactId);
     if (contact.profileId) {
-      await this.profilesService.requireWritableProfileEntity(ownerId, contact.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, contact.profileId, permission);
       return contact;
     }
 

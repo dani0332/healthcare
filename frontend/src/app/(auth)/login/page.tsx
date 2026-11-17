@@ -4,7 +4,21 @@ import { fetchCustomerAccess } from '@/lib/customer-access';
 import { readSearchParam } from '@/lib/query';
 import { normalizeAuthReturnValue } from '@/lib/routes';
 import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
 import type { AuthPageProps } from '@/types/auth';
+
+/**
+ * The tab title and the search snippet for this page specifically.
+ *
+ * Every page inherited the site default, "Welluna · Care Coordinated", so a reader with
+ * several tabs open could not tell which one was the sign-in page, and the snippet in a
+ * search result said nothing about signing in.
+ */
+export const metadata: Metadata = {
+  // Absolute, so the root template's " · Welluna" is not appended on top of the pipe.
+  title: { absolute: 'Sign in | Welluna' },
+  description: "Sign in to Welluna to see your family's care information in one place.",
+};
 
 /**
  * Customer sign-in.
@@ -27,10 +41,13 @@ export default async function LoginPage({ searchParams }: AuthPageProps) {
     ? 'Session ended after 15 minutes of inactivity.'
     : readSearchParam(params.message);
   const nextPath = normalizeAuthReturnValue(readSearchParam(params.returnTo) ?? readSearchParam(params.next));
+  // Filled in by the accept-invitation screen, so somebody arriving from an invitation does
+  // not have to remember which of their addresses it was sent to.
+  const initialEmail = readSearchParam(params.email);
 
   return (
     <AuthShell variant="login">
-      <AuthForm mode="login" initialMessage={message} nextPath={nextPath} />
+      <AuthForm mode="login" initialEmail={initialEmail} initialMessage={message} nextPath={nextPath} />
     </AuthShell>
   );
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ApiError, readApiMessage } from './api-client';
+import { DISPOSABLE_EMAIL_MESSAGE, isDisposableEmailDomain } from './disposable-email';
 import type {
   ForgotPasswordFormValues,
   LoginFormValues,
@@ -13,6 +14,14 @@ import type {
 const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).+$/;
 
 const emailSchema = z.string().trim().email('Enter a valid email address.');
+
+/**
+ * Registration only. Sign-in deliberately keeps the plain schema: somebody who registered
+ * before a domain was blocked still needs to be able to get in and change their address.
+ */
+const registrationEmailSchema = emailSchema.refine((value) => !isDisposableEmailDomain(value), {
+  message: DISPOSABLE_EMAIL_MESSAGE,
+});
 
 const signupPasswordSchema = z
   .string()
@@ -42,7 +51,7 @@ export const signupSchema = z.object({
     .trim()
     .min(1, 'Please enter your last name.')
     .max(50, 'Last name must be 50 characters or fewer.'),
-  email: emailSchema,
+  email: registrationEmailSchema,
   password: signupPasswordSchema,
 });
 
@@ -52,7 +61,7 @@ export const loginSchema = z.object({
 });
 
 export const forgotPasswordSchema = z.object({
-  email: emailSchema,
+  email: z.string().trim().email('Please enter a valid email address.'),
 });
 
 export const resetPasswordSchema = z.object({
@@ -78,6 +87,37 @@ export const verifyLoginMfaSchema = z.object({
   ),
   backupCode: z.preprocess(optionalTrimmedString, z.string().max(64, 'Backup code is too long.').optional()),
 });
+
+/** One message for a wrong password and for an email with no account behind it. */
+export const SIGN_IN_REJECTED_MESSAGE = 'The email or password is incorrect. Please try again.';
+
+/** Shown when the request never got an answer, or the answer was a server fault. */
+export const SIGN_IN_UNAVAILABLE_MESSAGE = "We couldn't sign you in right now. Please try again in a moment.";
+
+/**
+ * What to tell somebody whose sign-in did not work.
+ *
+ * Deliberately blind to which half of the credentials was wrong. Saying "no account with
+ * that email" is a way of confirming which email addresses have Welluna accounts to anybody
+ * willing to type them in, and this is a product about health records.
+ *
+ * A failure that is not a refusal gets its own message, because "the email or password is
+ * incorrect" is actively misleading when the truth is that the server never answered --
+ * it sends somebody off to reset a password that was right all along.
+ */
+export function getSignInErrorMessage(error: unknown) {
+  const status =
+    typeof error === 'object' && error && 'status' in error
+      ? Number((error as { status?: unknown }).status)
+      : undefined;
+
+  if (status === 401 || status === 403) return SIGN_IN_REJECTED_MESSAGE;
+  if (status === undefined || Number.isNaN(status) || status >= 500 || status === 0) {
+    return SIGN_IN_UNAVAILABLE_MESSAGE;
+  }
+
+  return getAuthErrorMessage(error, SIGN_IN_REJECTED_MESSAGE);
+}
 
 export function getAuthErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.') {
   if (error instanceof ApiError) {

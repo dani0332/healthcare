@@ -16,6 +16,8 @@ import { AuthModule } from './modules/auth/auth.module';
 import { BillsModule } from './modules/bills/bills.module';
 import { CaregiverGuideModule } from './modules/caregiver-guide/caregiver-guide.module';
 import { CareFeedModule } from './modules/care-feed/care-feed.module';
+import { MessagingModule } from './modules/messaging/messaging.module';
+import { TurnstileModule } from './modules/turnstile/turnstile.module';
 import { ContactsModule } from './modules/contacts/contacts.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { HealthModule } from './modules/health/health.module';
@@ -33,6 +35,7 @@ import { SubscriptionsModule } from './modules/subscriptions/subscriptions.modul
 import { TodosModule } from './modules/todos/todos.module';
 import { UsersModule } from './modules/users/users.module';
 import { VitalsModule } from './modules/vitals/vitals.module';
+import { SupportModule } from './modules/support/support.module';
 import { WaitlistModule } from './modules/waitlist/waitlist.module';
 
 @Module({
@@ -56,6 +59,8 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     AppointmentsModule,
     BillsModule,
     CareFeedModule,
+    MessagingModule,
+    TurnstileModule,
     ContactsModule,
     DocumentsModule,
     CircleModule,
@@ -69,6 +74,7 @@ import { WaitlistModule } from './modules/waitlist/waitlist.module';
     TodosModule,
     VitalsModule,
     WaitlistModule,
+    SupportModule,
     CaregiverGuideModule,
     OnboardingModule,
     UsersModule,

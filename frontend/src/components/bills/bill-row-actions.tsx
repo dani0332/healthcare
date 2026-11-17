@@ -9,9 +9,11 @@ type BillRowActionsProps = {
   billId: string;
   status: BillStatus;
   onEdit?: () => void;
+  canEdit?: boolean;
+  canDelete?: boolean;
 };
 
-export function BillRowActions({ billId, status, onEdit }: BillRowActionsProps) {
+export function BillRowActions({ billId, status, onEdit, canEdit = true, canDelete = true }: BillRowActionsProps) {
   const [updateBillStatus, { isLoading: isUpdating }] = useUpdateBillStatusMutation();
   const [deleteBill, { isLoading: isDeleting }] = useDeleteBillMutation();
   const isPending = isUpdating || isDeleting;
@@ -55,9 +57,18 @@ export function BillRowActions({ billId, status, onEdit }: BillRowActionsProps) 
     }
   }
 
-  return <TableActionsMenu label="Bill actions" items={[
-    ...(onEdit ? [{ label: 'Edit', onSelect: onEdit, disabled: isPending }] : []),
-    ...(status === 'paid' ? [{ label: 'Mark as due', onSelect: handleMarkDue, disabled: isPending }] : [{ label: 'Mark as paid', onSelect: handleMarkPaid, disabled: isPending }]),
-    { label: 'Delete', onSelect: handleDelete, disabled: isPending, destructive: true },
-  ]} />;
+  const items = [
+    ...(onEdit && canEdit ? [{ label: 'Edit', onSelect: onEdit, disabled: isPending }] : []),
+    // Marking a bill paid or due changes the record, so it needs the edit permission too.
+    ...(canEdit
+      ? status === 'paid'
+        ? [{ label: 'Mark as due', onSelect: handleMarkDue, disabled: isPending }]
+        : [{ label: 'Mark as paid', onSelect: handleMarkPaid, disabled: isPending }]
+      : []),
+    ...(canDelete ? [{ label: 'Delete', onSelect: handleDelete, disabled: isPending, destructive: true }] : []),
+  ];
+
+  if (items.length === 0) return null;
+
+  return <TableActionsMenu label="Bill actions" items={items} />;
 }

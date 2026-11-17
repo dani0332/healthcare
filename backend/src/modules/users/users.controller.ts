@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Patch, Post, Req, UseGuards } from '@nes
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { getEnvironment } from '../../config/environment';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { UsersService } from './users.service';
@@ -58,7 +59,7 @@ export class UsersController {
   @UseGuards(AuthGuard('jwt'))
   acceptTerms(@CurrentUser() user: AuthSessionUser, @Body() dto: AcceptTermsDto, @Req() request: Request) {
     const termsVersion = dto.termsVersion ?? getEnvironment().appTermsVersion;
-    return this.usersService.acceptTerms(user.id, termsVersion, request.ip);
+    return this.usersService.acceptTerms(user.id, termsVersion, resolveClientIp(request));
   }
 
   @Get('me/deletion')
@@ -77,7 +78,7 @@ export class UsersController {
       userName: user.fullName,
       action: 'account_data_exported',
       resourceType: 'account',
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
       metadata: { format: 'json', profileCount: result.profiles.length },
     });
@@ -98,7 +99,7 @@ export class UsersController {
       userName: user.fullName,
       action: 'account_deletion_scheduled',
       resourceType: 'account',
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
       metadata: { reason: body.reason?.trim() || null, deletionDueAt: result.deletionDueAt },
     });
@@ -115,7 +116,7 @@ export class UsersController {
       userName: user.fullName,
       action: 'account_deletion_cancelled',
       resourceType: 'account',
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
     return result;

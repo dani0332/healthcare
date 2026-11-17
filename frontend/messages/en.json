@@ -1,0 +1,89 @@
+{
+  "nav": {
+    "features": "Features",
+    "howItWorks": "How it works",
+    "testimonials": "Testimonials",
+    "pricing": "Pricing",
+    "faq": "FAQ",
+    "contact": "Contact",
+    "signIn": "Sign in",
+    "getStarted": "Get started free",
+    "getStartedShort": "Get started",
+    "startFreeTrial": "Start free trial",
+    "startFreeTrialShort": "Start trial",
+    "joinWaitlist": "Join the Waitlist",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "primaryNav": "Primary",
+    "home": "Welluna home",
+    "language": "Language",
+    "switchLanguage": "Change language"
+  },
+  "hero": {
+    "getStartedFree": "Get Started Free",
+    "joinWaitlist": "Join the Waitlist",
+    "seeHowItWorks": "See How it Works",
+    "subtitle": "Welluna brings your whole family together to manage medications, appointments, and daily care securely and beautifully."
+  },
+  "waitlist": {
+    "eyebrow": "Early access",
+    "headingBefore": "Join The ",
+    "headingBrand": "Welluna",
+    "headingAfter": " Waitlist",
+    "firstName": "First Name",
+    "lastName": "Last Name",
+    "email": "Email Address",
+    "consent": "I agree to receive product updates and announcements.",
+    "submit": "Join the Waitlist",
+    "submitting": "Joining...",
+    "success": "Thanks for joining the Welluna waitlist! We'll keep you updated on our progress and let you know as soon as early access is available.",
+    "errors": {
+      "firstName": "First name is required.",
+      "lastName": "Last name is required.",
+      "email": "Email address is required.",
+      "emailInvalid": "Enter a valid email address.",
+      "consent": "Please agree to receive product updates.",
+      "captcha": "Please complete the security check and try again.",
+      "captchaUnavailable": "The security check is not configured for this environment, so the waitlist form is unavailable here.",
+      "generic": "Unable to join the waitlist."
+    }
+  },
+  "sections": {
+    "everythingYouNeed": "Everything You Need",
+    "onePlaceFor": "One Place For",
+    "everythingAbout": "Everything About",
+    "theirCare": "Their Care",
+    "simpleToStart": "Simple to start",
+    "upAndRunning": "Up And Running In Minutes",
+    "builtForWeight": "Built For The Weight Of What You're Managing",
+    "builtForWeightSubtitle": "Your family's health information deserves real care, not an afterthought."
+  },
+  "content": {
+    "notTranslated": "This page has not been translated yet and is shown in English."
+  },
+  "footer": {
+    "rights": "All rights reserved.",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "security": "Security",
+    "accessibility": "Accessibility",
+    "about": "About",
+    "faq": "FAQ",
+    "careers": "Careers",
+    "product": "Product",
+    "company": "Company",
+    "legal": "Legal",
+    "features": "Features",
+    "howItWorks": "How it works",
+    "pricing": "Pricing",
+    "blog": "Blog",
+    "contact": "Contact",
+    "privacyPolicy": "Privacy Policy",
+    "termsOfUse": "Terms of Use",
+    "tagline": "Care, coordinated. Family, connected.",
+    "copyright": "© 2026 Welluna. All rights reserved.",
+    "availability": "Currently available in the United States.",
+    "termsOfService": "Terms of Service",
+    "compactCopyright": "© 2026 Welluna Inc."
+  }
+}

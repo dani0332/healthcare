@@ -7,6 +7,7 @@ import { PlatformConfigModule } from '../platform-config/platform-config.module'
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { SubscriptionPlanEntity } from '../subscriptions/entities/subscription-plan.entity';
 import { UserEntity } from '../users/entities/user.entity';
+import { EntitlementsController } from './entitlements.controller';
 import { EntitlementsService } from './entitlements.service';
 
 /**
@@ -26,6 +27,7 @@ import { EntitlementsService } from './entitlements.service';
     ]),
     PlatformConfigModule,
   ],
+  controllers: [EntitlementsController],
   providers: [EntitlementsService],
   exports: [EntitlementsService],
 })

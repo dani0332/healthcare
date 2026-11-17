@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -16,10 +17,12 @@ import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request, Response } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { BufferedUploadFile } from '../storage/types';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
+import { UpdateDocumentDto } from './dto/update-document.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
 import { DocumentsService } from './documents.service';
 
@@ -39,7 +42,7 @@ export class DocumentsController {
     return this.documentsService.listDocuments(user.id, query, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -56,7 +59,7 @@ export class DocumentsController {
     return this.documentsService.uploadDocument(user.id, dto, file, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -70,7 +73,7 @@ export class DocumentsController {
     return this.documentsService.getDownloadUrl(user.id, id, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -91,6 +94,44 @@ export class DocumentsController {
     response.send(file.buffer);
   }
 
+  @Patch(':id')
+  updateDocument(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateDocumentDto,
+    @Req() request: Request,
+  ) {
+    return this.documentsService.updateDocument(user.id, id, dto, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: resolveClientIp(request),
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
+  /**
+   * Replace the stored file, keeping the document's identity and its place in the chart.
+   *
+   * A POST rather than a PUT: this is multipart, and the same 10MB interceptor limit as the
+   * original upload has to apply.
+   */
+  @Post(':id/file')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } }))
+  replaceDocumentFile(
+    @CurrentUser() user: AuthSessionUser,
+    @Param('id') id: string,
+    @UploadedFile() file: BufferedUploadFile | undefined,
+    @Req() request: Request,
+  ) {
+    return this.documentsService.replaceDocumentFile(user.id, id, file, {
+      userId: user.id,
+      userEmail: user.email,
+      ipAddress: resolveClientIp(request),
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+  }
+
   @Delete(':id')
   deleteDocument(
     @CurrentUser() user: AuthSessionUser,
@@ -100,7 +141,7 @@ export class DocumentsController {
     return this.documentsService.deleteDocument(user.id, id, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }

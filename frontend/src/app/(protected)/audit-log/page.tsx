@@ -5,17 +5,31 @@ import { useMemo } from 'react';
 import { useGetAuditLogQuery } from '@/store/api/auditApi';
 import type { AuditLogEntry } from '@/types/audit';
 
+/**
+ * The badge colour for each kind of action.
+ *
+ * Reading is green, changing is amber, removing is red, and anything to do with a session is
+ * neutral — so the shape of a day's activity reads at a glance without the key. The cream
+ * fills these used to carry came from the previous design and matched nothing else left in
+ * the app.
+ */
 const ACTION_COLORS: Record<string, { bg: string; text: string }> = {
-  view: { bg: '#EBF4EE', text: '#2d5c3d' },
-  create: { bg: '#F0EEF8', text: '#4a3d7a' },
-  update: { bg: '#FEF7E8', text: '#9b6a18' },
-  delete: { bg: '#fdf4f2', text: '#9b4336' },
-  log: { bg: '#EBF4EE', text: '#2d5c3d' },
-  upload: { bg: '#F0EEF8', text: '#4a3d7a' },
-  invite: { bg: '#FEF7E8', text: '#9b6a18' },
-  export: { bg: '#FEF7E8', text: '#9b6a18' },
-  login: { bg: '#F3EEE8', text: '#5C6D5F' },
-  logout: { bg: '#F3EEE8', text: '#5C6D5F' },
+  view: { bg: '#EBF4EE', text: '#2D6A4F' },
+  create: { bg: '#EBF4EE', text: '#2D6A4F' },
+  log: { bg: '#EBF4EE', text: '#2D6A4F' },
+  upload: { bg: '#EBF4EE', text: '#2D6A4F' },
+  update: { bg: '#FFF7E8', text: '#8A5A13' },
+  invite: { bg: '#FFF7E8', text: '#8A5A13' },
+  export: { bg: '#FFF7E8', text: '#8A5A13' },
+  accept: { bg: '#FFF7E8', text: '#8A5A13' },
+  send: { bg: '#FFF7E8', text: '#8A5A13' },
+  delete: { bg: '#FDF4F2', text: '#9B4336' },
+  remove: { bg: '#FDF4F2', text: '#9B4336' },
+  revoke: { bg: '#FDF4F2', text: '#9B4336' },
+  login: { bg: '#F5F8F6', text: '#43584B' },
+  logout: { bg: '#F5F8F6', text: '#43584B' },
+  password: { bg: '#F5F8F6', text: '#43584B' },
+  email: { bg: '#F5F8F6', text: '#43584B' },
 };
 
 function formatAction(action: string) {
@@ -37,7 +51,24 @@ function formatDate(value: string) {
 
 function getActionColor(action: string) {
   const prefix = action.split('_')[0] ?? '';
-  return ACTION_COLORS[prefix] ?? { bg: '#F3EEE8', text: '#5C6D5F' };
+  return ACTION_COLORS[prefix] ?? { bg: '#F5F8F6', text: '#43584B' };
+}
+
+/** An ISO timestamp as a date someone can read. Anything else is returned unchanged. */
+function formatMetadataValue(value: unknown) {
+  if (typeof value === 'object') return JSON.stringify(value);
+
+  const text = String(value);
+  // Metadata is free-form, and a date range printed raw read as
+  // "To: 2026-11-06T16:32:06.227Z" in the middle of a sentence.
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text)) {
+    const parsed = new Date(text);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+  }
+
+  return text;
 }
 
 function formatMetadata(metadata: AuditLogEntry['metadata']) {
@@ -49,9 +80,7 @@ function formatMetadata(metadata: AuditLogEntry['metadata']) {
 
   if (!entries.length) return null;
 
-  return entries
-    .map(([key, value]) => `${formatAction(key)}: ${typeof value === 'object' ? JSON.stringify(value) : String(value)}`)
-    .join(' · ');
+  return entries.map(([key, value]) => `${formatAction(key)}: ${formatMetadataValue(value)}`).join(' · ');
 }
 
 export default function AuditLogPage() {
@@ -59,14 +88,13 @@ export default function AuditLogPage() {
   const logs = useMemo(() => data?.logs ?? [], [data?.logs]);
 
   return (
-    <main className="-mx-4 -my-6 min-h-full bg-[#F3EEE8] px-4 pb-12 pt-6 sm:-mx-6 sm:px-6 sm:pb-16 sm:pt-8 lg:-mx-6">
+    <main className="-mx-4 -my-6 min-h-full bg-white px-4 pb-12 pt-6 sm:-mx-6 sm:px-6 sm:pb-16 sm:pt-8 lg:-mx-6">
       <div className="mx-auto w-full max-w-4xl">
         <div className="mb-8">
           <Link href="/settings" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#315C42] hover:text-[#1A2E22]">
             <span aria-hidden>&lt;</span>
             Back to settings
           </Link>
-          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
           <h1 className="font-display mt-2 text-3xl font-medium tracking-[-0.02em] text-[#1A2E22]">Audit Log</h1>
           <p className="mt-1 text-sm text-[#5C6D5F]">
             A record of actions taken in your account.
@@ -85,11 +113,11 @@ export default function AuditLogPage() {
             </button>
           </section>
         ) : isLoading || isFetching ? (
-          <section className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center text-sm text-[#5C6D5F]">
+          <section className="rounded-2xl border border-[#DDE7E1] bg-white px-6 py-12 text-center text-sm text-[#5C6D5F]">
             Loading audit log...
           </section>
         ) : logs.length === 0 ? (
-          <section className="rounded-2xl border border-[#E8E0D8] bg-white px-6 py-12 text-center">
+          <section className="rounded-2xl border border-[#DDE7E1] bg-white px-6 py-12 text-center">
             <p className="text-[#5C6D5F]">No audit events recorded yet.</p>
           </section>
         ) : (
@@ -98,14 +126,14 @@ export default function AuditLogPage() {
               const colors = getActionColor(log.action);
               const metadata = formatMetadata(log.metadata);
               return (
-                <article key={log.id} className="rounded-2xl border border-[#E8E0D8] bg-white px-5 py-4 shadow-sm">
+                <article key={log.id} className="rounded-2xl border border-[#DDE7E1] bg-white px-5 py-4 shadow-sm">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ backgroundColor: colors.bg, color: colors.text }}>
                           {formatAction(log.action)}
                         </span>
-                        <span className="rounded-full border border-[#E8E0D8] bg-[#F3EEE8] px-2.5 py-0.5 text-xs text-[#5C6D5F]">
+                        <span className="rounded-full border border-[#DDE7E1] bg-[#F5F8F6] px-2.5 py-0.5 text-xs text-[#43584B]">
                           {formatAction(log.resource_type)}
                         </span>
                       </div>

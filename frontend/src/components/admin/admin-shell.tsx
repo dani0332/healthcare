@@ -24,12 +24,14 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Overview', href: adminRoutes.dashboard, anyOf: ['platform.dashboard.view'] },
   { label: 'Users', href: adminRoutes.users, anyOf: ['users.read'] },
   { label: 'Waitlist', href: adminRoutes.waitlist, anyOf: ['waitlist.read'] },
+  { label: 'Messages', href: adminRoutes.messages, anyOf: ['messages.read'] },
   { label: 'Admins', href: adminRoutes.admins, anyOf: ['admins.read'] },
   { label: 'Roles', href: adminRoutes.roles, anyOf: ['roles.read'] },
   { label: 'Settings', href: adminRoutes.settings, anyOf: ['settings.read'] },
   { label: 'Feature flags', href: adminRoutes.featureFlags, anyOf: ['feature_flags.read'] },
   { label: 'Plans', href: adminRoutes.plans, anyOf: ['subscriptions.read'] },
   { label: 'Content', href: adminRoutes.content, anyOf: ['content.read'] },
+  { label: 'Email templates', href: adminRoutes.emailTemplates, anyOf: ['email_templates.read'] },
   { label: 'Catalogs', href: adminRoutes.catalogs, anyOf: ['catalogs.read'] },
   { label: 'Audit log', href: adminRoutes.audit, anyOf: ['audit.read'] },
 ];
@@ -42,7 +44,7 @@ function firstReachableHref(permissions: string[]) {
 function LoadingScreen({ message }: { message: string }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1A2E22]">
-      <div className="rounded-lg border border-[#E8E0D8] bg-white px-6 py-5 text-sm font-semibold text-[#5C6D5F] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <div className="rounded-lg border border-[#DDE7E1] bg-white px-6 py-5 text-sm font-semibold text-[#5C6D5F] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         {message}
       </div>
     </main>
@@ -69,9 +71,9 @@ function NoAccessScreen({
 }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-white px-6 py-12 text-[#1A2E22]">
-      <div className="w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-7 text-center shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <div className="w-full max-w-md rounded-2xl border border-[#DDE7E1] bg-white p-7 text-center shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#c45c4a]">Welluna Admin</p>
-        <h1 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
+        <h1 className="mt-2 font-display text-2xl font-medium tracking-[-0.02em] text-[#1A2E22]">
           You do not have access to that section
         </h1>
         <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">
@@ -205,7 +207,7 @@ export function AdminShell({ children, requiredPermission }: { children: React.R
 
   return (
     <div className="min-h-screen bg-white text-[#1E2E28]">
-      <header className="border-b border-[#E8E0D8] bg-white">
+      <header className="border-b border-[#DDE7E1] bg-white">
         <div className={`${ADMIN_WIDE_CONTENT_CLASS} flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4`}>
           <div className="flex items-center gap-3">
             <Link href={adminRoutes.dashboard} className="text-xs font-bold uppercase tracking-[0.2em] text-[#315C42]">

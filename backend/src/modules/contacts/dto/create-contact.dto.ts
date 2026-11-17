@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { ContactCategory } from '../../shared/enums/domain.enums';
+import { IsBoolean, IsEmail, IsEnum, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateIf } from 'class-validator';
+import { ContactCategory, ContactType } from '../../shared/enums/domain.enums';
 
 export class CreateContactDto {
   @ApiPropertyOptional({ format: 'uuid', nullable: true })
@@ -13,11 +13,26 @@ export class CreateContactDto {
   @IsEnum(ContactCategory)
   category!: ContactCategory;
 
-  @ApiProperty({ example: 'Sarah' })
+  /**
+   * A person or a business. Defaults to a person, so existing clients are unaffected.
+   */
+  @ApiPropertyOptional({ enum: ContactType, default: ContactType.INDIVIDUAL })
+  @IsOptional()
+  @IsEnum(ContactType)
+  contactType?: ContactType;
+
+  /**
+   * Required for a person, absent for a business.
+   *
+   * `ValidateIf` rather than a plain `@IsString()`: a business has no first name, and
+   * requiring one is what forced people to invent one for a company.
+   */
+  @ApiPropertyOptional({ example: 'Sarah' })
+  @ValidateIf((object: CreateContactDto) => (object.contactType ?? ContactType.INDIVIDUAL) === ContactType.INDIVIDUAL)
   @IsString()
-  @MinLength(1)
+  @MinLength(1, { message: 'Enter a first name.' })
   @MaxLength(120)
-  firstName!: string;
+  firstName?: string;
 
   @ApiPropertyOptional({ example: 'Chen' })
   @IsOptional()
@@ -25,9 +40,16 @@ export class CreateContactDto {
   @MaxLength(120)
   lastName?: string;
 
+  /**
+   * The business name for an organization contact, or where a person works.
+   *
+   * One column for both. A separate "business name" field would be a second place to record
+   * who somebody works for, and the two would disagree.
+   */
   @ApiPropertyOptional({ example: 'Memorial Hospital' })
-  @IsOptional()
+  @ValidateIf((object: CreateContactDto) => object.contactType === ContactType.ORGANIZATION)
   @IsString()
+  @MinLength(1, { message: 'Enter the business or organization name.' })
   @MaxLength(200)
   organization?: string;
 

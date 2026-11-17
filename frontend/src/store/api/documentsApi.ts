@@ -1,6 +1,11 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { axiosBaseQuery } from './axios-base-query';
-import type { CareDocument, DocumentDownloadResponse, DocumentUploadInput } from '@/types/documents';
+import type {
+  CareDocument,
+  DocumentCategory,
+  DocumentDownloadResponse,
+  DocumentUploadInput,
+} from '@/types/documents';
 
 type DeleteDocumentResponse = {
   message: string;
@@ -42,6 +47,43 @@ export const documentsApi = createApi({
       },
       invalidatesTags: (_result, _error, arg) => [{ type: 'Documents', id: `LIST-${arg.profileId}` }],
     }),
+    updateDocument: builder.mutation<
+      CareDocument,
+      { documentId: string; profileId: string; name?: string; description?: string | null; category?: DocumentCategory }
+    >({
+      query: ({ documentId, name, description, category }) => ({
+        url: `/documents/${encodeURIComponent(documentId)}`,
+        method: 'PATCH',
+        // Only what changed. Sending `description: undefined` would be dropped by JSON
+        // anyway, but being explicit keeps "not sent" distinct from "clear it" — the server
+        // treats an explicit null as a clear.
+        data: {
+          ...(name !== undefined ? { name } : {}),
+          ...(description !== undefined ? { description } : {}),
+          ...(category !== undefined ? { category } : {}),
+        },
+      }),
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'Documents', id: `LIST-${arg.profileId}` },
+        { type: 'Documents', id: arg.documentId },
+      ],
+    }),
+    replaceDocumentFile: builder.mutation<CareDocument, { documentId: string; profileId: string; file: File }>({
+      query: ({ documentId, file }) => {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        return {
+          url: `/documents/${encodeURIComponent(documentId)}/file`,
+          method: 'POST',
+          data: formData,
+        };
+      },
+      invalidatesTags: (_result, _error, arg) => [
+        { type: 'Documents', id: `LIST-${arg.profileId}` },
+        { type: 'Documents', id: arg.documentId },
+      ],
+    }),
     deleteDocument: builder.mutation<DeleteDocumentResponse, { documentId: string; profileId: string }>({
       query: ({ documentId }) => ({
         url: `/documents/${encodeURIComponent(documentId)}`,
@@ -65,5 +107,7 @@ export const {
   useDeleteDocumentMutation,
   useGetDocumentDownloadUrlMutation,
   useGetDocumentsQuery,
+  useReplaceDocumentFileMutation,
+  useUpdateDocumentMutation,
   useUploadDocumentMutation,
 } = documentsApi;

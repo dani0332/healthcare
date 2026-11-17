@@ -26,6 +26,13 @@ export class UserPreferencesEntity {
   @Column({ name: 'onboarding_completed', type: 'boolean', default: false })
   onboardingCompleted!: boolean;
 
+  /**
+   * The care profile this account opens on. Null means "choose for me", which is what every
+   * account did before this existed.
+   */
+  @Column({ name: 'default_profile_id', type: 'uuid', nullable: true })
+  defaultProfileId!: string | null;
+
   @Column({ name: 'onboarding_checklist_dismissed', type: 'boolean', default: false })
   onboardingChecklistDismissed!: boolean;
 

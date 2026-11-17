@@ -2,36 +2,25 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
 import { EmptyDocuments } from '@/components/empty-states/empty-documents';
-import { DocumentRowActions } from './document-row-actions';
-import { UploadForm } from './upload-form';
+import { SkeletonAnnounce, SkeletonList, SkeletonPageHeader, SkeletonStatTiles } from '@/components/shared/skeleton';
+import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
 import { useGetDocumentsQuery } from '@/store/api/documentsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import type { CareDocument, DocumentCategory } from '@/types/documents';
-import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
-
-const CATEGORY_TO_GROUP: Record<DocumentCategory, string> = {
-  general: 'General',
-  insurance: 'Insurance',
-  prescription: 'Prescriptions',
-  legal: 'Legal',
-  'advanced-directive': 'Advanced Directive',
-  dnr: 'Do-Not-Resuscitate (DNR)',
-  'healthcare-poa': 'Healthcare Power of Attorney (POA)',
-  'polst-molst': 'Orders for Life-Sustaining Treatment (POLST/MOLST)',
-  'medical-record': 'Medical Records',
-  'glasses-rx': 'Glasses Rx',
-  other: 'Other',
-};
+import { DOCUMENT_CATEGORY_LABELS, documentCategoryLabel } from './document-categories';
+import { DocumentFileIcon } from './document-file-icon';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
+import { DocumentRowActions } from './document-row-actions';
+import { UploadForm } from './upload-form';
 
 type DocumentCategoryFilter = DocumentCategory | 'all';
 
 const DOCUMENT_CATEGORY_OPTIONS: ThemedSelectOption<DocumentCategoryFilter>[] = [
   { value: 'all', label: 'All categories' },
-  ...Object.entries(CATEGORY_TO_GROUP).map(([value, label]) => ({
+  ...Object.entries(DOCUMENT_CATEGORY_LABELS).map(([value, label]) => ({
     value: value as DocumentCategory,
     label,
   })),
@@ -58,40 +47,17 @@ function formatUploadedAt(iso: string) {
   });
 }
 
-function isPdf(fileType: string | null, name: string) {
-  const normalizedType = (fileType ?? '').toLowerCase();
-  if (normalizedType.includes('pdf')) return true;
-  return name.toLowerCase().endsWith('.pdf');
+function totalBytes(documents: CareDocument[]) {
+  return documents.reduce((sum, document) => sum + (document.fileSize ?? 0), 0);
 }
 
-function isImage(fileType: string | null, name: string) {
-  const normalizedType = (fileType ?? '').toLowerCase();
-  return normalizedType.startsWith('image/') || /\.(jpe?g|png|gif|webp)$/i.test(name);
-}
-
-function isWordDocument(fileType: string | null, name: string) {
-  const normalizedType = (fileType ?? '').toLowerCase();
-  return normalizedType.includes('msword') || normalizedType.includes('wordprocessingml') || /\.docx?$/i.test(name);
-}
-
-function FileIcon({ document }: { document: CareDocument }) {
-  const pdf = isPdf(document.fileType, document.name);
-  const image = !pdf && isImage(document.fileType, document.name);
-  const wordDocument = !pdf && !image && isWordDocument(document.fileType, document.name);
-  const icon = pdf ? '/images/dashboard/pdf.svg' : image ? '/images/dashboard/jpg.svg' : wordDocument ? '/images/dashboard/doc.svg' : '/images/dashboard/documents.svg';
-
+function StatTile({ label, value }: { label: string; value: string }) {
   return (
-    <span
-      className={`flex size-11 shrink-0 items-center justify-center rounded-lg border ${
-        pdf ? 'border-[#c45c4a]/30 bg-[#fdf4f2]' : image ? 'border-[#3B6B4E]/40 bg-[#3B6B4E]/12' : 'border-[#3B6B4E]/30 bg-[#3B6B4E]/8'
-      }`}
-      aria-hidden
-    ><Image src={icon} alt="" width={18} height={18} /></span>
+    <div className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-4">
+      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#8A9A8D]">{label}</p>
+      <p className="mt-2 text-[22px] font-bold leading-none text-[#1A2E22]">{value}</p>
+    </div>
   );
-}
-
-function groupForCategory(category: DocumentCategory) {
-  return CATEGORY_TO_GROUP[category] ?? 'Other';
 }
 
 export function DocumentsPageClient() {
@@ -102,13 +68,21 @@ export function DocumentsPageClient() {
   const { data: profiles = [], isLoading: isProfilesLoading, isError: isProfilesError } = useGetProfilesQuery();
   const queryProfileId = searchParams.get('profileId');
   const [categoryFilter, setCategoryFilter] = useState<DocumentCategoryFilter>('all');
+  const [uploadOpen, setUploadOpen] = useState(false);
+  // Held on the page, not inside the upload form. Finishing an upload closes that panel,
+  // which unmounted the form and destroyed its own success message in the same tick — so
+  // the only confirmation left was a toast in the corner, and it read as nothing having
+  // happened at all.
+  const [uploadedName, setUploadedName] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!profiles.length) {
-      return;
-    }
+    if (!profiles.length) return;
 
-    if (queryProfileId && profiles.some((profile) => profile.id === queryProfileId) && queryProfileId !== activeProfileId) {
+    if (
+      queryProfileId &&
+      profiles.some((profile) => profile.id === queryProfileId) &&
+      queryProfileId !== activeProfileId
+    ) {
       dispatch(setActiveProfileId(queryProfileId));
       return;
     }
@@ -122,15 +96,22 @@ export function DocumentsPageClient() {
     () => profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null,
     [activeProfileId, profiles],
   );
+  const { can } = useProfilePermissions(activeProfile?.id);
+  const canUpload = can('documents.add');
+  const canEdit = can('documents.edit');
+  const canDelete = can('documents.delete');
 
-  const { data: documents = [], isFetching, isError } = useGetDocumentsQuery(activeProfile?.id ?? '', {
-    skip: !activeProfile?.id,
-  });
+  const {
+    data: documents = [],
+    isFetching,
+    isError,
+  } = useGetDocumentsQuery(activeProfile?.id ?? '', { skip: !activeProfile?.id });
 
   const visibleDocuments = useMemo(
-    () => categoryFilter === 'all' ? documents : documents.filter((document) => document.category === categoryFilter),
+    () => (categoryFilter === 'all' ? documents : documents.filter((document) => document.category === categoryFilter)),
     [categoryFilter, documents],
   );
+
   const firstName = activeProfile?.fullName?.split(/\s+/)[0] ?? 'Profile';
 
   const handleSelectProfile = (profileId: string) => {
@@ -138,114 +119,206 @@ export function DocumentsPageClient() {
     router.replace(`/documents?profileId=${encodeURIComponent(profileId)}`, { scroll: false });
   };
 
-  if (isProfilesLoading || (!isProfilesError && !activeProfile)) {
+  if (isProfilesError) {
     return (
-      <section className="mx-auto w-full max-w-3xl rounded-2xl border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-sm">
-        Preparing your care profile...
-      </section>
+      <p className="rounded-xl border border-[#F4B8C0] bg-[#FFF0F2] p-4 text-sm text-[#A9293D]">
+        We could not load the active care profile. Please refresh and try again.
+      </p>
     );
   }
 
-  if (isProfilesError) {
+  if (isProfilesLoading || !activeProfile) {
     return (
-      <section className="mx-auto w-full max-w-3xl rounded-2xl border border-[#c45c4a]/25 bg-[#fdf4f2] p-6 text-sm text-[#7a3d32] shadow-sm">
-        We could not load the active care profile. Please refresh and try again.
-      </section>
+      <div className="space-y-6">
+        <SkeletonAnnounce label="Loading documents" />
+        <SkeletonPageHeader />
+        <SkeletonStatTiles count={3} />
+        <SkeletonList count={4} withAvatar={false} />
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-6 pb-12">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
-        <h1 className="mt-2 font-display text-3xl font-medium text-[#1A2E22]">Your Documents</h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#5C6D5F]">
-          Store insurance cards, prescriptions, and other records securely. Downloads use a short-lived private link - file paths are never shown on this page.
-        </p>
-
-        {profiles.length > 1 ? (
-          <div className="mt-5 flex flex-wrap gap-2">
-            {profiles.map((profile) => {
-              const isActive = profile.id === activeProfile?.id;
-              return (
-                <button
-                  key={profile.id}
-                  type="button"
-                  onClick={() => handleSelectProfile(profile.id)}
-                  className={[
-                    'rounded-full border px-4 py-2 text-sm font-semibold transition',
-                    isActive
-                      ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#2d6a4f]'
-                      : 'border-[#e8e0d8] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]',
-                  ].join(' ')}
-                >
-                  {profile.fullName}
-                </button>
-              );
-            })}
-          </div>
+    <main className="w-full pb-12 font-body">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="page-title">
+            Documents
+          </h1>
+          <p className="mt-2 text-base leading-7 text-[#748A80] sm:text-[18px]">
+            Insurance cards, prescriptions, and records, stored privately for this profile
+          </p>
+        </div>
+        {canUpload ? (
+          <button
+            type="button"
+            onClick={() => setUploadOpen((open) => !open)}
+            aria-expanded={uploadOpen}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#08712F] focus:outline-none focus:ring-4 focus:ring-[#0B8738]/15"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+            </svg>
+            Upload document
+          </button>
         ) : null}
       </header>
 
-      <section className="rounded-2xl border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-sm sm:p-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
-          <a
-            href={activeProfile ? `/documents?profileId=${encodeURIComponent(activeProfile.id)}#upload` : '#upload'}
-            className="inline-flex items-center justify-center rounded-lg bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#315C42]"
-          >
-            Upload document
-          </a>
+      {profiles.length > 1 ? (
+        <div className="mt-6 flex flex-wrap gap-2">
+          {profiles.map((profile) => {
+            const isActive = profile.id === activeProfile.id;
+            return (
+              <button
+                key={profile.id}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => handleSelectProfile(profile.id)}
+                className={`inline-flex min-h-10 items-center rounded-lg border px-4 text-sm font-semibold transition ${
+                  isActive
+                    ? 'border-[#0B8738] bg-[#0B8738] text-white'
+                    : 'border-[#B8D9C2] bg-white text-[#0B8738] hover:bg-[#F1F8F3]'
+                }`}
+              >
+                {profile.fullName}
+              </button>
+            );
+          })}
         </div>
+      ) : null}
 
-        <div id="upload" className="scroll-mt-8 rounded-xl border border-[#3B6B4E]/20 bg-white/90 p-5 shadow-sm">
-          <h3 className="text-lg font-semibold text-[#1a2e22]">Upload</h3>
-          <p className="mt-1 text-sm text-[#5c6d5f]">Add a new file to this profile&apos;s vault.</p>
-          {activeProfile ? (
-            <div className="mt-5">
-              <UploadForm profileId={activeProfile.id} />
-            </div>
-          ) : null}
-        </div>
+      <div className="mt-7 grid gap-3 sm:grid-cols-3">
+        <StatTile label="Documents" value={String(documents.length)} />
+        <StatTile label="Storage used" value={formatFileSize(totalBytes(documents))} />
+        <StatTile
+          label="Categories"
+          value={String(new Set(documents.map((document) => document.category)).size)}
+        />
+      </div>
 
-        <div className="mt-10">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-lg font-semibold text-[#1a2e22]">Your documents</h3>
-            <ThemedSelect
-              ariaLabel="Filter documents by category"
-              value={categoryFilter}
-              options={DOCUMENT_CATEGORY_OPTIONS}
-              onChange={(value) => setCategoryFilter(value as DocumentCategoryFilter)}
-              className="min-h-[42px] min-w-[13rem] rounded-lg border-[#3B6B4E]/40 bg-white text-[#2D4A38] hover:bg-[#F6FAF7]"
-              menuWidth={260}
+      {uploadOpen && canUpload ? (
+        <section className="mt-6 rounded-xl border border-[#DCE8E0] bg-white px-4 py-5 sm:px-6 sm:py-6">
+          <h2 className="text-lg font-bold text-[#1A2E22]">Upload a document</h2>
+          <p className="mt-1 text-sm text-[#789087]">
+            Up to 10 MB. PDFs, images, Word documents, and text files are accepted.
+          </p>
+          <div className="mt-5">
+            <UploadForm
+              profileId={activeProfile.id}
+              onUploaded={(fileName) => {
+                setUploadedName(fileName);
+                setUploadOpen(false);
+              }}
             />
           </div>
+        </section>
+      ) : null}
+
+      {/* A dialog, not an inline strip.
+          A banner on a long page can be scrolled past or simply missed, and an upload that
+          appears to do nothing is the complaint this answers. This has to be dismissed. */}
+      {uploadedName ? (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#13251D]/45 p-4 backdrop-blur-[2px]"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setUploadedName(null);
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="upload-success-title"
+            className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl"
+          >
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EBF4EE] text-[#0B8738]" aria-hidden>
+              <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <h2 id="upload-success-title" className="mt-4 text-lg font-bold text-[#1A2E22]">
+              Document uploaded successfully
+            </h2>
+            <p className="mt-2 break-words text-sm leading-6 text-[#5C6D5F]">
+              &ldquo;{uploadedName}&rdquo; has been added to the document list.
+            </p>
+            <button
+              type="button"
+              onClick={() => setUploadedName(null)}
+              autoFocus
+              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F]"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <section className="mt-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[22px] font-bold leading-tight text-[#1A2E22]">
+            {categoryFilter === 'all' ? 'All documents' : documentCategoryLabel(categoryFilter)}
+          </h2>
+          <ThemedSelect
+            ariaLabel="Filter documents by category"
+            value={categoryFilter}
+            options={DOCUMENT_CATEGORY_OPTIONS}
+            onChange={(value) => setCategoryFilter(value as DocumentCategoryFilter)}
+            className="min-h-[42px] min-w-[13rem] rounded-lg border-[#DCE8E0] bg-white text-[#1A2E22] hover:bg-[#F6FAF7]"
+            menuWidth={300}
+          />
+        </div>
+
+        <div className="mt-5">
           {isError ? (
-            <p className="mt-4 rounded-xl border border-[#c45c4a]/25 bg-[#fdf4f2] px-4 py-3 text-sm text-[#7a3d32]">
+            <p className="rounded-xl border border-[#F4B8C0] bg-[#FFF0F2] p-4 text-sm text-[#A9293D]">
               We could not load documents. Please refresh and try again.
             </p>
-          ) : isFetching ? (
-            <p className="mt-4 text-sm text-[#5c6d5f]">Loading documents...</p>
+          ) : isFetching && !documents.length ? (
+            <>
+              <SkeletonAnnounce label="Loading documents" />
+              <SkeletonList count={4} withAvatar={false} />
+            </>
           ) : documents.length === 0 ? (
             <EmptyDocuments
-              scrollToUpload={activeProfile ? `/documents?profileId=${encodeURIComponent(activeProfile.id)}#upload` : '#upload'}
-              isSelf={activeProfile?.isSelf ?? true}
+              onUpload={() => setUploadOpen(true)}
+              isSelf={activeProfile.isSelf ?? true}
               firstName={firstName}
             />
           ) : visibleDocuments.length === 0 ? (
-            <p className="mt-4 rounded-xl border border-[#E8E0D8] bg-white px-4 py-6 text-center text-sm text-[#5C6D5F]">
-              No documents found in this category.
+            <p className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-6 text-center text-sm text-[#5C6D5F]">
+              No documents in this category.
             </p>
           ) : (
-            <div className="mt-6 overflow-hidden rounded-2xl border border-[#E8E0D8] bg-white shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[900px] text-left text-sm">
-                  <thead className="border-b border-[#E8E0D8] bg-[#F3EEE8] text-xs font-semibold uppercase tracking-[0.08em] text-[#5C6D5F]"><tr><th className="px-5 py-3">Document</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Uploaded</th><th className="px-4 py-3">Size</th><th className="px-4 py-3">Description</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
-                  <tbody className="divide-y divide-[#E8E0D8]">{visibleDocuments.map((document) => <tr key={document.id} className="align-top hover:bg-[#FDF8F4]">
-                    <td className="px-5 py-4"><div className="flex items-center gap-3"><FileIcon document={document} /><span className="font-semibold text-[#1A2E22]">{document.name}</span></div></td><td className="px-4 py-4"><span className="rounded-full border border-[#F2A97E]/45 bg-[#F2A97E]/12 px-2.5 py-1 text-xs font-semibold text-[#8B4A24]">{groupForCategory(document.category)}</span></td><td className="whitespace-nowrap px-4 py-4 text-[#5C6D5F]">{formatUploadedAt(document.createdAt)}</td><td className="px-4 py-4 text-[#5C6D5F]">{formatFileSize(document.fileSize)}</td><td className="max-w-[260px] px-4 py-4 text-[#5C6D5F]">{document.description || '-'}</td><td className="px-5 py-4"><DocumentRowActions documentId={document.id} profileId={document.profileId} /></td>
-                  </tr>)}</tbody>
-                </table>
-              </div>
+            /* Cards rather than a table: the actions column was the widest thing in the
+               row, and on a phone a 900px-wide table scrolled sideways to reach it. */
+            <div className="space-y-3">
+              {visibleDocuments.map((document) => (
+                <article
+                  key={document.id}
+                  className="rounded-xl border border-[#DCE8E0] bg-white px-4 py-4 sm:px-5"
+                >
+                  <div className="flex flex-wrap items-start gap-4">
+                    <DocumentFileIcon document={document} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-base font-bold text-[#1A2E22]">{document.name}</p>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5C6D5F]">
+                        <span className="rounded-md border border-[#B8D9C2] bg-[#F1F8F3] px-2 py-0.5 font-semibold text-[#0B8738]">
+                          {documentCategoryLabel(document.category)}
+                        </span>
+                        <span>{formatUploadedAt(document.createdAt)}</span>
+                        <span>{formatFileSize(document.fileSize)}</span>
+                      </p>
+                      {document.description ? (
+                        <p className="mt-2 text-sm leading-6 text-[#5C6D5F]">{document.description}</p>
+                      ) : null}
+                    </div>
+                    <div className="ml-auto">
+                      <DocumentRowActions document={document} canEdit={canEdit} canDelete={canDelete} />
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
           )}
         </div>

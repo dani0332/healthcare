@@ -97,7 +97,7 @@ export function OnboardingCard({
                   <span
                     key={segment}
                     className={`h-2 rounded-full transition-all duration-300 ${
-                      segment <= step ? 'bg-[#3B6B4E]' : 'bg-[#E8E0D8]'
+                      segment <= step ? 'bg-[#3B6B4E]' : 'bg-[#DDE7E1]'
                     }`}
                     aria-hidden
                   />
@@ -111,7 +111,7 @@ export function OnboardingCard({
 
           <div className={referenceStepper ? 'lg:pt-1' : undefined}>
           <header>
-            <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl tracking-[-0.03em] text-[#1A2E22] sm:text-4xl">
+            <h1 className="font-display text-3xl tracking-[-0.03em] text-[#1A2E22] sm:text-4xl">
               {title}
             </h1>
             <p className="mt-2 text-[15px] leading-relaxed text-[#5C6D5F]">{description}</p>
@@ -119,7 +119,7 @@ export function OnboardingCard({
 
           <div className="mt-6">{children}</div>
 
-          {footer ? <div className={`mt-8 ${referenceStepper ? 'pt-0' : 'border-t border-[#E8E0D8] pt-6'}`}>{footer}</div> : null}
+          {footer ? <div className={`mt-8 ${referenceStepper ? 'pt-0' : 'border-t border-[#DDE7E1] pt-6'}`}>{footer}</div> : null}
           </div>
         </section>
       </div>

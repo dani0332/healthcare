@@ -6,6 +6,14 @@ import { createTokenId } from '../auth.utils';
 import { AuthTokenStoreService } from './auth-token-store.service';
 import { UserEntity } from '../../users/entities/user.entity';
 
+/**
+ * The ceiling on a "Keep me signed in on this device" session.
+ *
+ * Thirty days, not for ever. Signing out, signing out everywhere, or changing the password
+ * all end it sooner -- every refresh re-checks `credentialsUpdatedAt`.
+ */
+const REMEMBERED_REFRESH_EXPIRY = '30d';
+
 @Injectable()
 export class AuthSessionService {
   private readonly env = getEnvironment();
@@ -48,7 +56,19 @@ export class AuthSessionService {
     return { token, expiresAt };
   }
 
-  private async signRefreshToken(user: UserEntity, sessionId: string, tokenId: string) {
+  /**
+   * How long a session may live without being used again.
+   *
+   * "Keep me signed in on this device" buys a longer refresh window, nothing more: the
+   * access token still expires on its usual schedule and every refresh still checks that
+   * the credentials have not changed underneath it. Thirty days is the ceiling, so a tick
+   * on a device somebody later stops using does not grant access for ever.
+   */
+  private refreshLifetime(rememberMe?: boolean) {
+    return rememberMe ? REMEMBERED_REFRESH_EXPIRY : this.env.jwtRefreshExpiry;
+  }
+
+  private async signRefreshToken(user: UserEntity, sessionId: string, tokenId: string, rememberMe?: boolean) {
     const payload: AuthTokenPayload = {
       sub: user.id,
       sid: sessionId,
@@ -63,24 +83,27 @@ export class AuthSessionService {
       plan: user.plan,
     };
 
+    const lifetime = this.refreshLifetime(rememberMe);
     const token = await this.jwtService.signAsync(payload, {
-      expiresIn: this.env.jwtRefreshExpiry as any,
+      expiresIn: lifetime as any,
     });
 
-    const expiresAt = new Date(Date.now() + this.parseDurationToMs(this.env.jwtRefreshExpiry));
+    const expiresAt = new Date(Date.now() + this.parseDurationToMs(lifetime));
     return { token, expiresAt };
   }
 
-  async issueSession(user: UserEntity): Promise<AuthTokenPair> {
+  async issueSession(user: UserEntity, options?: { rememberMe?: boolean }): Promise<AuthTokenPair> {
     const sessionId = createTokenId();
     const accessTokenId = createTokenId();
     const refreshTokenId = createTokenId();
 
     const [access, refresh] = await Promise.all([
       this.signAccessToken(user, sessionId, accessTokenId),
-      this.signRefreshToken(user, sessionId, refreshTokenId),
+      this.signRefreshToken(user, sessionId, refreshTokenId, options?.rememberMe),
     ]);
 
+    // The stored family has to outlive the refresh token, or a remembered session would be
+    // rejected by the store while its own cookie was still valid.
     await this.tokenStore.storeFamily(
       {
         sessionId,
@@ -88,8 +111,9 @@ export class AuthSessionService {
         currentRefreshTokenId: refreshTokenId,
         currentAccessTokenId: accessTokenId,
         createdAt: new Date().toISOString(),
+        rememberMe: Boolean(options?.rememberMe),
       },
-      Math.floor(this.parseDurationToMs(this.env.jwtRefreshExpiry) / 1000),
+      Math.floor(this.parseDurationToMs(this.refreshLifetime(options?.rememberMe)) / 1000),
     );
 
     return {
@@ -184,13 +208,19 @@ export class AuthSessionService {
     return payload;
   }
 
-  async issueChallengeToken(userId: string, purpose: AuthChallengePayload['purpose'], expiresIn = '15m') {
+  async issueChallengeToken(
+    userId: string,
+    purpose: AuthChallengePayload['purpose'],
+    expiresIn = '15m',
+    options?: { rememberMe?: boolean },
+  ) {
     const tokenId = createTokenId();
     const payload: AuthChallengePayload = {
       sub: userId,
       purpose,
       tokenId,
       typ: 'challenge',
+      rememberMe: options?.rememberMe,
     };
 
     const token = await this.jwtService.signAsync(payload, {

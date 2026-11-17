@@ -1,11 +1,17 @@
 export type ContactCategory = 'medical' | 'care_circle' | 'legal' | 'general';
 
+/** A person, or a business with no first or last name of its own. */
+export type ContactType = 'individual' | 'organization';
+
 export type ContactRecord = {
   id: string;
   owner_id: string;
   profile_id: string | null;
   category: ContactCategory;
-  first_name: string;
+  contact_type: ContactType;
+  /** What to render. A business has no first or last name, so this is the only safe source. */
+  display_name: string;
+  first_name: string | null;
   last_name: string | null;
   organization: string | null;
   title: string | null;
@@ -30,7 +36,8 @@ export type ContactQuery = {
 export type ContactUpsertInput = {
   profileId?: string | null;
   category: ContactCategory;
-  firstName: string;
+  contactType?: ContactType;
+  firstName?: string;
   lastName?: string;
   organization?: string;
   title?: string;

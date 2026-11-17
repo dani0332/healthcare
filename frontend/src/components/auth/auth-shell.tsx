@@ -2,39 +2,62 @@ import clsx from 'clsx';
 import Image from 'next/image';
 import type { AuthShellProps } from '@/types/auth';
 import { BrandLogo } from '@/components/layout/brand-logo';
+import { MaskedVerificationEmail } from './masked-email';
+
+/** Kept in step with EMAIL_CODE_TTL_MINUTES in the backend's auth service. */
+const EMAIL_CODE_TTL_MINUTES = 15;
+
+/**
+ * How long a password reset link lasts, in words.
+ *
+ * `buildSecurityToken` in the backend's auth service mints a PASSWORD_RESET token with one
+ * hour on it. The reset screen promises this to the reader, so the two have to move together.
+ */
+const PASSWORD_RESET_TTL_LABEL = '1 hour';
 
 const copy = {
   signup: {
-    eyebrow: 'New account',
+    eyebrow: 'Create your account',
     title: ['Nothing falls through', 'the cracks.'],
     description:
-      'Keep medications, appointments, and family care details in one secure place.',
+      'Keep medications, appointments, and family care details together in one secure place, and keep everyone who helps on the same page.',
     points: [
-      'Free to get started. No credit card required.',
-      'Built for secure, healthcare-friendly coordination.',
-      'Keep the whole care circle aligned from day one.',
+      // "No credit card required" is gone on purpose: a card is required at the end of the
+      // fourteen days, and promising otherwise on the signup screen is the kind of thing a
+      // reader remembers when the trial runs out.
+      'Start with a 14-day free trial.',
+      'Track medications, appointments, symptoms, bills, and more for the people you care for.',
+      'Invite your Care Circle and choose exactly what each person can see.',
     ],
-    badge: 'Healthcare-grade security',
+    badge: "Your family's information stays private.",
   },
   login: {
-    eyebrow: 'Welcome back',
+    eyebrow: '',
     title: ['Welcome back.', 'Your circle is waiting.'],
     description: 'Everything about their care, right where you left it.',
     points: [
-      'Medications and refill reminders in one place.',
-      'Appointments for the whole circle.',
-      'Secure, HIPAA-aligned vault.',
+      'Medication and refill reminders in one place',
+      'Appointments for the whole Care Circle',
+      'Private and secure, with you in control of who sees what',
     ],
-    badge: 'HIPAA-aligned and encrypted',
+    // "HIPAA-aligned and encrypted" is a claim about compliance that the Terms explicitly
+    // disclaim: Welluna is not a covered entity. This says what the reader actually cares
+    // about and what the product can stand behind.
+    badge: "Your family's information stays private.",
   },
   forgot: {
-    eyebrow: 'Account recovery',
-    title: ['Recover access', 'without friction.'],
-    description: 'We will help you restore access to your account with a secure reset flow.',
+    eyebrow: 'Password help',
+    // One entry, so the sentence wraps where the width puts it rather than where a
+    // two-span split forced it.
+    title: ["Let's get you back in."],
+    description: "Enter the email you use for Welluna and we'll send you a link to choose a new password.",
     points: [
-      'Reset instructions are delivered securely by email.',
-      'Session cookies remain server-managed and never touch local storage.',
-      'Your care data stays protected during recovery.',
+      'The email usually arrives within a few minutes.',
+      "Can't find it? Check your spam or junk folder.",
+      // The real figure, read off buildSecurityToken: a password reset token is minted
+      // with an hour on it. If that changes, change this line with it.
+      `Your reset link expires in ${PASSWORD_RESET_TTL_LABEL} and can only be used once.`,
+      "Your family's information stays private while you reset your password.",
     ],
     badge: 'Secure recovery flow',
   },
@@ -43,11 +66,11 @@ const copy = {
     title: ['Set a new', 'secure password.'],
     description: 'Choose a new password and return to your account with confidence.',
     points: [
-      'Reset links are token-based and time limited.',
-      'All session tokens stay inside HTTP-only cookies.',
-      'New credentials are validated before submission.',
+      'Your password reset link is secure and expires automatically.',
+      'Your account and personal information remain protected.',
+      'Create a strong new password to keep your account safe.',
     ],
-    badge: 'Token protected',
+    badge: null,
   },
   mfa: {
     eyebrow: 'Multi-factor auth',
@@ -61,15 +84,19 @@ const copy = {
     badge: 'Second-factor ready',
   },
   verify: {
-    eyebrow: 'Email verification',
-    title: ['Verify your', 'email address.'],
-    description: 'Enter the 6-digit code we sent to your inbox to activate your account.',
+    eyebrow: 'Sign-in verification',
+    // One line, as the mockup has it: the two-span form forced a break mid-sentence.
+    title: ['Check your email.'],
+    // The address is masked and comes from sessionStorage, so this is a client island.
+    description: <MaskedVerificationEmail />,
     points: [
-      'Verification codes are time-limited.',
-      'Passwords are never placed in the URL.',
-      'You will be redirected once verification is complete.',
+      `Your code expires in ${EMAIL_CODE_TTL_MINUTES} minutes.`,
+      "Can't find it? Check your spam or junk folder.",
+      'Never share this code with anyone, including Welluna staff.',
     ],
-    badge: 'Code protected',
+    // No badge here. "Code protected" told the reader nothing they needed on the one screen
+    // where the only task is to type a code from their inbox.
+    badge: null,
   },
   admin: {
     eyebrow: 'Admin access',
@@ -83,18 +110,19 @@ const copy = {
     ],
     badge: 'Role protected',
   },
-} as const;
+};
 
 export function AuthShell({ variant, children }: AuthShellProps) {
   const content = copy[variant];
   const isLogin = variant === 'login';
   const isSignup = variant === 'signup';
   const isForgot = variant === 'forgot';
+  const isReset = variant === 'reset';
   const isVerify = variant === 'verify';
-  const isSplitAuth = isLogin || isSignup || isForgot || isVerify;
+  const isSplitAuth = isLogin || isSignup || isForgot || isReset || isVerify;
 
   return (
-    <main className={clsx('min-h-screen bg-[#E1F0E4] font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif] text-[#1E2E28]')}>
+    <main className={clsx('min-h-screen bg-[#E1F0E4] font-body text-[#1E2E28]')}>
       <div className={clsx('mx-auto grid min-h-screen max-w-none', isSplitAuth ? 'lg:grid-cols-2 lg:min-h-[1080px]' : 'lg:grid-cols-[55fr_45fr]')}>
         <section className={clsx('relative hidden overflow-hidden border-r border-[#CDE5D3] bg-[#E1F0E4] px-10 py-12 lg:block xl:px-14', isSplitAuth && 'lg:px-[144px] lg:py-[60px] xl:px-[144px]')}>
 
@@ -102,7 +130,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
             <BrandLogo className="w-fit" ariaLabel="Welluna home" priority imageClassName="w-[176px]" />
 
             <div className={clsx('mt-20 max-w-xl', isSplitAuth && 'mt-[102px] max-w-[672px]')}>
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#315C42]">{content.eyebrow}</p>
+              {content.eyebrow ? <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-[#315C42]">{content.eyebrow}</p> : null}
               <h1 className="text-5xl font-semibold leading-[1.08] tracking-[-1px] text-[#1E2E28]">
                 {content.title.map((line) => (
                   <span key={line} className="block">
@@ -125,10 +153,12 @@ export function AuthShell({ variant, children }: AuthShellProps) {
 
             {isSplitAuth ? <Image src="/images/cta-background-mark.png?v=2" alt="" width={394} height={362} className="pointer-events-none absolute bottom-[72px] left-1/2 w-[300px] -translate-x-1/2 opacity-[0.05] sm:w-[360px]" aria-hidden /> : null}
 
-            <p className="mt-auto inline-flex w-fit items-center gap-2 rounded-full border border-[#3B6B4E]/30 bg-[#EBF4EE] px-3 py-1.5 text-xs font-medium text-[#315C42]">
-              <span className="h-2 w-2 rounded-full bg-[#3B6B4E]" aria-hidden />
-              {content.badge}
-            </p>
+            {content.badge ? (
+              <p className="mt-auto inline-flex w-fit items-center gap-2 rounded-full border border-[#3B6B4E]/30 bg-[#EBF4EE] px-3 py-1.5 text-xs font-medium text-[#315C42]">
+                <span className="h-2 w-2 rounded-full bg-[#3B6B4E]" aria-hidden />
+                {content.badge}
+              </p>
+            ) : null}
           </div>
         </section>
 
@@ -138,6 +168,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
             isLogin && 'items-start bg-white px-6 pt-10 sm:px-8 sm:pt-16 lg:px-[144px] lg:pt-[290px]',
             isSignup && 'items-start bg-white px-6 pt-[166px] sm:px-8 lg:px-[144px] lg:pt-[166px]',
             isForgot && 'items-start bg-white px-6 pt-[166px] sm:px-8 lg:px-[144px] lg:pt-[290px]',
+            isReset && 'items-start bg-white px-6 pt-10 sm:px-8 sm:pt-16 lg:px-[144px] lg:pt-[290px]',
             isVerify && 'items-start bg-white px-6 pt-10 sm:px-8 sm:pt-16 lg:px-[144px] lg:pt-[166px]',
             variant === 'mfa' ? 'items-start overflow-hidden lg:py-8' : 'items-center',
           )}

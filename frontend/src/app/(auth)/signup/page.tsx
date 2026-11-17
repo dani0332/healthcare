@@ -2,7 +2,6 @@ import { AuthForm } from '@/components/auth/auth-form';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { fetchCustomerAccess } from '@/lib/customer-access';
 import { readSearchParam } from '@/lib/query';
-import { getCheckoutHref } from '@/lib/subscription';
 import { normalizeAuthReturnValue } from '@/lib/routes';
 import { redirect } from 'next/navigation';
 import type { BillingPeriod, SubscriptionPlanKey } from '@/types/subscription';
@@ -26,13 +25,26 @@ export default async function SignupPage({ searchParams }: AuthPageProps) {
   const selectedPlan: SubscriptionPlanKey | null = plan === 'solo' || plan === 'duo' || plan === 'family' ? plan : null;
   const selectedBilling: BillingPeriod = billing === 'monthly' ? 'monthly' : 'annual';
   const requestedReturnTo = readSearchParam(params.returnTo);
-  const nextPath = normalizeAuthReturnValue(
-    requestedReturnTo ?? (selectedPlan ? getCheckoutHref(selectedPlan, selectedBilling) : undefined),
-  );
+  // Carried by the accept-invitation screen. The address is fixed to the invited one and
+  // the token goes with the registration, which the server refuses for any other address.
+  const inviteToken = readSearchParam(params.inviteToken);
+  const invitedEmail = readSearchParam(params.email);
+  // No implicit redirect to checkout. A new account starts a 14-day trial with no card, so
+  // sending it straight to Stripe made the first screen a payment form during the free
+  // trial. An explicit `returnTo` is still honoured.
+  const nextPath = normalizeAuthReturnValue(requestedReturnTo);
 
   return (
     <AuthShell variant="signup">
-      <AuthForm mode="signup" initialMessage={message} nextPath={nextPath} />
+      <AuthForm
+        mode="signup"
+        initialEmail={invitedEmail}
+        initialMessage={message}
+        nextPath={nextPath}
+        plan={selectedPlan ?? undefined}
+        billingPeriod={selectedBilling}
+        inviteToken={inviteToken}
+      />
     </AuthShell>
   );
 }

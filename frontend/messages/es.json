@@ -1,0 +1,89 @@
+{
+  "nav": {
+    "features": "Funciones",
+    "howItWorks": "Cómo funciona",
+    "testimonials": "Testimonios",
+    "pricing": "Precios",
+    "faq": "Preguntas frecuentes",
+    "contact": "Contacto",
+    "signIn": "Iniciar sesión",
+    "getStarted": "Comenzar gratis",
+    "getStartedShort": "Comenzar",
+    "startFreeTrial": "Prueba gratuita",
+    "startFreeTrialShort": "Iniciar prueba",
+    "joinWaitlist": "Unirse a la lista",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú",
+    "primaryNav": "Principal",
+    "home": "Inicio de Welluna",
+    "language": "Idioma",
+    "switchLanguage": "Cambiar idioma"
+  },
+  "hero": {
+    "getStartedFree": "Comenzar Gratis",
+    "joinWaitlist": "Unirse a la Lista de Espera",
+    "seeHowItWorks": "Ver Cómo Funciona",
+    "subtitle": "Welluna reúne a toda tu familia para gestionar medicamentos, citas y cuidados diarios de forma segura y cuidada."
+  },
+  "waitlist": {
+    "eyebrow": "Acceso anticipado",
+    "headingBefore": "Únete a la Lista de ",
+    "headingBrand": "Welluna",
+    "headingAfter": "",
+    "firstName": "Nombre",
+    "lastName": "Apellido",
+    "email": "Correo Electrónico",
+    "consent": "Acepto recibir novedades y anuncios del producto.",
+    "submit": "Unirse a la Lista",
+    "submitting": "Enviando...",
+    "success": "¡Gracias por unirte a la lista de espera de Welluna! Te mantendremos al tanto de nuestro progreso y te avisaremos en cuanto el acceso anticipado esté disponible.",
+    "errors": {
+      "firstName": "El nombre es obligatorio.",
+      "lastName": "El apellido es obligatorio.",
+      "email": "El correo electrónico es obligatorio.",
+      "emailInvalid": "Introduce un correo electrónico válido.",
+      "consent": "Acepta recibir novedades del producto.",
+      "captcha": "Completa la verificación de seguridad e inténtalo de nuevo.",
+      "captchaUnavailable": "La verificación de seguridad no está configurada en este entorno, por lo que el formulario no está disponible aquí.",
+      "generic": "No se pudo completar el registro en la lista de espera."
+    }
+  },
+  "sections": {
+    "everythingYouNeed": "Todo Lo Que Necesitas",
+    "onePlaceFor": "Un Solo Lugar Para",
+    "everythingAbout": "Todo Sobre",
+    "theirCare": "Su Cuidado",
+    "simpleToStart": "Fácil de empezar",
+    "upAndRunning": "Funcionando En Minutos",
+    "builtForWeight": "Creado Para El Peso De Lo Que Gestionas",
+    "builtForWeightSubtitle": "La información de salud de tu familia merece un cuidado real, no un añadido."
+  },
+  "content": {
+    "notTranslated": "Esta página aún no se ha traducido y se muestra en inglés."
+  },
+  "footer": {
+    "rights": "Todos los derechos reservados.",
+    "privacy": "Privacidad",
+    "terms": "Términos",
+    "security": "Seguridad",
+    "accessibility": "Accesibilidad",
+    "about": "Acerca de",
+    "faq": "Preguntas frecuentes",
+    "careers": "Empleo",
+    "product": "Producto",
+    "company": "Empresa",
+    "legal": "Legal",
+    "features": "Funciones",
+    "howItWorks": "Cómo funciona",
+    "pricing": "Precios",
+    "blog": "Blog",
+    "contact": "Contacto",
+    "privacyPolicy": "Política de Privacidad",
+    "termsOfUse": "Términos de Uso",
+    "tagline": "Cuidado, coordinado. Familia, conectada.",
+    "copyright": "© 2026 Welluna. Todos los derechos reservados.",
+    "availability": "Actualmente disponible en Estados Unidos.",
+    "termsOfService": "Términos del Servicio",
+    "compactCopyright": "© 2026 Welluna Inc."
+  }
+}

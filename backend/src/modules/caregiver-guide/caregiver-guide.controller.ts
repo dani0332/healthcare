@@ -2,6 +2,7 @@ import { Body, Controller, Get, Patch, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { UpdateCaregiverGuideProgressDto } from './dto/update-caregiver-guide-progress.dto';
@@ -25,7 +26,7 @@ export class CaregiverGuideController {
     return this.caregiverGuideService.getProgress(user.id, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -40,7 +41,7 @@ export class CaregiverGuideController {
     return this.caregiverGuideService.updateProgress(user.id, dto.completedItems, {
       userId: user.id,
       userEmail: user.email,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }

@@ -28,6 +28,8 @@ export type QrEmergencyContactResponse = {
   name: string;
   phone: string;
   relationship: string | null;
+  /** Whether this contact is published on the LunaTag. */
+  show_on_tag: boolean;
 };
 
 export type QrEmergencyPreferencesResponse = {
@@ -39,6 +41,17 @@ export type QrEmergencyPreferencesResponse = {
 
 export type QrProfileSnapshotResponse = {
   full_name: string;
+  /**
+   * The care recipient's photo, for the owner's own LunaTag page.
+   *
+   * Absent from the public snapshot below on purpose: the emergency card is readable by
+   * anyone holding the link, and a photograph is not something to add to that without being
+   * asked. Null when no photo has been uploaded, which is what makes the initials fallback
+   * necessary rather than decorative.
+   */
+  photo_url: string | null;
+  /** 'male' | 'female' | 'other' | 'prefer_not_to_say', as stored on the profile. */
+  gender: string | null;
   age: number | null;
   date_of_birth: string | null;
   blood_type: string | null;
@@ -137,11 +150,13 @@ export function mapQrEmergencyPreferences(profile: CareProfileEntity): QrEmergen
     preferred_hospital_location: profile.preferredHospitalLocation,
     language: profile.preferredLanguage,
     emergency_contacts: contacts
-      .filter((contact) => contact && typeof contact.name === 'string' && typeof contact.phone === 'string')
+      .filter((contact) => contact && typeof contact.name === 'string')
       .map((contact) => ({
         name: contact.name,
-        phone: contact.phone,
+        phone: typeof contact.phone === 'string' ? contact.phone : '',
         relationship: contact.relationship ?? null,
+        // Absent means visible, so a contact stored before the flag existed keeps showing.
+        show_on_tag: contact.showOnTag !== false,
       })),
   };
 }
@@ -156,13 +171,25 @@ export function mapPublicQrEmergencyPreferences(
     preferred_hospital_name: visibility.showPreferredHospital ? preferences.preferred_hospital_name : null,
     preferred_hospital_location: visibility.showPreferredHospital ? preferences.preferred_hospital_location : null,
     language: visibility.showPreferredLanguage ? preferences.language : null,
-    emergency_contacts: visibility.showAdditionalEmergencyContacts ? preferences.emergency_contacts : [],
+    // Two gates, and both have to be open: the profile-wide switch, and the contact's own.
+    // The per-contact flag is what makes "hide this one number" possible without hiding the
+    // rest, which is how the LunaTag panel now presents them.
+    emergency_contacts: visibility.showAdditionalEmergencyContacts
+      ? preferences.emergency_contacts.filter((contact) => contact.show_on_tag)
+      : [],
   };
 }
 
-export function mapQrProfileSnapshot(profile: CareProfileEntity): QrProfileSnapshotResponse {
+export function mapQrProfileSnapshot(
+  profile: CareProfileEntity,
+  photoStorage?: { buildImageUrl: (key: string) => string | null },
+): QrProfileSnapshotResponse {
   return {
     full_name: profile.fullName,
+    // Built from the stored key on every read, the same way the profile pages do it, so
+    // changing the picture is reflected here with nothing to invalidate.
+    photo_url: profile.photoKey ? (photoStorage?.buildImageUrl(profile.photoKey) ?? null) : null,
+    gender: profile.gender ?? null,
     age: calculateAge(profile.dateOfBirth),
     date_of_birth: profile.dateOfBirth,
     blood_type: profile.bloodType === 'unknown' ? null : profile.bloodType,
@@ -185,6 +212,10 @@ export function mapPublicQrProfileSnapshot(
 ): QrProfileSnapshotResponse {
   return {
     full_name: profile.fullName,
+    // Never on the public card: the emergency link is a bearer credential, and a photograph
+    // of the care recipient is not something to put behind it uninvited.
+    photo_url: null,
+    gender: null,
     age: visibility.showAge ? calculateAge(profile.dateOfBirth) : null,
     date_of_birth: visibility.showDateOfBirth ? profile.dateOfBirth : null,
     blood_type: visibility.showBloodType && profile.bloodType !== 'unknown' ? profile.bloodType : null,

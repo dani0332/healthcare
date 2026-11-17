@@ -199,7 +199,7 @@ export class VitalsService {
     const limit = query.limit ?? 20;
     const offset = (page - 1) * limit;
     const accessibleProfile = query.profileId
-      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      ? await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'vitals.view')
       : null;
 
     const builder = this.vitalRepository
@@ -268,7 +268,7 @@ export class VitalsService {
   }
 
   async createVital(ownerId: string, dto: CreateVitalDto, context: VitalAuditContext) {
-    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'vitals.add');
     normalizeLegacyVitalPayload(dto);
 
     const vital = this.vitalRepository.create({
@@ -302,7 +302,7 @@ export class VitalsService {
     normalizeLegacyVitalPayload(dto);
 
     if (dto.profileId && dto.profileId !== vital.profileId) {
-      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'vitals.edit');
       vital.profileId = dto.profileId;
     }
 
@@ -357,7 +357,7 @@ export class VitalsService {
   }
 
   async deleteVital(ownerId: string, vitalId: string, context: VitalAuditContext) {
-    const vital = await this.requireWritableVital(ownerId, vitalId);
+    const vital = await this.requireWritableVital(ownerId, vitalId, 'vitals.delete');
     await this.vitalRepository.softDelete(vital.id);
 
     await this.logAudit(context, {
@@ -374,7 +374,7 @@ export class VitalsService {
   }
 
   async getVitalTrends(ownerId: string, query: VitalTrendQueryDto, context: VitalAuditContext) {
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'vitals.view');
 
     const builder = this.vitalRepository
       .createQueryBuilder('vital')
@@ -497,13 +497,13 @@ export class VitalsService {
       throw new NotFoundException('Vital reading not found.');
     }
 
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, vital.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, vital.profileId, 'vitals.view');
     return vital;
   }
 
-  private async requireWritableVital(ownerId: string, vitalId: string) {
+  private async requireWritableVital(ownerId: string, vitalId: string, permission = 'vitals.edit') {
     const vital = await this.requireAccessibleVital(ownerId, vitalId);
-    await this.profilesService.requireWritableProfileEntity(ownerId, vital.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, vital.profileId, permission);
     return vital;
   }
 

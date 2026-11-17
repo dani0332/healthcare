@@ -9,6 +9,8 @@ import { CareCircleMemberEntity } from '../circle/entities/care-circle-member.en
 import { PlatformSettingsService } from '../platform-config/platform-settings.service';
 import { ProfilesService } from '../profiles/profiles.service';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
+import { ProfileRoleEntity } from '../profiles/entities/profile-role.entity';
+import { resolveMemberRole } from '../profiles/profile-role.resolver';
 import { QrVisibilityEntity } from '../qr/entities/qr-visibility.entity';
 import { QR_VISIBILITY_DEFAULTS } from '../qr/qr.constants';
 import { CircleMemberStatus, WellWishStatus } from '../shared/enums/domain.enums';
@@ -35,7 +37,9 @@ type CareFeedAuditContext = {
 type FeedAccess = {
   profile: CareProfileEntity;
   role: string;
+  /** Holds `care_feed.edit`: may pin notes, moderate well wishes and manage the public page. */
   isAdmin: boolean;
+  /** Holds `care_feed.add`: may post an update, and amend or remove their own. */
   canEdit: boolean;
 };
 
@@ -77,6 +81,8 @@ export class CareFeedService {
     private readonly noteRepository: Repository<CareFeedNoteEntity>,
     @InjectRepository(CareCircleMemberEntity)
     private readonly circleRepository: Repository<CareCircleMemberEntity>,
+    @InjectRepository(ProfileRoleEntity)
+    private readonly profileRoleRepository: Repository<ProfileRoleEntity>,
     @InjectRepository(CareProfileEntity)
     private readonly profileRepository: Repository<CareProfileEntity>,
     @InjectRepository(QrVisibilityEntity)
@@ -507,6 +513,13 @@ export class CareFeedService {
     return profile.ownerId;
   }
 
+  /**
+   * The feed's own access check, answered from the permission matrix.
+   *
+   * This used to compare `member.role` against the role names directly, which meant a custom
+   * role could not reach the feed at all. It now asks what the member holds, so "may post
+   * updates but may not pin or moderate" is expressible.
+   */
   private async requireFeedAccess(profileId: string, userId: string): Promise<FeedAccess> {
     const profile = await this.profileRepository.findOne({ where: { id: profileId, deletedAt: IsNull() } });
     if (!profile) {
@@ -530,24 +543,31 @@ export class CareFeedService {
       throw new BadRequestException('Access denied.');
     }
 
+    const resolved = await resolveMemberRole(this.profileRoleRepository, profileId, member);
+    const permissions = new Set(resolved.permissions);
+
+    if (!permissions.has('care_feed.view')) {
+      throw new BadRequestException('Access denied.');
+    }
+
     return {
       profile,
       role: member.role,
-      isAdmin: member.role === 'admin',
-      canEdit: member.role === 'admin' || member.role === 'editor' || member.role === 'caregiver',
+      isAdmin: permissions.has('care_feed.edit'),
+      canEdit: permissions.has('care_feed.add'),
     };
   }
 
   private assertFeedWritable(access: FeedAccess) {
     if (!access.canEdit) {
-      throw new ForbiddenException('Your care circle role is view-only. Ask the profile owner for editor access to make changes.');
+      throw new ForbiddenException('Your access to this care profile does not allow posting updates.');
     }
   }
 
   private async requireAdminAccess(profileId: string, userId: string) {
     const access = await this.requireFeedAccess(profileId, userId);
     if (!access.isAdmin) {
-      throw new BadRequestException('Admin access required.');
+      throw new ForbiddenException('Your access to this care profile does not allow that.');
     }
 
     return access;

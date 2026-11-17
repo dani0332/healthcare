@@ -72,14 +72,14 @@ export function MedicationCard({ medication, zipCode }: Props) {
   }
 
   return (
-    <article className={`group relative rounded-2xl border border-[#e8e0d8] bg-white p-5 shadow-[0_18px_40px_rgba(26,46,34,0.08)] transition hover:-translate-y-px ${medication.isActive ? '' : 'opacity-80'}`}>
+    <article className={`group relative rounded-2xl border border-[#DDE7E1] bg-white p-5 shadow-[0_18px_40px_rgba(26,46,34,0.08)] transition hover:-translate-y-px ${medication.isActive ? '' : 'opacity-80'}`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Link href={medicationRoutes.detail(medication.id)} className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl text-[#1a2e22] underline-offset-2 hover:underline">
+            <Link href={medicationRoutes.detail(medication.id)} className="font-display text-2xl text-[#1a2e22] underline-offset-2 hover:underline">
               {toTitleCase(medication.name)}
             </Link>
-            <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${medication.isActive ? 'bg-[#ebf4ee] text-[#315C42]' : 'bg-[#f1efe9] text-[#6e6256]'}`}>
+            <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${medication.isActive ? 'bg-[#ebf4ee] text-[#315C42]' : 'bg-[#F5F8F6] text-[#6e6256]'}`}>
               {medication.isActive ? 'Active' : 'Inactive'}
             </span>
             {medication.needsReview ? (
@@ -151,7 +151,7 @@ export function MedicationCard({ medication, zipCode }: Props) {
               href={buildGoodRxEstimateUrl(medication.name, zipCode)}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-full border border-[#e6ddd3] bg-white px-3 py-1.5 text-xs font-semibold text-[#5c6d5f] transition hover:border-[#3B6B4E] hover:text-[#1A2E22]"
+              className="rounded-full border border-[#DDE7E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#5c6d5f] transition hover:border-[#3B6B4E] hover:text-[#1A2E22]"
             >
               Check local prices
             </a>
@@ -176,10 +176,10 @@ export function MedicationCard({ medication, zipCode }: Props) {
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href={medicationRoutes.detail(medication.id)} className="rounded-full bg-[#3B6B4E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#315C42]">
+        <Link href={medicationRoutes.detail(medication.id)} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-sm font-semibold text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25">
           Open medication
         </Link>
-        <Link href={medicationRoutes.edit(medication.id)} className="rounded-full border border-[#e6ddd3] bg-white px-4 py-2 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]">
+        <Link href={medicationRoutes.edit(medication.id)} className="rounded-full border border-[#DDE7E1] bg-white px-4 py-2 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]">
           Edit
         </Link>
       </div>

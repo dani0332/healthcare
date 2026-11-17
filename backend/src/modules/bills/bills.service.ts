@@ -127,7 +127,7 @@ export class BillsService {
 
   async listBills(ownerId: string, query: ListBillsQueryDto, context: BillAuditContext) {
     const accessibleProfile = query.profileId
-      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      ? await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'bills.view')
       : null;
 
     const builder = this.billRepository
@@ -168,7 +168,7 @@ export class BillsService {
   }
 
   async createBill(ownerId: string, dto: CreateBillDto, context: BillAuditContext) {
-    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'bills.add');
 
     const name = dto.name.trim();
     if (!name) {
@@ -215,7 +215,7 @@ export class BillsService {
     const bill = await this.requireWritableBill(ownerId, billId);
 
     if (dto.profileId && dto.profileId !== bill.profileId) {
-      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'bills.edit');
       bill.profileId = dto.profileId;
     }
 
@@ -331,7 +331,7 @@ export class BillsService {
   }
 
   async deleteBill(ownerId: string, billId: string, context: BillAuditContext) {
-    const bill = await this.requireWritableBill(ownerId, billId);
+    const bill = await this.requireWritableBill(ownerId, billId, 'bills.delete');
     await this.billRepository.softDelete(bill.id);
 
     await this.logAudit(context, {
@@ -422,13 +422,13 @@ export class BillsService {
       throw new NotFoundException('Bill not found.');
     }
 
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, bill.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, bill.profileId, 'bills.view');
     return bill;
   }
 
-  private async requireWritableBill(ownerId: string, billId: string) {
+  private async requireWritableBill(ownerId: string, billId: string, permission = 'bills.edit') {
     const bill = await this.requireAccessibleBill(ownerId, billId);
-    await this.profilesService.requireWritableProfileEntity(ownerId, bill.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, bill.profileId, permission);
     return bill;
   }
 

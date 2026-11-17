@@ -8,22 +8,33 @@ import { buildAppointmentTimestamp, getAppointmentErrorMessage, splitAppointment
 import { appointmentRoutes } from '@/lib/routes';
 import { useCreateAppointmentMutation, useUpdateAppointmentMutation } from '@/store/api/appointmentsApi';
 import type { Appointment } from '@/types/appointments';
+import { ThemedSelect } from '@/components/shared/themed-select';
 import { SpecialtyCombobox } from './specialty-combobox';
+import { AssignCareCircleField } from './assign-care-circle-field';
 
 const fieldClass =
-  'w-full rounded-lg border border-[#3B6B4E]/40 bg-white px-3 py-2.5 text-sm text-[#1a2e22] shadow-sm outline-none ring-[#3B6B4E]/30 placeholder:text-[#8a9a8d] focus:border-[#3B6B4E] focus:ring-2';
+  'w-full rounded-xl border border-[#DCE8E0] bg-white px-4 py-3 text-sm leading-6 text-[#1A2E22] outline-none transition placeholder:text-[#789087] focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15';
+const createFieldClass =
+  'w-full rounded-lg border border-[#DCE8E0] bg-white px-4 py-3 text-sm leading-6 text-[#1A2E22] outline-none placeholder:text-[#789087] transition focus:border-[#108135] focus:ring-2 focus:ring-[#108135]/15';
+
 
 type AppointmentFormMode = 'create' | 'edit';
 
 type AppointmentEditorState = {
   title: string;
   doctorName: string;
+  /** The chosen care circle membership id, or empty for unassigned. */
+  assignedMember: string;
   specialty: string;
   specialtyId: string | null;
   location: string;
   appointmentDate: string;
   appointmentTime: string;
   notes: string;
+  /** Empty means a one-off appointment. */
+  repeatFrequency: '' | 'daily' | 'weekly' | 'monthly';
+  repeatInterval: string;
+  repeatCount: string;
 };
 
 type Props = {
@@ -39,20 +50,24 @@ function buildInitialState(appointment?: Appointment): AppointmentEditorState {
   return {
     title: appointment?.title ?? '',
     doctorName: appointment?.doctorName ?? '',
+    assignedMember: appointment?.assignedMemberId ?? '',
     specialty: appointment?.specialty ?? '',
     specialtyId: appointment?.specialtyId ?? null,
     location: appointment?.location ?? '',
     appointmentDate: split.date,
     appointmentTime: split.time,
     notes: appointment?.notes ?? '',
+    repeatFrequency: '',
+    repeatInterval: '1',
+    repeatCount: '4',
   };
 }
 
 function SectionTitle({ title, description }: { title: string; description?: string }) {
   return (
     <div>
-      <h3 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">{title}</h3>
-      {description ? <p className="mt-1 text-xs text-[#5c6d5f]">{description}</p> : null}
+      <h3 className="font-display text-lg font-medium text-[#1A2E22]">{title}</h3>
+      {description ? <p className="mt-1 text-sm leading-6 text-[#82958A]">{description}</p> : null}
     </div>
   );
 }
@@ -140,8 +155,22 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
       specialty: state.specialty.trim() || undefined,
       specialtyId: state.specialtyId || undefined,
       location: state.location.trim() || undefined,
+      // Always sent, null included: on an edit, omitting it would leave no way to unassign
+      // somebody once a name has been chosen.
+      assignedMemberId: state.assignedMember || null,
       appointmentDate: appointmentTimestamp,
       notes: state.notes.trim() || undefined,
+      // Only ever sent when creating: changing the rule of an existing series is a
+      // different operation from editing one visit, and is not offered here.
+      ...(mode === 'create' && state.repeatFrequency
+        ? {
+            recurrence: {
+              frequency: state.repeatFrequency,
+              interval: Number(state.repeatInterval) || 1,
+              count: Number(state.repeatCount) || 2,
+            },
+          }
+        : {}),
     };
 
     try {
@@ -170,35 +199,111 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
   }
 
   if (mode === 'create') {
-    const labelClass = 'mb-1.5 block text-sm font-medium text-[#2d4a38]';
+    const labelClass = 'mb-2 block text-sm font-medium text-[#2d4a38]';
     return (
       <form onSubmit={handleSubmit} className="space-y-7">
-        <div><label className={labelClass} htmlFor="appointment-title">Title <span className="text-[#b85a2c]">*</span></label><input id="appointment-title" value={state.title} onChange={(event) => setField('title', event.target.value)} className={fieldClass} placeholder="e.g. Cardiology follow-up" required /></div>
-        <div className="grid gap-7 sm:grid-cols-2">
-          <div><label className={labelClass} htmlFor="appointment-doctor">Doctor name</label><input id="appointment-doctor" value={state.doctorName} onChange={(event) => setField('doctorName', event.target.value)} className={fieldClass} placeholder="e.g. Dr. Chen" /></div>
-          <div><label className={labelClass} htmlFor="appointment-specialty">Specialty</label><SpecialtyCombobox id="appointment-specialty" value={state.specialty} selectedId={state.specialtyId} onChange={(name, id) => setState((current) => ({ ...current, specialty: name, specialtyId: id }))} disabled={busy} /></div>
-        </div>
-        <div><label className={labelClass} htmlFor="appointment-location">Location / address</label><input id="appointment-location" value={state.location} onChange={(event) => setField('location', event.target.value)} className={fieldClass} placeholder="Clinic or address" /></div>
-        <div className="grid gap-7 sm:grid-cols-2">
-          <div><label className={labelClass} htmlFor="appointment-date">Date <span className="text-[#b85a2c]">*</span></label><input id="appointment-date" type="date" value={state.appointmentDate} onChange={(event) => setField('appointmentDate', event.target.value)} className={fieldClass} required /></div>
-          <div><label className={labelClass} htmlFor="appointment-time">Time</label><input id="appointment-time" type="time" value={state.appointmentTime} onChange={(event) => setField('appointmentTime', event.target.value)} className={fieldClass} /></div>
-        </div>
-        <div><label className={labelClass} htmlFor="appointment-notes">Notes</label><textarea id="appointment-notes" rows={5} value={state.notes} onChange={(event) => setField('notes', event.target.value)} className={fieldClass} placeholder="Anything to remember before this visit..." /></div>
-        <div className="flex flex-col gap-4 border-t border-[#3B6B4E]/20 pt-7 sm:flex-row sm:items-center sm:justify-between"><p className="max-w-sm text-sm leading-5 text-[#5C6D5F]">Keep upcoming care visits organized so everyone in the care circle can prepare.</p><button type="submit" disabled={busy} className="inline-flex min-h-[54px] min-w-[170px] items-center justify-center rounded-lg bg-[#3B6B4E] px-7 py-3 text-sm font-semibold text-white shadow-sm disabled:opacity-60">{busy ? 'Saving...' : 'Save appointment'}</button></div>
+        <section className="space-y-4">
+          <SectionTitle title="Visit details" description="Add the provider and appointment type so the care team knows what to expect." />
+          <div>
+            <label className={labelClass} htmlFor="appointment-title">Appointment title <span className="text-[#b85a2c]">*</span></label>
+            <input id="appointment-title" value={state.title} onChange={(event) => setField('title', event.target.value)} className={createFieldClass} placeholder="e.g. Cardiology follow-up" required />
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div><label className={labelClass} htmlFor="appointment-doctor">Doctor name</label><input id="appointment-doctor" value={state.doctorName} onChange={(event) => setField('doctorName', event.target.value)} className={createFieldClass} placeholder="e.g. Dr. Sarah Chen" /></div>
+            <div><label className={labelClass} htmlFor="appointment-specialty">Specialty</label><SpecialtyCombobox id="appointment-specialty" value={state.specialty} selectedId={state.specialtyId} onChange={(name, id) => setState((current) => ({ ...current, specialty: name, specialtyId: id }))} disabled={busy} inputClassName={createFieldClass} /></div>
+          </div>
+          <AssignCareCircleField
+            profileId={profileId}
+            value={state.assignedMember}
+            assigned={appointment?.assignedMember}
+            onChange={(value) => setField('assignedMember', value)}
+            disabled={busy}
+            labelClassName={labelClass}
+            inputClassName={createFieldClass}
+          />
+        </section>
+        <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+          <SectionTitle title="Time & place" description="Capture where and when the visit will happen." />
+          <div><label className={labelClass} htmlFor="appointment-location">Location</label><input id="appointment-location" value={state.location} onChange={(event) => setField('location', event.target.value)} className={createFieldClass} placeholder="Clinic name or address" /></div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div><label className={labelClass} htmlFor="appointment-date">Date <span className="text-[#b85a2c]">*</span></label><input id="appointment-date" type="date" value={state.appointmentDate} onChange={(event) => setField('appointmentDate', event.target.value)} className={createFieldClass} required /></div>
+            <div><label className={labelClass} htmlFor="appointment-time">Time</label><input id="appointment-time" type="time" value={state.appointmentTime} onChange={(event) => setField('appointmentTime', event.target.value)} className={createFieldClass} /></div>
+          </div>
+
+          {mode === 'create' ? (
+            <div className="rounded-xl border border-[#DCE8E0] bg-[#FBFDFC] p-4">
+              <label className={labelClass} htmlFor="appointment-repeat">Repeat</label>
+              <div className="flex flex-wrap items-end gap-3">
+                <select
+                  id="appointment-repeat"
+                  value={state.repeatFrequency}
+                  onChange={(event) => setField('repeatFrequency', event.target.value as AppointmentEditorState['repeatFrequency'])}
+                  className={`${createFieldClass} max-w-[12rem]`}
+                >
+                  <option value="">Does not repeat</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+
+                {state.repeatFrequency ? (
+                  <>
+                    <div>
+                      <label className={labelClass} htmlFor="appointment-repeat-interval">Every</label>
+                      <input
+                        id="appointment-repeat-interval"
+                        type="number"
+                        min={1}
+                        max={52}
+                        value={state.repeatInterval}
+                        onChange={(event) => setField('repeatInterval', event.target.value)}
+                        className={`${createFieldClass} max-w-[6rem]`}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass} htmlFor="appointment-repeat-count">Times</label>
+                      <input
+                        id="appointment-repeat-count"
+                        type="number"
+                        min={2}
+                        max={120}
+                        value={state.repeatCount}
+                        onChange={(event) => setField('repeatCount', event.target.value)}
+                        className={`${createFieldClass} max-w-[6rem]`}
+                      />
+                    </div>
+                  </>
+                ) : null}
+              </div>
+
+              {state.repeatFrequency ? (
+                <p className="mt-3 text-xs leading-5 text-[#789087]">
+                  Creates {state.repeatCount || '0'} appointments, the first on the date above. Each one can be
+                  changed or cancelled on its own afterwards.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+        <section className="space-y-4 border-t border-[#DCE8E0] pt-6">
+          <SectionTitle title="Preparation notes" description="Keep anything the care team should bring or remember in one place." />
+          <div><label className={labelClass} htmlFor="appointment-notes">Notes</label><textarea id="appointment-notes" rows={5} value={state.notes} onChange={(event) => setField('notes', event.target.value)} className={createFieldClass} placeholder="Bring insurance card, updated medication list, and recent lab results..." /></div>
+        </section>
+        <div className="flex flex-col gap-3 border-t border-[#DCE8E0] pt-6 sm:flex-row sm:items-center sm:justify-between"><p className="max-w-sm text-xs leading-5 text-[#5C6D5F]">Appointment details stay connected to the selected care profile.</p><button type="submit" disabled={busy} className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#108135] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Saving...' : 'Save appointment'}</button></div>
       </form>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
-      <section className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-7">
+      <section className="space-y-5">
         <SectionTitle
           title="Visit details"
           description="Update the visit details in one place."
         />
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-title">
+            <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-title">
             Appointment title
           </label>
           <input
@@ -214,7 +319,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-doctor">
+            <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-doctor">
               Doctor name
             </label>
             <input
@@ -226,7 +331,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-specialty">
+            <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-specialty">
               Specialty
             </label>
             <SpecialtyCombobox
@@ -238,13 +343,23 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
             />
           </div>
         </div>
+
+        <AssignCareCircleField
+          profileId={profileId}
+          value={state.assignedMember}
+          assigned={appointment?.assignedMember}
+          onChange={(value) => setField('assignedMember', value)}
+          disabled={busy}
+          labelClassName="mb-2 block text-sm font-medium text-[#344B3D]"
+          inputClassName={fieldClass}
+        />
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+      <section className="space-y-5 border-t border-[#DCE8E0] pt-7">
         <SectionTitle title="Time & place" description="Capture the location and exact time so the care circle can prepare." />
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-location">
+          <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-location">
             Location
           </label>
           <input
@@ -258,7 +373,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-date">
+            <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-date">
               Date
             </label>
             <input
@@ -271,7 +386,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-time">
+            <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-time">
               Time
             </label>
             <input
@@ -285,11 +400,11 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
         </div>
       </section>
 
-      <section className="space-y-4 border-t border-[#E8E0D8] pt-6">
+      <section className="space-y-5 border-t border-[#DCE8E0] pt-7">
         <SectionTitle title="Preparation notes" description="Keep anything the care team should bring or remember in one place." />
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-[#2d4a38]" htmlFor="appointment-notes">
+          <label className="mb-2 block text-sm font-medium text-[#344B3D]" htmlFor="appointment-notes">
             Notes
           </label>
           <textarea
@@ -303,11 +418,11 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
         </div>
       </section>
 
-      <div className="flex flex-col gap-3 border-t border-[#E8E0D8] pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-t border-[#DCE8E0] pt-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs text-[#5c6d5f]">Appointment details stay connected to the selected care profile.</p>
+          <p className="text-sm leading-6 text-[#82958A]">Appointment details stay connected to the selected care profile.</p>
           {mode === 'edit' && hasUnsavedChanges && !busy ? (
-            <p className="mt-1 text-xs font-medium text-[#8b4a24]">You have unsaved changes.</p>
+            <p className="mt-1 text-xs font-medium text-[#A65D2A]">You have unsaved changes.</p>
           ) : null}
         </div>
 
@@ -315,7 +430,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
           {mode === 'edit' && appointment ? (
             <Link
               href={appointmentRoutes.detail(appointment.id)}
-              className="rounded-full border border-[#e6ddd3] bg-white px-5 py-2.5 text-sm font-semibold text-[#5c6d5f] transition hover:bg-[#faf7f3]"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[#B8D9C2] bg-white px-4 py-2.5 text-sm font-semibold text-[#315C42] transition hover:border-[#108135] hover:bg-[#F1F8F3]"
             >
               Back to appointment
             </Link>
@@ -323,7 +438,7 @@ export function AppointmentForm({ mode, profileId, profileName, appointment }: P
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#3B6B4E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[42px] items-center justify-center rounded-lg bg-[#108135] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0B722F] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? 'Saving...' : 'Update appointment'}
           </button>

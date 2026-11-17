@@ -13,6 +13,8 @@ export interface UserProfileResponse {
   plan: UserPlan;
   preferences: UserPreferencesEntity | null;
   guideProgress: UserGuideProgressEntity | null;
+  lastLoginAt: Date | null;
+  createdAt: Date;
   credentialsUpdatedAt: Date;
   deletionRequestedAt: Date | null;
   deletionDueAt: Date | null;
@@ -29,6 +31,7 @@ export interface UpdatePreferencesDtoInput {
   primaryConcern?: OnboardingPrimaryConcern | null;
   onboardingCompleted?: boolean;
   onboardingChecklistDismissed?: boolean;
+  defaultProfileId?: string | null;
 }
 
 export interface UpdateGuideProgressDtoInput {

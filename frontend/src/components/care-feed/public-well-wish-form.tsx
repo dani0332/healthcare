@@ -107,8 +107,8 @@ export function PublicWellWishForm({ profileId }: Props) {
       {captchaSiteKey ? (
         <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onLoad={() => setTurnstileReady(true)} />
       ) : null}
-      <form onSubmit={handleSubmit} className="rounded-2xl border border-[#E8E0D8] bg-white p-5 shadow-sm">
-      <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">
+      <form onSubmit={handleSubmit} className="rounded-2xl border border-[#DDE7E1] bg-white p-5 shadow-sm">
+      <h2 className="font-display text-xl text-[#1A2E22]">
         Send your well wishes
       </h2>
 
@@ -120,7 +120,7 @@ export function PublicWellWishForm({ profileId }: Props) {
             type="text"
             value={senderName}
             onChange={(event) => setSenderName(event.target.value)}
-            className="w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
+            className="w-full rounded-xl border border-[#DDE7E1] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
           />
         </label>
 
@@ -131,7 +131,7 @@ export function PublicWellWishForm({ profileId }: Props) {
             placeholder="Never shown publicly"
             value={senderEmail}
             onChange={(event) => setSenderEmail(event.target.value)}
-            className="w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
+            className="w-full rounded-xl border border-[#DDE7E1] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
           />
         </label>
 
@@ -142,7 +142,7 @@ export function PublicWellWishForm({ profileId }: Props) {
             maxLength={max}
             value={message}
             onChange={(event) => setMessage(event.target.value)}
-            className="min-h-[120px] w-full rounded-xl border border-[#E8E0D8] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
+            className="min-h-[120px] w-full rounded-xl border border-[#DDE7E1] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
           />
           <p className="mt-1 text-xs text-[#8A9A8D]">{remaining} characters remaining</p>
         </label>

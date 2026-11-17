@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, InternalServerError
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
 import { TermsAcceptanceEntity } from './entities/terms-acceptance.entity';
+import { CareAuthorityConsentEntity } from './entities/care-authority-consent.entity';
 import { UserGuideProgressEntity } from './entities/user-guide-progress.entity';
 import { UserPreferencesEntity } from './entities/user-preferences.entity';
 import { SecurityTokenPurpose, UserMode, UserPlan } from './entities/user.enums';
@@ -45,6 +46,8 @@ export class UsersService {
     private readonly guideProgressRepository: Repository<UserGuideProgressEntity>,
     @InjectRepository(TermsAcceptanceEntity)
     private readonly termsAcceptanceRepository: Repository<TermsAcceptanceEntity>,
+    @InjectRepository(CareAuthorityConsentEntity)
+    private readonly careAuthorityConsentRepository: Repository<CareAuthorityConsentEntity>,
     @InjectRepository(UserSecurityTokenEntity)
     private readonly securityTokenRepository: Repository<UserSecurityTokenEntity>,
     private readonly dataSource: DataSource,
@@ -337,12 +340,43 @@ export class UsersService {
     return user.preferences;
   }
 
+  /**
+   * Refuses a default profile this account cannot already reach.
+   *
+   * Without the check, any profile id could be pinned and its name would come back on the
+   * next sign-in — a quiet way to confirm a profile exists and learn who it is about. Owned
+   * profiles and active care-circle memberships both count, which is exactly the set the
+   * profile switcher offers.
+   */
+  private async assertProfileIsReachable(userId: string, profileId: string) {
+    const rows: unknown[] = await this.dataSource.query(
+      `
+      SELECT 1
+      FROM "care_profiles" p
+      LEFT JOIN "care_circle_members" m
+        ON m."profile_id" = p."id" AND m."user_id" = $1 AND m."status" = 'active' AND m."invite_accepted" = true
+      WHERE p."id" = $2
+        AND p."deleted_at" IS NULL
+        AND (p."owner_id" = $1 OR m."id" IS NOT NULL)
+      LIMIT 1
+      `,
+      [userId, profileId],
+    );
+
+    if (rows.length === 0) {
+      throw new NotFoundException('Care profile not found.');
+    }
+  }
+
   async updatePreferences(userId: string, dto: UpdatePreferencesDtoInput) {
     const preferences = await this.preferencesRepository.findOne({ where: { userId } });
 
     if (!preferences) {
+      if (dto.defaultProfileId) await this.assertProfileIsReachable(userId, dto.defaultProfileId);
+
       const created = this.preferencesRepository.create({
         userId,
+        defaultProfileId: dto.defaultProfileId ?? null,
         mode: dto.mode ?? UserMode.CAREGIVER,
         notificationSettings: dto.notificationSettings ?? {},
         primaryConcern: dto.primaryConcern ?? null,
@@ -362,6 +396,12 @@ export class UsersService {
 
     if (dto.primaryConcern !== undefined) {
       preferences.primaryConcern = dto.primaryConcern;
+    }
+
+    if (dto.defaultProfileId !== undefined) {
+      // Null is a real choice here — it means "go back to choosing for me".
+      if (dto.defaultProfileId) await this.assertProfileIsReachable(userId, dto.defaultProfileId);
+      preferences.defaultProfileId = dto.defaultProfileId;
     }
 
     if (dto.onboardingCompleted !== undefined) {
@@ -427,6 +467,36 @@ export class UsersService {
     });
 
     return this.termsAcceptanceRepository.save(acceptance);
+  }
+
+  /**
+   * Records that someone attested to having authority over a care recipient's health data.
+   *
+   * Idempotent on (user, version): the onboarding page can be completed more than once —
+   * a refresh, a double click — and a second row would misrepresent one attestation as two.
+   */
+  async recordCareAuthorityConsent(
+    userId: string,
+    consentVersion: string,
+    ipAddress?: string | null,
+    userAgent?: string | null,
+  ) {
+    const existing = await this.careAuthorityConsentRepository.findOne({ where: { userId, consentVersion } });
+    if (existing) return existing;
+
+    return this.careAuthorityConsentRepository.save(
+      this.careAuthorityConsentRepository.create({
+        userId,
+        consentVersion,
+        ipAddress: ipAddress ?? null,
+        userAgent: userAgent?.slice(0, 500) ?? null,
+      }),
+    );
+  }
+
+  async hasAcceptedCareAuthority(userId: string, consentVersion: string) {
+    const consent = await this.careAuthorityConsentRepository.findOne({ where: { userId, consentVersion } });
+    return Boolean(consent);
   }
 
   async hasAcceptedTermsVersion(userId: string, termsVersion: string) {
@@ -529,12 +599,40 @@ export class UsersService {
     );
   }
 
+  /**
+   * Records a completed sign-in, carrying the one before it across.
+   *
+   * `previous_login_at` is set from the row's own `last_login_at` in the same statement, so
+   * there is no window in which both describe the same sign-in and nothing to go wrong if two
+   * sessions start at once.
+   */
   async updateLoginMetadata(userId: string, metadata: { lastLoginAt: Date; loginIp: string | null }) {
+    await this.userRepository
+      .createQueryBuilder()
+      .update(UserEntity)
+      .set({
+        previousLoginAt: () => '"last_login_at"',
+        lastLoginAt: metadata.lastLoginAt,
+        loginIp: metadata.loginIp,
+      })
+      .where('id = :userId', { userId })
+      .execute();
+  }
+
+  /**
+   * Moves the account's login email, having already confirmed the new address.
+   *
+   * Sets `emailVerified` in the same write: the change is only applied after a code sent to
+   * the new address came back, so the address is proven by the time this runs. Leaving it
+   * false would push the owner into a verification loop on an address they just verified.
+   */
+  async updateEmailAddress(userId: string, email: string) {
     await this.userRepository.update(
       { id: userId },
       {
-        lastLoginAt: metadata.lastLoginAt,
-        loginIp: metadata.loginIp,
+        email,
+        emailVerified: true,
+        emailVerifiedAt: new Date(),
       },
     );
   }

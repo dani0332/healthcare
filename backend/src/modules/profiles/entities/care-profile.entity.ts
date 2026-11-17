@@ -65,8 +65,15 @@ export class CareProfileEntity {
   @Column({ name: 'preferred_language', type: 'varchar', length: 80, nullable: true })
   preferredLanguage!: string | null;
 
+  /**
+   * The emergency contacts after the first one, which lives in the three columns above.
+   *
+   * `showOnTag` is per contact so a family can keep a number on file without publishing it
+   * to anyone who scans the tag. Absent means visible: every contact stored before the flag
+   * existed was being published already.
+   */
   @Column({ name: 'additional_emergency_contacts', type: 'jsonb', default: () => "'[]'::jsonb" })
-  additionalEmergencyContacts!: { name: string; phone: string; relationship?: string | null }[];
+  additionalEmergencyContacts!: { name: string; phone: string; relationship?: string | null; showOnTag?: boolean }[];
 
   @Column({ name: 'primary_care_doctor', type: 'varchar', length: 200, nullable: true })
   primaryCareDoctor!: string | null;
@@ -91,6 +98,18 @@ export class CareProfileEntity {
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt!: Date;
+
+  /**
+   * Set when the profile is over the allowance of a plan the owner chose to move down to.
+   *
+   * **Not a soft delete.** `deleted_at` means somebody asked for this record to be gone;
+   * this means the record is intact and parked. An archived profile is still listed, still
+   * readable, still exportable, and comes back the instant the plan can hold it again. The
+   * two must stay separate columns or a downgrade becomes indistinguishable from a
+   * deletion, which is the thing this whole feature exists to avoid.
+   */
+  @Column({ name: 'archived_at', type: 'timestamptz', nullable: true })
+  archivedAt!: Date | null;
 
   @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz' })
   deletedAt!: Date | null;

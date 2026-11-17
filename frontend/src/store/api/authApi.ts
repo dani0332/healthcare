@@ -3,6 +3,10 @@ import { axiosBaseQuery } from './axios-base-query';
 import { authSlice } from '@/store/slices/authSlice';
 import { profileSlice } from '@/store/slices/profileSlice';
 import { profilesApi } from './profilesApi';
+import { resetUserScopedData } from '../reset-user-data';
+import { clearRememberedDevice } from '@/lib/remembered-device';
+// One-way import: usersApi does not import this module, so there is no cycle.
+import { usersApi } from './usersApi';
 import type {
   AuthResponse,
   ChangePasswordFormValues,
@@ -81,6 +85,11 @@ export const authApi = createApi({
         try {
           const { data } = await queryFulfilled;
           if (hasUser(data) && data.authenticated) {
+            // Cleared on the way in as well as on the way out. A session can change without
+            // a sign-out — an expired session, a second tab, a browser restored from
+            // history — and the previous account's cache would otherwise survive it.
+            resetUserScopedData(dispatch);
+            dispatch(profileSlice.actions.resetProfiles());
             dispatch(authSlice.actions.setSession(data.user));
           }
         } catch {
@@ -99,7 +108,13 @@ export const authApi = createApi({
         } finally {
           dispatch(authSlice.actions.clearSession());
           dispatch(profileSlice.actions.resetProfiles());
-          dispatch(profilesApi.util.resetApiState());
+          // Every user-scoped cache, not just profiles. Clearing one of twenty-six left the
+          // next person to sign in on this browser looking at the previous account's
+          // medications, appointments, vitals and documents.
+          resetUserScopedData(dispatch);
+          // Signing out is the clearest possible statement that this device should not be
+          // kept signed in, whoever uses it next.
+          clearRememberedDevice();
         }
       },
     }),
@@ -139,6 +154,13 @@ export const authApi = createApi({
         }
       },
     }),
+    resendVerification: builder.mutation<{ message?: string }, { email: string }>({
+      query: (data) => ({
+        url: '/auth/resend-verification',
+        method: 'POST',
+        data,
+      }),
+    }),
     forgotPassword: builder.mutation<{ message?: string }, ForgotPasswordFormValues>({
       query: (body) => ({
         url: '/auth/forgot-password',
@@ -163,6 +185,35 @@ export const authApi = createApi({
         try {
           const { data } = await queryFulfilled;
           if (hasUser(data)) dispatch(authSlice.actions.setSession(data.user));
+        } catch {
+          // handled by the caller
+        }
+      },
+    }),
+    /** Step one of changing the login email: sends a code to the new address. */
+    requestEmailChange: builder.mutation<AuthResponse, { email: string; password: string }>({
+      query: (body) => ({
+        url: '/auth/change-email',
+        method: 'POST',
+        data: body,
+      }),
+    }),
+    /** Step two: the code proves the new address, and the account moves to it. */
+    confirmEmailChange: builder.mutation<AuthResponse, { code: string }>({
+      query: (body) => ({
+        url: '/auth/change-email/confirm',
+        method: 'POST',
+        data: body,
+      }),
+      async onQueryStarted(_, { queryFulfilled, dispatch }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (hasUser(data)) {
+            dispatch(authSlice.actions.setSession(data.user));
+            // Settings reads the user from `usersApi.getMe`, which this mutation does not
+            // own. Without clearing it the new address only appeared after a reload.
+            dispatch(usersApi.util.invalidateTags([{ type: 'Me', id: 'SELF' }]));
+          }
         } catch {
           // handled by the caller
         }
@@ -212,7 +263,10 @@ export const authApi = createApi({
 
 export const {
   useChangePasswordMutation,
+  useRequestEmailChangeMutation,
+  useConfirmEmailChangeMutation,
   useForgotPasswordMutation,
+  useResendVerificationMutation,
   useLoginMutation,
   useLogoutMutation,
   useMeQuery,

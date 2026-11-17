@@ -45,12 +45,12 @@ function formatDateTime(iso: string | null) {
 function OneTimeSecret({ title, secret, onDismiss }: { title: string; secret: string; onDismiss: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A2E22]/40 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-xl">
-        <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-xl text-[#1A2E22]">{title}</h2>
+      <div className="w-full max-w-md rounded-2xl border border-[#DDE7E1] bg-white p-6 shadow-xl">
+        <h2 className="font-display text-xl text-[#1A2E22]">{title}</h2>
         <p className="mt-1.5 text-sm text-[#5C6D5F]">
           Copy this now and share it over a secure channel. It cannot be shown again.
         </p>
-        <p className="mt-4 break-all rounded-lg border border-[#E8E0D8] bg-[#F3EEE8] px-4 py-3 font-mono text-sm text-[#1A2E22]">
+        <p className="mt-4 break-all rounded-lg border border-[#DDE7E1] bg-[#F5F8F6] px-4 py-3 font-mono text-sm text-[#1A2E22]">
           {secret}
         </p>
         <div className="mt-5 flex gap-2">
@@ -122,8 +122,8 @@ function CreateAdminForm({ onCreated }: { onCreated: (secret: string) => void })
   }
 
   return (
-    <form onSubmit={submit} className="w-full rounded-2xl border border-[#E8E0D8] bg-white p-5">
-      <h2 className="mb-4 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-lg text-[#1A2E22]">Create an admin</h2>
+    <form onSubmit={submit} className="w-full rounded-2xl border border-[#DDE7E1] bg-white p-5">
+      <h2 className="mb-4 font-display text-lg text-[#1A2E22]">Create an admin</h2>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -149,7 +149,7 @@ function CreateAdminForm({ onCreated }: { onCreated: (secret: string) => void })
               <label
                 key={role.id}
                 className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                  checked ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#315C42]' : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F6FAF7]'
+                  checked ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#315C42]' : 'border-[#DDE7E1] bg-white text-[#5C6D5F] hover:bg-[#F6FAF7]'
                 }`}
               >
                 <input
@@ -237,12 +237,12 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium text-[#1A2E22]">{account.fullName}</p>
-            {isSelf ? <span className={`${chipClass} bg-[#F3EEE8] text-[#5C6D5F]`}>You</span> : null}
+            {isSelf ? <span className={`${chipClass} bg-[#F5F8F6] text-[#5C6D5F]`}>You</span> : null}
             {account.isSuperAdmin ? <span className={`${chipClass} bg-[#EBF1FB] text-[#1A5FA0]`}>Super Admin</span> : null}
             {!account.isActive ? <span className={`${chipClass} border border-[#c45c4a]/30 bg-[#fdf4f2] text-[#9b4336]`}>Disabled</span> : null}
             {account.isLockedOut ? <span className={`${chipClass} border border-[#E8B86D]/40 bg-[#FEF7E8] text-[#9b6a18]`}>Locked out</span> : null}
             {!account.mfaEnabled ? <span className={`${chipClass} border border-[#E8B86D]/40 bg-[#FEF7E8] text-[#9b6a18]`}>No 2FA</span> : null}
-            {account.mustChangePassword ? <span className={`${chipClass} bg-[#F3EEE8] text-[#5C6D5F]`}>Password pending</span> : null}
+            {account.mustChangePassword ? <span className={`${chipClass} bg-[#F5F8F6] text-[#5C6D5F]`}>Password pending</span> : null}
           </div>
           <p className="mt-0.5 text-sm text-[#5C6D5F]">{account.email}</p>
           <div className="mt-2 flex flex-wrap gap-3 text-xs text-[#8A9A8D]">
@@ -255,7 +255,7 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
       </button>
 
       {expanded ? (
-        <div className="border-t border-[#E8E0D8] p-4">
+        <div className="border-t border-[#DDE7E1] p-4">
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-[#8A9A8D]">Roles</p>
           <div className="mb-2 flex flex-wrap gap-2">
             {(rolesData?.roles ?? []).map((role) => {
@@ -268,7 +268,7 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
                   title={isSelf ? 'You cannot change your own roles.' : undefined}
                   onClick={() => void toggleRole(role.id)}
                   className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                    assigned ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#315C42]' : 'border-[#E8E0D8] bg-white text-[#5C6D5F] hover:bg-[#F6FAF7]'
+                    assigned ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#315C42]' : 'border-[#DDE7E1] bg-white text-[#5C6D5F] hover:bg-[#F6FAF7]'
                   }`}
                 >
                   {role.name}
@@ -343,7 +343,7 @@ function AdminRow({ account, onSecret }: { account: AdminAccount; onSecret: (tit
           </div>
 
           {canDelete && !isSelf ? (
-            <div className="border-t border-[#E8E0D8] pt-3">
+            <div className="border-t border-[#DDE7E1] pt-3">
               {!confirmDelete ? (
                 <button
                   type="button"
@@ -398,7 +398,7 @@ export function AdminAccountsPageClient() {
         <div className={ADMIN_CONTENT_CLASS}>
           <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
+              <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1A2E22]">
                 Admin accounts
               </h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">

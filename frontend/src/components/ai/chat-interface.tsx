@@ -199,7 +199,7 @@ export function ChatInterface({ profileId, elderName }: Props) {
           <button
             type="submit"
             disabled={isLoading || !draft.trim()}
-            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#3B6B4E] px-4 py-2.5 text-white shadow-sm transition hover:bg-[#315C42] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-[#0B8738] px-5 text-white transition hover:bg-[#08712F] focus:outline-none focus:ring-2 focus:ring-[#0B8738]/25 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="Send message"
           >
             <SendArrowIcon />

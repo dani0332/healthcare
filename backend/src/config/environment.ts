@@ -29,6 +29,21 @@ function normalizeAbsoluteUrl(value: string | undefined, options?: { allowLocal?
   }
 }
 
+/**
+ * Splits a setting that may hold one URL or a comma-separated list of them.
+ *
+ * `FRONTEND_URL` was read straight into `new URL()`, so a comma-separated value threw and
+ * the whole configuration failed to resolve. Two origins is the normal state during a
+ * domain move -- `www.getwelluna.com` and `app.getwelluna.com` both have to work while DNS
+ * and bookmarks catch up -- so the list form is accepted everywhere a URL is read.
+ */
+function normalizeUrlList(value: string | undefined, options?: { allowLocal?: boolean }) {
+  return (value ?? '')
+    .split(',')
+    .map((entry) => normalizeAbsoluteUrl(entry, options))
+    .filter(Boolean);
+}
+
 function resolveFrontendUrl() {
   const allowLocal = (process.env.NODE_ENV ?? 'development') !== 'production';
   const directCandidates = [
@@ -37,10 +52,12 @@ function resolveFrontendUrl() {
     process.env.APP_URL,
   ];
 
+  // The first entry is canonical: it is what goes into the links in emails, so it has to be
+  // the one address the product wants people to end up at, not whichever also still works.
   for (const candidate of directCandidates) {
-    const normalized = normalizeAbsoluteUrl(candidate, { allowLocal });
-    if (normalized) {
-      return normalized;
+    const [first] = normalizeUrlList(candidate, { allowLocal });
+    if (first) {
+      return first;
     }
   }
 
@@ -62,6 +79,17 @@ function resolveFrontendUrl() {
       ? 'Frontend URL is not configured. Set FRONTEND_URL, NEXT_PUBLIC_APP_URL, or APP_URL in the environment.'
       : 'Frontend URL is not configured for production. Set FRONTEND_URL, NEXT_PUBLIC_APP_URL, APP_URL, or Vercel URL environment variables.',
   );
+}
+
+function resolveAllowedOrigins() {
+  const allowLocal = (process.env.NODE_ENV ?? 'development') !== 'production';
+  const canonical = resolveFrontendUrl();
+  const extra = [
+    ...normalizeUrlList(process.env.ALLOWED_ORIGINS, { allowLocal }),
+    ...normalizeUrlList(process.env.FRONTEND_URL, { allowLocal }),
+  ];
+
+  return Array.from(new Set([canonical, ...extra]));
 }
 
 function parseBoolean(value: string | undefined, fallback = false) {
@@ -109,6 +137,16 @@ export function getEnvironment() {
     appEnvironment: (process.env.APP_ENVIRONMENT ?? 'development').trim().toLowerCase(),
     port: Number(process.env.PORT ?? 4000),
     frontendUrl: resolveFrontendUrl(),
+    /**
+     * Every browser origin the API will answer. The canonical frontend URL is always one of
+     * them; `ALLOWED_ORIGINS` adds the rest.
+     *
+     * Separate from `frontendUrl` because the two answer different questions. "Where do we
+     * send somebody in an email" has exactly one answer. "Whose scripts may call this API"
+     * has as many as there are hostnames serving the app, which during a domain move is more
+     * than one.
+     */
+    allowedOrigins: resolveAllowedOrigins(),
     databaseUrl: process.env.DATABASE_URL ?? process.env.DB_URL ?? '',
     databaseHost: process.env.DATABASE_HOST ?? process.env.DB_HOST ?? '',
     databasePort: Number(process.env.DATABASE_PORT ?? process.env.DB_PORT ?? 5432),

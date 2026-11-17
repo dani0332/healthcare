@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, DeleteDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { CareProfileEntity } from '../../profiles/entities/care-profile.entity';
-import { ContactCategory } from '../../shared/enums/domain.enums';
+import { ContactCategory, ContactType } from '../../shared/enums/domain.enums';
 import { UserEntity } from '../../users/entities/user.entity';
 
 @Entity('contacts')
@@ -25,8 +25,18 @@ export class ContactEntity {
   @Column({ type: 'varchar', length: 40, default: ContactCategory.GENERAL })
   category!: ContactCategory;
 
-  @Column({ name: 'first_name', type: 'varchar', length: 120 })
-  firstName!: string;
+  /**
+   * Which shape this row is.
+   *
+   * An organization has no first or last name; it has a name it trades under, which lives in
+   * `organization`. A database CHECK keeps one or the other populated.
+   */
+  @Column({ name: 'contact_type', type: 'varchar', length: 20, default: ContactType.INDIVIDUAL })
+  contactType!: ContactType;
+
+  /** Null for an organization. */
+  @Column({ name: 'first_name', type: 'varchar', length: 120, nullable: true })
+  firstName!: string | null;
 
   // Kept write-only until every deployed database has relaxed the legacy column.
   @Column({ name: 'name', type: 'varchar', length: 200, nullable: true, select: false })

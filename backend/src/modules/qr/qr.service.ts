@@ -9,7 +9,8 @@ import { MedicationEntity } from '../medications/entities/medication.entity';
 import { CareProfileEntity } from '../profiles/entities/care-profile.entity';
 import { MedicationScheduleService } from '../medication-schedule/medication-schedule.service';
 import { EmailService } from '../notifications/email.service';
-import { ProfilesService } from '../profiles/profiles.service';
+import { S3StorageService } from '../storage/storage.service';
+import { MAX_ADDITIONAL_EMERGENCY_CONTACTS, ProfilesService } from '../profiles/profiles.service';
 import { DocumentCategory } from '../shared/enums/domain.enums';
 import { QrVisibilityEntity } from './entities/qr-visibility.entity';
 import { describeDeviceFromUserAgent } from './qr-device';
@@ -47,15 +48,19 @@ function normalizeText(value: string | undefined | null) {
   return normalized ? normalized : null;
 }
 
+/** The same rule the profile form saves by: a name is required, everything else is kept. */
 function normalizeEmergencyContacts(contacts: UpdateQrSettingsDto['emergencyContacts']) {
   return (contacts ?? [])
     .map((contact) => ({
       name: normalizeText(contact.name),
-      phone: normalizeText(contact.phone),
+      phone: normalizeText(contact.phone) ?? '',
       relationship: normalizeText(contact.relationship),
+      showOnTag: contact.showOnTag !== false,
     }))
-    .filter((contact): contact is { name: string; phone: string; relationship: string | null } => Boolean(contact.name && contact.phone))
-    .slice(0, 5);
+    .filter((contact): contact is { name: string; phone: string; relationship: string | null; showOnTag: boolean } =>
+      Boolean(contact.name),
+    )
+    .slice(0, MAX_ADDITIONAL_EMERGENCY_CONTACTS);
 }
 
 /**
@@ -100,10 +105,11 @@ export class QrService {
     private readonly profilesService: ProfilesService,
     private readonly emailService: EmailService,
     private readonly medicationScheduleService: MedicationScheduleService,
+    private readonly storageService: S3StorageService,
   ) {}
 
   async getVisibility(ownerId: string, profileId: string, context: QrAuditContext): Promise<QrVisibilityResponse> {
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, profileId);
+    await this.profilesService.requireProfilePermission(ownerId, profileId, 'qr.view');
     const visibility = await this.ensureVisibility(profileId);
 
     await this.logAudit(context, {
@@ -117,7 +123,7 @@ export class QrService {
   }
 
   async updateVisibility(ownerId: string, profileId: string, dto: UpdateQrVisibilityDto, context: QrAuditContext): Promise<QrVisibilityResponse> {
-    await this.profilesService.requireWritableProfileEntity(ownerId, profileId);
+    await this.profilesService.requireProfilePermission(ownerId, profileId, 'qr.edit');
     const visibility = await this.ensureVisibility(profileId);
 
     visibility.showAge = dto.showAge ?? visibility.showAge;
@@ -152,7 +158,7 @@ export class QrService {
   }
 
   async updateSettings(ownerId: string, profileId: string, dto: UpdateQrSettingsDto, context: QrAuditContext) {
-    const profile = await this.profilesService.requireWritableProfileEntity(ownerId, profileId);
+    const profile = await this.profilesService.requireProfilePermission(ownerId, profileId, 'qr.edit');
     const visibility = await this.ensureVisibility(profileId);
 
     if (dto.preferredHospitalName !== undefined) {
@@ -186,7 +192,7 @@ export class QrService {
   }
 
   async regenerateToken(ownerId: string, profileId: string, context: QrAuditContext) {
-    await this.profilesService.requireWritableProfileEntity(ownerId, profileId);
+    await this.profilesService.requireProfilePermission(ownerId, profileId, 'qr.edit');
     const visibility = await this.ensureVisibility(profileId);
     visibility.emergencyToken = generateEmergencyToken();
     const saved = await this.qrRepository.save(visibility);
@@ -206,7 +212,7 @@ export class QrService {
   }
 
   async getCard(ownerId: string, profileId: string, context: QrAuditContext): Promise<QrCardResponse> {
-    const profile = await this.profilesService.requireAccessibleProfileEntity(ownerId, profileId);
+    const profile = await this.profilesService.requireProfilePermission(ownerId, profileId, 'qr.view');
     const visibility = await this.ensureVisibility(profileId);
     const medications = await this.getActiveMedications(profileId);
     const medicalDirectives = await this.getMedicalDirectives(profileId);
@@ -229,7 +235,7 @@ export class QrService {
       last_updated: profile.updatedAt.toISOString(),
       visibility: mapQrVisibility(visibility),
       emergency_preferences: mapQrEmergencyPreferences(profile),
-      profile: mapQrProfileSnapshot(profile),
+      profile: mapQrProfileSnapshot(profile, this.storageService),
       medications: medications.map((medication) => mapQrMedicationSnapshot(medication)),
       medical_directives: mapQrMedicalDirectives(medicalDirectives),
     };

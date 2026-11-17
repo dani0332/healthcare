@@ -26,4 +26,6 @@ export enum SecurityTokenPurpose {
   LOGIN_VERIFICATION = 'login_verification',
   PASSWORD_RESET = 'password_reset',
   MFA_RECOVERY = 'mfa_recovery',
+  /** A pending change of login email. The new address rides in the token's metadata. */
+  EMAIL_CHANGE = 'email_change',
 }

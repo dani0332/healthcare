@@ -50,7 +50,7 @@ export class CheckinsService {
 
   async listCheckins(ownerId: string, query: ListCheckinsQueryDto, context: CheckinAuditContext) {
     const accessibleProfile = query.profileId
-      ? await this.profilesService.requireAccessibleProfileEntity(ownerId, query.profileId)
+      ? await this.profilesService.requireProfilePermission(ownerId, query.profileId, 'checkins.view')
       : null;
 
     const builder = this.checkinRepository
@@ -89,8 +89,21 @@ export class CheckinsService {
   }
 
   async upsertCheckin(ownerId: string, dto: UpsertCheckinDto, context: CheckinAuditContext) {
-    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
     const normalizedDate = normalizeDateOnly(dto.checkinDate);
+
+    // One endpoint covers both the first check-in of the day and a correction to it, so the
+    // permission it needs depends on which this is. The lookup runs before the check and
+    // selects nothing but an id, which is never returned: an unauthorised caller spends a
+    // query and learns nothing.
+    const existing = await this.checkinRepository.findOne({
+      where: { profileId: dto.profileId, checkinDate: normalizedDate },
+      select: { id: true },
+    });
+    await this.profilesService.requireProfilePermission(
+      ownerId,
+      dto.profileId,
+      existing ? 'checkins.edit' : 'checkins.add',
+    );
 
     await this.checkinRepository.upsert(
       {
@@ -143,7 +156,7 @@ export class CheckinsService {
       throw new NotFoundException('Daily check-in not found.');
     }
 
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, checkin.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, checkin.profileId, 'checkins.view');
     return checkin;
   }
 

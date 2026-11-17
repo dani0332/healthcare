@@ -5,14 +5,28 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { Medication } from '@/types/medications';
 import { medicationRoutes } from '@/lib/routes';
-import { getMedicationErrorMessage } from '@/lib/medications';
-import { useDeleteMedicationMutation } from '@/store/api/medicationsApi';
+import {
+  calculateDaysToRefill,
+  formatMedicationSchedule,
+  formatRefillStatus,
+  getMedicationErrorMessage,
+  getMedicationRefillTone,
+  getRefillToneClasses,
+} from '@/lib/medications';
+import { buildGoodRxEstimateUrl } from '@/lib/goodrx';
+import { useDeleteMedicationMutation, useUpdateMedicationStatusMutation } from '@/store/api/medicationsApi';
+import { useUpdateProfileMutation } from '@/store/api/profilesApi';
+import { ExportRecordsButtons } from '@/components/shared/export-records-buttons';
 import { TableActionsMenu } from '@/components/shared/table-actions-menu';
 
 type LockedMedicationsOverviewProps = {
   medications: Medication[];
   profileId?: string;
+  /** Needed for the GoodRx price estimate, which is priced by location. */
+  zipCode?: string | null;
+  canAdd: boolean;
   canEdit: boolean;
+  canDelete: boolean;
 };
 
 const formatDate = (value: string | null) => {
@@ -26,12 +40,59 @@ function MedicationIcon() {
   return <img src="/images/dashboard/pills.svg" alt="" className="h-7 w-7" aria-hidden />;
 }
 
-export function LockedMedicationsOverview({ medications, profileId, canEdit }: LockedMedicationsOverviewProps) {
+/** Dates print as a plain day; an ISO string in a handout is noise. */
+function formatExportDate(value: string | null) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { dateStyle: 'medium' });
+}
+
+export function LockedMedicationsOverview({ medications, profileId, zipCode = null, canAdd, canEdit, canDelete }: LockedMedicationsOverviewProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [filterOpen, setFilterOpen] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
   const [deleteMedication, deleteState] = useDeleteMedicationMutation();
+  // Carried over from the second medications table, which this one replaced. Without it
+  // the only way to retire a medication from the list would be to open and edit it.
+  const [updateStatus, statusState] = useUpdateMedicationStatusMutation();
+
+  async function toggleStatus(medication: Medication) {
+    try {
+      await updateStatus({ medicationId: medication.id, data: { isActive: !medication.isActive } }).unwrap();
+      toast.success(medication.isActive ? 'Medication marked inactive.' : 'Medication reactivated.');
+    } catch (error) {
+      toast.error(getMedicationErrorMessage(error, 'Could not update this medication.'));
+    }
+  }
+  // The GoodRx estimate is priced by location, so a profile with no ZIP is offered a field
+  // to add one inline rather than being sent to the profile editor and back.
+  const [updateProfile, updateProfileState] = useUpdateProfileMutation();
+  const [zipFormMedicationId, setZipFormMedicationId] = useState<string | null>(null);
+  const [zipInput, setZipInput] = useState(zipCode ?? '');
+  const [zipError, setZipError] = useState<string | null>(null);
+
+  async function saveZipCode() {
+    const trimmedZip = zipInput.trim();
+    if (!/^\d{5}$/.test(trimmedZip)) {
+      setZipError('Enter a valid 5-digit ZIP code.');
+      return;
+    }
+
+    if (!profileId) {
+      setZipError('Select a care profile first.');
+      return;
+    }
+
+    try {
+      await updateProfile({ profileId, data: { zipCode: trimmedZip } }).unwrap();
+      toast.success('ZIP code saved for local price estimates.');
+      setZipFormMedicationId(null);
+      setZipError(null);
+    } catch {
+      toast.error('Could not save ZIP code.');
+    }
+  }
   const createHref = profileId ? `${medicationRoutes.create}?profileId=${encodeURIComponent(profileId)}` : medicationRoutes.create;
 
   useEffect(() => {
@@ -65,15 +126,38 @@ export function LockedMedicationsOverview({ medications, profileId, canEdit }: L
     <section aria-labelledby="locked-medications-title" className="pb-12">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <h1 id="locked-medications-title" className="text-[32px] font-semibold leading-none tracking-[-0.02em] text-[#1A2E22]">Medications</h1>
+          <h1 id="locked-medications-title" className="page-title">Medications</h1>
           <p className="mt-2 text-lg leading-7 text-[#789087]">Manage medications, dosage and schedules prescribed by the doctor</p>
         </div>
-        {canEdit ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportRecordsButtons
+            options={{
+              title: 'Current medications',
+              profileName: medications[0]?.profileName ?? 'Care profile',
+              rows: medications.filter((medication) => medication.isActive),
+              note: 'Active medications only. Discontinued medications are not listed.',
+              columns: [
+                { header: 'Medication', value: (m) => m.name },
+                { header: 'Dosage', value: (m) => m.dosage },
+                { header: 'Frequency', value: (m) => m.frequency },
+                { header: 'Prescribed by', value: (m) => m.prescribingDoctor },
+                { header: 'Pharmacy', value: (m) => m.pharmacy },
+                { header: 'Started', value: (m) => formatExportDate(m.startDate) },
+                { header: 'Refill due', value: (m) => formatExportDate(m.refillDate) },
+                { header: 'Refills left', value: (m) => m.refillsRemaining },
+                { header: 'Taken for', value: (m) => m.uses },
+                { header: 'Notes', value: (m) => m.notes },
+              ],
+            }}
+            emptyMessage="There are no active medications to export."
+          />
+        {canAdd ? (
           <Link href={createHref} className="inline-flex h-12 items-center gap-3 rounded-lg bg-[#0B8738] px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#08712f]">
             <span className="text-2xl font-light leading-none">+</span>
             Add Medication
           </Link>
         ) : null}
+        </div>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
@@ -98,16 +182,25 @@ export function LockedMedicationsOverview({ medications, profileId, canEdit }: L
       </div>
 
       <div className="mt-6 overflow-hidden rounded-xl border border-[#DDE7E1] bg-white">
+        <div className="border-b border-[#E7ECE9] px-6 py-5">
+          <h2 className="text-xl font-semibold text-[#1A2E22]">Current medications</h2>
+          <p className="mt-1 text-sm text-[#789087]">Manage active medications, schedules, refills and status.</p>
+        </div>
         <div className="welluna-card-scrollbar max-h-[990px] overflow-auto">
           <table className="w-full min-w-[1080px] border-collapse text-left">
             <thead className="bg-[#F5F8F6] text-[13px] uppercase tracking-[0.02em] text-[#1A2E22]">
+              {/* These are the columns the second medications table carried. That table
+                  showed the same medications again with four columns this one lacked, so the
+                  two have been folded into one. "Next time" is gone: it printed an em dash
+                  for every row and never had a value behind it. Start and end date now sit
+                  under the schedule, which is what they describe. */}
               <tr>
-                <th className="w-[23%] px-12 py-4 font-medium text-[#159447]">Medication</th>
-                <th className="w-[15%] px-4 py-4 font-medium">Dosage</th>
-                <th className="w-[15%] px-4 py-4 font-medium">Schedule</th>
-                <th className="w-[12%] px-4 py-4 font-medium">Next time</th>
-                <th className="w-[12%] px-4 py-4 font-medium">Start date</th>
-                <th className="w-[12%] px-4 py-4 font-medium">End date</th>
+                <th className="w-[22%] px-12 py-4 font-medium text-[#159447]">Medication</th>
+                <th className="w-[16%] px-4 py-4 font-medium">Dose / frequency</th>
+                <th className="w-[12%] px-4 py-4 font-medium">Prescriber</th>
+                <th className="w-[12%] px-4 py-4 font-medium">Pharmacy</th>
+                <th className="w-[14%] px-4 py-4 font-medium">Refill</th>
+                <th className="w-[12%] px-4 py-4 font-medium">Local price</th>
                 <th className="w-[10%] px-4 py-4 font-medium">Status</th>
                 <th className="w-12 px-4 py-4 font-medium">Action</th>
               </tr>
@@ -121,13 +214,76 @@ export function LockedMedicationsOverview({ medications, profileId, canEdit }: L
                       <div className="min-w-0"><Link href={`${medicationRoutes.detail(medication.id)}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''}`} className="truncate font-semibold text-[#1A2E22] hover:text-[#0B8738] hover:underline">{medication.name}</Link><div className="mt-1 text-xs text-[#789087]">{medication.dosage || '—'}</div></div>
                     </div>
                   </td>
-                  <td className="px-4 py-4 text-sm">{medication.dosage || '—'}</td>
-                  <td className="px-4 py-4"><div>{medication.frequency || 'Not scheduled'}</div><div className="mt-1 text-xs text-[#789087]">{medication.frequency ? 'As prescribed' : '—'}</div></td>
-                  <td className="px-4 py-4 text-sm">—</td>
-                  <td className="px-4 py-4 text-sm">{formatDate(medication.startDate ?? medication.startAt ?? medication.createdAt)}</td>
-                  <td className="px-4 py-4 text-sm">{formatDate(medication.endDate ?? medication.endAt)}</td>
+                  <td className="px-4 py-4">
+                    <div>{formatMedicationSchedule(medication) || 'Not scheduled'}</div>
+                    <div className="mt-1 text-xs text-[#789087]">
+                      {medication.startDate ?? medication.startAt
+                        ? `From ${formatDate(medication.startDate ?? medication.startAt)}`
+                        : null}
+                      {medication.endDate ?? medication.endAt ? ` to ${formatDate(medication.endDate ?? medication.endAt)}` : null}
+                    </div>
+                  </td>
+                  <td className="px-4 py-4 text-sm">{medication.prescribingDoctor || '—'}</td>
+                  <td className="px-4 py-4 text-sm">{medication.pharmacy || '—'}</td>
+                  <td className="px-4 py-4">
+                    <span className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${getRefillToneClasses(getMedicationRefillTone(calculateDaysToRefill(medication.refillDate)))}`}>
+                      {formatRefillStatus(medication.refillDate)}
+                    </span>
+                    {medication.refillsRemaining != null ? (
+                      <span className="mt-1 block text-xs text-[#8A9A8D]">{medication.refillsRemaining} remaining</span>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-4 text-sm">
+                    {zipCode ? (
+                      <a
+                        href={buildGoodRxEstimateUrl(medication.name, zipCode)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-[#315C42] underline underline-offset-2 hover:text-[#1A2E22]"
+                      >
+                        View GoodRx estimate
+                      </a>
+                    ) : canEdit && zipFormMedicationId === medication.id ? (
+                      <div className="w-40 space-y-2">
+                        <input
+                          value={zipInput}
+                          onChange={(event) => {
+                            setZipInput(event.target.value);
+                            if (zipError) setZipError(null);
+                          }}
+                          inputMode="numeric"
+                          maxLength={5}
+                          placeholder="ZIP code"
+                          className="w-full rounded-lg border border-[#D9E7DD] bg-white px-3 py-2 text-sm text-[#1A2E22] outline-none focus:border-[#3B6B4E] focus:ring-2 focus:ring-[#3B6B4E]/20"
+                        />
+                        {zipError ? <p className="text-xs text-[#9B4336]">{zipError}</p> : null}
+                        <div className="flex gap-2">
+                          <button type="button" disabled={updateProfileState.isLoading} onClick={saveZipCode} className="rounded-lg bg-[#0B8738] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#08712F] disabled:opacity-60">
+                            Save
+                          </button>
+                          <button type="button" onClick={() => { setZipFormMedicationId(null); setZipError(null); }} className="rounded-full border border-[#DDE7E1] px-3 py-1.5 text-xs font-semibold text-[#5C6D5F] transition hover:bg-[#F5F8F6]">
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : canEdit ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setZipInput(zipCode ?? '');
+                          setZipError(null);
+                          setZipFormMedicationId(medication.id);
+                        }}
+                        className="font-semibold text-[#315C42] underline underline-offset-2 hover:text-[#1A2E22]"
+                      >
+                        Add ZIP for GoodRx
+                      </button>
+                    ) : (
+                      <span className="text-[#8A9A8D]">ZIP not set</span>
+                    )}
+                  </td>
                   <td className="px-4 py-4"><span className={`inline-flex min-w-[90px] justify-center rounded-md px-3 py-2 text-xs font-medium ${medication.isActive ? 'bg-[#EAF6EE] text-[#07843A]' : 'bg-[#F3F4F3] text-[#68756D]'}`}>{medication.isActive ? 'Active' : 'Inactive'}</span></td>
-                  <td className="px-4 py-4">{canEdit ? <TableActionsMenu label={`Actions for ${medication.name}`} items={[{ label: 'Edit', href: `${medicationRoutes.edit(medication.id)}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''}` }, { label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }]} /> : null}</td>
+                  <td className="px-4 py-4">{canEdit || canDelete ? <TableActionsMenu label={`Actions for ${medication.name}`} items={[...(canEdit ? [{ label: 'Edit', href: `${medicationRoutes.edit(medication.id)}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''}` }, { label: medication.isActive ? 'Deactivate' : 'Activate', onSelect: () => toggleStatus(medication), disabled: statusState.isLoading }] : []), ...(canDelete ? [{ label: 'Delete', onSelect: () => remove(medication), disabled: deleteState.isLoading, destructive: true }] : [])]} /> : null}</td>
                 </tr>
               ))}
             </tbody>

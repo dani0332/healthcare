@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import 'reflect-metadata';
 import './common/extensions/query-builder.extension';
-import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import compression from 'compression';
@@ -9,15 +9,9 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Request, Response } from 'express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { resolveClientIp } from './common/request-ip';
 import { AppModule } from './app.module';
 import { getEnvironment } from './config/environment';
-
-function normalizeOrigins(frontendUrl: string) {
-  return frontendUrl
-    .split(',')
-    .map((origin) => origin.trim().replace(/\/+$/, ''))
-    .filter(Boolean);
-}
 
 function describePublicBaseUrl() {
   const configured = process.env.PUBLIC_BASE_URL?.trim() || process.env.API_PUBLIC_URL?.trim();
@@ -61,10 +55,6 @@ function describeDatabaseTarget(dataSource: DataSource) {
   return 'unknown';
 }
 
-function firstFrontendOrigin(frontendUrl: string) {
-  return normalizeOrigins(frontendUrl)[0] ?? '';
-}
-
 type RateLimitRule = {
   name: string;
   max: number;
@@ -84,18 +74,21 @@ function parseRateLimitNumber(name: string, fallback: number, minimum: number) {
   return Number.isFinite(value) && value >= minimum ? value : fallback;
 }
 
+/**
+ * The rate limiter's bucket key.
+ *
+ * This used to read the leftmost `X-Forwarded-For` entry directly, which is forgeable:
+ * Cloudflare *appends* the connecting address to that header rather than replacing it, so a
+ * client sending `X-Forwarded-For: 1.2.3.4` arrives here as `1.2.3.4, <their real address>`
+ * and the leftmost entry is whatever they chose. Rotating that prefix gave a fresh bucket on
+ * every request, which is the entire limit defeated.
+ *
+ * `resolveClientIp` prefers `CF-Connecting-IP`, which Cloudflare overwrites and a client
+ * therefore cannot set. Falling back to the socket keeps a direct request limited rather
+ * than unlimited.
+ */
 function getClientIp(request: Request) {
-  const forwardedFor = request.headers['x-forwarded-for'];
-
-  if (typeof forwardedFor === 'string' && forwardedFor.trim()) {
-    return forwardedFor.split(',')[0]?.trim() || 'unknown';
-  }
-
-  if (Array.isArray(forwardedFor) && forwardedFor[0]) {
-    return forwardedFor[0].split(',')[0]?.trim() || 'unknown';
-  }
-
-  return request.ip || request.socket.remoteAddress || 'unknown';
+  return resolveClientIp(request) || request.socket.remoteAddress || 'unknown';
 }
 
 function cleanupRateLimitBuckets(now: number, cleanupIntervalMs: number) {
@@ -133,7 +126,9 @@ function createRateLimitMiddleware() {
       return;
     }
 
-    const isSensitivePath = /\/(auth|login|signup|verify|password|mfa|waitlist)\b/i.test(path);
+    // `support` is here because the public contact form sends mail without a session:
+    // Turnstile proves a person is behind it, and this bounds how often that person may send.
+    const isSensitivePath = /\/(auth|login|signup|verify|password|mfa|waitlist|support)\b/i.test(path);
     const rule = isSensitivePath ? sensitiveRule : globalRule;
     const now = Date.now();
     cleanupRateLimitBuckets(now, cleanupIntervalMs);
@@ -176,14 +171,20 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { cors: false, rawBody: true });
   const publicBaseUrl = describePublicBaseUrl();
 
-  app.setGlobalPrefix('api/v1', {
-    exclude: [{ path: 'subscriptions/webhook', method: RequestMethod.POST }],
-  });
+  // The Stripe webhook is deliberately NOT excluded from this prefix.
+  //
+  // It used to be, which made it unreachable: the backend sits behind the Next.js app, whose
+  // proxy forwards `/api/v1/*` and nothing else, so a route outside that prefix has no public
+  // path to it at all. Stripe posted every event to /api/v1/subscriptions/webhook, Nest had
+  // it mapped at /subscriptions/webhook, and all of them 404'd — payments succeeded in Stripe
+  // while no subscription was ever activated here, with nothing in the logs to say so.
+  app.setGlobalPrefix('api/v1');
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
   app.getHttpAdapter().getInstance().get('/api/emergency/:token', (request: Request, response: Response) => {
     const token = String(request.params.token ?? '').trim();
     const targetPath = `/emergency/${encodeURIComponent(token)}`;
-    const frontendOrigin = firstFrontendOrigin(environment.frontendUrl);
+    // The canonical URL, already normalised and known to be a single origin.
+    const frontendOrigin = environment.frontendUrl;
     response.redirect(307, frontendOrigin ? `${frontendOrigin}${targetPath}` : targetPath);
   });
   app.use(helmet());
@@ -212,10 +213,30 @@ async function bootstrap() {
     );
     next();
   });
+
+  /**
+   * Nothing this API returns may be held in a shared cache.
+   *
+   * Every response here is either specific to one signed-in account or part of a care
+   * record. Until now none of them said so: the responses carried no cache header at all,
+   * and were spared only because Cloudflare does not cache an unrecognised path by default.
+   * That is a property of the edge configuration, not an instruction from us — a single
+   * "Cache Everything" rule would turn one caregiver's medication list into the response
+   * another account receives.
+   *
+   * Said explicitly, it holds whatever anyone configures at the edge later.
+   */
+  app.use((_request: Request, response: Response, next: () => void) => {
+    response.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+
   app.use(compression());
   app.use(cookieParser());
   app.enableCors({
-    origin: normalizeOrigins(environment.frontendUrl),
+    // Resolved once in the environment, where the canonical URL and the list of
+    // acceptable origins are worked out together.
+    origin: environment.allowedOrigins,
     credentials: true,
   });
   app.use(createRateLimitMiddleware());

@@ -1,11 +1,22 @@
 import Link from 'next/link';
+import { NextIntlClientProvider } from 'next-intl';
+import { getMessages } from 'next-intl/server';
 import { authRoutes } from '@/lib/routes';
 import { LandingFooter } from '@/components/landing/landing-footer';
 import { LandingNav } from '@/components/landing/landing-nav';
 
-export default function NotFound() {
+/**
+ * Renders outside the `[locale]` segment, so it has to supply its own translation context —
+ * `LandingNav` and `LandingFooter` both read messages now, and without a provider every 404
+ * became a 500. That is worse than it sounds: broken links and typos are the most common way
+ * to reach this page, and crawlers treat a 5xx very differently from a 404.
+ */
+export default async function NotFound() {
+  const messages = await getMessages();
+
   return (
-    <div className="min-h-screen bg-white font-[family-name:var(--font-inter),ui-sans-serif,system-ui,sans-serif]">
+    <NextIntlClientProvider messages={messages}>
+    <div className="min-h-screen bg-white font-body">
       <LandingNav />
       <main>
       <section className="relative flex min-h-[810px] items-center justify-center overflow-hidden bg-[#E1F0E4] px-4 py-20 sm:px-6">
@@ -37,5 +48,6 @@ export default function NotFound() {
       <LandingFooter />
     </main>
     </div>
+    </NextIntlClientProvider>
   );
 }

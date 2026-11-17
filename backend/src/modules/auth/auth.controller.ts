@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
+import { RequireTurnstile, TurnstileGuard } from '../../common/guards/turnstile.guard';
 import { getEnvironment } from '../../config/environment';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CustomerAccessGuard, RequireCustomerAccess } from '../../common/guards/customer-access.guard';
@@ -11,6 +13,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshSessionDto } from './dto/refresh-session.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { VerifyLoginDto } from './dto/verify-login.dto';
@@ -18,6 +21,7 @@ import { MfaVerifyDto } from './dto/mfa-verify.dto';
 import { MfaDisableDto } from './dto/mfa-disable.dto';
 import { VerifyLoginMfaDto } from './dto/verify-login-mfa.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ConfirmEmailChangeDto, RequestEmailChangeDto } from '../users/dto/change-email.dto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { AUTH_LOGIN_VERIFICATION_COOKIE, AUTH_MFA_COOKIE, AUTH_REFRESH_COOKIE } from './auth.constants';
@@ -76,30 +80,37 @@ export class AuthController {
     });
   }
 
-  @UseGuards(CustomerAccessGuard)
+  @UseGuards(CustomerAccessGuard, TurnstileGuard)
   @RequireCustomerAccess(
     'customer_registration',
     'New accounts are not open yet. Join the waitlist and we will let you know when they are.',
   )
+  @RequireTurnstile('register')
   @Post('register')
   register(@Body() dto: RegisterDto, @Req() request: Request) {
-    return this.authService.register(dto, request.ip);
+    return this.authService.register(dto, resolveClientIp(request) ?? undefined);
   }
 
   /**
    * `CustomerAccessGuard` is listed first deliberately: guards run in order, so when sign-in
    * is closed the request is refused before `LocalAuthGuard` verifies the password.
    */
-  @UseGuards(CustomerAccessGuard, LocalAuthGuard)
+  @UseGuards(CustomerAccessGuard, TurnstileGuard, LocalAuthGuard)
   @RequireCustomerAccess('customer_sign_in', 'Sign-in is not open yet. Join the waitlist to be notified at launch.')
+  @RequireTurnstile('login')
   @Post('login')
   async login(@Req() request: Request, @Body() dto: LoginDto, @Res({ passthrough: true }) response: Response) {
     this.clearMfaChallengeCookie(response);
     this.clearLoginVerificationCookie(response);
-    const result = await this.authService.login(request.user as UserEntity, dto, request.ip);
+    const result = await this.authService.login(request.user as UserEntity, dto, resolveClientIp(request) ?? undefined);
 
     if (result.mfaChallengeRequired) {
-      const challenge = await this.authSessionService.issueChallengeToken((request.user as UserEntity).id, 'login_mfa');
+      const challenge = await this.authSessionService.issueChallengeToken(
+        (request.user as UserEntity).id,
+        'login_mfa',
+        undefined,
+        { rememberMe: dto.rememberMe },
+      );
       response.cookie(AUTH_MFA_COOKIE, challenge.token, {
         ...this.mfaCookieOptions,
         maxAge: challenge.expiresAt.getTime() - Date.now(),
@@ -116,8 +127,8 @@ export class AuthController {
         {
           accessToken: result.tokens.accessToken,
           refreshToken: result.tokens.refreshToken,
-          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
-          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          accessExpiresAt: result.tokens.accessExpiresAt,
+          refreshExpiresAt: result.tokens.refreshExpiresAt,
           sessionId: '',
           accessTokenId: '',
           refreshTokenId: '',
@@ -131,7 +142,7 @@ export class AuthController {
         userName: actor.fullName,
         action: 'login',
         resourceType: 'auth',
-        ipAddress: request.ip,
+        ipAddress: resolveClientIp(request),
         userAgent: request.headers['user-agent'] ?? null,
       });
     }
@@ -148,7 +159,7 @@ export class AuthController {
       userName: user.fullName,
       action: 'logout',
       resourceType: 'auth',
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
     const result = await this.authService.logout({
@@ -181,8 +192,8 @@ export class AuthController {
         {
           accessToken: result.tokens.accessToken,
           refreshToken: result.tokens.refreshToken,
-          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
-          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          accessExpiresAt: result.tokens.accessExpiresAt,
+          refreshExpiresAt: result.tokens.refreshExpiresAt,
           sessionId: '',
           accessTokenId: '',
           refreshTokenId: '',
@@ -199,6 +210,15 @@ export class AuthController {
     return this.authService.forgotPassword(dto.email);
   }
 
+  /**
+   * A fresh email-verification code. Unauthenticated, because the caller has no session
+   * yet — so it is deliberately non-enumerating and shares the resend cooldown.
+   */
+  @Post('resend-verification')
+  async resendVerification(@Body() dto: ResendVerificationDto) {
+    return this.formatResponse(await this.authService.resendEmailVerification(dto.email));
+  }
+
   @Post('reset-password')
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto.token, dto.newPassword);
@@ -210,16 +230,81 @@ export class AuthController {
     @CurrentUser() user: AuthSessionUser,
     @Body() dto: ChangePasswordDto,
     @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
   ) {
     const result = await this.authService.changePassword(user.id, dto.currentPassword, dto.newPassword);
+
+    // Changing the password revokes every session on the account, this one included, so
+    // the browser that did it is handed the replacement rather than being signed out.
+    if (result.tokens) {
+      setAuthCookies(
+        response,
+        {
+          accessToken: result.tokens.accessToken,
+          refreshToken: result.tokens.refreshToken,
+          accessExpiresAt: result.tokens.accessExpiresAt,
+          refreshExpiresAt: result.tokens.refreshExpiresAt,
+          sessionId: '',
+          accessTokenId: '',
+          refreshTokenId: '',
+        },
+        this.cookieOptions,
+      );
+    }
+
     await this.auditService.record({
       userId: user.id,
       userEmail: user.email,
       userName: user.fullName,
       action: 'password_changed',
       resourceType: 'auth',
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
+    });
+    return this.formatResponse(result);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('change-email')
+  async requestEmailChange(
+    @CurrentUser() user: AuthSessionUser,
+    @Body() dto: RequestEmailChangeDto,
+    @Req() request: Request,
+  ) {
+    const result = await this.authService.requestEmailChange(user.id, dto.email, dto.password);
+    await this.auditService.record({
+      userId: user.id,
+      userEmail: user.email,
+      userName: user.fullName,
+      action: 'email_change_requested',
+      resourceType: 'auth',
+      ipAddress: resolveClientIp(request),
+      userAgent: request.headers['user-agent'] ?? null,
+      // The requested address is the point of the record: it is what somebody would need to
+      // see if an account were taken over this way.
+      metadata: { requestedEmail: dto.email.trim().toLowerCase() },
+    });
+    return this.formatResponse(result);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('change-email/confirm')
+  async confirmEmailChange(
+    @CurrentUser() user: AuthSessionUser,
+    @Body() dto: ConfirmEmailChangeDto,
+    @Req() request: Request,
+  ) {
+    const result = await this.authService.confirmEmailChange(user.id, dto.code);
+    await this.auditService.record({
+      userId: user.id,
+      // The address it moved *from*, so the trail reads in the order it happened.
+      userEmail: user.email,
+      userName: user.fullName,
+      action: 'email_changed',
+      resourceType: 'auth',
+      ipAddress: resolveClientIp(request),
+      userAgent: request.headers['user-agent'] ?? null,
+      metadata: { newEmail: result.user?.email ?? null },
     });
     return this.formatResponse(result);
   }
@@ -234,8 +319,8 @@ export class AuthController {
         {
           accessToken: result.tokens.accessToken,
           refreshToken: result.tokens.refreshToken,
-          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
-          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          accessExpiresAt: result.tokens.accessExpiresAt,
+          refreshExpiresAt: result.tokens.refreshExpiresAt,
           sessionId: '',
           accessTokenId: '',
           refreshTokenId: '',
@@ -249,7 +334,7 @@ export class AuthController {
 
   @Post('verify-login')
   async verifyLogin(@Body() dto: VerifyLoginDto, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    const result = await this.authService.verifyLoginChallenge(dto, request.ip);
+    const result = await this.authService.verifyLoginChallenge(dto, resolveClientIp(request) ?? undefined);
     this.clearMfaChallengeCookie(response);
     this.clearLoginVerificationCookie(response);
 
@@ -259,8 +344,8 @@ export class AuthController {
         {
           accessToken: result.tokens.accessToken,
           refreshToken: result.tokens.refreshToken,
-          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
-          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          accessExpiresAt: result.tokens.accessExpiresAt,
+          refreshExpiresAt: result.tokens.refreshExpiresAt,
           sessionId: '',
           accessTokenId: '',
           refreshTokenId: '',
@@ -273,7 +358,7 @@ export class AuthController {
         userName: result.user?.fullName ?? null,
         action: 'login',
         resourceType: 'auth',
-        ipAddress: request.ip,
+        ipAddress: resolveClientIp(request),
         userAgent: request.headers['user-agent'] ?? null,
       });
     }
@@ -304,7 +389,11 @@ export class AuthController {
     }
 
     const challenge = await this.authSessionService.verifyChallengeToken(challengeToken, 'login_mfa');
-    const result = await this.authService.verifyLoginMfaChallenge(challenge.sub, dto, request.ip);
+    const result = await this.authService.verifyLoginMfaChallenge(
+      challenge.sub,
+      { ...dto, rememberMe: challenge.rememberMe },
+      resolveClientIp(request) ?? undefined,
+    );
     this.clearMfaChallengeCookie(response);
 
     if (result.loginChallengeRequired) {
@@ -317,8 +406,8 @@ export class AuthController {
         {
           accessToken: result.tokens.accessToken,
           refreshToken: result.tokens.refreshToken,
-          accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
-          refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          accessExpiresAt: result.tokens.accessExpiresAt,
+          refreshExpiresAt: result.tokens.refreshExpiresAt,
           sessionId: '',
           accessTokenId: '',
           refreshTokenId: '',
@@ -331,7 +420,7 @@ export class AuthController {
         userName: result.user?.fullName ?? null,
         action: 'login',
         resourceType: 'auth',
-        ipAddress: request.ip,
+        ipAddress: resolveClientIp(request),
         userAgent: request.headers['user-agent'] ?? null,
       });
     }

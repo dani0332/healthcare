@@ -2,6 +2,7 @@ import { Controller, Get, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards, Bod
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { QrService } from './qr.service';
@@ -13,7 +14,7 @@ function toAuditContext(request: Request, user?: AuthSessionUser | null) {
     userId: user?.id ?? null,
     userEmail: user?.email ?? null,
     userFullName: user?.fullName ?? null,
-    ipAddress: request.ip,
+    ipAddress: resolveClientIp(request),
     userAgent: request.headers['user-agent'] ?? null,
   };
 }

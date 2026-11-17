@@ -70,15 +70,27 @@ export function FieldError({ message }: FieldErrorProps) {
     return null;
   }
 
-  return <p className="mt-1 text-sm text-rose-700">{message}</p>;
+  return (
+    <p role="alert" className="mt-1 flex items-start gap-2 text-sm text-[#B5473A]">
+      <svg className="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
+        <path fillRule="evenodd" d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4.25a.75.75 0 0 1 .75.75v3.25a.75.75 0 0 1-1.5 0V7a.75.75 0 0 1 .75-.75ZM10 13a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z" clipRule="evenodd" />
+      </svg>
+      <span>{message}</span>
+    </p>
+  );
 }
 
-export function FieldShell({ id, label, error, children }: FieldShellProps) {
+export function FieldShell({ id, label, error, children, labelAction }: FieldShellProps) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-semibold text-[#1A2E22]">
-        {label}
-      </label>
+      {/* The action sits on the label's own row rather than under the field, so
+          "Forgot password?" reads as belonging to Password. */}
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={id} className="block text-sm font-semibold text-[#1A2E22]">
+          {label}
+        </label>
+        {labelAction}
+      </div>
       {children}
       <FieldError message={error} />
     </div>
@@ -89,22 +101,27 @@ function inputClass(hasError?: boolean) {
   return clsx(
     'h-12 w-full rounded-xl border bg-white px-4 text-sm text-[#1A2E22] outline-none transition',
     'placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15',
-    hasError ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/10' : 'border-[#d8d1c9]',
+    hasError ? 'border-[#D98B7D] focus:border-[#C45C4A] focus:ring-[#C45C4A]/10' : 'border-[#D8E4DC]',
   );
 }
 
-export function InputField<TFieldValues extends FieldValues>({ id, label, type, autoComplete, placeholder, error, register }: InputFieldProps<TFieldValues>) {
+export function InputField<TFieldValues extends FieldValues>({ id, label, type, autoComplete, placeholder, error, register, inputMode, autoFocus, readOnly, hint, suppressErrorMessage }: InputFieldProps<TFieldValues>) {
   return (
-    <FieldShell id={id} label={label} error={error}>
+    <FieldShell id={id} label={label} error={suppressErrorMessage ? undefined : error}>
       <input
         id={id}
         type={type}
+        inputMode={inputMode}
+        autoFocus={autoFocus}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        readOnly={readOnly}
+        aria-readonly={readOnly || undefined}
         aria-invalid={Boolean(error)}
-        className={inputClass(Boolean(error))}
+        className={`${inputClass(Boolean(error))}${readOnly ? ' bg-[#F2F6F3] text-[#5C6D5F]' : ''}`}
         {...register(id)}
       />
+      {hint ? <p className="mt-1.5 text-xs leading-5 text-[#5C6D5F]">{hint}</p> : null}
     </FieldShell>
   );
 }
@@ -117,12 +134,13 @@ export function PasswordField<TFieldValues extends FieldValues>({
   showPassword,
   onTogglePassword,
   strength,
+  labelAction,
   autoComplete = 'current-password',
 }: PasswordFieldProps<TFieldValues> & {
   autoComplete?: string;
 }) {
   return (
-    <FieldShell id={name} label={label} error={error}>
+    <FieldShell id={name} label={label} error={error} labelAction={labelAction}>
       <div className="relative">
         <input
           id={name}
@@ -156,7 +174,7 @@ export function PasswordField<TFieldValues extends FieldValues>({
 
 export function MfaFields<TFieldValues extends FieldValues>({ register, errors }: MfaFieldsProps<TFieldValues>) {
   return (
-    <div className="rounded-2xl border border-[#E8E0D8] bg-[#fcfbf8] p-4">
+    <div className="rounded-2xl border border-[#DDE7E1] bg-[#fcfbf8] p-4">
       <div className="space-y-1">
         <p className="text-sm font-semibold text-[#1A2E22]">Multi-factor authentication</p>
         <p className="text-sm leading-6 text-[#5C6D5F]">

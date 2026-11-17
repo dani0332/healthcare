@@ -2,6 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AuditService } from '../audit/audit.service';
+import { TurnstileService } from '../turnstile/turnstile.service';
 import { FeatureFlagsService } from '../platform-config/feature-flags.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -9,6 +10,7 @@ import { AuthSessionService } from './services/auth-session.service';
 
 describe('AuthController integration smoke', () => {
   let app: INestApplication;
+  let turnstile: { verify: jest.Mock };
   const authService = {
     register: jest.fn(),
     verifyEmail: jest.fn(),
@@ -25,6 +27,8 @@ describe('AuthController integration smoke', () => {
     process.env.FRONTEND_URL = 'http://localhost:3000';
     process.env.COOKIE_SECURE = 'false';
     process.env.COOKIE_SAMESITE = 'lax';
+
+    turnstile = { verify: jest.fn().mockResolvedValue(undefined) };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [AuthController],
@@ -44,6 +48,10 @@ describe('AuthController integration smoke', () => {
           },
         },
         { provide: FeatureFlagsService, useValue: featureFlags },
+        // The controller now carries `TurnstileGuard`. A stub that always passes keeps
+        // these tests about registration and cookies; the challenge itself has its own
+        // suite in `modules/turnstile`.
+        { provide: TurnstileService, useValue: turnstile },
       ],
     }).compile();
 
@@ -138,6 +146,9 @@ describe('AuthController integration smoke', () => {
       tokens: {
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
+        // The cookies are written from these; the controller no longer invents its own.
+        accessExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        refreshExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       },
       message: 'Email verified successfully. Taking you to your setup.',
     });

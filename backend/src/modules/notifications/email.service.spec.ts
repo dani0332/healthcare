@@ -1,3 +1,4 @@
+import { EmailTemplateService } from './email-template.service';
 import { EmailService } from './email.service';
 
 const originalEnv = process.env;
@@ -15,6 +16,68 @@ describe('EmailService', () => {
     delete process.env.SENDGRID_LUNATAG_UNSUBSCRIBE_GROUP_ID;
   });
 
+  /** The HTML and plain-text halves of whatever was last handed to SendGrid. */
+  async function renderVerificationEmail() {
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      status: 202,
+      text: async () => '',
+    } as Response);
+
+    const service = new EmailService(templateStub());
+    await service.sendVerificationEmail('jason@example.com', 'Jason Jordan', '123456', 'https://www.getwelluna.com/auth/verify-email');
+
+    const [, requestInit] = fetchMock.mock.calls[0];
+    const body = JSON.parse(String(requestInit?.body));
+    return { text: String(body.content[0].value), html: String(body.content[1].value) };
+  }
+
+  it('tells the recipient how long the code lasts', async () => {
+    // Taken from the same constant the token expiry uses, so the promise cannot drift from
+    // the behaviour.
+    const { html } = await renderVerificationEmail();
+
+    expect(html).toContain('Expires in 15 minutes.');
+  });
+
+  it('shows the logo as a hosted image with the brand name as fallback text', async () => {
+    // Email clients do not render SVG and many block images until asked, so this has to be a
+    // bitmap on an absolute URL with alt text worth reading.
+    const { html } = await renderVerificationEmail();
+
+    expect(html).toContain('https://www.getwelluna.com/images/logo-email.png');
+    expect(html).toMatch(/<img[^>]+alt="[^"]*Welluna/);
+  });
+
+  it('closes every email with the same four footer lines', async () => {
+    const { html, text } = await renderVerificationEmail();
+
+    for (const fragment of [
+      'Questions? Contact us at',
+      'support@getwelluna.com',
+      'Welluna, Inc.',
+      'getwelluna.com',
+      'automated message',
+    ]) {
+      expect(html).toContain(fragment);
+    }
+
+    // The plain-text alternative has to say the same thing; a reader on a text-only client
+    // should not lose the contact address or the do-not-reply notice.
+    expect(text).toContain('Questions? Contact us at support@getwelluna.com');
+    expect(text).toContain("This is an automated message, so please don't reply to it.");
+  });
+
+  it('puts the legal name in the copyright, not whatever APP_NAME happens to be', async () => {
+    // APP_NAME was set to "WellunaCare" in a deployed environment and surfaced in the
+    // copyright line. The footer states the company, which does not vary by deployment.
+    process.env.APP_NAME = 'Something Else';
+
+    const { html } = await renderVerificationEmail();
+
+    expect(html).toContain('&copy; ' + new Date().getFullYear() + ' Welluna, Inc.');
+  });
+
   it('sends password changed email with direct dashboard link and click tracking disabled', async () => {
     const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({
       ok: true,
@@ -22,7 +85,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendPasswordChangedEmail('jason@example.com', 'Jason Jordan');
 
@@ -50,7 +113,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendCareCircleInviteEmail({
       to: 'care@example.com',
@@ -80,7 +143,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendLunaTagAccessEmail({
       to: 'owner@example.com',
@@ -109,7 +172,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendLunaTagAccessEmail({
       to: 'owner@example.com',
@@ -136,7 +199,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendPasswordResetEmail('jason@example.com', 'Jason', 'https://www.getwelluna.com/reset?token=t');
 
@@ -153,7 +216,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendLunaTagAccessEmail({
       to: 'owner@example.com',
@@ -177,7 +240,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendLunaTagAccessEmail({
       to: 'sara@example.com',
@@ -223,7 +286,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendLunaTagAccessEmail({
       to: 'sara@example.com',
@@ -246,7 +309,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendPasswordChangedEmail('jason@example.com', 'Jason Jordan');
 
@@ -272,7 +335,7 @@ describe('EmailService', () => {
       text: async () => '',
     } as Response);
 
-    const service = new EmailService();
+    const service = new EmailService(templateStub());
 
     await service.sendWaitlistConfirmationEmail('ava@example.com', 'Ava Chen');
 
@@ -291,3 +354,15 @@ describe('EmailService', () => {
     expect(body.asm).toBeUndefined();
   });
 });
+
+/**
+ * The real template service backed by an empty table, so these tests exercise the actual
+ * registry defaults and the actual placeholder substitution.
+ *
+ * An earlier version of this stub reimplemented substitution and covered only some fields,
+ * which quietly left `{{name}}` in the greeting — the kind of divergence a hand-written
+ * fake invites.
+ */
+function templateStub(): EmailTemplateService {
+  return new EmailTemplateService({ find: async () => [] } as never);
+}

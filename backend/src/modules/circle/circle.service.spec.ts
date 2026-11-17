@@ -51,10 +51,22 @@ function createService(circleRepositoryOverrides: Record<string, jest.Mock> = {}
     updatePreferences: jest.fn(),
   };
 
+  const profileRoleRepository = {
+    find: jest.fn(async () => []),
+    findOne: jest.fn(async () => null),
+  };
+
   const service = new CircleService(
     circleRepository as never,
     auditLogRepository as never,
-    { requireAccessibleProfileEntity: jest.fn(), requireWritableProfileEntity: jest.fn() } as never,
+    profileRoleRepository as never,
+    {
+      requireAccessibleProfileEntity: jest.fn(),
+      requireWritableProfileEntity: jest.fn(),
+      requireProfilePermission: jest.fn(async () => ({ id: 'profile-1', ownerId: 'owner-1' })),
+    } as never,
+    // Role assignment has its own spec; these tests go through the legacy enum.
+    { resolveAssignableRole: jest.fn() } as never,
     {} as never,
     usersService as never,
     { revokeAllUserSessions: jest.fn() } as never,
@@ -62,7 +74,7 @@ function createService(circleRepositoryOverrides: Record<string, jest.Mock> = {}
     { assertCanAddCircleMember: jest.fn() } as never,
   );
 
-  return { service, circleRepository, auditLogRepository, usersService };
+  return { service, circleRepository, auditLogRepository, usersService, profileRoleRepository };
 }
 
 describe('CircleService invitation acceptance', () => {
@@ -101,7 +113,7 @@ describe('CircleService invitation acceptance', () => {
     });
 
     await expect(service.acceptInvite(user, { token: 'invite-token' }, context)).rejects.toThrow(
-      'This invitation was sent to a different email address. Please sign in with the invited email.',
+      'This invitation was sent to o***@example.com. Please sign up or sign in with that email to accept.',
     );
     expect(circleRepository.save).not.toHaveBeenCalled();
   });
@@ -130,7 +142,6 @@ describe('CircleService invitation acceptance', () => {
         email: 'care@example.com',
         status: CircleMemberStatus.ACTIVE,
         inviteAccepted: true,
-        inviteToken: null,
         inviteGroupToken: null,
         inviteExpiresAt: null,
       }),

@@ -9,9 +9,46 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  Validate,
   ValidateNested,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
 } from 'class-validator';
 import { BloodType, CareProfileGender, CareProfileRelationship, CareSituation } from '../../shared/enums/domain.enums';
+
+/**
+ * A date of birth that could belong to a living person.
+ *
+ * The format check alone let `2027-07-06` through, because it is a well-formed date — just
+ * not one anybody has been born on yet. A future date is almost always a typo in the year,
+ * and it quietly corrupts every age calculation that follows, including the preventive-care
+ * screenings that are seeded from it.
+ *
+ * Compared in UTC against the calendar date, so somebody born today is accepted wherever
+ * they are rather than being rejected by a few hours of timezone offset.
+ */
+@ValidatorConstraint({ name: 'plausibleDateOfBirth', async: false })
+class PlausibleDateOfBirthConstraint implements ValidatorConstraintInterface {
+  validate(value: unknown) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return true;
+
+    const parsed = new Date(`${value}T00:00:00Z`);
+    if (Number.isNaN(parsed.getTime())) return false;
+
+    // Rejects 2026-02-31, which Date would otherwise roll forward into March.
+    if (parsed.toISOString().slice(0, 10) !== value) return false;
+
+    const now = new Date();
+    const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    if (parsed.getTime() > todayUtc) return false;
+
+    return parsed.getUTCFullYear() >= 1900;
+  }
+
+  defaultMessage() {
+    return 'Enter a date of birth in the past, from 1900 onwards.';
+  }
+}
 
 export class CareProfileEmergencyContactDto {
   @ApiPropertyOptional({ example: 'Mark Smith' })
@@ -31,6 +68,15 @@ export class CareProfileEmergencyContactDto {
   @IsString()
   @MaxLength(100)
   relationship?: string;
+
+  /**
+   * Whether this contact appears on the LunaTag. Absent means yes: a contact added to a
+   * profile is an emergency contact, and hiding one is the deliberate act.
+   */
+  @ApiPropertyOptional({ example: true, default: true })
+  @IsOptional()
+  @IsBoolean()
+  showOnTag?: boolean;
 }
 
 export class CreateCareProfileDto {
@@ -59,6 +105,7 @@ export class CreateCareProfileDto {
   @ApiPropertyOptional({ example: '1988-03-14' })
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Date of birth must be in YYYY-MM-DD format.' })
+  @Validate(PlausibleDateOfBirthConstraint)
   dateOfBirth?: string;
 
   @ApiPropertyOptional({ enum: BloodType, example: BloodType.UNKNOWN })

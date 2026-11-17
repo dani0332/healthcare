@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { EmptyCircle } from '@/components/empty-states/empty-circle';
-import { circleRoutes, profileRoutes } from '@/lib/routes';
+import { authRoutes, buildInternalUrl, circleRoutes, profileRoutes } from '@/lib/routes';
 import {
   useDeleteCircleMemberMutation,
   useGetCircleMembersQuery,
@@ -15,12 +15,12 @@ import {
 import { getApiErrorMessage } from '@/lib/api-client';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { selectAuthUser } from '@/store/slices/authSlice';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
-import type { CircleMemberRole } from '@/types/circle';
-import { InviteForm } from './invite-form';
+import { useProfilePermissions } from '@/lib/use-profile-permissions';
+import { useGetProfileRolesQuery } from '@/store/api/profileRolesApi';
 
-const ROLE_OPTIONS: { value: CircleMemberRole; label: string }[] = [
+/** Fallback while the profile's own roles are loading, and if that request fails. */
+const BUILT_IN_ROLE_OPTIONS = [
   { value: 'admin', label: 'Admin' },
   { value: 'editor', label: 'Editor' },
   { value: 'caregiver', label: 'Caregiver' },
@@ -29,22 +29,22 @@ const ROLE_OPTIONS: { value: CircleMemberRole; label: string }[] = [
 
 function roleBadgeClass(role: string | null) {
   const normalizedRole = (role ?? '').toLowerCase();
-  if (normalizedRole === 'admin') return 'border-[#315C42]/40 bg-[#315C42]/15 text-[#2d4a38]';
-  if (normalizedRole === 'editor') return 'border-[#3B6B4E]/50 bg-[#3B6B4E]/15 text-[#2d5c3d]';
-  if (normalizedRole === 'caregiver') return 'border-[#F2A97E]/50 bg-[#F2A97E]/15 text-[#8b4a24]';
-  if (normalizedRole === 'viewer') return 'border-slate-300 bg-slate-100 text-slate-700';
-  return 'border-[#3B6B4E]/30 bg-[#3B6B4E]/10 text-[#2d4a38]';
+  if (normalizedRole === 'caregiver') return 'border-[#F2A97E]/60 bg-[#FFF5EE] text-[#8b4a24]';
+  if (normalizedRole === 'admin' || normalizedRole === 'editor' || normalizedRole === 'viewer') {
+    return 'border-[#C9DED0] bg-[#F3F8F4] text-[#315C42]';
+  }
+  return 'border-[#DCE4DE] bg-white text-[#5C6D5F]';
 }
 
 function statusBadgeClass(status: string | null) {
   const normalizedStatus = (status ?? '').toLowerCase();
-  if (normalizedStatus === 'pending') return 'border-[#F2A97E]/55 bg-[#F2A97E]/18 text-[#8b4a24]';
-  if (normalizedStatus === 'active') return 'border-[#3B6B4E]/55 bg-[#3B6B4E]/20 text-[#2d5c3d]';
-  return 'border-slate-300 bg-slate-100 text-slate-600';
+  if (normalizedStatus === 'pending') return 'border-[#F2A97E]/60 bg-[#FFF5EE] text-[#8b4a24]';
+  if (normalizedStatus === 'active') return 'border-[#B8D9C2] bg-[#EBF4EE] text-[#2d6a4f]';
+  return 'border-[#DCE4DE] bg-white text-[#5C6D5F]';
 }
 
-function roleLabel(role: string | null) {
-  return ROLE_OPTIONS.find((option) => option.value === role)?.label ?? 'Select role';
+function roleLabel(options: { value: string; label: string }[], role: string | null) {
+  return options.find((option) => option.value === role)?.label ?? 'Select role';
 }
 
 function statusLabel(status: string | null) {
@@ -53,16 +53,13 @@ function statusLabel(status: string | null) {
 }
 
 export function CirclePageClient() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
-  const authUser = useAppSelector(selectAuthUser);
   const activeProfileId = useAppSelector(selectActiveProfileId);
   const { data: profiles = [], isLoading: isProfilesLoading } = useGetProfilesQuery();
   const [resendInvite, resendState] = useResendCircleInviteMutation();
   const [updateMember, updateState] = useUpdateCircleMemberMutation();
   const [deleteMember, deleteState] = useDeleteCircleMemberMutation();
-  const [inviteOpen, setInviteOpen] = useState(false);
   const [openRoleMenuId, setOpenRoleMenuId] = useState<string | null>(null);
   const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
   const queryProfileId = searchParams.get('profileId');
@@ -96,24 +93,27 @@ export function CirclePageClient() {
     skip: !activeProfile?.id,
   });
 
-  const elderName = activeProfile?.fullName?.trim() || 'This profile';
-  const canManage = Boolean(
-    activeProfile &&
-      authUser &&
-      (activeProfile.ownerId === authUser.id ||
-        members.some(
-          (member) =>
-            member.userId === authUser.id &&
-            member.role === 'admin' &&
-            member.status === 'active' &&
-            member.inviteAccepted,
-        )),
+  // The roles a member can be moved to are this profile's own, so a custom role appears here
+  // the moment it is created rather than after a deploy.
+  const { data: roleData } = useGetProfileRolesQuery(activeProfile?.id ?? '', { skip: !activeProfile?.id });
+  const roleOptions = useMemo(
+    () =>
+      roleData?.roles
+        .filter((role) => role.slug !== 'owner')
+        .map((role) => ({ value: role.slug, label: role.name })) ?? BUILT_IN_ROLE_OPTIONS,
+    [roleData],
   );
 
-  function handleSelectProfile(profileId: string) {
-    dispatch(setActiveProfileId(profileId));
-    router.replace(`${circleRoutes.list}?profileId=${encodeURIComponent(profileId)}`, { scroll: false });
-  }
+  const elderName = activeProfile?.fullName?.trim() || 'This profile';
+
+  // This used to look for an admin membership by role name, which meant a custom role could
+  // never manage a circle however it was configured. Each control now asks for the
+  // permission it needs, so "may invite but not remove" is a role an owner can write.
+  const { can } = useProfilePermissions(activeProfile?.id);
+  const canInvite = can('circle.add');
+  const canChangeRoles = can('circle.edit');
+  const canRemoveMembers = can('circle.delete');
+  const canManage = canInvite || canChangeRoles || canRemoveMembers;
 
   async function handleResendInvite(memberId: string, profileId: string) {
     setOpenActionMenuId(null);
@@ -126,11 +126,11 @@ export function CirclePageClient() {
     }
   }
 
-  async function handleRoleChange(memberId: string, profileId: string, role: CircleMemberRole) {
+  async function handleRoleChange(memberId: string, profileId: string, roleSlug: string) {
     setOpenRoleMenuId(null);
 
     try {
-      await updateMember({ memberId, profileId, data: { role } }).unwrap();
+      await updateMember({ memberId, profileId, data: { roleSlug } }).unwrap();
       toast.success('Member role updated.');
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'We could not update this member role.'));
@@ -152,7 +152,7 @@ export function CirclePageClient() {
 
   if (isProfilesLoading) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 text-sm text-[#5c6d5f] shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
+      <section className="rounded-xl border border-[#DDE7E1] bg-white p-6 text-sm text-[#5C6D5F]">
         Loading profiles...
       </section>
     );
@@ -160,8 +160,8 @@ export function CirclePageClient() {
 
   if (!profiles.length) {
     return (
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)]">
-        <h2 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-2xl font-medium text-[#1a2e22]">
+      <section className="rounded-xl border border-[#DDE7E1] bg-white p-6">
+        <h2 className="text-[22px] font-bold leading-tight text-[#1A2E22]">
           No profile selected yet
         </h2>
         <p className="mt-3 text-sm leading-6 text-[#5c6d5f]">
@@ -169,7 +169,7 @@ export function CirclePageClient() {
         </p>
         <Link
           href={profileRoutes.create}
-          className="mt-5 inline-flex rounded-full bg-[#3B6B4E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#315C42]"
+          className="mt-5 inline-flex rounded-lg bg-[#108135] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
         >
           Create profile
         </Link>
@@ -179,51 +179,51 @@ export function CirclePageClient() {
 
   return (
     <main className="space-y-6">
-      <section className="rounded-[1.75rem] border border-[#e8e0d8] bg-white p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3B6B4E]">Welluna</p>
-        <h2 className="mt-2 font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1a2e22]">
-          {elderName}&apos;s Care circle
-        </h2>
-        <p className="mt-3 text-sm leading-7 text-[#5c6d5f]">
-          Invite family or helpers, assign roles, and keep everyone on the same page.
-        </p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-2">
+          <h1 className="page-title">
+            {elderName}&apos;s Care circle
+          </h1>
+          <p className="text-sm leading-7 text-[#5c6d5f]">
+            Invite family or helpers, assign roles, and keep everyone on the same page.
+          </p>
 
-        {isOnboarding ? (
-          <div className="mt-6 rounded-2xl border border-[#EBF1FB] bg-[#EBF1FB] px-5 py-4">
-            <p className="text-sm font-semibold text-[#1A2E22]">Let&apos;s build your care circle</p>
-            <p className="mt-1 text-sm text-[#5C6D5F]">
-              You said family coordination was your biggest concern. Invite the people helping with care so everyone
-              stays on the same page without the constant group texts.
-            </p>
+          {isOnboarding ? (
+            <div className="mt-6 rounded-[14px] border border-[#DCE8E0] bg-[#F1F8F3] px-5 py-4">
+              <p className="text-sm font-semibold text-[#20362C]">Let&apos;s build your care circle</p>
+              <p className="mt-1 text-sm text-[#5C6D5F]">
+                You said family coordination was your biggest concern. Invite the people helping with care so everyone
+                stays on the same page without the constant group texts.
+              </p>
+            </div>
+          ) : null}
+        </div>
+
+        {activeProfile && (canInvite || canChangeRoles) ? (
+          <div className="flex shrink-0 flex-wrap gap-3 self-start">
+            {canChangeRoles ? (
+            <Link
+              href={buildInternalUrl(circleRoutes.roles, { profileId: activeProfile.id })}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#108135] bg-white px-5 py-2.5 text-sm font-semibold text-[#108135] transition hover:bg-[#F3F9F5]"
+            >
+              Roles &amp; permissions
+            </Link>
+            ) : null}
+            {canInvite ? (
+            <Link
+              href={buildInternalUrl(authRoutes.inviteCaregiver, { profileId: activeProfile.id })}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#108135] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B722F]"
+            >
+              Invite member
+            </Link>
+            ) : null}
           </div>
         ) : null}
 
-        {profiles.length > 1 ? (
-          <div className="mt-6 flex flex-wrap gap-2">
-            {profiles.map((profile) => {
-              const isActive = profile.id === activeProfile?.id;
-              return (
-                <button
-                  key={profile.id}
-                  type="button"
-                  onClick={() => handleSelectProfile(profile.id)}
-                  className={[
-                    'rounded-full border px-4 py-2 text-sm font-semibold transition',
-                    isActive
-                      ? 'border-[#3B6B4E] bg-[#EBF4EE] text-[#2d6a4f]'
-                      : 'border-[#e8e0d8] bg-white text-[#5c6d5f] hover:bg-[#faf7f3]',
-                  ].join(' ')}
-                >
-                  {profile.fullName}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-      </section>
+      </header>
 
-      <section className="rounded-[1.75rem] border border-[#3B6B4E]/25 bg-linear-to-br from-white to-[#3B6B4E]/[0.06] p-6 shadow-[0_18px_40px_rgba(26,46,34,0.08)] sm:p-8">
-        <div className="mb-8 h-1 w-16 rounded-full bg-[#F2A97E]" aria-hidden />
+      <section className="rounded-xl border border-[#DDE7E1] bg-white p-5 sm:p-6">
+        <div className="mb-7 h-1 w-16 rounded-full bg-[#108135]" aria-hidden />
 
         <h3 className="text-lg font-semibold text-[#1a2e22]">Members</h3>
         {isError ? (
@@ -239,15 +239,15 @@ export function CirclePageClient() {
             {members.map((member) => (
               <li
                 key={member.id}
-                className="rounded-xl border border-[#3B6B4E]/20 bg-white/90 px-4 py-3 shadow-sm"
+                className="rounded-xl border border-[#DDE7E1] bg-[#FBFDFC] px-4 py-3"
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <p className="font-medium text-[#1a2e22]">{member.fullName?.trim() || 'Name not set'}</p>
                     <p className="mt-0.5 text-sm text-[#5c6d5f]">{member.email?.trim() || '-'}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {canManage ? (
+                    {canChangeRoles ? (
                       <div
                         className="relative"
                         onBlur={(event) => {
@@ -267,15 +267,15 @@ export function CirclePageClient() {
                             setOpenRoleMenuId((current) => (current === member.id ? null : member.id));
                           }}
                           className={[
-                            'inline-flex min-h-[38px] min-w-[9rem] items-center justify-between gap-3 rounded-full border px-4 py-1.5 text-sm font-semibold capitalize shadow-sm transition focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/30 disabled:cursor-not-allowed disabled:opacity-60',
+                            'inline-flex min-h-[38px] min-w-[9rem] items-center justify-between gap-3 rounded-lg border px-4 py-1.5 text-sm font-semibold capitalize transition focus:outline-none focus:ring-2 focus:ring-[#108135]/20 disabled:cursor-not-allowed disabled:opacity-60',
                             roleBadgeClass(member.role),
                           ].join(' ')}
                         >
-                          <span>{roleLabel(member.role)}</span>
+                          <span>{member.roleName ?? roleLabel(roleOptions, member.roleSlug)}</span>
                           <span
                             aria-hidden="true"
                             className={[
-                              'h-2.5 w-2.5 border-b-2 border-r-2 border-current transition-transform',
+                              'h-1.5 w-1.5 shrink-0 border-b border-r border-current transition-transform',
                               openRoleMenuId === member.id ? 'rotate-[225deg]' : 'rotate-45',
                             ].join(' ')}
                           />
@@ -284,10 +284,10 @@ export function CirclePageClient() {
                           <div
                             role="listbox"
                             aria-label={`Choose role for ${member.fullName}`}
-                            className="absolute right-0 top-[calc(100%+0.45rem)] z-30 w-full min-w-[9rem] overflow-hidden rounded-2xl border border-[#d8e5dc] bg-white py-1.5 shadow-[0_18px_35px_rgba(26,46,34,0.16)]"
+                            className="absolute right-0 top-[calc(100%+0.45rem)] z-30 w-full min-w-[9rem] overflow-hidden rounded-[10px] border border-[#E1EAE5] bg-white py-1.5 shadow-[0_12px_28px_rgba(26,46,34,0.12)]"
                           >
-                            {ROLE_OPTIONS.map((option) => {
-                              const isSelected = option.value === member.role;
+                            {roleOptions.map((option) => {
+                              const isSelected = option.value === member.roleSlug;
                               return (
                                 <button
                                   key={option.value}
@@ -312,12 +312,12 @@ export function CirclePageClient() {
                       </div>
                     ) : (
                       <span
-                        className={`rounded-full border px-4 py-1.5 text-sm font-semibold capitalize ${roleBadgeClass(member.role)}`}
+                        className={`rounded-md border px-4 py-1.5 text-sm font-semibold capitalize ${roleBadgeClass(member.role)}`}
                       >
-                        {roleLabel(member.role)}
+                        {member.roleName ?? roleLabel(roleOptions, member.roleSlug)}
                       </span>
                     )}
-                    {canManage ? (
+                    {canInvite || canRemoveMembers ? (
                       <div
                         className="relative"
                         onBlur={(event) => {
@@ -337,7 +337,7 @@ export function CirclePageClient() {
                             setOpenActionMenuId((current) => (current === member.id ? null : member.id));
                           }}
                           className={[
-                            'inline-flex min-h-[38px] min-w-[9rem] items-center justify-between gap-3 rounded-full border px-4 py-1.5 text-sm font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-[#3B6B4E]/30 disabled:cursor-not-allowed disabled:opacity-60',
+                            'inline-flex min-h-[38px] min-w-[9rem] items-center justify-between gap-3 rounded-lg border px-4 py-1.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#108135]/20 disabled:cursor-not-allowed disabled:opacity-60',
                             statusBadgeClass(member.status),
                           ].join(' ')}
                         >
@@ -345,7 +345,7 @@ export function CirclePageClient() {
                           <span
                             aria-hidden="true"
                             className={[
-                              'h-2.5 w-2.5 border-b-2 border-r-2 border-current transition-transform',
+                              'h-1.5 w-1.5 shrink-0 border-b border-r border-current transition-transform',
                               openActionMenuId === member.id ? 'rotate-[225deg]' : 'rotate-45',
                             ].join(' ')}
                           />
@@ -354,7 +354,7 @@ export function CirclePageClient() {
                           <div
                             role="menu"
                             aria-label={`Member actions for ${member.fullName}`}
-                            className="absolute right-0 top-[calc(100%+0.45rem)] z-30 w-full min-w-[11rem] overflow-hidden rounded-2xl border border-[#d8e5dc] bg-white py-1.5 shadow-[0_18px_35px_rgba(26,46,34,0.16)]"
+                            className="absolute right-0 top-[calc(100%+0.45rem)] z-30 w-full min-w-[11rem] overflow-hidden rounded-[10px] border border-[#E1EAE5] bg-white py-1.5 shadow-[0_12px_28px_rgba(26,46,34,0.12)]"
                           >
                             <div className="px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#8A9A8D]">
                               Status
@@ -367,7 +367,7 @@ export function CirclePageClient() {
                             >
                               {statusLabel(member.status)}
                             </div>
-                            {member.status === 'pending' ? (
+                            {member.status === 'pending' && canInvite ? (
                               <button
                                 type="button"
                                 role="menuitem"
@@ -379,6 +379,7 @@ export function CirclePageClient() {
                                 Resend invite
                               </button>
                             ) : null}
+                            {canRemoveMembers ? (
                             <button
                               type="button"
                               role="menuitem"
@@ -389,12 +390,13 @@ export function CirclePageClient() {
                             >
                               Remove
                             </button>
+                            ) : null}
                           </div>
                         ) : null}
                       </div>
                     ) : (
                       <span
-                        className={`inline-flex min-h-[38px] items-center rounded-full border px-4 py-1.5 text-sm font-semibold capitalize shadow-sm ${statusBadgeClass(member.status)}`}
+                        className={`inline-flex min-h-[38px] items-center rounded-md border px-4 py-1.5 text-sm font-semibold capitalize ${statusBadgeClass(member.status)}`}
                       >
                         {statusLabel(member.status)}
                       </span>
@@ -406,58 +408,8 @@ export function CirclePageClient() {
           </ul>
         )}
 
-        {activeProfile && canManage ? (
-          <div className="mt-10 border-t border-[#3B6B4E]/20 pt-8">
-            <button
-              type="button"
-              onClick={() => setInviteOpen(true)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#3B6B4E] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#315C42]"
-            >
-              Invite member
-            </button>
-          </div>
-        ) : null}
-
-        <p className="mt-6 text-center text-sm text-[#5c6d5f]">
-          <Link href="/dashboard" className="font-medium text-[#315C42] underline-offset-2 hover:underline">
-            Back to dashboard
-          </Link>
-        </p>
       </section>
 
-      {activeProfile && canManage && inviteOpen ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4 py-8"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="invite-circle-title"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setInviteOpen(false);
-          }}
-        >
-          <div className="max-h-full w-full max-w-xl overflow-y-auto rounded-2xl border border-[#E8E0D8] bg-white p-6 shadow-2xl sm:p-8">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 id="invite-circle-title" className="font-display text-2xl text-[#1A2E22]">Invite care circle member</h2>
-                <p className="mt-1 text-sm text-[#5C6D5F]">
-                  Send an invite to any trusted email. New users can create an account from the invite link.
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label="Close invitation dialog"
-                onClick={() => setInviteOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E8E0D8] text-xl text-[#5C6D5F] hover:bg-[#F3EEE8]"
-              >
-                &times;
-              </button>
-            </div>
-            <div className="mt-6">
-              <InviteForm profileId={activeProfile.id} onSuccess={() => setInviteOpen(false)} />
-            </div>
-          </div>
-        </div>
-      ) : null}
     </main>
   );
 }

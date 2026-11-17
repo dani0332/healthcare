@@ -106,7 +106,7 @@ export function AdminAuditPageClient() {
         <div className={`${ADMIN_WIDE_CONTENT_CLASS} space-y-6`}>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="font-[family-name:var(--font-lora),ui-serif,Georgia,serif] text-3xl font-medium tracking-[-0.03em] text-[#1E2E28]">Platform Audit Log</h1>
+              <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-[#1E2E28]">Platform Audit Log</h1>
               <p className="mt-1 text-sm text-[#5C6D5F]">{total} total events across all users</p>
             </div>
             <Link href="/admin/dashboard" className="text-sm text-[#5C6D5F] transition-colors hover:text-[#1A2E22]">Back to admin</Link>

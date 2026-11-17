@@ -2,6 +2,7 @@ import { Body, Controller, Get, Post, Req, Res, UnauthorizedException, UseGuards
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentAdmin } from '../../common/decorators/current-admin.decorator';
 import { AdminAuthService } from './admin-auth.service';
 import { ADMIN_MFA_COOKIE, ADMIN_PASSPORT_STRATEGY, ADMIN_REFRESH_COOKIE } from './admin-auth.constants';
@@ -35,7 +36,7 @@ export class AdminAuthController {
       adminUserId: admin?.id ?? null,
       adminEmail: admin?.email ?? null,
       adminFullName: admin?.fullName ?? null,
-      ipAddress: request.ip ?? null,
+      ipAddress: resolveClientIp(request),
       userAgent: (request.headers['user-agent'] as string | undefined) ?? null,
     };
   }

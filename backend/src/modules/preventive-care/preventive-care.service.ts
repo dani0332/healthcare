@@ -115,7 +115,7 @@ export class PreventiveCareService {
   ) {}
 
   async listForProfile(ownerId: string, profileId: string, context: PreventiveCareAuditContext) {
-    const profile = await this.profilesService.requireAccessibleProfileEntity(ownerId, profileId);
+    const profile = await this.profilesService.requireProfilePermission(ownerId, profileId, 'preventive_care.view');
     const access = await this.profilesService.getProfileAccess(ownerId, profileId);
     if (access.canEdit) {
       await this.seedForProfile(profile.id, profile.dateOfBirth, profile.gender);
@@ -155,7 +155,7 @@ export class PreventiveCareService {
   }
 
   async createPreventiveCare(ownerId: string, dto: CreatePreventiveCareDto, context: PreventiveCareAuditContext) {
-    await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'preventive_care.add');
     await this.assertNoActiveDuplicate(dto.profileId, dto.careType);
 
     const lastCompletedDate = normalizeDateOnly(dto.lastCompletedDate, 'lastCompletedDate');
@@ -193,7 +193,7 @@ export class PreventiveCareService {
     const item = await this.requireWritablePreventiveCare(ownerId, id);
 
     if (dto.profileId && dto.profileId !== item.profileId) {
-      await this.profilesService.requireWritableProfileEntity(ownerId, dto.profileId);
+      await this.profilesService.requireProfilePermission(ownerId, dto.profileId, 'preventive_care.edit');
       item.profileId = dto.profileId;
     }
 
@@ -292,7 +292,7 @@ export class PreventiveCareService {
   }
 
   async deletePreventiveCare(ownerId: string, id: string, context: PreventiveCareAuditContext) {
-    const item = await this.requireWritablePreventiveCare(ownerId, id);
+    const item = await this.requireWritablePreventiveCare(ownerId, id, 'preventive_care.delete');
     item.isActive = false;
 
     await this.preventiveCareRepository.save(item);
@@ -402,13 +402,13 @@ export class PreventiveCareService {
       throw new NotFoundException('Preventive care item not found.');
     }
 
-    await this.profilesService.requireAccessibleProfileEntity(ownerId, item.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, item.profileId, 'preventive_care.view');
     return item;
   }
 
-  private async requireWritablePreventiveCare(ownerId: string, id: string) {
+  private async requireWritablePreventiveCare(ownerId: string, id: string, permission = 'preventive_care.edit') {
     const item = await this.requireAccessiblePreventiveCare(ownerId, id);
-    await this.profilesService.requireWritableProfileEntity(ownerId, item.profileId);
+    await this.profilesService.requireProfilePermission(ownerId, item.profileId, permission);
     return item;
   }
 

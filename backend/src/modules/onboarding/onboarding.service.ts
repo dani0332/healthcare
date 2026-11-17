@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { getEnvironment } from '../../config/environment';
@@ -10,6 +10,7 @@ import { mapUserProfile } from '../users/users.mapper';
 import { UsersService } from '../users/users.service';
 import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
 import { CompleteOnboardingDto } from './dto/complete-onboarding.dto';
+import { CARE_AUTHORITY_CONSENT_VERSION } from './onboarding.constants';
 import { AuditService } from '../audit/audit.service';
 
 const ONBOARDING_DONE_STEP = 'done';
@@ -77,6 +78,10 @@ export class OnboardingService {
     const hasAcceptedCurrentTerms = Boolean(
       user.termsAcceptances?.some((acceptance) => acceptance.termsVersion === currentTermsVersion),
     );
+    const hasAcceptedCareAuthority = await this.usersService.hasAcceptedCareAuthority(
+      userId,
+      CARE_AUTHORITY_CONSENT_VERSION,
+    );
 
     return {
       user: mapUserProfile(user),
@@ -84,6 +89,8 @@ export class OnboardingService {
       guideProgress: user.guideProgress,
       currentTermsVersion,
       hasAcceptedCurrentTerms,
+      careAuthorityVersion: CARE_AUTHORITY_CONSENT_VERSION,
+      hasAcceptedCareAuthority,
       latestProfile: selectedProfile ? mapCareProfileEntity(selectedProfile, this.storageService) : null,
       profileCount,
       medicationCount,
@@ -142,10 +149,27 @@ export class OnboardingService {
       user.termsAcceptances?.some((acceptance) => acceptance.termsVersion === termsVersion),
     );
 
+    // The attestation that this person may enter someone else's health information. Checked
+    // here and not only in the browser: a consent gate the client can skip is not a gate,
+    // and this is the record Welluna would be asked to produce.
+    const hasAcceptedCareAuthority = await this.usersService.hasAcceptedCareAuthority(
+      userId,
+      CARE_AUTHORITY_CONSENT_VERSION,
+    );
+
+    if (!hasAcceptedCareAuthority && !dto.careAuthorityAccepted) {
+      throw new BadRequestException(
+        'Please confirm you may enter and manage this person’s health information before continuing.',
+      );
+    }
+
     await Promise.all([
       hasAcceptedCurrentTerms
         ? Promise.resolve(null)
         : this.usersService.acceptTerms(userId, termsVersion, ipAddress),
+      hasAcceptedCareAuthority
+        ? Promise.resolve(null)
+        : this.usersService.recordCareAuthorityConsent(userId, CARE_AUTHORITY_CONSENT_VERSION, ipAddress, userAgent),
       this.usersService.updatePreferences(userId, {
         onboardingCompleted: true,
       }),
@@ -166,6 +190,19 @@ export class OnboardingService {
         ipAddress,
         userAgent,
         metadata: { termsVersion },
+      });
+    }
+
+    if (!hasAcceptedCareAuthority) {
+      await this.auditService.record({
+        userId: user.id,
+        userEmail: user.email,
+        userName: user.fullName,
+        action: 'accept_care_authority',
+        resourceType: 'auth',
+        ipAddress,
+        userAgent,
+        metadata: { consentVersion: CARE_AUTHORITY_CONSENT_VERSION },
       });
     }
 

@@ -243,6 +243,12 @@ export class S3StorageService implements OnModuleInit {
 
     if (!response.ok) {
       const text = await response.text().catch(() => '');
+      if (/InvalidAccessKeyId|The AWS Access Key Id you provided does not exist/i.test(text)) {
+        throw new ServiceUnavailableException(
+          'Profile photo storage credentials are invalid or expired. Update S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY on the backend.',
+        );
+      }
+
       throw new InternalServerErrorException(`Could not upload file to S3. ${text}`.trim());
     }
   }

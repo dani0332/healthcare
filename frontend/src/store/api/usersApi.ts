@@ -7,7 +7,12 @@ import type { UserPreferences } from '@/types/user';
 export type UpdateUserPreferencesInput = Partial<
   Pick<
     UserPreferences,
-    'mode' | 'notificationSettings' | 'primaryConcern' | 'onboardingCompleted' | 'onboardingChecklistDismissed'
+    | 'mode'
+    | 'notificationSettings'
+    | 'primaryConcern'
+    | 'onboardingCompleted'
+    | 'onboardingChecklistDismissed'
+    | 'defaultProfileId'
   >
 >;
 
@@ -20,13 +25,16 @@ export type AccountDeletionStatus = {
 export const usersApi = createApi({
   reducerPath: 'usersApi',
   baseQuery: axiosBaseQuery(),
-  tagTypes: ['UserPreferences'],
+  tagTypes: ['UserPreferences', 'Me'],
   endpoints: (builder) => ({
     getMe: builder.query<AuthUser, void>({
       query: () => ({
         url: '/users/me',
         method: 'GET',
       }),
+      // Settings reads this in preference to the auth slice, so a stale entry here is what
+      // made a saved name take a reload to appear.
+      providesTags: [{ type: 'Me', id: 'SELF' }],
       async onQueryStarted(_, { queryFulfilled, dispatch }) {
         try {
           const { data } = await queryFulfilled;
@@ -36,7 +44,7 @@ export const usersApi = createApi({
         }
       },
     }),
-    updateMe: builder.mutation<AuthUser, { fullName?: string }>({
+    updateMe: builder.mutation<AuthUser, { fullName?: string; timezone?: string }>({
       query: (body) => ({
         url: '/users/me',
         method: 'PATCH',
@@ -46,10 +54,15 @@ export const usersApi = createApi({
         try {
           const { data } = await queryFulfilled;
           dispatch(authSlice.actions.setSession(data));
+          // The slice alone was not enough: Settings prefers this cache over the slice, so
+          // the saved name only appeared after a reload. Written straight in rather than
+          // refetched, so it is on screen in the same tick as the success message.
+          dispatch(usersApi.util.updateQueryData('getMe', undefined, () => data));
         } catch {
           // handled by caller
         }
       },
+      invalidatesTags: [{ type: 'Me', id: 'SELF' }],
     }),
     getUserPreferences: builder.query<UserPreferences, void>({
       query: () => ({

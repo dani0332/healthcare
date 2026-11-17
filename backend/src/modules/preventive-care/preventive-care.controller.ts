@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuard
 import { AuthGuard } from '@nestjs/passport';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
+import { resolveClientIp } from '../../common/request-ip';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthSessionUser } from '../auth/auth.types';
 import { CreatePreventiveCareDto } from './dto/create-preventive-care.dto';
@@ -24,7 +25,7 @@ export class PreventiveCareController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -40,7 +41,7 @@ export class PreventiveCareController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -51,7 +52,7 @@ export class PreventiveCareController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -62,7 +63,7 @@ export class PreventiveCareController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -73,7 +74,7 @@ export class PreventiveCareController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -84,7 +85,7 @@ export class PreventiveCareController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }
@@ -95,7 +96,7 @@ export class PreventiveCareController {
       userId: user.id,
       userEmail: user.email,
       userFullName: user.fullName,
-      ipAddress: request.ip,
+      ipAddress: resolveClientIp(request),
       userAgent: request.headers['user-agent'] ?? null,
     });
   }

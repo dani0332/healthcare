@@ -104,7 +104,16 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
         router.replace(nextDestination);
       }, 1200);
     } catch (error) {
-      const nextMessage = getAuthErrorMessage(error, 'We could not verify this login code.');
+      // The server distinguishes a wrong code from an expired one and says so; the rate
+      // limiter answers with a 429 and no useful body, so that one is named here.
+      const status =
+        typeof error === 'object' && error && 'status' in error
+          ? Number((error as { status?: unknown }).status)
+          : undefined;
+      const nextMessage =
+        status === 429
+          ? 'Too many attempts. Please wait a few minutes, then request a new code.'
+          : getAuthErrorMessage(error, 'We could not verify this login code.');
       setStatus('error');
       setMessage(nextMessage);
       setError('code', { type: 'manual', message: nextMessage });
@@ -118,33 +127,37 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
       <BrandLogo className="mb-8 lg:hidden" ariaLabel="Welluna home" priority />
 
       <h2 className="text-[36px] font-semibold tracking-[-0.72px] text-[#1E2E28]">
-        Confirm this sign in
+        Confirm it&apos;s you
       </h2>
-      <p className="mt-2 text-sm text-[#5C6D5F]">
-        Enter the 6-digit code from your email to finish logging in securely.
-      </p>
+      <p className="mt-2 text-sm text-[#5C6D5F]">Enter the 6-digit code we just emailed you.</p>
 
-      <div
-        className={[
-          'mt-6 rounded-xl border px-4 py-3 text-sm leading-6',
-          status === 'success'
-            ? 'border-[#D5E8DA] bg-[#EBF4EE] text-[#315C42]'
-            : status === 'error'
-              ? 'border-[#f2d3cb] bg-[#fdf4f2] text-[#7a3d32]'
-              : 'border-[#E6EDEB] bg-[#F6FAF7] text-[#5C6D5F]',
-        ].join(' ')}
-      >
-        {message}
-      </div>
+      {/* Only when it has something to add. At rest it repeated the line above it word
+          for word, so the page opened with the same sentence twice. */}
+      {status === 'success' ? (
+        <div
+          role="status"
+          className={[
+            'mt-6 rounded-xl border px-4 py-3 text-sm leading-6',
+            status === 'success'
+              ? 'border-[#D5E8DA] bg-[#EBF4EE] text-[#315C42]'
+              : 'border-[#f2d3cb] bg-[#fdf4f2] text-[#7a3d32]',
+          ].join(' ')}
+        >
+          {message}
+        </div>
+      ) : null}
 
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
         <InputField
           id="code"
-          label="Login verification code"
+          label="Verification code"
           type="text"
+          inputMode="numeric"
+          autoFocus
           autoComplete="one-time-code"
           placeholder="123456"
           error={formState.errors.code?.message as string | undefined}
+          suppressErrorMessage={status === 'error'}
           register={register}
         />
 
@@ -164,23 +177,21 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
             disabled={resendState.isLoading || resendCooldown > 0}
             className="font-medium text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4 disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60"
           >
-            {resendState.isLoading ? 'Sending...' : resendCooldown > 0 ? `Send again in ${resendCooldown}s` : 'Send code again'}
+            {resendState.isLoading ? 'Sending...' : 'Send a new code'}
           </button>
+          {resendCooldown > 0 ? <span> (available in {resendCooldown}s)</span> : null}
         </div>
       </form>
 
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+      {/* One plain link. Two filled buttons the same size as Continue competed with it,
+          and "Forgot password?" answered a question nobody on this page is asking -- the
+          password already worked, which is why there is a code to type. */}
+      <div className="mt-5 text-center">
         <Link
           href={isAdminReturn ? authRoutes.adminLogin : authRoutes.userLogin}
-          className="inline-flex h-12 flex-1 items-center justify-center whitespace-nowrap rounded-[8px] bg-[#108135] px-3 py-2 text-[16px] font-medium text-white transition-colors hover:bg-[#0D6D2D]"
+          className="text-sm font-semibold text-[#315C42] underline decoration-[#315C42]/40 decoration-2 underline-offset-4"
         >
-          Back to login
-        </Link>
-        <Link
-          href={authRoutes.userForgotPassword}
-          className="inline-flex h-12 flex-1 items-center justify-center whitespace-nowrap rounded-[8px] border border-[#E6EDEB] px-3 py-2 text-[16px] font-medium text-[#1E2E28] transition hover:bg-[#F4F8F5]"
-        >
-          Forgot password?
+          Back to sign in
         </Link>
       </div>
     </div>
