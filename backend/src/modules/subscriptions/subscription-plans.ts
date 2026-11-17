@@ -35,6 +35,21 @@ const EVERY_PLAN_FEATURES = [
  *
  * Every paid plan includes the same features. The plan size only changes the number of care
  * profiles, Care Circle members, and storage available to the account.
+ *
+ * ## `monthlyPrice` and `annualPrice` are different numbers, deliberately
+ *
+ * `monthlyPrice` is what somebody paying month to month is charged each month.
+ * `annualPrice` is the *per-month equivalent* of the annual plan, shown beside it so the
+ * saving is legible; the sum actually taken once a year is `annualTotal`.
+ *
+ * They have been set equal to each other twice now, which looks harmless and is not: the
+ * site then advertises the annual rate to monthly customers and Stripe charges the real one,
+ * so every monthly subscriber is billed more than the page promised. That is the direction
+ * that produces chargebacks rather than a quiet rounding complaint.
+ *
+ * The figures below are the ones configured in Stripe on 16 November 2026 — $9.99, $16.99
+ * and $29.99 a month — and `npm run stripe:check-prices` fails the build if the two ever
+ * drift apart again. Run it rather than editing these by eye.
  */
 export const SUBSCRIPTION_PLANS: SubscriptionPlanDefinition[] = [
   {
