@@ -1,4 +1,5 @@
 import { formatQrDate, calculateAge, hasAnyQrPreviewSection } from '@/lib/qr-card';
+import { SSR_FETCH_HEADERS } from '@/lib/ssr-fetch';
 import type { QrEmergencyCardRecord } from '@/types/qr';
 
 function trimTrailingSlash(value: string) {
@@ -255,7 +256,9 @@ export async function GET(request: Request, context: { params: Promise<{ token: 
   const apiUrl = buildEmergencyApiUrl(request, token);
 
   try {
-    response = await fetch(apiUrl, { cache: 'no-store' });
+    // A LunaTag scan is the one request here that somebody may be making in an emergency,
+    // so it must not be the one Cloudflare mistakes for a bot. See `ssr-fetch`.
+    response = await fetch(apiUrl, { cache: 'no-store', headers: SSR_FETCH_HEADERS });
   } catch (error) {
     // Log detailed error information for debugging
     console.error('Emergency QR card fetch failed:', {
