@@ -1,5 +1,7 @@
 import { ReactNode } from 'react';
 
+import { SSR_FETCH_HEADERS } from '@/lib/ssr-fetch';
+
 type ManagedBlock = { slug: string; title: string; body: string; publishedAt: string | null } | null;
 
 function resolveApiBase() {
@@ -17,12 +19,19 @@ function resolveApiBase() {
  */
 export async function fetchContentBlock(slug: string): Promise<ManagedBlock> {
   try {
-    const response = await fetch(`${resolveApiBase()}/content/${encodeURIComponent(slug)}`, {
+    const url = `${resolveApiBase()}/content/${encodeURIComponent(slug)}`;
+    const response = await fetch(url, {
+      // Named so Cloudflare does not take a datacentre request for a bot. See `ssr-fetch`.
+      headers: SSR_FETCH_HEADERS,
       // Revalidated rather than cached forever, so a publish reaches the site without a deploy.
       next: { revalidate: 60 },
     });
 
     if (!response.ok) {
+      // Quiet in the page, loud in the logs: the caller deliberately falls back to the copy
+      // shipped in the component, and that is right — but a block that silently never loads
+      // is indistinguishable from one nobody has published.
+      console.error(`[managed-content] ${url} answered ${response.status}; using the built-in copy.`);
       return null;
     }
 

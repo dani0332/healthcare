@@ -56,6 +56,19 @@ function buildTargetUrl(request: NextRequest, path: string[]) {
 
 async function proxyRequest(request: NextRequest, path: string[]) {
   const targetUrl = buildTargetUrl(request, path);
+  /*
+    The caller's headers are forwarded as they are, user-agent included, because the backend
+    writes it into the audit log and a proxy that rewrites it would make every entry read
+    "Welluna-SSR/1.0" instead of naming the device somebody actually used.
+
+    That has a consequence worth knowing. Deployed, this app sits behind Cloudflare, and a
+    request carrying a browser user-agent from an ECS task is the exact signature its bot
+    protection blocks — see `lib/ssr-fetch.ts`. Today it does not bite, because the load
+    balancer sends `/api/*` straight to the backend and this route never runs in production.
+    If that routing ever changes so that API traffic comes through here, this proxy will
+    start collecting 403s from Cloudflare, and the fix is a network one — give the task a
+    path to the backend that does not leave the VPC — not another user-agent.
+  */
   const headers = new Headers(request.headers);
   headers.delete('host');
   headers.delete('content-length');

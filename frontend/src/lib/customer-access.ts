@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { SSR_FETCH_HEADERS } from './ssr-fetch';
+
 /**
  * Whether the customer-facing product is open, read from the platform's feature flags.
  *
@@ -34,14 +36,27 @@ function resolveApiBase() {
 }
 
 export async function fetchCustomerAccess(): Promise<CustomerAccess> {
+  const url = `${resolveApiBase()}/feature-flags`;
+
   try {
-    const response = await fetch(`${resolveApiBase()}/feature-flags`, {
+    const response = await fetch(url, {
+      headers: SSR_FETCH_HEADERS,
       // Short revalidate: flipping the switch in the admin console should reach the public
       // site within a minute, without a deploy and without making every page view a fetch.
       next: { revalidate: 30 },
     });
 
     if (!response.ok) {
+      /*
+        Say so. This used to return the fallback in silence, which is how a closed site went
+        on showing open doors for a day without anybody being able to tell whether the flag,
+        the API or the page was at fault. The flags are not secret and the URL is not
+        sensitive, so there is nothing here that cannot go in a log.
+      */
+      console.error(
+        `[customer-access] ${url} answered ${response.status}; falling back to the open defaults, ` +
+          'so the public site may advertise entry points that are switched off.',
+      );
       return FALLBACK;
     }
 
@@ -55,7 +70,11 @@ export async function fetchCustomerAccess(): Promise<CustomerAccess> {
       registrationEnabled: flags.customer_registration ?? FALLBACK.registrationEnabled,
       waitlistEnabled: flags.customer_waitlist ?? FALLBACK.waitlistEnabled,
     };
-  } catch {
+  } catch (error) {
+    console.error(
+      `[customer-access] ${url} could not be reached (${error instanceof Error ? error.message : 'unknown error'}); ` +
+        'falling back to the open defaults.',
+    );
     return FALLBACK;
   }
 }
