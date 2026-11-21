@@ -13,6 +13,7 @@ import { useVerifyLoginMfaMutation } from '@/store/api/authApi';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import type { VerifyLoginMfaFormValues, VerifyLoginMfaPanelProps } from '@/types/auth';
 import { MfaFields } from './auth-fields';
+import { navigateAfterAuth } from '@/lib/auth-landing';
 
 export function VerifyLoginMfaPanel({ initialMessage, nextPath }: VerifyLoginMfaPanelProps) {
   const router = useRouter();
@@ -76,7 +77,7 @@ export function VerifyLoginMfaPanel({ initialMessage, nextPath }: VerifyLoginMfa
       }
 
       redirectTimer.current = window.setTimeout(() => {
-        router.replace(destination);
+        navigateAfterAuth(destination, (path) => router.replace(path));
       }, 1200);
     } catch (error) {
       const nextMessage = getAuthErrorMessage(error, 'We could not verify this MFA code.');

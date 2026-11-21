@@ -19,6 +19,7 @@ import { useLoginMutation, useLogoutMutation, useRegisterMutation } from '@/stor
 import { usePasswordStrength, InputField, PasswordField } from './auth-fields';
 import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import { BrandLogo } from '@/components/layout/brand-logo';
+import { navigateAfterAuth } from '@/lib/auth-landing';
 import type {
   AuthFormProps,
   AuthFormValues,
@@ -206,7 +207,8 @@ export function AuthForm({ mode, initialEmail = '', initialMessage, nextPath, pl
         router.replace(resolveOnboardingResumePath(response.user));
         return;
       }
-      router.replace(landingPath);
+      // Crosses to the application host when the site is served from another one.
+      navigateAfterAuth(landingPath, (path) => router.replace(path));
     } catch (error) {
       if (showCaptcha) {
         captchaRef.current?.reset();

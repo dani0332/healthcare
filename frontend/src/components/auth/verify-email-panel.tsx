@@ -14,6 +14,7 @@ import { useResendVerificationMutation, useVerifyEmailMutation } from '@/store/a
 import { BrandLogo } from '@/components/layout/brand-logo';
 import type { VerifyEmailFormValues, VerifyEmailPanelProps } from '@/types/auth';
 import { InputField } from './auth-fields';
+import { navigateAfterAuth } from '@/lib/auth-landing';
 
 const POST_ONBOARDING_DESTINATION_KEY = 'Welluna:post-onboarding-destination';
 const VERIFICATION_SENT_MESSAGE = 'Verification code sent. Check your email to activate your account.';
@@ -87,7 +88,7 @@ export function VerifyEmailPanel({ code, token, initialMessage, nextPath }: Veri
       }
 
       redirectTimer.current = window.setTimeout(() => {
-        router.replace(redirectPath);
+        navigateAfterAuth(redirectPath, (path) => router.replace(path));
       }, 1400);
     } catch (error) {
       const nextMessage = getAuthErrorMessage(error, 'We could not verify your email. The code may have expired.');
