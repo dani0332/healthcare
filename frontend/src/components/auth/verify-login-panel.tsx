@@ -14,6 +14,7 @@ import { useResendLoginCodeMutation, useVerifyLoginMutation } from '@/store/api/
 import { BrandLogo } from '@/components/layout/brand-logo';
 import type { VerifyLoginFormValues, VerifyLoginPanelProps } from '@/types/auth';
 import { InputField } from './auth-fields';
+import { navigateAfterAuth } from '@/lib/auth-landing';
 
 export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelProps) {
   const router = useRouter();
@@ -101,7 +102,7 @@ export function VerifyLoginPanel({ initialMessage, nextPath }: VerifyLoginPanelP
           : destination;
 
       redirectTimer.current = window.setTimeout(() => {
-        router.replace(nextDestination);
+        navigateAfterAuth(nextDestination, (path) => router.replace(path));
       }, 1200);
     } catch (error) {
       // The server distinguishes a wrong code from an expired one and says so; the rate
