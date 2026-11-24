@@ -1,5 +1,5 @@
 import { ApiError, getApiErrorMessage as readRequestError } from './api-client';
-import { formatDisplayDate } from './date';
+import { formatDisplayDate, parseCalendarDate } from './date';
 import type { Todo, TodoPriority, TodoStatus } from '@/types/todos';
 
 export const TODO_PRIORITY_LABELS: Record<TodoPriority, string> = {
@@ -15,22 +15,6 @@ export const TODO_STATUS_LABELS: Record<TodoStatus, string> = {
   cancelled: 'Cancelled',
 };
 
-function parseTodoDateOnly(value: string | null | undefined) {
-  if (!value) {
-    return null;
-  }
-
-  const datePart = value.split('T')[0];
-  const [year, month, day] = datePart.split('-').map(Number);
-  if (!year || !month || !day) {
-    return null;
-  }
-
-  const date = new Date(year, month - 1, day);
-  date.setHours(0, 0, 0, 0);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 export function isTodoOverdue(todo: Pick<Todo, 'dueDate' | 'status'>) {
   if (['completed', 'cancelled', 'done'].includes(todo.status) || !todo.dueDate) {
     return false;
@@ -38,7 +22,7 @@ export function isTodoOverdue(todo: Pick<Todo, 'dueDate' | 'status'>) {
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const due = parseTodoDateOnly(todo.dueDate);
+  const due = parseCalendarDate(todo.dueDate);
   return due !== null && due < today;
 }
 
@@ -49,7 +33,7 @@ export function getDaysUntilDue(todo: Pick<Todo, 'dueDate'>) {
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const due = parseTodoDateOnly(todo.dueDate);
+  const due = parseCalendarDate(todo.dueDate);
 
   if (!due) {
     return null;
