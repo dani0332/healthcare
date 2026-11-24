@@ -103,7 +103,74 @@ type OpenFdaLabelResult = {
   indications_and_usage?: unknown;
   warnings_and_cautions?: unknown;
   adverse_reactions?: unknown;
+  /** The names the label is actually filed under. Used to confirm a match is the drug asked for. */
+  openfda?: {
+    brand_name?: unknown;
+    generic_name?: unknown;
+  };
 };
+
+/**
+ * A medication name reduced to something comparable.
+ *
+ * Lowercase, punctuation to spaces, whitespace collapsed. "Vitamin-D" and "vitamin d" are
+ * the same thing to a person and should be the same thing here.
+ */
+function comparableDrugName(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Is this label actually for the drug that was asked for?
+ *
+ * OpenFDA's phrase search matches any label whose name *contains* the words, so asking for
+ * "Magnesium" returns Esomeprazole magnesium, and "Vitamin D" returns a sunscreen whose
+ * label mentions it. The names on the label have to be checked, not just the fact that a
+ * search returned something.
+ *
+ * A trailing dosage-form word is ignored — labels are filed as "lisinopril tablets" and
+ * nobody types that — but a *leading* difference is not, because that is where a different
+ * drug hides: "esomeprazole magnesium" must not satisfy a search for "magnesium".
+ */
+function labelMatchesName(result: OpenFdaLabelResult, wanted: string) {
+  const target = comparableDrugName(wanted);
+  if (!target) return false;
+
+  /*
+    Brand and generic names only -- deliberately not `substance_name`.
+
+    `substance_name` lists the active ingredients, so a combination product carries each one
+    separately: the lisinopril-and-hydrochlorothiazide label has "LISINOPRIL" in that array,
+    and matching on it answered a search for plain lisinopril with a two-drug product's
+    indications. An ingredient match is the same mistake as the phrase search, one level
+    down. Brand and generic names name the product somebody is actually holding.
+  */
+  const candidates = [result.openfda?.brand_name, result.openfda?.generic_name]
+    .flatMap((value) => (Array.isArray(value) ? value : [value]))
+    .filter((value): value is string => typeof value === 'string');
+
+  const FORM_WORDS = new Set([
+    'tablet', 'tablets', 'capsule', 'capsules', 'injection', 'solution', 'suspension',
+    'cream', 'ointment', 'gel', 'spray', 'syrup', 'oral', 'topical', 'delayed', 'release',
+    'extended', 'er', 'xr', 'dr', 'chewable', 'film', 'coated', 'usp',
+  ]);
+
+  return candidates.some((candidate) => {
+    const name = comparableDrugName(candidate);
+    if (!name) return false;
+    if (name === target) return true;
+
+    // Allow only dosage-form words to trail the name we were asked about.
+    if (!name.startsWith(`${target} `)) return false;
+    return name
+      .slice(target.length + 1)
+      .split(' ')
+      .every((word) => FORM_WORDS.has(word));
+  });
+}
 
 function readFdaName(value: unknown) {
   if (typeof value === 'string') return value.trim();
@@ -1162,7 +1229,21 @@ export class MedicationsService {
 
     for (const search of searches) {
       try {
-        const url = `https://api.fda.gov/drug/label.json?search=${encodeURIComponent(search)}&limit=1`;
+        /*
+          Several results, not one, and then check the names on each.
+
+          A phrase search is not an exact match: OpenFDA returns any label whose brand or
+          generic name contains those words. Taking the first result meant "Magnesium"
+          answered with Esomeprazole magnesium's indications, "Calcium" with a phosphate
+          binder prescribed in end-stage renal disease, "Vitamin D" with a sunscreen, and
+          plain "Lisinopril" with the lisinopril-and-hydrochlorothiazide combination. In a
+          medication app that is not a cosmetic mismatch -- it is the wrong drug's uses and
+          warnings shown against the one somebody is actually taking.
+
+          Asking for a handful and keeping the first whose own name matches turns that into
+          "no information", which is the honest answer and is what the form already handles.
+        */
+        const url = `https://api.fda.gov/drug/label.json?search=${encodeURIComponent(search)}&limit=10`;
         const response = await fetch(url, {
           headers: { 'User-Agent': 'Welluna/1.0' },
           signal: AbortSignal.timeout(5000),
@@ -1171,12 +1252,15 @@ export class MedicationsService {
         if (!response.ok) continue;
 
         const body = (await response.json()) as { results?: OpenFdaLabelResult[] };
-        const result = body.results?.[0];
-        if (!result) continue;
+        const results = body.results ?? [];
 
-        const uses = readFdaLabelText(result.indications_and_usage);
-        const sideEffects = readFdaLabelText(result.warnings_and_cautions) || readFdaLabelText(result.adverse_reactions);
-        if (uses || sideEffects) return { uses, sideEffects };
+        for (const result of results) {
+          if (!labelMatchesName(result, name)) continue;
+
+          const uses = readFdaLabelText(result.indications_and_usage);
+          const sideEffects = readFdaLabelText(result.warnings_and_cautions) || readFdaLabelText(result.adverse_reactions);
+          if (uses || sideEffects) return { uses, sideEffects };
+        }
       } catch {
         // OpenFDA is optional; callers retain manual entry when it is unavailable.
       }

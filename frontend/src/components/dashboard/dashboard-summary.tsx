@@ -13,6 +13,7 @@ import { selectAuthUser } from '@/store/slices/authSlice';
 import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
 import type { Appointment } from '@/types/appointments';
 import type { Todo } from '@/types/todos';
+import { parseCalendarDate } from '@/lib/date';
 import { DashboardPhase3 } from './dashboard-cards';
 import { BloodPressureWarning } from './blood-pressure-warning';
 import type { DashboardAppointment } from './dashboard-card-types';
@@ -63,7 +64,9 @@ function toDashboardAppointment(appointment: Appointment, day?: string): Dashboa
  * not listed": a task does not have one, and saying so is noise.
  */
 function toDashboardTask(todo: Todo, now: Date): DashboardAppointment {
-  const due = new Date(todo.dueDate as string);
+  // Not `new Date(todo.dueDate)`: that reads a date-only value as UTC midnight and writes
+  // the day before for any reader west of Greenwich. See `parseCalendarDate`.
+  const due = parseCalendarDate(todo.dueDate) ?? new Date(NaN);
 
   return {
     id: todo.id,
@@ -194,8 +197,8 @@ export function DashboardSummary() {
   const weekTasks = (todos ?? []).filter((todo) => {
     if (todo.status !== 'pending' && todo.status !== 'in_progress') return false;
     if (!todo.dueDate) return false;
-    const due = new Date(todo.dueDate);
-    return !Number.isNaN(due.getTime()) && due >= windowStart && due < windowEnd;
+    const due = parseCalendarDate(todo.dueDate);
+    return due !== null && due >= windowStart && due < windowEnd;
   });
 
   const weekDashboardAppointments = [
@@ -204,7 +207,7 @@ export function DashboardSummary() {
       row: toDashboardAppointment(appointment, formatDashboardDay(new Date(appointment.appointmentDate), now)),
     })),
     ...weekTasks.map((todo) => ({
-      sortKey: new Date(todo.dueDate as string).getTime(),
+      sortKey: parseCalendarDate(todo.dueDate)?.getTime() ?? 0,
       row: toDashboardTask(todo, now),
     })),
   ]

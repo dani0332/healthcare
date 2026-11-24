@@ -315,17 +315,28 @@ export class SchemaCompatibilityService implements OnApplicationBootstrap {
                      WHERE "is_favorite" IS NULL';
           END IF;
 
-          IF EXISTS (
-            SELECT 1
-            FROM information_schema.columns
-            WHERE table_name = 'contacts' AND column_name = 'first_name'
-          ) THEN
-            EXECUTE 'ALTER TABLE "contacts" ALTER COLUMN "first_name" SET NOT NULL';
-          END IF;
+          -- contacts.first_name is deliberately nullable now. See the note above this query.
         END
         $$;
       `);
 
+      /*
+        A contact's `first_name` must stay nullable, and nothing here may force it back.
+
+        This block used to end by re-applying `ALTER COLUMN "first_name" SET NOT NULL` on
+        every boot. That predates organization contacts: when a contact could only be a
+        person, a row without a first name was broken, and this was the net for databases
+        that had one.
+
+        `AddContactType1750870000000` then made a contact either a person *or* a business,
+        dropped the NOT NULL, and added `CHK_contacts_named` to require one name or the
+        other. This service runs on `onApplicationBootstrap` — *after* migrations — so every
+        start quietly undid that migration. Saving any organization failed with a 23502 on a
+        column the schema claimed was nullable, and the migration history looked clean
+        throughout, which is what made it hard to see.
+
+        Nothing replaces it. `CHK_contacts_named` is the rule now and covers both shapes.
+      */
       await this.dataSource.query(`
         CREATE INDEX IF NOT EXISTS "IDX_contacts_owner_category_favorite"
         ON "contacts" ("owner_id", "category", "is_favorite")
