@@ -15,7 +15,7 @@ import {
 import { getApiErrorMessage } from '@/lib/api-client';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
+import { selectActiveProfileId, setActiveProfileFallback, setActiveProfileId } from '@/store/slices/profileSlice';
 import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { useGetProfileRolesQuery } from '@/store/api/profileRolesApi';
 
@@ -76,7 +76,7 @@ export function CirclePageClient() {
     }
 
     if (!activeProfileId && profiles[0]) {
-      dispatch(setActiveProfileId(profiles[0].id));
+      dispatch(setActiveProfileFallback(profiles[0].id));
     }
   }, [activeProfileId, dispatch, profiles, queryProfileId]);
 

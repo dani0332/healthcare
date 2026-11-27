@@ -8,7 +8,7 @@ import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/theme
 import { useGetDocumentsQuery } from '@/store/api/documentsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
+import { selectActiveProfileId, setActiveProfileFallback, setActiveProfileId } from '@/store/slices/profileSlice';
 import type { CareDocument, DocumentCategory } from '@/types/documents';
 import { DOCUMENT_CATEGORY_LABELS, documentCategoryLabel } from './document-categories';
 import { DocumentFileIcon } from './document-file-icon';
@@ -88,7 +88,7 @@ export function DocumentsPageClient() {
     }
 
     if (!activeProfileId && profiles[0]) {
-      dispatch(setActiveProfileId(profiles[0].id));
+      dispatch(setActiveProfileFallback(profiles[0].id));
     }
   }, [activeProfileId, dispatch, profiles, queryProfileId]);
 

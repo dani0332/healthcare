@@ -10,7 +10,12 @@ import { useGetTodosQuery } from '@/store/api/todosApi';
 import { useGetVitalsQuery } from '@/store/api/vitalsApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthUser } from '@/store/slices/authSlice';
-import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
+import {
+  selectActiveProfileId,
+  selectProfileSelectionSettled,
+  setActiveProfileFallback,
+  setActiveProfileId,
+} from '@/store/slices/profileSlice';
 import type { Appointment } from '@/types/appointments';
 import type { Todo } from '@/types/todos';
 import { parseCalendarDate } from '@/lib/date';
@@ -107,6 +112,7 @@ export function DashboardSummary() {
   });
 
   const queryProfileId = searchParams.get('profileId');
+  const selectionSettled = useAppSelector(selectProfileSelectionSettled);
   const resolvedProfileId = useMemo(() => {
     if (!profiles?.length) return null;
     if (queryProfileId && profiles.some((profile) => profile.id === queryProfileId)) return queryProfileId;
@@ -122,13 +128,47 @@ export function DashboardSummary() {
 
   useEffect(() => {
     if (!profiles?.length || !resolvedProfileId) return;
-    if (activeProfileId !== resolvedProfileId) dispatch(setActiveProfileId(resolvedProfileId));
-    if (queryProfileId !== resolvedProfileId) {
+
+    // Only a profile named in the URL counts as the user's own choice. Anything else is us
+    // picking one to have something to render, and dispatching that as a deliberate switch
+    // is what stopped the account's default profile from ever being applied.
+    const namedByUser = queryProfileId === resolvedProfileId;
+    if (activeProfileId !== resolvedProfileId) {
+      dispatch(
+        namedByUser ? setActiveProfileId(resolvedProfileId) : setActiveProfileFallback(resolvedProfileId),
+      );
+    }
+
+    /*
+      Hold the address bar until the profile question is settled.
+
+      Stamping an automatic pick into the URL made that pick look deliberate from the next
+      render on -- the app wrote down its own guess and then read it back as the user's
+      instruction, so the default profile lost on the first load and lost again on every
+      load afterwards. Waiting costs a render and means the id that lands here is the one
+      the account actually asked for.
+
+      The gate is deliberately stricter than "the preferences arrived": the default is
+      applied by whichever of `setProfiles` and `setDefaultProfileId` runs last, so there is
+      a moment where the preferences are known and the selection is still the automatic one.
+      See `selectProfileSelectionSettled`.
+    */
+    if (selectionSettled && queryProfileId !== resolvedProfileId) {
       const next = new URLSearchParams(searchParams.toString());
       next.set('profileId', resolvedProfileId);
       router.replace(`${pathname}?${next.toString()}`, { scroll: false });
     }
-  }, [activeProfileId, dispatch, pathname, profiles, queryProfileId, resolvedProfileId, router, searchParams]);
+  }, [
+    activeProfileId,
+    dispatch,
+    pathname,
+    profiles,
+    queryProfileId,
+    resolvedProfileId,
+    router,
+    searchParams,
+    selectionSettled,
+  ]);
 
   const activeProfile = profiles?.find((profile) => profile.id === resolvedProfileId) ?? null;
 

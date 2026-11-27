@@ -18,7 +18,7 @@ import {
   useStartDirectConversationMutation,
 } from '@/store/api/messagesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
+import { selectActiveProfileId, setActiveProfileFallback, setActiveProfileId } from '@/store/slices/profileSlice';
 import type { ConversationListItem, MessagingAudience } from '@/types/messaging';
 import { Avatar } from './avatar';
 import { ConversationComposer, type ComposerSubmission } from './conversation-composer';
@@ -60,7 +60,7 @@ export function MessagesPageClient() {
     if (queryProfileId && profiles.some((profile) => profile.id === queryProfileId)) {
       dispatch(setActiveProfileId(queryProfileId));
     } else if (!activeProfileId || !profiles.some((profile) => profile.id === activeProfileId)) {
-      dispatch(setActiveProfileId(profiles[0].id));
+      dispatch(setActiveProfileFallback(profiles[0].id));
     }
   }, [activeProfileId, dispatch, profiles, queryProfileId]);
 

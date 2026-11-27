@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { circleRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
+import { selectActiveProfileId, setActiveProfileFallback, setActiveProfileId } from '@/store/slices/profileSlice';
 import { InviteForm } from './invite-form';
 
 export function InviteCaregiverPageClient() {
@@ -23,7 +23,7 @@ export function InviteCaregiverPageClient() {
       return;
     }
     if (!activeProfileId || !profiles.some((profile) => profile.id === activeProfileId)) {
-      dispatch(setActiveProfileId(profiles[0].id));
+      dispatch(setActiveProfileFallback(profiles[0].id));
     }
   }, [activeProfileId, dispatch, profiles, queryProfileId]);
 

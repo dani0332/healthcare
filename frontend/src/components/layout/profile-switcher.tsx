@@ -10,7 +10,13 @@ import { ProfileAvatarPlaceholder } from '@/components/profiles/profile-avatar-p
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
-import { selectActiveProfileId, selectProfiles, setActiveProfileId, setProfiles } from '@/store/slices/profileSlice';
+import {
+  selectActiveProfileId,
+  selectProfiles,
+  setActiveProfileFallback,
+  setActiveProfileId,
+  setProfiles,
+} from '@/store/slices/profileSlice';
 import type { ProfileOption } from '@/types/layout';
 import type { CareProfile } from '@/types/profiles';
 
@@ -63,7 +69,7 @@ export function ProfileSwitcher() {
         dispatch(setProfiles([]));
       }
       if (activeProfileId !== null) {
-        dispatch(setActiveProfileId(null));
+        dispatch(setActiveProfileFallback(null));
       }
       return;
     }
@@ -73,17 +79,19 @@ export function ProfileSwitcher() {
     }
 
     const nextProfileId = searchParams.get('profileId');
-    const nextSelection =
+
+    // A profile named in the route or the query string is the user's own choice. Falling
+    // back to whatever is open, or to the first in the list, is ours -- and must not be
+    // dispatched as a deliberate switch, or it outranks the account's default profile.
+    const namedByUser =
       mappedProfiles.find((profile) => profile.id === routeSelectionId) ??
       mappedProfiles.find((profile) => profile.id === nextProfileId) ??
-      mappedProfiles.find((profile) => profile.id === activeProfileId) ??
-      mappedProfiles[0] ??
       null;
+    const nextSelection =
+      namedByUser ?? mappedProfiles.find((profile) => profile.id === activeProfileId) ?? mappedProfiles[0] ?? null;
 
-    if (nextSelection && nextSelection.id !== activeProfileId) {
-      dispatch(setActiveProfileId(nextSelection.id));
-    } else if (!activeProfileId && nextSelection) {
-      dispatch(setActiveProfileId(nextSelection.id));
+    if (nextSelection && (nextSelection.id !== activeProfileId || !activeProfileId)) {
+      dispatch(namedByUser ? setActiveProfileId(nextSelection.id) : setActiveProfileFallback(nextSelection.id));
     }
   }, [activeProfileId, dispatch, mappedProfiles, pathname, profiles, routeSelectionId, searchParams]);
 
