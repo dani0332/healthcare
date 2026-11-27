@@ -10,6 +10,8 @@ import { useGetCircleMembersQuery } from '@/store/api/circleApi';
 import { useGetContactsQuery } from '@/store/api/contactsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useCreateTodoMutation, useUpdateTodoMutation } from '@/store/api/todosApi';
+import { useAppSelector } from '@/store/hooks';
+import { selectAuthUser } from '@/store/slices/authSlice';
 import { ThemedSelect, type ThemedSelectOption } from '@/components/shared/themed-select';
 import type { ContactRecord } from '@/types/contacts';
 import type { Todo, TodoPriority, TodoStatus } from '@/types/todos';
@@ -22,6 +24,15 @@ const STATUSES: TodoStatus[] = ['pending', 'in_progress', 'completed', 'cancelle
 
 type TodoFormMode = 'create' | 'edit';
 type AssigneeMode = 'unassigned' | 'circle' | 'manual';
+
+/**
+ * The option value standing for "whoever is filling in this form".
+ *
+ * Not a real id. An assignee is stored as a name and an email rather than a foreign key, so
+ * assigning a task to yourself needs no new concept -- only somewhere to click. A member id
+ * is a uuid, so this cannot collide with one.
+ */
+const SELF_ASSIGNEE_VALUE = 'self';
 
 type TodoEditorState = {
   title: string;
@@ -89,6 +100,43 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
     () => circleMembers.filter((member) => member.status === 'active' && member.inviteAccepted),
     [circleMembers],
   );
+  const authUser = useAppSelector(selectAuthUser);
+  /**
+   * The signed-in user, in the shape an assignee is stored in.
+   *
+   * The account holder owns the profile rather than appearing in `care_circle_members`, so
+   * they were absent from a list built only from circle members -- which is why the person
+   * who created the profile could raise a task for anybody except themselves. Falling back
+   * to the email keeps the option usable on an account with no name set.
+   */
+  const selfAssignee = useMemo(() => {
+    const email = authUser?.email?.trim();
+    if (!email) return null;
+    return { name: authUser?.fullName?.trim() || email, email };
+  }, [authUser?.email, authUser?.fullName]);
+
+  /**
+   * The circle row for the signed-in user, when they are a member rather than the owner.
+   *
+   * A care circle member filling in this form is in both lists, and listing them twice --
+   * once as themselves and once by name -- would be its own small bug. This is what the
+   * "you" option replaces.
+   */
+  const selfCircleMember = useMemo(() => {
+    if (!selfAssignee) return null;
+    const email = selfAssignee.email.toLowerCase();
+    return activeCircleMembers.find((member) => member.email.toLowerCase() === email) ?? null;
+  }, [activeCircleMembers, selfAssignee]);
+
+  /** Whether the assignee currently held in the form is the signed-in user. */
+  const isSelfAssigned = useMemo(() => {
+    if (!selfAssignee) return false;
+    const email = state.assignedToEmail.trim().toLowerCase();
+    if (email) return email === selfAssignee.email.toLowerCase();
+    const name = state.assignedToName.trim().toLowerCase();
+    return name.length > 0 && name === selfAssignee.name.toLowerCase();
+  }, [selfAssignee, state.assignedToEmail, state.assignedToName]);
+
   const selectedCircleMember = useMemo(
     () =>
       activeCircleMembers.find((member) =>
@@ -98,8 +146,12 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
       ),
     [activeCircleMembers, state.assignedToEmail, state.assignedToName],
   );
+  // Checked before `selectedCircleMember` on purpose: a member editing their own task should
+  // see "you" selected, not their own name a second time.
   const assigneeSelectValue = assigneeMode === 'manual'
     ? 'manual'
+    : isSelfAssigned && selfAssignee
+    ? SELF_ASSIGNEE_VALUE
     : selectedCircleMember
     ? selectedCircleMember.id
     : state.assignedToName.trim() || state.assignedToEmail.trim()
@@ -117,13 +169,18 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
   const assigneeOptions = useMemo<ThemedSelectOption<string>[]>(
     () => [
       { value: '', label: 'Unassigned' },
-      ...activeCircleMembers.map((member) => ({
-        value: member.id,
-        label: `${member.fullName}${member.role ? ` (${member.role})` : ''}`,
-      })),
+      // Straight after "Unassigned", because taking a task on yourself is the common case
+      // and -- for the account holder, who is not a circle member -- the only way to do it.
+      ...(selfAssignee ? [{ value: SELF_ASSIGNEE_VALUE, label: `${selfAssignee.name} (you)` }] : []),
+      ...activeCircleMembers
+        .filter((member) => member.id !== selfCircleMember?.id)
+        .map((member) => ({
+          value: member.id,
+          label: `${member.fullName}${member.role ? ` (${member.role})` : ''}`,
+        })),
       { value: 'manual', label: 'Enter a name manually' },
     ],
-    [activeCircleMembers],
+    [activeCircleMembers, selfAssignee, selfCircleMember],
   );
   const medicalContactOptions = useMemo<ThemedSelectOption<string>[]>(
     () => [
@@ -207,11 +264,15 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
     }
   }, [todo]);
 
+  // A task loaded for editing starts as 'manual', because all the form has is a name and an
+  // email. If those turn out to belong to a circle member, or to the person editing, the
+  // select should show that entry rather than the free-text box.
   useEffect(() => {
-    if (assigneeMode === 'manual' && state.assignedToEmail && selectedCircleMember) {
+    if (assigneeMode !== 'manual') return;
+    if (isSelfAssigned || (state.assignedToEmail && selectedCircleMember)) {
       setAssigneeMode('circle');
     }
-  }, [assigneeMode, selectedCircleMember, state.assignedToEmail]);
+  }, [assigneeMode, isSelfAssigned, selectedCircleMember, state.assignedToEmail]);
 
   function setField<K extends keyof TodoEditorState>(key: K, value: TodoEditorState[K]) {
     setState((current) => ({ ...current, [key]: value }));
@@ -231,6 +292,17 @@ export function TodoForm({ mode, profileId, profileName, todo, onSaved }: Props)
     if (value === 'manual') {
       setAssigneeMode('manual');
       setState((current) => ({ ...current, assignedToEmail: '' }));
+      return;
+    }
+
+    if (value === SELF_ASSIGNEE_VALUE) {
+      if (!selfAssignee) return;
+      setAssigneeMode('circle');
+      setState((current) => ({
+        ...current,
+        assignedToName: selfAssignee.name,
+        assignedToEmail: selfAssignee.email,
+      }));
       return;
     }
 
