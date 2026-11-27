@@ -10,7 +10,7 @@ import { BILL_CATEGORY_LABELS, getBillBucket, isInCalendarMonth, formatBillCurre
 import { useCreateBillMutation, useGetBillsQuery, useUpdateBillMutation } from '@/store/api/billsApi';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
+import { selectActiveProfileId, setActiveProfileFallback, setActiveProfileId } from '@/store/slices/profileSlice';
 import { EmptyBills } from '@/components/empty-states/empty-bills';
 import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { BillForm } from './bill-form';
@@ -40,7 +40,7 @@ export function BillsPageClient() {
     }
 
     if (!activeProfileId && profiles[0]) {
-      dispatch(setActiveProfileId(profiles[0].id));
+      dispatch(setActiveProfileFallback(profiles[0].id));
     }
   }, [activeProfileId, dispatch, profiles, queryProfileId]);
 

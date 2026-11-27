@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { circleRoutes, profileRoutes } from '@/lib/routes';
 import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
+import { selectActiveProfileId, setActiveProfileFallback, setActiveProfileId } from '@/store/slices/profileSlice';
 import { RolesPermissionsPanel } from './roles-permissions-panel';
 
 export function RolesPageClient() {
@@ -25,7 +25,7 @@ export function RolesPageClient() {
     }
 
     if (!activeProfileId && profiles[0]) {
-      dispatch(setActiveProfileId(profiles[0].id));
+      dispatch(setActiveProfileFallback(profiles[0].id));
     }
   }, [activeProfileId, dispatch, profiles, queryProfileId]);
 

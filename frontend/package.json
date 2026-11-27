@@ -10,6 +10,7 @@
     "start": "node .next/standalone/server.js",
     "lint": "next lint",
     "test:dates": "node scripts/check-calendar-dates.mjs",
+    "test:profile-selection": "node scripts/check-profile-selection.mjs",
     "test:e2e": "playwright test",
     "test:a11y": "playwright test tests/accessibility",
     "test:performance": "playwright test tests/performance",

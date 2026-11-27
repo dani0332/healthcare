@@ -12,7 +12,7 @@ import { useGetProfilesQuery } from '@/store/api/profilesApi';
 import { useProfilePermissions } from '@/lib/use-profile-permissions';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/authSlice';
-import { selectActiveProfile, selectActiveProfileId, setActiveProfileId } from '@/store/slices/profileSlice';
+import { selectActiveProfile, selectActiveProfileId, setActiveProfileFallback, setActiveProfileId } from '@/store/slices/profileSlice';
 
 function formatCheckinLabel(value: string | null | undefined, fallback = '-') {
   if (!value) return fallback;
@@ -45,7 +45,7 @@ export default function CheckinPage() {
     }
 
     if (!activeProfileId && profiles[0]) {
-      dispatch(setActiveProfileId(profiles[0].id));
+      dispatch(setActiveProfileFallback(profiles[0].id));
     }
   }, [activeProfileId, dispatch, profiles, queryProfileId]);
 

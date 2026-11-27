@@ -13,6 +13,7 @@ import { selectAuthInitialized, selectIsAuthenticated } from '@/store/slices/aut
 import {
   selectActiveProfileId,
   selectProfiles,
+  setActiveProfileFallback,
   setActiveProfileId,
   setDefaultProfileId,
   setProfiles,
@@ -84,7 +85,7 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
         dispatch(setProfiles([]));
       }
       if (activeProfileId !== null) {
-        dispatch(setActiveProfileId(null));
+        dispatch(setActiveProfileFallback(null));
       }
       return;
     }
@@ -94,15 +95,18 @@ export function HeaderProfileDropdown({ onSignOut, placement = 'header' }: { onS
     }
 
     const queryProfileId = searchParams.get('profileId');
-    const nextSelection =
+
+    // Named by the user in the route or query string, versus picked by us. Only the former
+    // may claim to be a deliberate switch -- see `setActiveProfileFallback`.
+    const namedByUser =
       mappedProfiles.find((profile) => profile.id === routeSelectionId) ??
       mappedProfiles.find((profile) => profile.id === queryProfileId) ??
-      mappedProfiles.find((profile) => profile.id === activeProfileId) ??
-      mappedProfiles[0] ??
       null;
+    const nextSelection =
+      namedByUser ?? mappedProfiles.find((profile) => profile.id === activeProfileId) ?? mappedProfiles[0] ?? null;
 
     if (nextSelection && nextSelection.id !== activeProfileId) {
-      dispatch(setActiveProfileId(nextSelection.id));
+      dispatch(namedByUser ? setActiveProfileId(nextSelection.id) : setActiveProfileFallback(nextSelection.id));
     }
   }, [activeProfileId, dispatch, mappedProfiles, pathname, profiles, routeSelectionId, searchParams]);
 
